@@ -14,6 +14,14 @@
 **Pending:** ...
 ```
 
+## 2026-12-22 — Add persistent canvas brushes
+
+**Done:** Added six brush choices with distinct rendering, persisted each stroke's brush type in SQLite JSON, and preserved compatibility by defaulting older strokes to pen. Added serialization, legacy-loading, brush label/icon, and selection tests.
+
+**Validation:** `flutter test` passes all five tests. `flutter analyze` reports zero errors with existing lint warnings and infos.
+
+**Pending:** Continue through the PDF plan after checking the remaining implementation against it.
+
 ## 2026-12-22 — Repair Android model bridge boundary
 
 **Done:** Connected the Flutter model service to an Android MethodChannel that loads the GGUF through the existing JNI `initModel` method. Added GGUF header validation and an explicit message for unsupported image recognition.

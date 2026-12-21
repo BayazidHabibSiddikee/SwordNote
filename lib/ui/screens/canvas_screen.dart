@@ -11,7 +11,6 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../features/biology/biology_feature.dart';
-import '../../features/chemistry/chemistry_feature.dart';
 import '../../features/chemistry/pubchem_service.dart';
 import '../../features/canvas/models/canvas_note.dart';
 import '../../providers/canvas_providers.dart';
@@ -30,11 +29,13 @@ class PenStroke {
   final List<int> timestamps;
   final Color color;
   final double strokeWidth;
+  final BrushType brushType;
   PenStroke({
     required this.points,
     required this.timestamps,
     required this.color,
     required this.strokeWidth,
+    required this.brushType,
   });
 }
 
@@ -45,6 +46,7 @@ class StrokePainter extends CustomPainter {
   final List<Offset> currentPoints;
   final Color currentColor;
   final double currentStrokeWidth;
+  final BrushType currentBrushType;
   final List<CanvasDiagram> diagrams;
   final Map<String, ui.Image> diagramImages;
 
@@ -55,6 +57,7 @@ class StrokePainter extends CustomPainter {
     this.diagramImages = const {},
     this.currentColor = const Color(0xFF38BDF8),
     this.currentStrokeWidth = 2.5,
+    this.currentBrushType = BrushType.pen,
   });
 
   @override
@@ -78,19 +81,46 @@ class StrokePainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
     }
 
-    void draw(List<Offset> pts, Color c, double w) {
+    void draw(List<Offset> pts, Color c, double w, BrushType brushType) {
+      final opacity = switch (brushType) {
+        BrushType.pen => 1.0,
+        BrushType.pencil => 0.72,
+        BrushType.marker => 0.42,
+        BrushType.watercolor => 0.2,
+        BrushType.airbrush => 0.18,
+        BrushType.eraser => 1.0,
+      };
+      final renderWidth = switch (brushType) {
+        BrushType.pencil => w * 0.72,
+        BrushType.marker => w * 2.2,
+        BrushType.watercolor => w * 2.8,
+        BrushType.airbrush => w * 3.6,
+        _ => w,
+      };
       final p = Paint()
-        ..color = c
-        ..strokeWidth = w
+        ..color = c.withValues(alpha: c.a * opacity)
+        ..strokeWidth = renderWidth
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round;
       if (pts.length == 1) {
-        canvas.drawCircle(pts.single, w / 2, p..style = PaintingStyle.fill);
+        canvas.drawCircle(
+          pts.single,
+          renderWidth / 2,
+          p..style = PaintingStyle.fill,
+        );
         return;
       }
       if (pts.length < 2) return;
       for (int i = 1; i < pts.length; i++) {
         canvas.drawLine(pts[i - 1], pts[i], p);
+      }
+      if (brushType == BrushType.airbrush) {
+        final airbrush = Paint()
+          ..color = c.withValues(alpha: c.a * 0.12)
+          ..style = PaintingStyle.fill;
+        for (var index = 0; index < pts.length; index += 2) {
+          canvas.drawCircle(pts[index], renderWidth * 0.8, airbrush);
+        }
       }
     }
 
@@ -104,8 +134,12 @@ class StrokePainter extends CustomPainter {
         Paint()..filterQuality = FilterQuality.high,
       );
     }
-    for (final s in strokes) draw(s.points, s.color, s.strokeWidth);
-    if (currentPoints.length >= 2) draw(currentPoints, currentColor, currentStrokeWidth);
+    for (final s in strokes) {
+      draw(s.points, s.color, s.strokeWidth, s.brushType);
+    }
+    if (currentPoints.isNotEmpty) {
+      draw(currentPoints, currentColor, currentStrokeWidth, currentBrushType);
+    }
   }
 
   @override
@@ -125,7 +159,8 @@ class CanvasScreen extends ConsumerStatefulWidget {
 
 class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   static const double _boardSize = 100000;
-  final TransformationController _transformController = TransformationController();
+  final TransformationController _transformController =
+      TransformationController();
   final List<PenStroke> _strokes = [];
   final List<CanvasDiagram> _diagrams = [];
   final Map<String, ui.Image> _diagramImages = {};
@@ -133,6 +168,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   final List<int> _currentTimestamps = [];
   Color _currentColor = const Color(0xFF38BDF8);
   double _strokeWidth = 2.5;
+  BrushType _brushType = BrushType.pen;
   ToolMode _mode = ToolMode.pen;
   String? _recognitionResult;
   bool _isAnalyzing = false;
@@ -193,12 +229,21 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
         _createdAt = note.createdAt;
         _strokes
           ..clear()
-          ..addAll(note.strokes.map((stroke) => PenStroke(
-                points: stroke.points.map((point) => Offset(point.x, point.y)).toList(),
-                timestamps: stroke.points.map((point) => point.timestamp).toList(),
+          ..addAll(
+            note.strokes.map(
+              (stroke) => PenStroke(
+                points: stroke.points
+                    .map((point) => Offset(point.x, point.y))
+                    .toList(),
+                timestamps: stroke.points
+                    .map((point) => point.timestamp)
+                    .toList(),
                 color: Color(stroke.colorValue),
                 strokeWidth: stroke.width,
-              )));
+                brushType: stroke.brushType,
+              ),
+            ),
+          );
         _diagrams
           ..clear()
           ..addAll(note.diagrams);
@@ -222,15 +267,23 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       final note = CanvasNote(
         id: _noteId,
         title: _title,
-        strokes: _strokes.map((stroke) => CanvasStroke(
-              points: List.generate(stroke.points.length, (index) => CanvasPoint(
+        strokes: _strokes
+            .map(
+              (stroke) => CanvasStroke(
+                points: List.generate(
+                  stroke.points.length,
+                  (index) => CanvasPoint(
                     x: stroke.points[index].dx,
                     y: stroke.points[index].dy,
                     timestamp: stroke.timestamps[index],
-                  )),
-              colorValue: stroke.color.value,
-              width: stroke.strokeWidth,
-            )).toList(growable: false),
+                  ),
+                ),
+                colorValue: stroke.color.value,
+                width: stroke.strokeWidth,
+                brushType: stroke.brushType,
+              ),
+            )
+            .toList(growable: false),
         diagrams: List<CanvasDiagram>.of(_diagrams, growable: false),
         createdAt: _createdAt,
         updatedAt: now,
@@ -265,7 +318,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _diagramImages[assetPath] = image;
       setState(() {});
     } catch (error) {
-      if (mounted) setState(() => _biologyError = 'Could not load diagram: $error');
+      if (mounted)
+        setState(() => _biologyError = 'Could not load diagram: $error');
     }
   }
 
@@ -277,22 +331,27 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
         Offset(_viewportSize.width / 2, _viewportSize.height / 2),
       );
       setState(() {
-        _diagrams.add(CanvasDiagram(
-          title: topic.title,
-          assetPath: topic.assetPath,
-          x: sceneCenter.dx - topic.width / 2,
-          y: sceneCenter.dy - topic.height / 2,
-          width: topic.width,
-          height: topic.height,
-        ));
+        _diagrams.add(
+          CanvasDiagram(
+            title: topic.title,
+            assetPath: topic.assetPath,
+            x: sceneCenter.dx - topic.width / 2,
+            y: sceneCenter.dy - topic.height / 2,
+            width: topic.width,
+            height: topic.height,
+          ),
+        );
         _biologyTopic = null;
       });
       _markDirty();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${topic.title} added. Write over it to annotate.')),
+        SnackBar(
+          content: Text('${topic.title} added. Write over it to annotate.'),
+        ),
       );
     } catch (error) {
-      if (mounted) setState(() => _biologyError = 'Could not add diagram: $error');
+      if (mounted)
+        setState(() => _biologyError = 'Could not add diagram: $error');
     }
   }
 
@@ -310,10 +369,18 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Clear this canvas?'),
-        content: const Text('This removes the ink from the current note. You can’t undo it.'),
+        content: const Text(
+          'This removes the ink from the current note. You can’t undo it.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Clear')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Clear'),
+          ),
         ],
       ),
     );
@@ -340,10 +407,20 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Note title'),
-        content: TextField(controller: controller, autofocus: true, maxLength: 80),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 80,
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Save')),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Save'),
+          ),
         ],
       ),
     );
@@ -379,7 +456,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   void _onPanEnd(DragEndDetails details) {
     if (_mode == ToolMode.pan) return;
     if (_mode == ToolMode.eraser) {
-      final pos = _currentPoints.isNotEmpty ? _currentPoints.last : details.localPosition;
+      final pos = _currentPoints.isNotEmpty
+          ? _currentPoints.last
+          : details.localPosition;
       final before = _strokes.length;
       setState(() => _strokes.removeWhere((s) => _near(s.points, pos)));
       if (_strokes.length != before) _markDirty();
@@ -389,12 +468,15 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     }
     if (_currentPoints.isEmpty) return;
     setState(() {
-      _strokes.add(PenStroke(
-        points: List.from(_currentPoints),
-        timestamps: List.from(_currentTimestamps),
-        color: _currentColor,
-        strokeWidth: _strokeWidth,
-      ));
+      _strokes.add(
+        PenStroke(
+          points: List.from(_currentPoints),
+          timestamps: List.from(_currentTimestamps),
+          color: _currentColor,
+          strokeWidth: _strokeWidth,
+          brushType: _brushType,
+        ),
+      );
       _currentPoints.clear();
       _currentTimestamps.clear();
     });
@@ -433,31 +515,46 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     });
     final service = ref.read(modelServiceProvider);
     final allPoints = _strokes.expand((stroke) => stroke.points).toList();
-    final minX = allPoints.map((point) => point.dx).reduce((a, b) => a < b ? a : b);
-    final maxX = allPoints.map((point) => point.dx).reduce((a, b) => a > b ? a : b);
-    final minY = allPoints.map((point) => point.dy).reduce((a, b) => a < b ? a : b);
-    final maxY = allPoints.map((point) => point.dy).reduce((a, b) => a > b ? a : b);
+    final minX = allPoints
+        .map((point) => point.dx)
+        .reduce((a, b) => a < b ? a : b);
+    final maxX = allPoints
+        .map((point) => point.dx)
+        .reduce((a, b) => a > b ? a : b);
+    final minY = allPoints
+        .map((point) => point.dy)
+        .reduce((a, b) => a < b ? a : b);
+    final maxY = allPoints
+        .map((point) => point.dy)
+        .reduce((a, b) => a > b ? a : b);
     final inkBounds = Rect.fromLTRB(minX, minY, maxX, maxY).inflate(24);
     final result = await service.recognizeContent(
       _strokes
-          .map((stroke) => List.generate(
-                stroke.points.length,
-                (index) => InkSample(
-                  stroke.points[index].dx - inkBounds.left,
-                  stroke.points[index].dy - inkBounds.top,
-                  stroke.timestamps[index],
-                ),
-                growable: false,
-              ))
+          .map(
+            (stroke) => List.generate(
+              stroke.points.length,
+              (index) => InkSample(
+                stroke.points[index].dx - inkBounds.left,
+                stroke.points[index].dy - inkBounds.top,
+                stroke.timestamps[index],
+              ),
+              growable: false,
+            ),
+          )
           .toList(growable: false),
       writingWidth: inkBounds.width,
       writingHeight: inkBounds.height,
     );
     if (!mounted || requestId != _analysisRequestId) return;
-    final graph = ref.read(mathFeatureProvider).graphRecognizedText(result.text);
-    final compoundName =
-        ref.read(chemistryFeatureProvider).detectCompoundName(result.text);
-    final biologyTopic = ref.read(biologyFeatureProvider).detectTopic(result.text);
+    final graph = ref
+        .read(mathFeatureProvider)
+        .graphRecognizedText(result.text);
+    final compoundName = ref
+        .read(chemistryFeatureProvider)
+        .detectCompoundName(result.text);
+    final biologyTopic = ref
+        .read(biologyFeatureProvider)
+        .detectTopic(result.text);
     setState(() {
       _recognitionResult = result.text;
       _plotSpots = graph?.chart.spots
@@ -474,7 +571,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
 
     if (compoundName != null) {
       try {
-        final compound = await ref.read(pubChemServiceProvider).lookup(compoundName);
+        final compound = await ref
+            .read(pubChemServiceProvider)
+            .lookup(compoundName);
         if (!mounted || requestId != _analysisRequestId) return;
         setState(() {
           _compound = compound;
@@ -499,23 +598,27 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Graph Visualization'),
-        content: LineChart(LineChartData(
-                gridData: const FlGridData(show: false),
-                titlesData: const FlTitlesData(show: false),
-                lineBarsData: [LineChartBarData(
-                  spots: spots,
-                  isCurved: true,
-                  curveSmoothness: 0.2,
-                  color: Theme.of(context).colorScheme.primary,
-                  barWidth: 2,
-                  dotData: const FlDotData(show: false),
-                  belowBarData: BarAreaData(show: false),
-                )],
-                minX: -10,
-                maxX: 10,
-                minY: spots.map((s) => s.y).reduce((a, b) => a < b ? a : b) - 2,
-                maxY: spots.map((s) => s.y).reduce((a, b) => a > b ? a : b) + 2,
-              )),
+        content: LineChart(
+          LineChartData(
+            gridData: const FlGridData(show: false),
+            titlesData: const FlTitlesData(show: false),
+            lineBarsData: [
+              LineChartBarData(
+                spots: spots,
+                isCurved: true,
+                curveSmoothness: 0.2,
+                color: Theme.of(context).colorScheme.primary,
+                barWidth: 2,
+                dotData: const FlDotData(show: false),
+                belowBarData: BarAreaData(show: false),
+              ),
+            ],
+            minX: -10,
+            maxX: 10,
+            minY: spots.map((s) => s.y).reduce((a, b) => a < b ? a : b) - 2,
+            maxY: spots.map((s) => s.y).reduce((a, b) => a > b ? a : b) + 2,
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
@@ -536,128 +639,165 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
         if (saved && mounted) Navigator.of(context).pop();
       },
       child: Scaffold(
-      appBar: AppBar(
-        title: GestureDetector(
-          onTap: _renameNote,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(_title, maxLines: 1, overflow: TextOverflow.ellipsis),
-            Text(_saveError ?? (_saving ? 'Saving…' : (_dirty ? 'Unsaved changes' : 'Saved')),
-                style: Theme.of(context).textTheme.labelSmall),
-          ]),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.save_outlined),
-            tooltip: 'Save note',
-            onPressed: _loaded && !_loadFailed && !_saving ? () => _saveNote(force: true) : null,
+        appBar: AppBar(
+          title: GestureDetector(
+            onTap: _renameNote,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(_title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(
+                  _saveError ??
+                      (_saving
+                          ? 'Saving…'
+                          : (_dirty ? 'Unsaved changes' : 'Saved')),
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+              ],
+            ),
           ),
-          _modeBtn(Icons.draw, ToolMode.pen),
-          _modeBtn(Icons.format_clear, ToolMode.eraser),
-          _modeBtn(Icons.open_with, ToolMode.pan),
-          const SizedBox(width: 8),
-          IconButton(
-            icon: _isAnalyzing
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.auto_awesome),
-            tooltip: 'Recognize handwriting',
-            onPressed: _isAnalyzing ? null : _analyze,
-          ),
-          if (_plotSpots != null)
+          actions: [
             IconButton(
-              icon: const Icon(Icons.show_chart),
-              tooltip: 'Open graph',
-              onPressed: _showGraphDialog,
+              icon: const Icon(Icons.save_outlined),
+              tooltip: 'Save note',
+              onPressed: _loaded && !_loadFailed && !_saving
+                  ? () => _saveNote(force: true)
+                  : null,
             ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: Column(
-        children: [
-      _StyleBar(
-            color: _currentColor, width: _strokeWidth,
-            onColorChanged: (c) => setState(() => _currentColor = c),
-            onWidthChanged: (w) => setState(() => _strokeWidth = w),
-            onClear: _loadFailed ? () {} : _confirmClear,
-          ),
-          const Divider(height: 1),
-          if (_loadFailed)
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('This note could not be loaded. Canvas edits are disabled to protect saved data.'),
+            _modeBtn(Icons.draw, ToolMode.pen),
+            _modeBtn(Icons.format_clear, ToolMode.eraser),
+            _modeBtn(Icons.open_with, ToolMode.pan),
+            const SizedBox(width: 8),
+            IconButton(
+              icon: _isAnalyzing
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.auto_awesome),
+              tooltip: 'Recognize handwriting',
+              onPressed: _isAnalyzing ? null : _analyze,
             ),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                _viewportSize = constraints.biggest;
-                if (!_canvasCentered) {
-                  _canvasCentered = true;
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (!mounted) return;
-                    _transformController.value = Matrix4.translationValues(
-                      (constraints.maxWidth - _boardSize) / 2,
-                      (constraints.maxHeight - _boardSize) / 2,
-                      0,
-                    );
-                  });
-                }
-                return InteractiveViewer(
-                  transformationController: _transformController,
-                  constrained: false,
-                  panEnabled: _mode == ToolMode.pan,
-                  scaleEnabled: true,
-                  boundaryMargin: const EdgeInsets.all(_boardSize * 2),
-                  minScale: 0.2,
-                  maxScale: 5,
-                  child: GestureDetector(
-                    onPanStart: _loaded && !_loadFailed ? _onPanStart : null,
-                    onPanUpdate: _loaded && !_loadFailed ? _onPanUpdate : null,
-                    onPanEnd: _loaded && !_loadFailed ? _onPanEnd : null,
-                    child: CustomPaint(
-                      size: const Size(_boardSize, _boardSize),
-                      painter: StrokePainter(
-                        strokes: _strokes,
-                        currentPoints: _currentPoints,
-                        diagrams: _diagrams,
-                        diagramImages: _diagramImages,
-                        currentColor: _currentColor,
-                        currentStrokeWidth: _strokeWidth,
+            if (_plotSpots != null)
+              IconButton(
+                icon: const Icon(Icons.show_chart),
+                tooltip: 'Open graph',
+                onPressed: _showGraphDialog,
+              ),
+            const SizedBox(width: 8),
+          ],
+        ),
+        body: Column(
+          children: [
+            _StyleBar(
+              color: _currentColor,
+              width: _strokeWidth,
+              brushType: _brushType,
+              onColorChanged: (c) => setState(() => _currentColor = c),
+              onWidthChanged: (w) => setState(() => _strokeWidth = w),
+              onBrushChanged: (brush) => setState(() {
+                _brushType = brush;
+                _mode = brush == BrushType.eraser
+                    ? ToolMode.eraser
+                    : ToolMode.pen;
+              }),
+              onClear: _loadFailed ? () {} : _confirmClear,
+            ),
+            const Divider(height: 1),
+            if (_loadFailed)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text(
+                  'This note could not be loaded. Canvas edits are disabled to protect saved data.',
+                ),
+              ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  _viewportSize = constraints.biggest;
+                  if (!_canvasCentered) {
+                    _canvasCentered = true;
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (!mounted) return;
+                      _transformController.value = Matrix4.translationValues(
+                        (constraints.maxWidth - _boardSize) / 2,
+                        (constraints.maxHeight - _boardSize) / 2,
+                        0,
+                      );
+                    });
+                  }
+                  return InteractiveViewer(
+                    transformationController: _transformController,
+                    constrained: false,
+                    panEnabled: _mode == ToolMode.pan,
+                    scaleEnabled: true,
+                    boundaryMargin: const EdgeInsets.all(_boardSize * 2),
+                    minScale: 0.2,
+                    maxScale: 5,
+                    child: GestureDetector(
+                      onPanStart: _loaded && !_loadFailed ? _onPanStart : null,
+                      onPanUpdate: _loaded && !_loadFailed
+                          ? _onPanUpdate
+                          : null,
+                      onPanEnd: _loaded && !_loadFailed ? _onPanEnd : null,
+                      child: CustomPaint(
+                        size: const Size(_boardSize, _boardSize),
+                        painter: StrokePainter(
+                          strokes: _strokes,
+                          currentPoints: _currentPoints,
+                          diagrams: _diagrams,
+                          diagramImages: _diagramImages,
+                          currentColor: _currentColor,
+                          currentStrokeWidth: _strokeWidth,
+                          currentBrushType: _brushType,
+                        ),
                       ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
-          ),
-          if (_recognitionResult != null || _plotSpots != null)
-            _ResultPanel(
-              result: _recognitionResult,
-              expression: _plotExpression,
-              spots: _plotSpots,
-            ),
-          if (_compound != null || _chemistryStatus != null)
-            _MoleculePanel(compound: _compound, status: _chemistryStatus),
-          if (_biologyTopic != null)
-            _BiologyPanel(
-              topic: _biologyTopic!,
-              onAdd: () => _insertBiologyDiagram(_biologyTopic!),
-            ),
-          if (_biologyError != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(_biologyError!, style: const TextStyle(color: Colors.orangeAccent)),
-            ),
-          const SizedBox(height: 8),
-        ],
-      ),
+            if (_recognitionResult != null || _plotSpots != null)
+              _ResultPanel(
+                result: _recognitionResult,
+                expression: _plotExpression,
+                spots: _plotSpots,
+              ),
+            if (_compound != null || _chemistryStatus != null)
+              _MoleculePanel(compound: _compound, status: _chemistryStatus),
+            if (_biologyTopic != null)
+              _BiologyPanel(
+                topic: _biologyTopic!,
+                onAdd: () => _insertBiologyDiagram(_biologyTopic!),
+              ),
+            if (_biologyError != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  _biologyError!,
+                  style: const TextStyle(color: Colors.orangeAccent),
+                ),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
       ),
     );
   }
 
   Widget _modeBtn(IconData icon, ToolMode mode) {
     return IconButton(
-      icon: Icon(icon, color: _mode == mode ? Theme.of(context).colorScheme.primary : null),
+      icon: Icon(
+        icon,
+        color: _mode == mode ? Theme.of(context).colorScheme.primary : null,
+      ),
       tooltip: mode.name,
-      onPressed: () => setState(() => _mode = mode),
+      onPressed: () => setState(() {
+        _mode = mode;
+        if (mode == ToolMode.pen) _brushType = BrushType.pen;
+        if (mode == ToolMode.eraser) _brushType = BrushType.eraser;
+      }),
     );
   }
 }
@@ -667,45 +807,155 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
 class _StyleBar extends StatelessWidget {
   final Color color;
   final double width;
+  final BrushType brushType;
   final void Function(Color) onColorChanged;
   final void Function(double) onWidthChanged;
+  final void Function(BrushType) onBrushChanged;
   final VoidCallback onClear;
-  const _StyleBar({required this.color, required this.width,
-    required this.onColorChanged, required this.onWidthChanged, required this.onClear});
+  const _StyleBar({
+    required this.color,
+    required this.width,
+    required this.brushType,
+    required this.onColorChanged,
+    required this.onWidthChanged,
+    required this.onBrushChanged,
+    required this.onClear,
+  });
 
   @override
   Widget build(BuildContext context) {
-    const colors = [Color(0xFF38BDF8), Color(0xFFA78BFA), Color(0xFF34D399),
-                    Color(0xFFFBBF24), Color(0xFFF87171), Colors.white];
+    const colors = [
+      Color(0xFF38BDF8),
+      Color(0xFFA78BFA),
+      Color(0xFF34D399),
+      Color(0xFFFBBF24),
+      Color(0xFFF87171),
+      Colors.white,
+    ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Color:', style: TextStyle(fontSize: 13)),
-          const SizedBox(width: 8),
-          Wrap(spacing: 6, children: colors.map((c) => _Dot(color: c, sel: color == c, onTap: () => onColorChanged(c))).toList()),
-          const Spacer(),
-          const Text('Width:', style: TextStyle(fontSize: 13)),
-          const SizedBox(width: 8),
-          SizedBox(width: 100, child: Slider(value: width, min: 1, max: 8, divisions: 7, onChanged: onWidthChanged)),
-          const SizedBox(width: 8),
-          IconButton(icon: const Icon(Icons.delete_outline, size: 20), onPressed: onClear),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: BrushType.values
+                  .map(
+                    (brush) => Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: _BrushTypeChip(
+                        brushType: brush,
+                        selected: brushType == brush,
+                        onSelected: () => onBrushChanged(brush),
+                      ),
+                    ),
+                  )
+                  .toList(growable: false),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                const Text('Color:', style: TextStyle(fontSize: 13)),
+                const SizedBox(width: 8),
+                Wrap(
+                  spacing: 6,
+                  children: colors
+                      .map(
+                        (c) => _Dot(
+                          color: c,
+                          sel: color == c,
+                          onTap: () => onColorChanged(c),
+                        ),
+                      )
+                      .toList(),
+                ),
+                const SizedBox(width: 16),
+                const Text('Width:', style: TextStyle(fontSize: 13)),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 100,
+                  child: Slider(
+                    value: width,
+                    min: 1,
+                    max: 8,
+                    divisions: 7,
+                    onChanged: onWidthChanged,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline, size: 20),
+                  onPressed: onClear,
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 }
 
+class _BrushTypeChip extends StatelessWidget {
+  const _BrushTypeChip({
+    required this.brushType,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final BrushType brushType;
+  final bool selected;
+  final VoidCallback onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = switch (brushType) {
+      BrushType.pen => Icons.edit,
+      BrushType.pencil => Icons.create,
+      BrushType.marker => Icons.border_color,
+      BrushType.watercolor => Icons.brush,
+      BrushType.airbrush => Icons.blur_on,
+      BrushType.eraser => Icons.auto_fix_normal,
+    };
+    final label = brushType.name[0].toUpperCase() + brushType.name.substring(1);
+    return Tooltip(
+      message: label,
+      child: ChoiceChip(
+        avatar: Icon(icon, size: 16),
+        label: Text(label),
+        selected: selected,
+        onSelected: (_) => onSelected(),
+      ),
+    );
+  }
+}
+
 class _Dot extends StatelessWidget {
-  final Color color; final bool sel; final VoidCallback onTap;
+  final Color color;
+  final bool sel;
+  final VoidCallback onTap;
   const _Dot({required this.color, required this.sel, required this.onTap});
   @override
   Widget build(BuildContext context) => GestureDetector(
     onTap: onTap,
-    child: Container(width: 28, height: 28, decoration: BoxDecoration(
-      color: color, shape: BoxShape.circle,
-      border: Border.all(color: sel ? Theme.of(context).colorScheme.primary : Colors.transparent, width: 2),
-    )),
+    child: Container(
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: sel
+              ? Theme.of(context).colorScheme.primary
+              : Colors.transparent,
+          width: 2,
+        ),
+      ),
+    ),
   );
 }
 
@@ -720,36 +970,69 @@ class _ResultPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: BoxDecoration(color: const Color(0xFF1E293B), borderRadius: const BorderRadius.vertical(top: Radius.circular(12))),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E293B),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+      ),
       padding: const EdgeInsets.all(16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (result != null) ...[
-          const Text('Recognition:', style: TextStyle(fontSize: 12, color: Colors.grey)),
-          const SizedBox(height: 4),
-          Text(result!, style: const TextStyle(fontSize: 16, fontFamily: 'monospace')),
-          const SizedBox(height: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (result != null) ...[
+            const Text(
+              'Recognition:',
+              style: TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              result!,
+              style: const TextStyle(fontSize: 16, fontFamily: 'monospace'),
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (spots != null && spots!.isNotEmpty) ...[
+            Text(
+              'Graph: y = ${expression ?? ''}',
+              style: const TextStyle(fontSize: 13, color: Colors.grey),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Plot:',
+              style: TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 200,
+              child: LineChart(
+                LineChartData(
+                  gridData: const FlGridData(show: false),
+                  titlesData: const FlTitlesData(show: false),
+                  lineBarsData: [
+                    LineChartBarData(
+                      spots: spots!,
+                      isCurved: true,
+                      curveSmoothness: 0.2,
+                      color: Theme.of(context).colorScheme.primary,
+                      barWidth: 2,
+                      dotData: const FlDotData(show: false),
+                      belowBarData: BarAreaData(show: false),
+                    ),
+                  ],
+                  minX: -10,
+                  maxX: 10,
+                  minY:
+                      spots!.map((s) => s.y).reduce((a, b) => a < b ? a : b) -
+                      2,
+                  maxY:
+                      spots!.map((s) => s.y).reduce((a, b) => a > b ? a : b) +
+                      2,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
         ],
-        if (spots != null && spots!.isNotEmpty) ...[
-          Text(
-            'Graph: y = ${expression ?? ''}',
-            style: const TextStyle(fontSize: 13, color: Colors.grey),
-          ),
-          const SizedBox(height: 8),
-          const Text('Plot:', style: TextStyle(fontSize: 12, color: Colors.grey)),
-          const SizedBox(height: 8),
-          SizedBox(height: 200, child: LineChart(LineChartData(
-            gridData: const FlGridData(show: false),
-            titlesData: const FlTitlesData(show: false),
-            lineBarsData: [LineChartBarData(spots: spots!, isCurved: true, curveSmoothness: 0.2,
-              color: Theme.of(context).colorScheme.primary, barWidth: 2,
-              dotData: const FlDotData(show: false), belowBarData: BarAreaData(show: false))],
-            minX: -10, maxX: 10,
-            minY: spots!.map((s) => s.y).reduce((a, b) => a < b ? a : b) - 2,
-            maxY: spots!.map((s) => s.y).reduce((a, b) => a > b ? a : b) + 2,
-          ))),
-          const SizedBox(height: 8),
-        ],
-      ]),
+      ),
     );
   }
 }
@@ -812,7 +1095,9 @@ class _MoleculePanelState extends ConsumerState<_MoleculePanel> {
                   const Icon(Icons.science_outlined, color: Color(0xFF34D399)),
                   const SizedBox(width: 12),
                 ],
-                Expanded(child: Text(widget.status ?? 'Compound lookup unavailable.')),
+                Expanded(
+                  child: Text(widget.status ?? 'Compound lookup unavailable.'),
+                ),
               ],
             )
           : FutureBuilder<String?>(
@@ -833,7 +1118,10 @@ class _MoleculePanelState extends ConsumerState<_MoleculePanel> {
                         ),
                         Text(
                           'PubChem · CID ${value.cid}',
-                          style: const TextStyle(color: Colors.white54, fontSize: 11),
+                          style: const TextStyle(
+                            color: Colors.white54,
+                            fontSize: 11,
+                          ),
                         ),
                       ],
                     ),
@@ -844,15 +1132,17 @@ class _MoleculePanelState extends ConsumerState<_MoleculePanel> {
                       child: snapshot.connectionState == ConnectionState.waiting
                           ? const Center(child: CircularProgressIndicator())
                           : sdf == null
-                              ? Center(
-                                  child: Image.network(
-                                    value.structureImage.toString(),
-                                    fit: BoxFit.contain,
-                                    errorBuilder: (_, __, ___) =>
-                                        const Icon(Icons.science_outlined, size: 48),
-                                  ),
-                                )
-                              : _Molecule3DView(sdf: sdf),
+                          ? Center(
+                              child: Image.network(
+                                value.structureImage.toString(),
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) => const Icon(
+                                  Icons.science_outlined,
+                                  size: 48,
+                                ),
+                              ),
+                            )
+                          : _Molecule3DView(sdf: sdf),
                     ),
                     if (sdf != null)
                       const Text(
@@ -866,7 +1156,10 @@ class _MoleculePanelState extends ConsumerState<_MoleculePanel> {
                         value.iupacName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white70, fontSize: 12),
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                        ),
                       ),
                   ],
                 );
@@ -915,10 +1208,19 @@ class _BiologyPanel extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('Biology diagram',
-                    style: TextStyle(color: Colors.white54, fontSize: 11)),
-                Text(topic.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-                Text(topic.summary, maxLines: 2, overflow: TextOverflow.ellipsis),
+                const Text(
+                  'Biology diagram',
+                  style: TextStyle(color: Colors.white54, fontSize: 11),
+                ),
+                Text(
+                  topic.title,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  topic.summary,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 TextButton.icon(
                   onPressed: onAdd,
                   icon: const Icon(Icons.add_to_photos_outlined, size: 18),
@@ -926,8 +1228,10 @@ class _BiologyPanel extends StatelessWidget {
                 ),
                 InkWell(
                   onTap: () => _showAttribution(context, topic),
-                  child: const Text('Image attribution',
-                      style: TextStyle(color: Color(0xFF7DD3FC), fontSize: 11)),
+                  child: const Text(
+                    'Image attribution',
+                    style: TextStyle(color: Color(0xFF7DD3FC), fontSize: 11),
+                  ),
                 ),
               ],
             ),
@@ -958,7 +1262,10 @@ class _BiologyPanel extends StatelessWidget {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
         ],
       ),
     );
@@ -1005,7 +1312,7 @@ class _Molecule3DViewState extends State<_Molecule3DView> {
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: WebViewWidget(controller: _controller),
-      );
+    borderRadius: BorderRadius.circular(8),
+    child: WebViewWidget(controller: _controller),
+  );
 }

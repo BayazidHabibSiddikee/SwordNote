@@ -1,46 +1,59 @@
 import 'dart:convert';
 import 'dart:math';
 
+enum BrushType { pen, pencil, marker, watercolor, airbrush, eraser }
+
 class CanvasPoint {
   final double x;
   final double y;
   final int timestamp;
 
-  const CanvasPoint({required this.x, required this.y, required this.timestamp});
+  const CanvasPoint({
+    required this.x,
+    required this.y,
+    required this.timestamp,
+  });
 
   Map<String, Object> toJson() => {'x': x, 'y': y, 'timestamp': timestamp};
 
   factory CanvasPoint.fromJson(Map<String, dynamic> json) => CanvasPoint(
-        x: (json['x'] as num).toDouble(),
-        y: (json['y'] as num).toDouble(),
-        timestamp: json['timestamp'] as int,
-      );
+    x: (json['x'] as num).toDouble(),
+    y: (json['y'] as num).toDouble(),
+    timestamp: json['timestamp'] as int,
+  );
 }
 
 class CanvasStroke {
   final List<CanvasPoint> points;
   final int colorValue;
   final double width;
+  final BrushType brushType;
 
   const CanvasStroke({
     required this.points,
     required this.colorValue,
     required this.width,
+    this.brushType = BrushType.pen,
   });
 
   Map<String, Object> toJson() => {
-        'points': points.map((point) => point.toJson()).toList(growable: false),
-        'colorValue': colorValue,
-        'width': width,
-      };
+    'points': points.map((point) => point.toJson()).toList(growable: false),
+    'colorValue': colorValue,
+    'width': width,
+    'brushType': brushType.name,
+  };
 
   factory CanvasStroke.fromJson(Map<String, dynamic> json) => CanvasStroke(
-        points: (json['points'] as List<dynamic>)
-            .map((point) => CanvasPoint.fromJson(point as Map<String, dynamic>))
-            .toList(growable: false),
-        colorValue: json['colorValue'] as int,
-        width: (json['width'] as num).toDouble(),
-      );
+    points: (json['points'] as List<dynamic>)
+        .map((point) => CanvasPoint.fromJson(point as Map<String, dynamic>))
+        .toList(growable: false),
+    colorValue: json['colorValue'] as int,
+    width: (json['width'] as num).toDouble(),
+    brushType: BrushType.values.firstWhere(
+      (brush) => brush.name == json['brushType'],
+      orElse: () => BrushType.pen,
+    ),
+  );
 }
 
 class CanvasDiagram {
@@ -61,22 +74,22 @@ class CanvasDiagram {
   });
 
   Map<String, Object> toJson() => {
-        'title': title,
-        'assetPath': assetPath,
-        'x': x,
-        'y': y,
-        'width': width,
-        'height': height,
-      };
+    'title': title,
+    'assetPath': assetPath,
+    'x': x,
+    'y': y,
+    'width': width,
+    'height': height,
+  };
 
   factory CanvasDiagram.fromJson(Map<String, dynamic> json) => CanvasDiagram(
-        title: json['title'] as String,
-        assetPath: json['assetPath'] as String,
-        x: (json['x'] as num).toDouble(),
-        y: (json['y'] as num).toDouble(),
-        width: (json['width'] as num).toDouble(),
-        height: (json['height'] as num).toDouble(),
-      );
+    title: json['title'] as String,
+    assetPath: json['assetPath'] as String,
+    x: (json['x'] as num).toDouble(),
+    y: (json['y'] as num).toDouble(),
+    width: (json['width'] as num).toDouble(),
+    height: (json['height'] as num).toDouble(),
+  );
 }
 
 class CanvasNote {
@@ -102,13 +115,17 @@ class CanvasNote {
   }
 
   Map<String, Object?> toRow() => {
-        'id': id,
-        'title': title,
-        'strokes_json': jsonEncode(strokes.map((stroke) => stroke.toJson()).toList()),
-        'elements_json': jsonEncode(diagrams.map((diagram) => diagram.toJson()).toList()),
-        'created_at': createdAt.millisecondsSinceEpoch,
-        'updated_at': updatedAt.millisecondsSinceEpoch,
-      };
+    'id': id,
+    'title': title,
+    'strokes_json': jsonEncode(
+      strokes.map((stroke) => stroke.toJson()).toList(),
+    ),
+    'elements_json': jsonEncode(
+      diagrams.map((diagram) => diagram.toJson()).toList(),
+    ),
+    'created_at': createdAt.millisecondsSinceEpoch,
+    'updated_at': updatedAt.millisecondsSinceEpoch,
+  };
 
   factory CanvasNote.fromRow(Map<String, Object?> row) {
     final decodedStrokes = row['strokes_json'];
@@ -119,16 +136,21 @@ class CanvasNote {
     final List<dynamic> diagramsJson = decodedDiagrams == null
         ? const []
         : decodedDiagrams is String
-            ? jsonDecode(decodedDiagrams) as List<dynamic>
-            : decodedDiagrams as List<dynamic>;
+        ? jsonDecode(decodedDiagrams) as List<dynamic>
+        : decodedDiagrams as List<dynamic>;
     return CanvasNote(
       id: row['id'] as String,
       title: row['title'] as String,
       strokes: strokesJson
-          .map((stroke) => CanvasStroke.fromJson(stroke as Map<String, dynamic>))
+          .map(
+            (stroke) => CanvasStroke.fromJson(stroke as Map<String, dynamic>),
+          )
           .toList(growable: false),
       diagrams: diagramsJson
-          .map((diagram) => CanvasDiagram.fromJson(diagram as Map<String, dynamic>))
+          .map(
+            (diagram) =>
+                CanvasDiagram.fromJson(diagram as Map<String, dynamic>),
+          )
           .toList(growable: false),
       createdAt: DateTime.fromMillisecondsSinceEpoch(row['created_at'] as int),
       updatedAt: DateTime.fromMillisecondsSinceEpoch(row['updated_at'] as int),

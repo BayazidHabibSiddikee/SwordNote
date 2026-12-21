@@ -7,10 +7,7 @@
 
 ## 🔴 NOW (Active Sprint)
 
-- [ ] **[CANVAS-01]** Fix `_BrushTypeChip` — remove `iconData` param, compute icon inside `build()` via `switch` on `BrushType` enum. `flutter analyze` must pass 0 errors.
-- [ ] **[CANVAS-02]** Verify all 6 brush types (`pen, pencil, marker, watercolor, airbrush, eraser`) render correct icons and switch tool mode correctly.
-- [ ] **[CANVAS-03]** Run `flutter test` — all 2 existing canvas tests must pass after brush chip rewrite.
-- [ ] **[ML-01]** Integrate Google ML Kit Digital Ink Recognition — free tier HTR on `PointerEvent` strokes. Returns text string to `InkRecognitionProvider`.
+No active items. Brush rendering, persistence, and handwriting recognition are implemented; the current next priority is selected from the PDF plan as work continues.
 
 ---
 
@@ -41,6 +38,11 @@
 ---
 
 ## ✅ DONE
+
+- [x] **[CANVAS-01]** Added brush chips with icons selected from the `BrushType` enum inside `build()` (Dec 22 2026)
+- [x] **[CANVAS-02]** Implemented pen, pencil, marker, watercolor, airbrush, and eraser rendering and tool switching (Dec 22 2026)
+- [x] **[CANVAS-03]** Verified brush UI and stroke style serialization with `flutter test` (Dec 22 2026)
+- [x] **[ML-01]** Integrated offline Google ML Kit Digital Ink Recognition with timestamped canvas strokes (Dec 22 2026)
 
 - [x] **[CHEM-01]** Added chemistry triggers for common names and explicit `Compound:`/`Molecule:` labels in recognized text (Dec 22 2026)
 - [x] **[CHEM-02]** Added a timeout-bound PubChem PUG REST client returning CID, formula, SMILES, and IUPAC name (Dec 22 2026)
