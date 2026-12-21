@@ -1,111 +1,112 @@
-import 'dart:io';
-import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show MethodChannel, PlatformException, rootBundle;
-import 'package:path_provider/path_provider.dart';
+import 'package:google_mlkit_digital_ink_recognition/google_mlkit_digital_ink_recognition.dart';
 import 'models.dart';
 
-// Platform channel name must match the Kotlin plugin channel name.
-const platform = MethodChannel('com.swordnote.swordnote/model_service');
-
-// On-device model service — mirrors CupCake's LlamaEngine pattern.
+/// Offline handwriting recognition backed by Google's Digital Ink model.
 ///
-/// Loads a GGUF model from app bundle, runs inference via JNI (C++ llama.cpp),
-/// and exposes a simple `recognizeContent` API for the canvas feature.
-///
-/// The bundled Qwen text model is loaded through the Android JNI bridge.
-/// Raster image recognition remains unavailable until an OCR or vision model
-/// is integrated.
+/// ML Kit downloads the English language model on first use. Recognition then
+/// runs locally from the original timestamped pen strokes.
 class ModelService {
-  static const _kModelFileName = 'qwen2.5-0.5b-q4_0.gguf';
+  static const _languageCode = 'en';
 
-  bool _loaded = false;
+  final DigitalInkRecognizerModelManager _modelManager =
+      DigitalInkRecognizerModelManager();
+  final DigitalInkRecognizer _recognizer =
+      DigitalInkRecognizer(languageCode: _languageCode);
+
+  bool _closed = false;
   String? _errorMessage;
-  String? _modelFilePath;
 
-  String? get modelFilePath => _modelFilePath;
-
-  /// Copy the bundled GGUF model from assets to the app's files dir.
-  Future<File> _copyModelFromAssets() async {
-    final dir = await getApplicationDocumentsDirectory();
-    final modelDir = Directory('${dir.path}/models');
-    await modelDir.create(recursive: true);
-    final modelFile = File('${modelDir.path}/$_kModelFileName');
-
-    if (modelFile.existsSync() && modelFile.lengthSync() > 1_000_000) {
-      debugPrint('ModelService: model already exists (${modelFile.lengthSync()} bytes)');
-      return modelFile;
-    }
-
-    debugPrint('ModelService: copying model from assets…');
-    final data = await rootBundle.load('assets/models/$_kModelFileName');
-    await modelFile.writeAsBytes(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
-    debugPrint('ModelService: model copied (${modelFile.lengthSync()} bytes)');
-    return modelFile;
-  }
-
-  /// Check if the bundled model file exists and is valid (4-byte GGUF magic).
-  Future<bool> _isValidGguf(File file) async {
-    if (!file.existsSync() || file.lengthSync() < 8) return false;
-    final bytes = await file.readAsBytes();
-    return bytes.length >= 4 &&
-        bytes[0] == 0x47 && bytes[1] == 0x47 &&
-        bytes[2] == 0x55 && bytes[3] == 0x46; // 'GGUF'
-  }
-
-  /// Load the model into native memory. Returns true on success.
-  Future<bool> load() async {
-    if (_loaded) return true;
-    _errorMessage = null;
-    try {
-      final modelFile = await _copyModelFromAssets();
-      if (!await _isValidGguf(modelFile)) {
-        throw const FormatException('Bundled model is not a valid GGUF file.');
-      }
-      _modelFilePath = modelFile.path;
-      _loaded = await platform.invokeMethod<bool>(
-            'loadModel',
-            {'modelPath': modelFile.path},
-          ) ??
-          false;
-      if (!_loaded) _errorMessage = 'Native model failed to load.';
-    } on PlatformException catch (e) {
-      _loaded = false;
-      _errorMessage = 'Failed to initialize native model: ${e.message}';
-    } on Object catch (e) {
-      _loaded = false;
-      _errorMessage = 'Failed to load model: $e';
-    }
-
-    return _loaded;
-  }
-
-  /// Check if model is loaded and ready.
-  Future<bool> isModelReady() async => _loaded;
-
-  /// Get last error message, if any.
   String? get errorMessage => _errorMessage;
 
-  /// Recognize STEM content from an image.
-  /// Returns a [RecognitionResult] with extracted text and optional chart data.
-  Future<RecognitionResult> recognizeContent(Uint8List imageBytes) async {
-    if (!_loaded) {
-      return const RecognitionResult(text: '(model not loaded)');
+  Future<bool> isModelReady() async {
+    if (_closed) return false;
+    try {
+      return await _modelManager.isModelDownloaded(_languageCode);
+    } catch (error) {
+      _errorMessage = 'Could not check handwriting model: $error';
+      return false;
     }
-    // The current bundled Qwen2.5 text model cannot consume raster images.
-    // Keep the image bytes out of the text-only JNI API until an OCR model is wired in.
-    return const RecognitionResult(
-      text: 'Image recognition is not available with the bundled text model.',
-    );
   }
 
-  /// Release native model resources.
-  Future<void> unload() async {
-    try {
-      await platform.invokeMethod<void>('releaseModel');
-    } on PlatformException catch (e) {
-      _errorMessage = 'Failed to release native model: ${e.message}';
+  /// Ensure the free English model is available, downloading it when needed.
+  Future<bool> load() async {
+    if (_closed) {
+      _errorMessage = 'Handwriting recognizer is closed.';
+      return false;
     }
-    _loaded = false;
+    _errorMessage = null;
+    try {
+      if (await _modelManager.isModelDownloaded(_languageCode)) return true;
+      final downloaded = await _modelManager.downloadModel(
+        _languageCode,
+        isWifiRequired: false,
+      );
+      if (!downloaded) {
+        _errorMessage = 'Could not download the English handwriting model.';
+      }
+      return downloaded;
+    } catch (error) {
+      _errorMessage = 'Could not prepare handwriting recognition: $error';
+      return false;
+    }
+  }
+
+  Future<RecognitionResult> recognizeContent(
+    List<List<InkSample>> strokes, {
+    required double writingWidth,
+    required double writingHeight,
+    String preContext = '',
+  }) async {
+    if (_closed) {
+      return const RecognitionResult(text: 'Handwriting recognizer is closed.');
+    }
+    if (strokes.isEmpty || strokes.every((stroke) => stroke.isEmpty)) {
+      return const RecognitionResult(text: 'Write something before analyzing.');
+    }
+
+    try {
+      if (!await load()) {
+        return RecognitionResult(
+          text: _errorMessage ?? 'Handwriting model is unavailable.',
+        );
+      }
+
+      final ink = Ink();
+      ink.strokes = strokes
+          .where((stroke) => stroke.isNotEmpty)
+          .map((samples) {
+            final stroke = Stroke();
+            stroke.points = samples
+                .map((sample) => StrokePoint(
+                      x: sample.x,
+                      y: sample.y,
+                      t: sample.timestamp,
+                    ))
+                .toList(growable: false);
+            return stroke;
+          })
+          .toList(growable: false);
+
+      final context = DigitalInkRecognitionContext(
+        preContext: preContext,
+        writingArea: WritingArea(width: writingWidth, height: writingHeight),
+      );
+      final candidates = await _recognizer.recognize(ink, context: context);
+      if (candidates.isEmpty) {
+        return const RecognitionResult(text: 'No handwriting was recognized.');
+      }
+      return RecognitionResult(text: candidates.first.text);
+    } catch (error, stackTrace) {
+      debugPrint('Digital Ink recognition failed: $error\n$stackTrace');
+      _errorMessage = 'Handwriting recognition failed: $error';
+      return RecognitionResult(text: _errorMessage!);
+    }
+  }
+
+  Future<void> unload() async {
+    if (_closed) return;
+    _closed = true;
+    await _recognizer.close();
   }
 }

@@ -1,4 +1,11 @@
-import 'dart:typed_data';
+/// One sampled point from a pen stroke. Timestamp is milliseconds since epoch.
+class InkSample {
+  final double x;
+  final double y;
+  final int timestamp;
+
+  const InkSample(this.x, this.y, this.timestamp);
+}
 
 /// Model output: recognized text plus optional chart data
 class RecognitionResult {

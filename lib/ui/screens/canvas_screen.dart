@@ -1,9 +1,7 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'dart:ui' as ui show ImageByteFormat, PictureRecorder;
 import 'package:math_expressions/math_expressions.dart';
 import '../../providers/model_providers.dart';
 import '../../services/model/model_service.dart';
@@ -15,9 +13,15 @@ enum ToolMode { pen, eraser }
 
 class PenStroke {
   final List<Offset> points;
+  final List<int> timestamps;
   final Color color;
   final double strokeWidth;
-  PenStroke({required this.points, required this.color, required this.strokeWidth});
+  PenStroke({
+    required this.points,
+    required this.timestamps,
+    required this.color,
+    required this.strokeWidth,
+  });
 }
 
 // ─── Custom painter ──────────────────────────────────────────────────────────
@@ -73,6 +77,8 @@ class CanvasScreen extends ConsumerStatefulWidget {
 class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   final List<PenStroke> _strokes = [];
   final List<Offset> _currentPoints = [];
+  final List<int> _currentTimestamps = [];
+  final GlobalKey _canvasKey = GlobalKey();
   Color _currentColor = const Color(0xFF38BDF8);
   double _strokeWidth = 2.5;
   ToolMode _mode = ToolMode.pen;
@@ -83,14 +89,25 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
 
   void _onPanStart(DragStartDetails details) {
     if (_mode == ToolMode.eraser) return;
-    final offset = details.localPosition;
-    if (mounted) setState(() => _currentPoints.clear());
-    if (mounted) setState(() => _currentPoints.add(offset));
+    setState(() {
+      _currentPoints
+        ..clear()
+        ..add(details.localPosition);
+      _currentTimestamps
+        ..clear()
+        ..add(DateTime.now().millisecondsSinceEpoch);
+    });
   }
 
   void _onPanUpdate(DragUpdateDetails details) {
     if (_mode == ToolMode.eraser) return;
-    if (mounted) setState(() => _currentPoints.add(details.localPosition));
+    setState(() {
+      _currentPoints.add(details.localPosition);
+      final nextTimestamp = DateTime.now().millisecondsSinceEpoch;
+      _currentTimestamps.add(
+        math.max(nextTimestamp, _currentTimestamps.last + 1).toInt(),
+      );
+    });
   }
 
   void _onPanEnd(DragEndDetails details) {
@@ -98,15 +115,20 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       final pos = _currentPoints.isNotEmpty ? _currentPoints.last : details.localPosition;
       setState(() => _strokes.removeWhere((s) => _near(s.points, pos)));
       _currentPoints.clear();
+      _currentTimestamps.clear();
       return;
     }
-    if (_currentPoints.length < 2) { _currentPoints.clear(); return; }
-    setState(() => _strokes.add(PenStroke(
-      points: List.from(_currentPoints),
-      color: _currentColor,
-      strokeWidth: _strokeWidth,
-    )));
-    _currentPoints.clear();
+    if (_currentPoints.isEmpty) return;
+    setState(() {
+      _strokes.add(PenStroke(
+        points: List.from(_currentPoints),
+        timestamps: List.from(_currentTimestamps),
+        color: _currentColor,
+        strokeWidth: _strokeWidth,
+      ));
+      _currentPoints.clear();
+      _currentTimestamps.clear();
+    });
   }
 
   bool _near(List<Offset> pts, Offset p) =>
@@ -116,25 +138,31 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     if (_strokes.isEmpty) return;
     setState(() { _isAnalyzing = true; _recognitionResult = null; _plotSpots = null; _plotLatex = null; });
     final service = ref.read(modelServiceProvider);
-    final imageBytes = await _rasterize();
-    final result = await service.recognizeContent(imageBytes);
+    final renderBox = _canvasKey.currentContext?.findRenderObject() as RenderBox?;
+    if (renderBox == null || renderBox.size.isEmpty) {
+      setState(() {
+        _isAnalyzing = false;
+        _recognitionResult = 'Canvas is not ready for recognition.';
+      });
+      return;
+    }
+    final result = await service.recognizeContent(
+      _strokes
+          .map((stroke) => List.generate(
+                stroke.points.length,
+                (index) => InkSample(
+                  stroke.points[index].dx,
+                  stroke.points[index].dy,
+                  stroke.timestamps[index],
+                ),
+                growable: false,
+              ))
+          .toList(growable: false),
+      writingWidth: renderBox.size.width,
+      writingHeight: renderBox.size.height,
+    );
     if (!mounted) return;
     setState(() { _isAnalyzing = false; _recognitionResult = result.text; });
-  }
-
-  Future<Uint8List> _rasterize() async {
-    final rec = ui.PictureRecorder();
-    final c = Canvas(rec);
-    c.drawColor(const Color(0xFFFFFFFF), BlendMode.src);
-    for (final s in _strokes) {
-      if (s.points.length < 2) continue;
-      final p = Paint()..color = s.color..strokeWidth = s.strokeWidth
-        ..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round;
-      for (int i = 1; i < s.points.length; i++) c.drawLine(s.points[i - 1], s.points[i], p);
-    }
-    final img = await rec.endRecording().toImage(800, 600);
-    final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
-    return bytes!.buffer.asUint8List();
   }
 
   void _plotChart(String latex) {
@@ -155,6 +183,48 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     } catch (e) {
       debugPrint('Could not plot: $e');
     }
+}
+
+  void _showGraphDialog(BuildContext context) {
+    if (_plotSpots == null && _plotLatex != null) {
+      _plotChart(_plotLatex!);
+    }
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Graph Visualization'),
+        content: _plotSpots != null
+            ? LineChart(LineChartData(
+                gridData: const FlGridData(show: false),
+                titlesData: const FlTitlesData(show: false),
+                lineBarsData: [LineChartBarData(
+                  spots: _plotSpots!,
+                  isCurved: true,
+                  curveSmoothness: 0.2,
+                  color: Theme.of(context).colorScheme.primary,
+                  barWidth: 2,
+                  dotData: const FlDotData(show: false),
+                  belowBarData: BarAreaData(show: false),
+                )],
+                minX: -10,
+                maxX: 10,
+                minY: _plotSpots!.map((s) => s.y).reduce((a, b) => a < b ? a : b) - 2,
+                maxY: _plotSpots!.map((s) => s.y).reduce((a, b) => a > b ? a : b) + 2,
+              ))
+            : const Text('No plot data available. Analyze first.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Close'),
+          ),
+          if (_plotLatex != null)
+            TextButton(
+              onPressed: () => _plotChart(_plotLatex!),
+              child: const Text('Regenerate'),
+            ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -170,10 +240,50 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
             icon: _isAnalyzing
                 ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                 : const Icon(Icons.auto_awesome),
-            tooltip: 'Analyze with AI',
+            tooltip: 'Recognize handwriting',
             onPressed: _isAnalyzing ? null : _analyze,
           ),
           const SizedBox(width: 8),
+          IconButton(
+            icon: const Icon(Icons.info_outline),
+            tooltip: 'Show Graph',
+            onPressed: () => showDialog(
+              context: context,
+              builder: (_) => AlertDialog(
+                title: const Text('Graph Visualization'),
+                content: _plotSpots != null
+                    ? LineChart(LineChartData(
+                        gridData: const FlGridData(show: false),
+                        titlesData: const FlTitlesData(show: false),
+                        lineBarsData: [LineChartBarData(
+                          spots: _plotSpots!,
+                          isCurved: true,
+                          curveSmoothness: 0.2,
+                          color: Theme.of(context).colorScheme.primary,
+                          barWidth: 2,
+                          dotData: const FlDotData(show: false),
+                          belowBarData: BarAreaData(show: false),
+                        )],
+                        minX: -10,
+                        maxX: 10,
+                        minY: _plotSpots!.map((s) => s.y).reduce((a, b) => a < b ? a : b) - 2,
+                        maxY: _plotSpots!.map((s) => s.y).reduce((a, b) => a > b ? a : b) + 2,
+                      ))
+                    : const Text('No plot data available. Analyze first.'),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Close'),
+                  ),
+                  if (_plotLatex != null)
+                    TextButton(
+                      onPressed: () => _plotChart(_plotLatex!),
+                      child: const Text('Regenerate'),
+                    ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
       body: Column(
@@ -182,11 +292,17 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
             color: _currentColor, width: _strokeWidth,
             onColorChanged: (c) => setState(() => _currentColor = c),
             onWidthChanged: (w) => setState(() => _strokeWidth = w),
-            onClear: () => setState(() => _strokes.clear()),
+            onClear: () => setState(() {
+              _strokes.clear();
+              _recognitionResult = null;
+              _plotSpots = null;
+              _plotLatex = null;
+            }),
           ),
           const Divider(height: 1),
           Expanded(
             child: GestureDetector(
+              key: _canvasKey,
               onPanStart: _onPanStart,
               onPanUpdate: _onPanUpdate,
               onPanEnd: _onPanEnd,

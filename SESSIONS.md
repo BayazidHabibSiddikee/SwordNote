@@ -24,6 +24,16 @@
 
 **Pending:** Provide a real GGUF model and wire the planned offline handwriting recognizer before enabling Analyze.
 
+## 2026-12-22 — Implement offline handwriting recognition
+
+**Done:** Added Google ML Kit Digital Ink Recognition to the canvas flow. Canvas strokes now keep monotonic timestamps and are passed as digital ink; the English language model is downloaded on first analysis and then used on device. Updated the home status to describe the actual handwriting model.
+
+**Decided:** Use stroke recognition for handwriting instead of sending a raster image to the text-only GGUF model.
+
+**Bugs found:** Flutter and Dart are absent, so dependency resolution, formatting, analysis, and tests could not run. The ML Kit package dependency is in `pubspec.yaml` but `pubspec.lock` could not be regenerated.
+
+**Pending:** Install/configure Flutter, run `flutter pub get`, analyze and test, and finish iOS ML Kit resource bundle setup.
+
 ---
 
 ## 2026-11-22 — Agent framework setup + project planning

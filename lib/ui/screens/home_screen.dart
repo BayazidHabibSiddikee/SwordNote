@@ -33,7 +33,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         actions: [
           IconButton(
             icon: Icon(Icons.settings_outlined, color: _modelReady ? Colors.green : Colors.orange),
-            tooltip: _modelReady ? 'Model loaded' : 'Model loading…',
+            tooltip: _modelReady
+                ? 'Offline handwriting model ready'
+                : 'Model downloads when you analyze handwriting',
             onPressed: () {},
           ),
         ],
@@ -80,18 +82,17 @@ class _StatusCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  ready ? 'On-device model ready' : 'Loading on-device model…',
+                  ready
+                      ? 'Offline handwriting recognition ready'
+                      : 'Handwriting model downloads on first analysis',
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                const Text('Qwen2.5-0.5B · handwriting + STEM recognition',
+                const Text('Google ML Kit Digital Ink · English',
                     style: TextStyle(fontSize: 12, color: Colors.grey)),
               ],
             ),
           ),
-          if (!ready) const SizedBox(
-            width: 20, height: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
+          if (!ready) const Icon(Icons.download_outlined, color: Colors.orange),
         ],
       ),
     );
