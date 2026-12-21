@@ -34,6 +34,16 @@
 
 **Pending:** Install/configure Flutter, run `flutter pub get`, analyze and test, and finish iOS ML Kit resource bundle setup.
 
+## 2026-12-22 — Expand the canvas workspace
+
+**Done:** Added a large zoomable board with a world-space grid, a dedicated hand-tool pan mode, pinch zoom, timestamped world-coordinate strokes, and recognition bounds normalized to the written content. Improved eraser hit testing across stroke segments.
+
+**Decided:** Keep drawing and navigation as separate tools so one-finger pen input remains unambiguous.
+
+**Bugs found:** Flutter is still unavailable, so gesture behavior and rendering have not been exercised on an emulator or device.
+
+**Pending:** Install Flutter and validate drawing, erasing, panning, zooming, and handwriting recognition on Android.
+
 ---
 
 ## 2026-11-22 — Agent framework setup + project planning

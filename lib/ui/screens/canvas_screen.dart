@@ -9,7 +9,7 @@ import '../../services/model/models.dart';
 
 // ─── Data types ──────────────────────────────────────────────────────────────
 
-enum ToolMode { pen, eraser }
+enum ToolMode { pen, eraser, pan }
 
 class PenStroke {
   final List<Offset> points;
@@ -41,13 +41,36 @@ class StrokePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    canvas.drawColor(const Color(0xFF0B1220), BlendMode.src);
+    final gridPaint = Paint()
+      ..color = const Color(0xFF17263A)
+      ..strokeWidth = 1;
+    const gridSpacing = 48.0;
+    final clip = canvas.getLocalClipBounds();
+    final left = clip.left.clamp(0.0, size.width).toDouble();
+    final right = clip.right.clamp(0.0, size.width).toDouble();
+    final top = clip.top.clamp(0.0, size.height).toDouble();
+    final bottom = clip.bottom.clamp(0.0, size.height).toDouble();
+    final firstX = ((left / gridSpacing).floor() * gridSpacing).toDouble();
+    final firstY = ((top / gridSpacing).floor() * gridSpacing).toDouble();
+    for (double x = firstX; x <= right; x += gridSpacing) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
+    }
+    for (double y = firstY; y <= bottom; y += gridSpacing) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    }
+
     void draw(List<Offset> pts, Color c, double w) {
-      if (pts.length < 2) return;
       final p = Paint()
         ..color = c
         ..strokeWidth = w
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round;
+      if (pts.length == 1) {
+        canvas.drawCircle(pts.single, w / 2, p..style = PaintingStyle.fill);
+        return;
+      }
+      if (pts.length < 2) return;
       for (int i = 1; i < pts.length; i++) {
         canvas.drawLine(pts[i - 1], pts[i], p);
       }
@@ -58,11 +81,7 @@ class StrokePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(StrokePainter old) =>
-      strokes != old.strokes ||
-      currentPoints != old.currentPoints ||
-      currentColor != old.currentColor ||
-      currentStrokeWidth != old.currentStrokeWidth;
+  bool shouldRepaint(StrokePainter old) => true;
 }
 
 // ─── Screen ──────────────────────────────────────────────────────────────────
@@ -75,10 +94,11 @@ class CanvasScreen extends ConsumerStatefulWidget {
 }
 
 class _CanvasScreenState extends ConsumerState<CanvasScreen> {
+  static const double _boardSize = 100000;
+  final TransformationController _transformController = TransformationController();
   final List<PenStroke> _strokes = [];
   final List<Offset> _currentPoints = [];
   final List<int> _currentTimestamps = [];
-  final GlobalKey _canvasKey = GlobalKey();
   Color _currentColor = const Color(0xFF38BDF8);
   double _strokeWidth = 2.5;
   ToolMode _mode = ToolMode.pen;
@@ -86,9 +106,16 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   bool _isAnalyzing = false;
   List<FlSpot>? _plotSpots;
   String? _plotLatex;
+  bool _canvasCentered = false;
+
+  @override
+  void dispose() {
+    _transformController.dispose();
+    super.dispose();
+  }
 
   void _onPanStart(DragStartDetails details) {
-    if (_mode == ToolMode.eraser) return;
+    if (_mode != ToolMode.pen) return;
     setState(() {
       _currentPoints
         ..clear()
@@ -100,7 +127,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   }
 
   void _onPanUpdate(DragUpdateDetails details) {
-    if (_mode == ToolMode.eraser) return;
+    if (_mode != ToolMode.pen) return;
     setState(() {
       _currentPoints.add(details.localPosition);
       final nextTimestamp = DateTime.now().millisecondsSinceEpoch;
@@ -111,6 +138,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   }
 
   void _onPanEnd(DragEndDetails details) {
+    if (_mode == ToolMode.pan) return;
     if (_mode == ToolMode.eraser) {
       final pos = _currentPoints.isNotEmpty ? _currentPoints.last : details.localPosition;
       setState(() => _strokes.removeWhere((s) => _near(s.points, pos)));
@@ -131,35 +159,48 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     });
   }
 
-  bool _near(List<Offset> pts, Offset p) =>
-      pts.any((o) => math.sqrt((o.dx - p.dx) * (o.dx - p.dx) + (o.dy - p.dy) * (o.dy - p.dy)) < 30);
+  bool _near(List<Offset> points, Offset point) {
+    if (points.length == 1) return (points.single - point).distance < 30;
+    for (var i = 1; i < points.length; i++) {
+      final start = points[i - 1];
+      final end = points[i];
+      final segment = end - start;
+      final lengthSquared = segment.distanceSquared;
+      final t = lengthSquared == 0
+          ? 0.0
+          : ((point - start).dx * segment.dx +
+                    (point - start).dy * segment.dy) /
+                lengthSquared;
+      final projection = start + segment * t.clamp(0.0, 1.0).toDouble();
+      if ((projection - point).distance < 30) return true;
+    }
+    return false;
+  }
 
   Future<void> _analyze() async {
     if (_strokes.isEmpty) return;
     setState(() { _isAnalyzing = true; _recognitionResult = null; _plotSpots = null; _plotLatex = null; });
     final service = ref.read(modelServiceProvider);
-    final renderBox = _canvasKey.currentContext?.findRenderObject() as RenderBox?;
-    if (renderBox == null || renderBox.size.isEmpty) {
-      setState(() {
-        _isAnalyzing = false;
-        _recognitionResult = 'Canvas is not ready for recognition.';
-      });
-      return;
-    }
+    final allPoints = _strokes.expand((stroke) => stroke.points).toList();
+    final minX = allPoints.map((point) => point.dx).reduce((a, b) => a < b ? a : b);
+    final maxX = allPoints.map((point) => point.dx).reduce((a, b) => a > b ? a : b);
+    final minY = allPoints.map((point) => point.dy).reduce((a, b) => a < b ? a : b);
+    final maxY = allPoints.map((point) => point.dy).reduce((a, b) => a > b ? a : b);
+    final inkBounds = Rect.fromLTRB(minX, minY, maxX, maxY).inflate(24);
     final result = await service.recognizeContent(
       _strokes
           .map((stroke) => List.generate(
                 stroke.points.length,
                 (index) => InkSample(
-                  stroke.points[index].dx,
-                  stroke.points[index].dy,
+                  stroke.points[index].dx - inkBounds.left,
+                  stroke.points[index].dy - inkBounds.top,
                   stroke.timestamps[index],
                 ),
                 growable: false,
               ))
           .toList(growable: false),
-      writingWidth: renderBox.size.width,
-      writingHeight: renderBox.size.height,
+      writingWidth: inkBounds.width,
+      writingHeight: inkBounds.height,
     );
     if (!mounted) return;
     setState(() { _isAnalyzing = false; _recognitionResult = result.text; });
@@ -235,6 +276,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
         actions: [
           _modeBtn(Icons.draw, ToolMode.pen),
           _modeBtn(Icons.format_clear, ToolMode.eraser),
+          _modeBtn(Icons.open_with, ToolMode.pan),
           const SizedBox(width: 8),
           IconButton(
             icon: _isAnalyzing
@@ -301,18 +343,43 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
           ),
           const Divider(height: 1),
           Expanded(
-            child: GestureDetector(
-              key: _canvasKey,
-              onPanStart: _onPanStart,
-              onPanUpdate: _onPanUpdate,
-              onPanEnd: _onPanEnd,
-              child: CustomPaint(
-                size: Size.infinite,
-                painter: StrokePainter(
-                  strokes: _strokes, currentPoints: _currentPoints,
-                  currentColor: _currentColor, currentStrokeWidth: _strokeWidth,
-                ),
-              ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                if (!_canvasCentered) {
+                  _canvasCentered = true;
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (!mounted) return;
+                    _transformController.value = Matrix4.translationValues(
+                      (constraints.maxWidth - _boardSize) / 2,
+                      (constraints.maxHeight - _boardSize) / 2,
+                      0,
+                    );
+                  });
+                }
+                return InteractiveViewer(
+                  transformationController: _transformController,
+                  constrained: false,
+                  panEnabled: _mode == ToolMode.pan,
+                  scaleEnabled: true,
+                  boundaryMargin: const EdgeInsets.all(_boardSize * 2),
+                  minScale: 0.2,
+                  maxScale: 5,
+                  child: GestureDetector(
+                    onPanStart: _onPanStart,
+                    onPanUpdate: _onPanUpdate,
+                    onPanEnd: _onPanEnd,
+                    child: CustomPaint(
+                      size: const Size(_boardSize, _boardSize),
+                      painter: StrokePainter(
+                        strokes: _strokes,
+                        currentPoints: _currentPoints,
+                        currentColor: _currentColor,
+                        currentStrokeWidth: _strokeWidth,
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
           ),
           if (_recognitionResult != null || _plotSpots != null)
