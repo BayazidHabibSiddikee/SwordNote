@@ -16,8 +16,6 @@
 
 ## 🟡 NEXT (Queued)
 
-- [ ] **[MATH-01]** Implement `MathFeatureProvider` — detects LaTeX-like patterns in recognized text; triggers "Graph?" contextual button via `ContextualToolbarNotifier`.
-- [ ] **[MATH-02]** Integrate `fl_chart` — render `y = f(x)` expressions using `math_expressions` parser. Display inline on canvas as a `ChartOverlayWidget`.
 - [ ] **[MATH-03]** (Pro) Integrate Mathpix API client in `lib/services/api/mathpix_service.dart` — sends stroke image, returns LaTeX. Gate behind `SubscriptionProvider.isPro`.
 - [ ] **[CHEM-01]** Implement chemistry NLP trigger — scan recognized text for IUPAC/common chemical names; trigger PubChem lookup via `ChemistryProvider`.
 - [ ] **[CHEM-02]** PubChem REST client — query `/rest/pug/compound/name/{name}/property/CanonicalSMILES/JSON` → returns SMILES string.
@@ -47,6 +45,8 @@
 
 ## ✅ DONE
 
+- [x] **[MATH-01]** Added `MathFeature` recognition and `mathFeatureProvider`; graph controls appear only for evaluable function text (Dec 22 2026)
+- [x] **[MATH-02]** Sampled recognized functions with `math_expressions` and displayed the graph inline with `fl_chart` (Dec 22 2026)
 - [x] **[CANVAS-04]** Implemented large zoomable canvas board with world-coordinate strokes, grid rendering, pinch zoom, and dedicated pan tool (Dec 22 2026)
 - [x] Project scaffold — Flutter + Riverpod + `pubspec.yaml` deps (Nov 21 2026)
 - [x] Basic `CanvasScreen` with `CustomPainter` stroke rendering (Nov 21 2026)

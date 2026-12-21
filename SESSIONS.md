@@ -44,6 +44,16 @@
 
 **Pending:** Install Flutter and validate drawing, erasing, panning, zooming, and handwriting recognition on Android.
 
+## 2026-12-22 — Connect recognized functions to graphs
+
+**Done:** Added a math feature service that normalizes common handwriting output, recognizes supported single-variable functions, samples finite values, and returns chart data. The canvas now displays an inline chart and exposes the graph dialog only when a function can be evaluated.
+
+**Decided:** Keep equation detection and sampling in the math feature rather than in the canvas widget.
+
+**Bugs found:** Flutter is still unavailable, so the parser integration and graph rendering have not been compiled or exercised.
+
+**Pending:** Validate examples such as `y = x²`, `f(x) = 2x + 1`, division gaps, and ordinary text after restoring the Flutter SDK.
+
 ---
 
 ## 2026-11-22 — Agent framework setup + project planning

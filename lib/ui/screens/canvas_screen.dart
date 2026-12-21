@@ -2,9 +2,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:math_expressions/math_expressions.dart';
 import '../../providers/model_providers.dart';
-import '../../services/model/model_service.dart';
+import '../../providers/math_providers.dart';
 import '../../services/model/models.dart';
 
 // ─── Data types ──────────────────────────────────────────────────────────────
@@ -105,7 +104,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   String? _recognitionResult;
   bool _isAnalyzing = false;
   List<FlSpot>? _plotSpots;
-  String? _plotLatex;
+  String? _plotExpression;
   bool _canvasCentered = false;
 
   @override
@@ -179,7 +178,12 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
 
   Future<void> _analyze() async {
     if (_strokes.isEmpty) return;
-    setState(() { _isAnalyzing = true; _recognitionResult = null; _plotSpots = null; _plotLatex = null; });
+    setState(() {
+      _isAnalyzing = true;
+      _recognitionResult = null;
+      _plotSpots = null;
+      _plotExpression = null;
+    });
     final service = ref.read(modelServiceProvider);
     final allPoints = _strokes.expand((stroke) => stroke.points).toList();
     final minX = allPoints.map((point) => point.dx).reduce((a, b) => a < b ? a : b);
@@ -203,43 +207,29 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       writingHeight: inkBounds.height,
     );
     if (!mounted) return;
-    setState(() { _isAnalyzing = false; _recognitionResult = result.text; });
+    final graph = ref.read(mathFeatureProvider).graphRecognizedText(result.text);
+    setState(() {
+      _isAnalyzing = false;
+      _recognitionResult = result.text;
+      _plotSpots = graph?.chart.spots
+          .map((spot) => FlSpot(spot.x, spot.y))
+          .toList(growable: false);
+      _plotExpression = graph?.expression;
+    });
   }
 
-  void _plotChart(String latex) {
-    try {
-      final clean = latex
-          .replaceAll(RegExp(r'f\(x\)\s*=\s*'), '')
-          .replaceAll(RegExp(r'[∫∂∑∏±√≈≠≤≥]'), '');
-      final expr = GrammarParser().parse(clean);
-      final spots = <FlSpot>[];
-      for (double x = -10; x <= 10; x += 0.5) {
-        try {
-          final ctx = ContextModel()..bindVariableName('x', Number(x));
-          final num y = expr.evaluate(EvaluationType.REAL, ctx);
-          spots.add(FlSpot(x, y.toDouble()));
-        } catch (_) {}
-      }
-      if (mounted) setState(() { _plotSpots = spots; _plotLatex = latex; });
-    } catch (e) {
-      debugPrint('Could not plot: $e');
-    }
-}
-
-  void _showGraphDialog(BuildContext context) {
-    if (_plotSpots == null && _plotLatex != null) {
-      _plotChart(_plotLatex!);
-    }
+  void _showGraphDialog() {
+    final spots = _plotSpots;
+    if (spots == null || spots.isEmpty) return;
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Graph Visualization'),
-        content: _plotSpots != null
-            ? LineChart(LineChartData(
+        content: LineChart(LineChartData(
                 gridData: const FlGridData(show: false),
                 titlesData: const FlTitlesData(show: false),
                 lineBarsData: [LineChartBarData(
-                  spots: _plotSpots!,
+                  spots: spots,
                   isCurved: true,
                   curveSmoothness: 0.2,
                   color: Theme.of(context).colorScheme.primary,
@@ -249,20 +239,14 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                 )],
                 minX: -10,
                 maxX: 10,
-                minY: _plotSpots!.map((s) => s.y).reduce((a, b) => a < b ? a : b) - 2,
-                maxY: _plotSpots!.map((s) => s.y).reduce((a, b) => a > b ? a : b) + 2,
-              ))
-            : const Text('No plot data available. Analyze first.'),
+                minY: spots.map((s) => s.y).reduce((a, b) => a < b ? a : b) - 2,
+                maxY: spots.map((s) => s.y).reduce((a, b) => a > b ? a : b) + 2,
+              )),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('Close'),
           ),
-          if (_plotLatex != null)
-            TextButton(
-              onPressed: () => _plotChart(_plotLatex!),
-              child: const Text('Regenerate'),
-            ),
         ],
       ),
     );
@@ -285,47 +269,13 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
             tooltip: 'Recognize handwriting',
             onPressed: _isAnalyzing ? null : _analyze,
           ),
-          const SizedBox(width: 8),
-          IconButton(
-            icon: const Icon(Icons.info_outline),
-            tooltip: 'Show Graph',
-            onPressed: () => showDialog(
-              context: context,
-              builder: (_) => AlertDialog(
-                title: const Text('Graph Visualization'),
-                content: _plotSpots != null
-                    ? LineChart(LineChartData(
-                        gridData: const FlGridData(show: false),
-                        titlesData: const FlTitlesData(show: false),
-                        lineBarsData: [LineChartBarData(
-                          spots: _plotSpots!,
-                          isCurved: true,
-                          curveSmoothness: 0.2,
-                          color: Theme.of(context).colorScheme.primary,
-                          barWidth: 2,
-                          dotData: const FlDotData(show: false),
-                          belowBarData: BarAreaData(show: false),
-                        )],
-                        minX: -10,
-                        maxX: 10,
-                        minY: _plotSpots!.map((s) => s.y).reduce((a, b) => a < b ? a : b) - 2,
-                        maxY: _plotSpots!.map((s) => s.y).reduce((a, b) => a > b ? a : b) + 2,
-                      ))
-                    : const Text('No plot data available. Analyze first.'),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Close'),
-                  ),
-                  if (_plotLatex != null)
-                    TextButton(
-                      onPressed: () => _plotChart(_plotLatex!),
-                      child: const Text('Regenerate'),
-                    ),
-                ],
-              ),
+          if (_plotSpots != null)
+            IconButton(
+              icon: const Icon(Icons.show_chart),
+              tooltip: 'Open graph',
+              onPressed: _showGraphDialog,
             ),
-          ),
+          const SizedBox(width: 8),
         ],
       ),
       body: Column(
@@ -338,7 +288,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
               _strokes.clear();
               _recognitionResult = null;
               _plotSpots = null;
-              _plotLatex = null;
+              _plotExpression = null;
             }),
           ),
           const Divider(height: 1),
@@ -383,7 +333,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
             ),
           ),
           if (_recognitionResult != null || _plotSpots != null)
-            _ResultPanel(result: _recognitionResult, spots: _plotSpots, latex: _plotLatex, onPlot: _plotChart),
+            _ResultPanel(
+              result: _recognitionResult,
+              expression: _plotExpression,
+              spots: _plotSpots,
+            ),
           const SizedBox(height: 8),
         ],
       ),
@@ -450,10 +404,9 @@ class _Dot extends StatelessWidget {
 
 class _ResultPanel extends StatelessWidget {
   final String? result;
+  final String? expression;
   final List<FlSpot>? spots;
-  final String? latex;
-  final void Function(String) onPlot;
-  const _ResultPanel({this.result, this.spots, this.latex, required this.onPlot});
+  const _ResultPanel({this.result, this.expression, this.spots});
 
   @override
   Widget build(BuildContext context) {
@@ -468,6 +421,11 @@ class _ResultPanel extends StatelessWidget {
           const SizedBox(height: 8),
         ],
         if (spots != null && spots!.isNotEmpty) ...[
+          Text(
+            'Graph: y = ${expression ?? ''}',
+            style: const TextStyle(fontSize: 13, color: Colors.grey),
+          ),
+          const SizedBox(height: 8),
           const Text('Plot:', style: TextStyle(fontSize: 12, color: Colors.grey)),
           const SizedBox(height: 8),
           SizedBox(height: 200, child: LineChart(LineChartData(
@@ -482,8 +440,6 @@ class _ResultPanel extends StatelessWidget {
           ))),
           const SizedBox(height: 8),
         ],
-        if (result != null && spots == null)
-          FilledButton.icon(onPressed: () => onPlot(result!), icon: const Icon(Icons.trending_up, size: 18), label: const Text('Plot as graph')),
       ]),
     );
   }
