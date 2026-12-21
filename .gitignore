@@ -1,4 +1,7 @@
 # Flutter/Dart
+.env
+.env.*
+!.env.example
 **.iml
 **/.idea/
 **/.dart_tool/

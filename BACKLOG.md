@@ -16,7 +16,7 @@ No active items. Brush rendering, persistence, and handwriting recognition are i
 - [ ] **[MATH-03]** (Pro) Integrate Mathpix API client in `lib/services/api/mathpix_service.dart` — sends stroke image, returns LaTeX. Gate behind `SubscriptionProvider.isPro`.
 - [x] **[SAVE-01]** Canvas persistence — serialize canvas strokes to JSON in SQLite via `CanvasRepository`; auto-save every 30s and save on back.
 - [x] **[SAVE-02]** Saved notes screen — list saved canvases with stroke preview, title, and update date.
-- [ ] **[AUTH-01]** Supabase auth integration — email + Google OAuth. Store JWT in `flutter_secure_storage`.
+- [ ] **[AUTH-01]** Verify email + Google OAuth and secure session persistence against a configured Supabase project; implementation, deep links, and unconfigured UI are in place.
 - [ ] **[SUB-01]** `SubscriptionProvider` — check Pro status from Supabase. Free tier: cap AI queries at 5/month via `QueryBudgetRepository`.
 
 ---

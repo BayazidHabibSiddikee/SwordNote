@@ -39,7 +39,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             tooltip: _modelReady
                 ? 'Offline handwriting model ready'
                 : 'Model downloads when you analyze handwriting',
-            onPressed: () {},
+            onPressed: () => Navigator.of(context).pushNamed('/account'),
           ),
         ],
       ),

@@ -5,6 +5,7 @@ import 'ui/screens/home_screen.dart';
 import 'ui/screens/canvas_screen.dart';
 import 'ui/screens/cad_screen.dart';
 import 'ui/screens/notes_screen.dart';
+import 'features/auth/presentation/account_screen.dart';
 
 class SwordNoteApp extends ConsumerWidget {
   const SwordNoteApp({super.key});
@@ -12,7 +13,7 @@ class SwordNoteApp extends ConsumerWidget {
   static final colorScheme = ColorScheme.fromSeed(
     seedColor: const Color(0xFF0EA5E9), // sky-500
     brightness: Brightness.dark,
-    surface: const Color(0xFF0F172A),   // slate-900
+    surface: const Color(0xFF0F172A), // slate-900
     onSurface: const Color(0xFFE2E8F0), // slate-200
   );
 
@@ -40,6 +41,7 @@ class SwordNoteApp extends ConsumerWidget {
         '/canvas': (_) => const CanvasScreen(),
         '/cad': (_) => const CadScreen(),
         '/notes': (_) => const NotesScreen(),
+        '/account': (_) => const AccountScreen(),
       },
     );
   }

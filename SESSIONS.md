@@ -20,6 +20,12 @@
 
 **Validation:** Added widget coverage for recognizing a molecule and placing its 2D structure with a fake PubChem service. `flutter test` passes.
 
+## 2026-12-22 — Add Supabase account access
+
+**Done:** Added email sign-in/account creation, Google OAuth, secure persisted Supabase sessions, Android/iOS callback schemes, and a clear offline-first setup state. Added `.env.example`; real client config stays in ignored `.env`.
+
+**Validation:** `flutter test` passes all 11 tests; `flutter analyze` reports no errors with existing lint warnings and infos. The Android build reaches SDK setup but is blocked because the installed NDK 28.2.13676358 license has not been accepted. No Supabase project credentials are present here, so live email/Google exchange and refresh persistence still need verification against a configured project.
+
 ## 2026-12-22 — Refresh STEM context after handwriting edits
 
 **Done:** Added a 900 ms pause debounce to rerun on-device handwriting recognition after a new stroke or an erasure. Graph and STEM context now follow edits, stale recognition responses are discarded, and clearing the final stroke removes stale results. Added a widget test using a fake recognizer.

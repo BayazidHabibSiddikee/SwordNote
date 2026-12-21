@@ -36,6 +36,9 @@ dependencies:
 
   # Storage
   shared_preferences: ^2.3.0
+  flutter_dotenv: ^6.0.2
+  flutter_secure_storage: ^11.2.0
+  supabase_flutter: ^2.18.5
   path_provider: ^2.1.0
   sqflite: ^2.3.0
   path: ^1.9.0
@@ -51,5 +54,6 @@ flutter:
   uses-material-design: true
 
   assets:
+    - .env
     - assets/models/
     - assets/images/

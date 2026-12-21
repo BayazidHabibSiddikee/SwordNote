@@ -8,6 +8,7 @@ import 'package:swordnote/app.dart';
 import 'package:swordnote/providers/model_providers.dart';
 import 'package:swordnote/providers/chemistry_providers.dart';
 import 'package:swordnote/features/chemistry/pubchem_service.dart';
+import 'package:swordnote/features/auth/presentation/account_screen.dart';
 import 'package:swordnote/services/model/model_service.dart';
 import 'package:swordnote/services/model/models.dart';
 import 'package:swordnote/ui/screens/canvas_screen.dart';
@@ -16,6 +17,16 @@ void main() {
   testWidgets('App loads HomeScreen', (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: SwordNoteApp()));
     expect(find.text('SwordNote'), findsOneWidget);
+  });
+
+  testWidgets('Account explains when Supabase config is missing', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: AccountScreen())),
+    );
+    expect(find.text('Account access is not configured'), findsOneWidget);
+    expect(find.textContaining('continue to work offline'), findsOneWidget);
   });
 
   testWidgets('HomeScreen shows quick actions', (WidgetTester tester) async {

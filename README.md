@@ -50,6 +50,22 @@ android/
 
 ## Getting started
 
+Account sign-in uses Supabase. Create a local config file before building:
+
+```bash
+cp .env.example .env
+```
+
+Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env`. The publishable key is
+client-side configuration; never put a Supabase service-role key or other server
+secret in the app. If these values are absent, local notes and canvas tools still
+work and the Account screen explains that sign-in is unavailable.
+
+For Google sign-in, enable Google in Supabase Auth and add
+`com.swordnote.swordnote://auth-callback` to the Supabase redirect allow list.
+
+Then run:
+
 ```bash
 flutter pub get
 flutter run
