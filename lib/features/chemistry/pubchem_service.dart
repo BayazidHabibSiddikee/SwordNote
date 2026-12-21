@@ -102,6 +102,29 @@ class PubChemService {
     }
   }
 
+  Future<String?> fetch3dSdf(int cid) async {
+    final uri = Uri.https(
+      _host,
+      '/rest/pug/compound/cid/$cid/SDF',
+      {'record_type': '3d'},
+    );
+    try {
+      final request = await _client.getUrl(uri).timeout(_timeout);
+      request.headers.set(HttpHeaders.acceptHeader, 'chemical/x-mdl-sdfile');
+      final response = await request.close().timeout(_timeout);
+      if (response.statusCode == HttpStatus.notFound) return null;
+      if (response.statusCode != HttpStatus.ok) {
+        throw PubChemException('PubChem 3D structure returned HTTP ${response.statusCode}.');
+      }
+      final sdf = await utf8.decoder.bind(response).join().timeout(_timeout);
+      return sdf.contains('$$$$') ? sdf : null;
+    } on PubChemException {
+      rethrow;
+    } on Object catch (error) {
+      throw PubChemException('PubChem 3D structure lookup failed: $error');
+    }
+  }
+
   void close() {
     _client.close(force: true);
   }

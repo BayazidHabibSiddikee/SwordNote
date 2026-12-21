@@ -27,7 +27,7 @@
 ## 🔵 LATER (Backlog)
 
 - [ ] **[CAD-01]** Sketch → CAD pipeline — capture canvas region, send to `Zero-To-CAD-Qwen3-VL-2B` backend, return STEP file download link.
-- [ ] **[CHEM-04]** 3D molecule rendering — integrate `3Dmol.js` in a `WebViewWidget`; pass RDKit-generated 3D coordinates from backend.
+- [x] **[CHEM-04]** 3D molecule rendering — show PubChem 3D SDF conformers in a touch-enabled `3Dmol.js` WebView; fall back to the PubChem 2D structure image when no 3D conformer exists.
 - [ ] **[BIO-01]** Biology keyword trigger — detect "Krebs Cycle", "mitochondria" etc.; auto-import medically-accurate SVG diagrams for annotation.
 - [ ] **[MATH-04]** Desmos API integration — render interactive graphs via WebView for Pro tier.
 - [ ] **[SYNC-01]** Cloud sync — serialize canvas JSON → Supabase `canvas_states` table. Conflict resolution: last-write-wins.

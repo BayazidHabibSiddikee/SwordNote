@@ -32,6 +32,14 @@
 
 **Pending:** Validate on a Flutter-equipped environment and add note deletion/thumbnail image export in a later increment.
 
+## 2026-12-22 — Render interactive 3D molecules
+
+**Done:** Added PubChem 3D SDF retrieval and a touch-enabled 3Dmol.js viewer in the contextual molecule panel, with the existing 2D structure image as a fallback.
+
+**Bugs found:** Flutter and Dart tooling are unavailable in this environment, so analyzer, formatter, and tests cannot run here.
+
+**Pending:** Validate the WebView on Android and iOS in a Flutter-equipped environment.
+
 ## 2026-12-22 — Implement offline handwriting recognition
 
 **Done:** Added Google ML Kit Digital Ink Recognition to the canvas flow. Canvas strokes now keep monotonic timestamps and are passed as digital ink; the English language model is downloaded on first analysis and then used on device. Updated the home status to describe the actual handwriting model.

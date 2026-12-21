@@ -1,8 +1,12 @@
-import 'dart:math' as math;
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+
 import '../../features/chemistry/chemistry_feature.dart';
 import '../../features/chemistry/pubchem_service.dart';
 import '../../features/canvas/models/canvas_note.dart';
@@ -651,15 +655,41 @@ class _ResultPanel extends StatelessWidget {
   }
 }
 
-class _MoleculePanel extends StatelessWidget {
+class _MoleculePanel extends ConsumerStatefulWidget {
   final PubChemCompound? compound;
   final String? status;
 
   const _MoleculePanel({this.compound, this.status});
 
   @override
+  ConsumerState<_MoleculePanel> createState() => _MoleculePanelState();
+}
+
+class _MoleculePanelState extends ConsumerState<_MoleculePanel> {
+  late Future<String?> _sdfFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStructure();
+  }
+
+  @override
+  void didUpdateWidget(covariant _MoleculePanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.compound?.cid != widget.compound?.cid) _loadStructure();
+  }
+
+  void _loadStructure() {
+    final cid = widget.compound?.cid;
+    _sdfFuture = cid == null
+        ? Future<String?>.value()
+        : ref.read(pubChemServiceProvider).fetch3dSdf(cid);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final value = compound;
+    final value = widget.compound;
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
@@ -672,7 +702,7 @@ class _MoleculePanel extends StatelessWidget {
       child: value == null
           ? Row(
               children: [
-                if (status?.startsWith('Looking up') ?? false) ...[
+                if (widget.status?.startsWith('Looking up') ?? false) ...[
                   const SizedBox(
                     width: 18,
                     height: 18,
@@ -683,56 +713,111 @@ class _MoleculePanel extends StatelessWidget {
                   const Icon(Icons.science_outlined, color: Color(0xFF34D399)),
                   const SizedBox(width: 12),
                 ],
-                Expanded(child: Text(status ?? 'Compound lookup unavailable.')),
+                Expanded(child: Text(widget.status ?? 'Compound lookup unavailable.')),
               ],
             )
-          : Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    width: 120,
-                    height: 120,
-                    color: Colors.white,
-                    child: Image.network(
-                      value.structureImage.toString(),
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const Icon(
-                        Icons.science_outlined,
-                        size: 48,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        value.title,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      if (value.molecularFormula.isNotEmpty)
-                        Text('Formula: ${value.molecularFormula}'),
-                      if (value.iupacName.isNotEmpty)
-                        Text(
-                          value.iupacName,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white70, fontSize: 12),
+          : FutureBuilder<String?>(
+              future: _sdfFuture,
+              builder: (context, snapshot) {
+                final sdf = snapshot.data;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            value.title,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
                         ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'PubChem · CID ${value.cid}',
-                        style: const TextStyle(color: Colors.white54, fontSize: 11),
+                        Text(
+                          'PubChem · CID ${value.cid}',
+                          style: const TextStyle(color: Colors.white54, fontSize: 11),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 150,
+                      width: double.infinity,
+                      child: snapshot.connectionState == ConnectionState.waiting
+                          ? const Center(child: CircularProgressIndicator())
+                          : sdf == null
+                              ? Center(
+                                  child: Image.network(
+                                    value.structureImage.toString(),
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (_, __, ___) =>
+                                        const Icon(Icons.science_outlined, size: 48),
+                                  ),
+                                )
+                              : _Molecule3DView(sdf: sdf),
+                    ),
+                    if (sdf != null)
+                      const Text(
+                        'Drag to rotate · pinch to zoom',
+                        style: TextStyle(color: Colors.white54, fontSize: 11),
                       ),
-                    ],
-                  ),
-                ),
-              ],
+                    if (value.molecularFormula.isNotEmpty)
+                      Text('Formula: ${value.molecularFormula}'),
+                    if (value.iupacName.isNotEmpty)
+                      Text(
+                        value.iupacName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white70, fontSize: 12),
+                      ),
+                  ],
+                );
+              },
             ),
     );
   }
+}
+
+class _Molecule3DView extends StatefulWidget {
+  const _Molecule3DView({required this.sdf});
+
+  final String sdf;
+
+  @override
+  State<_Molecule3DView> createState() => _Molecule3DViewState();
+}
+
+class _Molecule3DViewState extends State<_Molecule3DView> {
+  late final WebViewController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    final sdfBase64 = base64Encode(utf8.encode(widget.sdf));
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(const Color(0xFF1E293B))
+      ..loadHtmlString('''
+        <!doctype html>
+        <html><head><meta name="viewport" content="width=device-width, initial-scale=1">
+        <style>html,body,#viewer{margin:0;width:100%;height:100%;overflow:hidden;background:#1E293B}</style>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.0.1/3Dmol-min.js"></script></head>
+        <body><div id="viewer"></div><script>
+          if (window.\$3Dmol) {
+            const sdf = atob('$sdfBase64');
+            const viewer = \$3Dmol.createViewer('viewer', {backgroundColor:'#1E293B'});
+            viewer.addModel(sdf, 'sdf');
+            viewer.setStyle({}, {stick:{radius:0.16}, sphere:{scale:0.24}});
+            viewer.zoomTo(); viewer.render();
+          } else {
+            document.getElementById('viewer').textContent = '3D viewer unavailable';
+          }
+        </script></body></html>
+      ''');
+  }
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: WebViewWidget(controller: _controller),
+      );
 }

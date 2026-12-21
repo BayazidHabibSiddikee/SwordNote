@@ -28,6 +28,7 @@ dependencies:
   google_mlkit_digital_ink_recognition: ^1.0.3
   fl_chart: ^1.2.0
   flutter_animate: ^4.5.2
+  webview_flutter: ^4.14.1
 
   # UI
   google_fonts: ^6.2.1
