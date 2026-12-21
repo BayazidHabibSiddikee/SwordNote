@@ -14,6 +14,12 @@
 **Pending:** ...
 ```
 
+## 2026-12-22 — Place 2D molecular structures on the canvas
+
+**Done:** Added a contextual “Add 2D structure to canvas” action to the molecule panel. PubChem PNG data is embedded in the saved diagram JSON, displayed from memory on the canvas, and shown as the saved-note thumbnail so existing notes reopen offline.
+
+**Validation:** Added widget coverage for recognizing a molecule and placing its 2D structure with a fake PubChem service. `flutter test` passes.
+
 ## 2026-12-22 — Refresh STEM context after handwriting edits
 
 **Done:** Added a 900 ms pause debounce to rerun on-device handwriting recognition after a new stroke or an erasure. Graph and STEM context now follow edits, stale recognition responses are discarded, and clearing the final stroke removes stale results. Added a widget test using a fake recognizer.

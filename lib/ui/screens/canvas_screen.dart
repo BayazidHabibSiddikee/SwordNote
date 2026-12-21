@@ -189,6 +189,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   bool _dirty = false;
   int _editRevision = 0;
   bool _saving = false;
+  bool _isAddingMolecule = false;
   String? _saveError;
   Timer? _saveTimer;
   Timer? _recognitionTimer;
@@ -252,7 +253,12 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
         _loaded = true;
       });
       for (final diagram in note.diagrams) {
-        unawaited(_loadDiagramImage(diagram.assetPath));
+        unawaited(
+          _loadDiagramImage(
+            diagram.assetPath,
+            imageBase64: diagram.imageBase64,
+          ),
+        );
       }
     } catch (_) {
       if (mounted) setState(() => _loadFailed = true);
@@ -306,13 +312,23 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     }
   }
 
-  Future<void> _loadDiagramImage(String assetPath) async {
+  Future<void> _loadDiagramImage(
+    String assetPath, {
+    String? imageBase64,
+  }) async {
     if (_diagramImages.containsKey(assetPath)) return;
     try {
-      final asset = await rootBundle.load(assetPath);
-      final image = await decodeImageFromList(
-        asset.buffer.asUint8List(asset.offsetInBytes, asset.lengthInBytes),
-      );
+      final imageBytes = imageBase64 == null
+          ? await rootBundle
+                .load(assetPath)
+                .then(
+                  (asset) => asset.buffer.asUint8List(
+                    asset.offsetInBytes,
+                    asset.lengthInBytes,
+                  ),
+                )
+          : base64Decode(imageBase64);
+      final image = await decodeImageFromList(imageBytes);
       if (!mounted) {
         image.dispose();
         return;
@@ -354,6 +370,56 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     } catch (error) {
       if (mounted)
         setState(() => _biologyError = 'Could not add diagram: $error');
+    }
+  }
+
+  Future<void> _insertMoleculeStructure(PubChemCompound compound) async {
+    if (_isAddingMolecule) return;
+    setState(() => _isAddingMolecule = true);
+    try {
+      final bytes = await ref
+          .read(pubChemServiceProvider)
+          .fetch2dStructure(compound.cid);
+      if (!mounted) return;
+      final sceneCenter = _transformController.toScene(
+        Offset(_viewportSize.width / 2, _viewportSize.height / 2),
+      );
+      final diagram = CanvasDiagram(
+        title: '${compound.title} 2D structure',
+        assetPath: compound.structureImage.toString(),
+        imageBase64: base64Encode(bytes),
+        x: sceneCenter.dx - 160,
+        y: sceneCenter.dy - 130,
+        width: 320,
+        height: 260,
+      );
+      await _loadDiagramImage(
+        diagram.assetPath,
+        imageBase64: diagram.imageBase64,
+      );
+      if (!mounted) return;
+      if (!_diagramImages.containsKey(diagram.assetPath)) {
+        throw const PubChemException(
+          'PubChem returned an invalid 2D structure image.',
+        );
+      }
+      setState(() => _diagrams.add(diagram));
+      _markDirty();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${compound.title} structure added. Write over it to annotate.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not add 2D structure: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isAddingMolecule = false);
     }
   }
 
@@ -799,7 +865,14 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                 spots: _plotSpots,
               ),
             if (_compound != null || _chemistryStatus != null)
-              _MoleculePanel(compound: _compound, status: _chemistryStatus),
+              _MoleculePanel(
+                compound: _compound,
+                status: _chemistryStatus,
+                isAddingStructure: _isAddingMolecule,
+                onAddStructure: _compound == null
+                    ? null
+                    : () => _insertMoleculeStructure(_compound!),
+              ),
             if (_biologyTopic != null)
               _BiologyPanel(
                 topic: _biologyTopic!,
@@ -1074,8 +1147,15 @@ class _ResultPanel extends StatelessWidget {
 class _MoleculePanel extends ConsumerStatefulWidget {
   final PubChemCompound? compound;
   final String? status;
+  final bool isAddingStructure;
+  final VoidCallback? onAddStructure;
 
-  const _MoleculePanel({this.compound, this.status});
+  const _MoleculePanel({
+    this.compound,
+    this.status,
+    this.isAddingStructure = false,
+    this.onAddStructure,
+  });
 
   @override
   ConsumerState<_MoleculePanel> createState() => _MoleculePanelState();
@@ -1193,6 +1273,25 @@ class _MoleculePanelState extends ConsumerState<_MoleculePanel> {
                         style: const TextStyle(
                           color: Colors.white70,
                           fontSize: 12,
+                        ),
+                      ),
+                    if (widget.onAddStructure != null)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: widget.isAddingStructure
+                              ? null
+                              : widget.onAddStructure,
+                          icon: widget.isAddingStructure
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.add_to_photos_outlined),
+                          label: const Text('Add 2D structure to canvas'),
                         ),
                       ),
                   ],

@@ -29,4 +29,21 @@ void main() {
       expect(restored.brushType, BrushType.pen);
     });
   });
+
+  test('keeps an inserted chemistry image embedded for offline reopening', () {
+    const diagram = CanvasDiagram(
+      title: 'Caffeine 2D structure',
+      assetPath: 'https://pubchem.ncbi.nlm.nih.gov/structure.png',
+      imageBase64: 'cG5n',
+      x: 10,
+      y: 20,
+      width: 320,
+      height: 260,
+    );
+
+    final restored = CanvasDiagram.fromJson(diagram.toJson());
+
+    expect(restored.imageBase64, 'cG5n');
+    expect(restored.assetPath, diagram.assetPath);
+  });
 }

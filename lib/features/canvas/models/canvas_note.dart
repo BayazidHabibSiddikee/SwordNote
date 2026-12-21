@@ -59,6 +59,7 @@ class CanvasStroke {
 class CanvasDiagram {
   final String title;
   final String assetPath;
+  final String? imageBase64;
   final double x;
   final double y;
   final double width;
@@ -67,6 +68,7 @@ class CanvasDiagram {
   const CanvasDiagram({
     required this.title,
     required this.assetPath,
+    this.imageBase64,
     required this.x,
     required this.y,
     required this.width,
@@ -76,6 +78,7 @@ class CanvasDiagram {
   Map<String, Object> toJson() => {
     'title': title,
     'assetPath': assetPath,
+    if (imageBase64 != null) 'imageBase64': imageBase64!,
     'x': x,
     'y': y,
     'width': width,
@@ -85,6 +88,7 @@ class CanvasDiagram {
   factory CanvasDiagram.fromJson(Map<String, dynamic> json) => CanvasDiagram(
     title: json['title'] as String,
     assetPath: json['assetPath'] as String,
+    imageBase64: json['imageBase64'] as String?,
     x: (json['x'] as num).toDouble(),
     y: (json['y'] as num).toDouble(),
     width: (json['width'] as num).toDouble(),

@@ -1,8 +1,13 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:swordnote/app.dart';
 import 'package:swordnote/providers/model_providers.dart';
+import 'package:swordnote/providers/chemistry_providers.dart';
+import 'package:swordnote/features/chemistry/pubchem_service.dart';
 import 'package:swordnote/services/model/model_service.dart';
 import 'package:swordnote/services/model/models.dart';
 import 'package:swordnote/ui/screens/canvas_screen.dart';
@@ -93,9 +98,53 @@ void main() {
     expect(model.calls, 1);
     expect(find.text('Graph: y = x^2'), findsOneWidget);
   });
+
+  testWidgets('Recognized molecule can be placed offline on the canvas', (
+    tester,
+  ) async {
+    final model = _FakeModelService(text: 'Caffeine');
+    final pubChem = _FakePubChemService();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          modelServiceProvider.overrideWithValue(model),
+          pubChemServiceProvider.overrideWithValue(pubChem),
+        ],
+        child: const MaterialApp(home: CanvasScreen()),
+      ),
+    );
+    await tester.pump();
+
+    await tester.drag(
+      find
+          .descendant(
+            of: find.byType(InteractiveViewer),
+            matching: find.byType(GestureDetector),
+          )
+          .first,
+      const Offset(80, 40),
+    );
+    await tester.pump(const Duration(milliseconds: 901));
+    await tester.pump();
+    expect(find.text('Add 2D structure to canvas'), findsOneWidget);
+
+    await tester.tap(find.text('Add 2D structure to canvas'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(pubChem.fetch2dCalls, 1);
+    expect(find.textContaining('Could not load diagram'), findsNothing);
+    expect(find.text('Unsaved changes'), findsOneWidget);
+  });
 }
 
 class _FakeModelService implements ModelService {
+  _FakeModelService({this.text = 'y = x^2'});
+
+  final String text;
   int calls = 0;
 
   @override
@@ -106,9 +155,37 @@ class _FakeModelService implements ModelService {
     String preContext = '',
   }) async {
     calls++;
-    return const RecognitionResult(text: 'y = x^2');
+    return RecognitionResult(text: text);
   }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakePubChemService implements PubChemService {
+  int fetch2dCalls = 0;
+
+  @override
+  Future<PubChemCompound?> lookup(String compoundName) async => PubChemCompound(
+    cid: 2519,
+    title: 'Caffeine',
+    molecularFormula: 'C8H10N4O2',
+    smiles: 'Cn1c(=O)c2c(ncn2C)n(C)c1=O',
+    iupacName: '1,3,7-trimethylpurine-2,6-dione',
+    structureImage: Uri.parse('https://example.com/caffeine.png'),
+  );
+
+  @override
+  Future<String?> fetch3dSdf(int cid) async => null;
+
+  @override
+  void close() {}
+
+  @override
+  Future<Uint8List> fetch2dStructure(int cid) async {
+    fetch2dCalls++;
+    return base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==',
+    );
+  }
 }

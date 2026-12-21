@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -46,7 +47,7 @@ class _NoteTile extends ConsumerWidget {
           height: 52,
           child: note.diagrams.isEmpty
               ? CustomPaint(painter: _NotePreviewPainter(note.strokes))
-              : Image.asset(note.diagrams.first.assetPath, fit: BoxFit.cover),
+              : _diagramPreview(note.diagrams.first),
         ),
         title: Text(note.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: Text(
@@ -74,6 +75,18 @@ class _NoteTile extends ConsumerWidget {
     if (day == today)
       return 'Today, ${TimeOfDay.fromDateTime(local).format(context)}';
     return '${local.year}-${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')}';
+  }
+
+  Widget _diagramPreview(CanvasDiagram diagram) {
+    final imageBase64 = diagram.imageBase64;
+    if (imageBase64 == null) {
+      return Image.asset(diagram.assetPath, fit: BoxFit.cover);
+    }
+    return Image.memory(
+      base64Decode(imageBase64),
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined),
+    );
   }
 }
 

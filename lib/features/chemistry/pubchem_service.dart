@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 class PubChemCompound {
   final int cid;
@@ -122,6 +123,38 @@ class PubChemService {
       rethrow;
     } on Object catch (error) {
       throw PubChemException('PubChem 3D structure lookup failed: $error');
+    }
+  }
+
+  Future<Uint8List> fetch2dStructure(int cid) async {
+    final uri = Uri.https(_host, '/rest/pug/compound/cid/$cid/PNG', {
+      'image_size': '300x300',
+    });
+    try {
+      final request = await _client.getUrl(uri).timeout(_timeout);
+      request.headers.set(HttpHeaders.acceptHeader, 'image/png');
+      final response = await request.close().timeout(_timeout);
+      if (response.statusCode != HttpStatus.ok) {
+        throw PubChemException(
+          'PubChem 2D structure returned HTTP ${response.statusCode}.',
+        );
+      }
+      final bytes = await response
+          .fold<BytesBuilder>(
+            BytesBuilder(copy: false),
+            (builder, chunk) => builder..add(chunk),
+          )
+          .timeout(_timeout);
+      if (bytes.length == 0) {
+        throw const PubChemException(
+          'PubChem returned an empty structure image.',
+        );
+      }
+      return bytes.takeBytes();
+    } on PubChemException {
+      rethrow;
+    } on Object catch (error) {
+      throw PubChemException('PubChem 2D structure lookup failed: $error');
     }
   }
 
