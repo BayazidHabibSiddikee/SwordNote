@@ -32,7 +32,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         title: const Text('SwordNote'),
         actions: [
           IconButton(
-            icon: Icon(Icons.settings_outlined, color: _modelReady ? Colors.green : Colors.orange),
+            icon: Icon(
+              Icons.settings_outlined,
+              color: _modelReady ? Colors.green : Colors.orange,
+            ),
             tooltip: _modelReady
                 ? 'Offline handwriting model ready'
                 : 'Model downloads when you analyze handwriting',
@@ -40,17 +43,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ],
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _StatusCard(ready: _modelReady),
             const SizedBox(height: 24),
-            const Text('Quick Actions', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            const Text(
+              'Quick Actions',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 8),
             _ActionGrid(),
-            const Spacer(),
+            const SizedBox(height: 24),
             const _Footer(),
           ],
         ),
@@ -87,8 +93,10 @@ class _StatusCard extends StatelessWidget {
                       : 'Handwriting model downloads on first analysis',
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                const Text('Google ML Kit Digital Ink · English',
-                    style: TextStyle(fontSize: 12, color: Colors.grey)),
+                const Text(
+                  'Google ML Kit Digital Ink · English',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
               ],
             ),
           ),
@@ -105,11 +113,36 @@ class _ActionGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final actions = [
-      _ActionTile(icon: Icons.edit_note, title: 'New Note', subtitle: 'Infinite canvas', route: '/canvas'),
-      _ActionTile(icon: Icons.folder_open_outlined, title: 'Saved Notes', subtitle: 'Open recent canvases', route: '/notes'),
-      _ActionTile(icon: Icons.calculate, title: 'Math Solver', subtitle: 'Handwritten → graph', route: '/canvas'),
-      _ActionTile(icon: Icons.science_outlined, title: 'Chemistry', subtitle: 'Molecule → 3D model', route: '/canvas'),
-      _ActionTile(icon: Icons.architecture, title: 'CAD Sketch', subtitle: 'Multi-view → CadQuery', route: '/cad'),
+      _ActionTile(
+        icon: Icons.edit_note,
+        title: 'New Note',
+        subtitle: 'Infinite canvas',
+        route: '/canvas',
+      ),
+      _ActionTile(
+        icon: Icons.folder_open_outlined,
+        title: 'Saved Notes',
+        subtitle: 'Open recent canvases',
+        route: '/notes',
+      ),
+      _ActionTile(
+        icon: Icons.calculate,
+        title: 'Math Solver',
+        subtitle: 'Handwritten → graph',
+        route: '/canvas',
+      ),
+      _ActionTile(
+        icon: Icons.science_outlined,
+        title: 'Chemistry',
+        subtitle: 'Molecule → 3D model',
+        route: '/canvas',
+      ),
+      _ActionTile(
+        icon: Icons.architecture,
+        title: 'CAD Sketch',
+        subtitle: 'Multi-view → CadQuery',
+        route: '/cad',
+      ),
     ];
     return ListView.separated(
       shrinkWrap: true,
@@ -126,7 +159,12 @@ class _ActionTile extends StatelessWidget {
   final String title;
   final String subtitle;
   final String route;
-  const _ActionTile({required this.icon, required this.title, required this.subtitle, required this.route});
+  const _ActionTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.route,
+  });
 
   @override
   Widget build(BuildContext context) {

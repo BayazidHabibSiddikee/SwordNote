@@ -17,7 +17,8 @@ class NotesScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Saved notes')),
       body: notes.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('Could not load notes: $error')),
+        error: (error, _) =>
+            Center(child: Text('Could not load notes: $error')),
         data: (items) => items.isEmpty
             ? const Center(child: Text('Your saved notes will appear here.'))
             : ListView.separated(
@@ -49,26 +50,29 @@ class _NoteTile extends ConsumerWidget {
         ),
         title: Text(note.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: Text(
-          '${_dateLabel(note.updatedAt)} · ${note.strokes.length} strokes · '
+          '${_dateLabel(note.updatedAt, context)} · ${note.strokes.length} strokes · '
           '${note.diagrams.length} diagrams',
         ),
         trailing: const Icon(Icons.chevron_right),
         onTap: () async {
-          await Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => CanvasScreen(noteId: note.id),
-          ));
+          await Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => CanvasScreen(noteId: note.id),
+            ),
+          );
           ref.invalidate(savedNotesProvider);
         },
       ),
     );
   }
 
-  String _dateLabel(DateTime date) {
+  String _dateLabel(DateTime date, BuildContext context) {
     final local = date.toLocal();
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final day = DateTime(local.year, local.month, local.day);
-    if (day == today) return 'Today, ${TimeOfDay.fromDateTime(local).format(context)}';
+    if (day == today)
+      return 'Today, ${TimeOfDay.fromDateTime(local).format(context)}';
     return '${local.year}-${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')}';
   }
 }
@@ -91,8 +95,12 @@ class _NotePreviewPainter extends CustomPainter {
     final maxX = points.map((point) => point.x).reduce((a, b) => a > b ? a : b);
     final minY = points.map((point) => point.y).reduce((a, b) => a < b ? a : b);
     final maxY = points.map((point) => point.y).reduce((a, b) => a > b ? a : b);
-    final scale = (0.85 * size.width / math.max(1.0, maxX - minX)).clamp(0.0, 0.85).toDouble();
-    final yScale = (0.85 * size.height / math.max(1.0, maxY - minY)).clamp(0.0, 0.85).toDouble();
+    final scale = (0.85 * size.width / math.max(1.0, maxX - minX))
+        .clamp(0.0, 0.85)
+        .toDouble();
+    final yScale = (0.85 * size.height / math.max(1.0, maxY - minY))
+        .clamp(0.0, 0.85)
+        .toDouble();
     final fitScale = math.min(scale, yScale);
     final center = Offset(size.width / 2, size.height / 2);
     final sourceCenter = Offset((minX + maxX) / 2, (minY + maxY) / 2);
@@ -103,18 +111,34 @@ class _NotePreviewPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round;
       for (var index = 1; index < stroke.points.length; index++) {
-        Offset map(CanvasPoint point) => center +
-            Offset((point.x - sourceCenter.dx) * fitScale, (point.y - sourceCenter.dy) * fitScale);
-        canvas.drawLine(map(stroke.points[index - 1]), map(stroke.points[index]), paint);
+        Offset map(CanvasPoint point) =>
+            center +
+            Offset(
+              (point.x - sourceCenter.dx) * fitScale,
+              (point.y - sourceCenter.dy) * fitScale,
+            );
+        canvas.drawLine(
+          map(stroke.points[index - 1]),
+          map(stroke.points[index]),
+          paint,
+        );
       }
       if (stroke.points.length == 1) {
         final point = stroke.points.single;
-        canvas.drawCircle(center + Offset((point.x - sourceCenter.dx) * fitScale,
-            (point.y - sourceCenter.dy) * fitScale), 1, paint);
+        canvas.drawCircle(
+          center +
+              Offset(
+                (point.x - sourceCenter.dx) * fitScale,
+                (point.y - sourceCenter.dy) * fitScale,
+              ),
+          1,
+          paint,
+        );
       }
     }
   }
 
   @override
-  bool shouldRepaint(_NotePreviewPainter oldDelegate) => oldDelegate.strokes != strokes;
+  bool shouldRepaint(_NotePreviewPainter oldDelegate) =>
+      oldDelegate.strokes != strokes;
 }
