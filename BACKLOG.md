@@ -17,8 +17,8 @@
 ## 🟡 NEXT (Queued)
 
 - [ ] **[MATH-03]** (Pro) Integrate Mathpix API client in `lib/services/api/mathpix_service.dart` — sends stroke image, returns LaTeX. Gate behind `SubscriptionProvider.isPro`.
-- [ ] **[SAVE-01]** Canvas persistence — serialize `List<Stroke>` to JSON → store in SQLite via `CanvasRepository`. Auto-save every 30s.
-- [ ] **[SAVE-02]** Note list screen — display saved canvases with thumbnail preview, title, date.
+- [x] **[SAVE-01]** Canvas persistence — serialize canvas strokes to JSON in SQLite via `CanvasRepository`; auto-save every 30s and save on back.
+- [x] **[SAVE-02]** Saved notes screen — list saved canvases with stroke preview, title, and update date.
 - [ ] **[AUTH-01]** Supabase auth integration — email + Google OAuth. Store JWT in `flutter_secure_storage`.
 - [ ] **[SUB-01]** `SubscriptionProvider` — check Pro status from Supabase. Free tier: cap AI queries at 5/month via `QueryBudgetRepository`.
 

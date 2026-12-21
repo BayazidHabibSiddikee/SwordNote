@@ -106,6 +106,7 @@ class _ActionGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final actions = [
       _ActionTile(icon: Icons.edit_note, title: 'New Note', subtitle: 'Infinite canvas', route: '/canvas'),
+      _ActionTile(icon: Icons.folder_open_outlined, title: 'Saved Notes', subtitle: 'Open recent canvases', route: '/notes'),
       _ActionTile(icon: Icons.calculate, title: 'Math Solver', subtitle: 'Handwritten → graph', route: '/canvas'),
       _ActionTile(icon: Icons.science_outlined, title: 'Chemistry', subtitle: 'Molecule → 3D model', route: '/canvas'),
       _ActionTile(icon: Icons.architecture, title: 'CAD Sketch', subtitle: 'Multi-view → CadQuery', route: '/cad'),

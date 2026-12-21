@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'ui/screens/home_screen.dart';
 import 'ui/screens/canvas_screen.dart';
 import 'ui/screens/cad_screen.dart';
+import 'ui/screens/notes_screen.dart';
 
 class SwordNoteApp extends ConsumerWidget {
   const SwordNoteApp({super.key});
@@ -38,6 +39,7 @@ class SwordNoteApp extends ConsumerWidget {
         '/': (_) => const HomeScreen(),
         '/canvas': (_) => const CanvasScreen(),
         '/cad': (_) => const CadScreen(),
+        '/notes': (_) => const NotesScreen(),
       },
     );
   }

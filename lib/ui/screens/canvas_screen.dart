@@ -1,9 +1,12 @@
 import 'dart:math' as math;
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../features/chemistry/chemistry_feature.dart';
 import '../../features/chemistry/pubchem_service.dart';
+import '../../features/canvas/models/canvas_note.dart';
+import '../../providers/canvas_providers.dart';
 import '../../providers/chemistry_providers.dart';
 import '../../providers/model_providers.dart';
 import '../../providers/math_providers.dart';
@@ -89,7 +92,9 @@ class StrokePainter extends CustomPainter {
 // ─── Screen ──────────────────────────────────────────────────────────────────
 
 class CanvasScreen extends ConsumerStatefulWidget {
-  const CanvasScreen({super.key});
+  const CanvasScreen({super.key, this.noteId});
+
+  final String? noteId;
 
   @override
   ConsumerState<CanvasScreen> createState() => _CanvasScreenState();
@@ -112,11 +117,154 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   String? _chemistryStatus;
   bool _canvasCentered = false;
   int _analysisRequestId = 0;
+  late String _noteId;
+  String _title = 'Untitled';
+  DateTime _createdAt = DateTime.now();
+  bool _loaded = false;
+  bool _loadFailed = false;
+  bool _dirty = false;
+  int _editRevision = 0;
+  bool _saving = false;
+  String? _saveError;
+  Timer? _saveTimer;
 
   @override
   void dispose() {
+    _saveTimer?.cancel();
     _transformController.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _noteId = widget.noteId ?? CanvasNote.createId();
+    if (widget.noteId == null) {
+      _loaded = true;
+    } else {
+      _loadNote();
+    }
+    _saveTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (_dirty && _loaded) _saveNote();
+    });
+  }
+
+  Future<void> _loadNote() async {
+    try {
+      final note = await ref.read(canvasRepositoryProvider).getById(_noteId);
+      if (!mounted) return;
+      if (note == null) {
+        setState(() => _loadFailed = true);
+        return;
+      }
+      setState(() {
+        _title = note.title;
+        _createdAt = note.createdAt;
+        _strokes
+          ..clear()
+          ..addAll(note.strokes.map((stroke) => PenStroke(
+                points: stroke.points.map((point) => Offset(point.x, point.y)).toList(),
+                timestamps: stroke.points.map((point) => point.timestamp).toList(),
+                color: Color(stroke.colorValue),
+                strokeWidth: stroke.width,
+              )));
+        _loaded = true;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadFailed = true);
+    }
+  }
+
+  Future<bool> _saveNote({bool force = false}) async {
+    if (!_loaded || _loadFailed || (!_dirty && !force)) return !_dirty;
+    if (_saving) return false;
+    final savedRevision = _editRevision;
+    setState(() => _saving = true);
+    try {
+      final now = DateTime.now();
+      final note = CanvasNote(
+        id: _noteId,
+        title: _title,
+        strokes: _strokes.map((stroke) => CanvasStroke(
+              points: List.generate(stroke.points.length, (index) => CanvasPoint(
+                    x: stroke.points[index].dx,
+                    y: stroke.points[index].dy,
+                    timestamp: stroke.timestamps[index],
+                  )),
+              colorValue: stroke.color.value,
+              width: stroke.strokeWidth,
+            )).toList(growable: false),
+        createdAt: _createdAt,
+        updatedAt: now,
+      );
+      await ref.read(canvasRepositoryProvider).save(note);
+      if (!mounted) return true;
+      setState(() {
+        _dirty = _editRevision != savedRevision;
+        _saveError = null;
+      });
+      ref.invalidate(savedNotesProvider);
+      return true;
+    } catch (error) {
+      if (mounted) setState(() => _saveError = 'Save failed: $error');
+      return false;
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  void _markDirty() {
+    if (!_loaded || _loadFailed) return;
+    setState(() {
+      _editRevision++;
+      _dirty = true;
+      _saveError = null;
+    });
+  }
+
+  Future<void> _confirmClear() async {
+    final shouldClear = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Clear this canvas?'),
+        content: const Text('This removes the ink from the current note. You can’t undo it.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Clear')),
+        ],
+      ),
+    );
+    if (shouldClear != true || !mounted) return;
+    setState(() {
+      _analysisRequestId++;
+      _isAnalyzing = false;
+      _strokes.clear();
+      _recognitionResult = null;
+      _plotSpots = null;
+      _plotExpression = null;
+      _compound = null;
+      _chemistryStatus = null;
+    });
+    _markDirty();
+  }
+
+  Future<void> _renameNote() async {
+    final controller = TextEditingController(text: _title);
+    final title = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Note title'),
+        content: TextField(controller: controller, autofocus: true, maxLength: 80),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Save')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (title == null || title.isEmpty || !mounted) return;
+    setState(() => _title = title);
+    _markDirty();
   }
 
   void _onPanStart(DragStartDetails details) {
@@ -146,7 +294,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     if (_mode == ToolMode.pan) return;
     if (_mode == ToolMode.eraser) {
       final pos = _currentPoints.isNotEmpty ? _currentPoints.last : details.localPosition;
+      final before = _strokes.length;
       setState(() => _strokes.removeWhere((s) => _near(s.points, pos)));
+      if (_strokes.length != before) _markDirty();
       _currentPoints.clear();
       _currentTimestamps.clear();
       return;
@@ -162,6 +312,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _currentPoints.clear();
       _currentTimestamps.clear();
     });
+    _markDirty();
   }
 
   bool _near(List<Offset> points, Offset point) {
@@ -287,10 +438,29 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope<Object?>(
+      canPop: !_dirty || _loadFailed,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop || !_dirty) return;
+        final saved = await _saveNote(force: true);
+        if (saved && mounted) Navigator.of(context).pop();
+      },
+      child: Scaffold(
       appBar: AppBar(
-        title: const Text('Canvas'),
+        title: GestureDetector(
+          onTap: _renameNote,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(_title, maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(_saveError ?? (_saving ? 'Saving…' : (_dirty ? 'Unsaved changes' : 'Saved')),
+                style: Theme.of(context).textTheme.labelSmall),
+          ]),
+        ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.save_outlined),
+            tooltip: 'Save note',
+            onPressed: _loaded && !_loadFailed && !_saving ? () => _saveNote(force: true) : null,
+          ),
           _modeBtn(Icons.draw, ToolMode.pen),
           _modeBtn(Icons.format_clear, ToolMode.eraser),
           _modeBtn(Icons.open_with, ToolMode.pan),
@@ -313,22 +483,18 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       ),
       body: Column(
         children: [
-          _StyleBar(
+      _StyleBar(
             color: _currentColor, width: _strokeWidth,
             onColorChanged: (c) => setState(() => _currentColor = c),
             onWidthChanged: (w) => setState(() => _strokeWidth = w),
-            onClear: () => setState(() {
-              _analysisRequestId++;
-              _isAnalyzing = false;
-              _strokes.clear();
-              _recognitionResult = null;
-              _plotSpots = null;
-              _plotExpression = null;
-              _compound = null;
-              _chemistryStatus = null;
-            }),
+            onClear: _loadFailed ? () {} : _confirmClear,
           ),
           const Divider(height: 1),
+          if (_loadFailed)
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('This note could not be loaded. Canvas edits are disabled to protect saved data.'),
+            ),
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -352,9 +518,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                   minScale: 0.2,
                   maxScale: 5,
                   child: GestureDetector(
-                    onPanStart: _onPanStart,
-                    onPanUpdate: _onPanUpdate,
-                    onPanEnd: _onPanEnd,
+                    onPanStart: _loaded && !_loadFailed ? _onPanStart : null,
+                    onPanUpdate: _loaded && !_loadFailed ? _onPanUpdate : null,
+                    onPanEnd: _loaded && !_loadFailed ? _onPanEnd : null,
                     child: CustomPaint(
                       size: const Size(_boardSize, _boardSize),
                       painter: StrokePainter(
@@ -379,6 +545,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
             _MoleculePanel(compound: _compound, status: _chemistryStatus),
           const SizedBox(height: 8),
         ],
+      ),
       ),
     );
   }

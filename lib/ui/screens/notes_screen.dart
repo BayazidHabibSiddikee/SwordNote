@@ -1,0 +1,115 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../features/canvas/models/canvas_note.dart';
+import '../../providers/canvas_providers.dart';
+import 'canvas_screen.dart';
+
+class NotesScreen extends ConsumerWidget {
+  const NotesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notes = ref.watch(savedNotesProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Saved notes')),
+      body: notes.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) => Center(child: Text('Could not load notes: $error')),
+        data: (items) => items.isEmpty
+            ? const Center(child: Text('Your saved notes will appear here.'))
+            : ListView.separated(
+                padding: const EdgeInsets.all(12),
+                itemCount: items.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                itemBuilder: (context, index) => _NoteTile(note: items[index]),
+              ),
+      ),
+    );
+  }
+}
+
+class _NoteTile extends ConsumerWidget {
+  const _NoteTile({required this.note});
+
+  final CanvasNote note;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Card(
+      child: ListTile(
+        leading: SizedBox(
+          width: 72,
+          height: 52,
+          child: CustomPaint(painter: _NotePreviewPainter(note.strokes)),
+        ),
+        title: Text(note.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: Text('${_dateLabel(note.updatedAt)} · ${note.strokes.length} strokes'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () async {
+          await Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => CanvasScreen(noteId: note.id),
+          ));
+          ref.invalidate(savedNotesProvider);
+        },
+      ),
+    );
+  }
+
+  String _dateLabel(DateTime date) {
+    final local = date.toLocal();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final day = DateTime(local.year, local.month, local.day);
+    if (day == today) return 'Today, ${TimeOfDay.fromDateTime(local).format(context)}';
+    return '${local.year}-${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')}';
+  }
+}
+
+class _NotePreviewPainter extends CustomPainter {
+  const _NotePreviewPainter(this.strokes);
+
+  final List<CanvasStroke> strokes;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final background = Paint()..color = const Color(0xFF0B1220);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(6)),
+      background,
+    );
+    final points = strokes.expand((stroke) => stroke.points).toList();
+    if (points.isEmpty) return;
+    final minX = points.map((point) => point.x).reduce((a, b) => a < b ? a : b);
+    final maxX = points.map((point) => point.x).reduce((a, b) => a > b ? a : b);
+    final minY = points.map((point) => point.y).reduce((a, b) => a < b ? a : b);
+    final maxY = points.map((point) => point.y).reduce((a, b) => a > b ? a : b);
+    final scale = (0.85 * size.width / math.max(1.0, maxX - minX)).clamp(0.0, 0.85).toDouble();
+    final yScale = (0.85 * size.height / math.max(1.0, maxY - minY)).clamp(0.0, 0.85).toDouble();
+    final fitScale = math.min(scale, yScale);
+    final center = Offset(size.width / 2, size.height / 2);
+    final sourceCenter = Offset((minX + maxX) / 2, (minY + maxY) / 2);
+    for (final stroke in strokes) {
+      final paint = Paint()
+        ..color = Color(stroke.colorValue)
+        ..strokeWidth = (stroke.width * fitScale).clamp(0.7, 2.0).toDouble()
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
+      for (var index = 1; index < stroke.points.length; index++) {
+        Offset map(CanvasPoint point) => center +
+            Offset((point.x - sourceCenter.dx) * fitScale, (point.y - sourceCenter.dy) * fitScale);
+        canvas.drawLine(map(stroke.points[index - 1]), map(stroke.points[index]), paint);
+      }
+      if (stroke.points.length == 1) {
+        final point = stroke.points.single;
+        canvas.drawCircle(center + Offset((point.x - sourceCenter.dx) * fitScale,
+            (point.y - sourceCenter.dy) * fitScale), 1, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_NotePreviewPainter oldDelegate) => oldDelegate.strokes != strokes;
+}

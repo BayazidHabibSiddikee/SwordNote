@@ -24,6 +24,14 @@
 
 **Pending:** Provide a real GGUF model and wire the planned offline handwriting recognizer before enabling Analyze.
 
+## 2026-12-22 — Persist canvas notes
+
+**Done:** Added SQLite note storage, 30-second autosave, save-on-back, editable titles, stroke previews, and a saved notes screen. Clearing canvas ink now asks for confirmation.
+
+**Bugs found:** Flutter and Dart tooling are unavailable in this environment, so analyzer and test commands cannot run here.
+
+**Pending:** Validate on a Flutter-equipped environment and add note deletion/thumbnail image export in a later increment.
+
 ## 2026-12-22 — Implement offline handwriting recognition
 
 **Done:** Added Google ML Kit Digital Ink Recognition to the canvas flow. Canvas strokes now keep monotonic timestamps and are passed as digital ink; the English language model is downloaded on first analysis and then used on device. Updated the home status to describe the actual handwriting model.
