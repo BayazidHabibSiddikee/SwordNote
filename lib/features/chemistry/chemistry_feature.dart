@@ -1,26 +1,44 @@
-import 'package:flutter/material.dart';
-
-/// Chemistry feature: molecule lookup and 3D rendering.
-///
-/// Phase 2 integration points:
-/// - PubChem PUG REST API for name → SMILES
-/// - RDKit (Python backend) for 3D coordinate generation
-/// - 3Dmol.js or three_d_viewer Flutter package for rendering
+/// Recognizes compound names that are clear enough to send to PubChem.
 class ChemistryFeature {
-  /// Look up a molecule by name and return its SMILES string.
-  Future<String> nameToSmiles(String name) async {
-    // TODO: Call PubChem API
-    // Example: https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/$name/property/IsomericSMILES/JSON
-    throw UnimplementedError('PubChem integration pending');
-  }
+  static const Map<String, String> _commonCompounds = {
+    'aspirin': 'aspirin',
+    'benzene': 'benzene',
+    'caffeine': 'caffeine',
+    'carbon dioxide': 'carbon dioxide',
+    'co2': 'carbon dioxide',
+    'ethanol': 'ethanol',
+    'glucose': 'glucose',
+    'h2o': 'water',
+    'methane': 'methane',
+    'nh3': 'ammonia',
+    'sodium chloride': 'sodium chloride',
+    'water': 'water',
+  };
 
-  /// Detect if the given text contains a chemistry term.
-  static bool isChemistryContext(String text) {
-    final chemTerms = {
-      'benzene', 'caffeine', 'water', 'h2o', 'co2', 'oh',
-      'atom', 'molecule', 'bond', 'ring', 'carbon', 'oxygen',
-      'nitrogen', 'hydrogen', 'electronegativity', 'photon',
-    };
-    return chemTerms.any((term) => text.toLowerCase().contains(term));
+  String? detectCompoundName(String recognizedText) {
+    final candidate = recognizedText
+        .trim()
+        .replaceFirst(
+          RegExp(r'^(?:chemistry|compound|molecule)\s*:\s*', caseSensitive: false),
+          '',
+        )
+        .trim()
+        .replaceFirst(RegExp(r'[.!?;:]+$'), '');
+    if (candidate.isEmpty || candidate.length > 120) return null;
+
+    final normalized = candidate.toLowerCase();
+    final common = _commonCompounds[normalized];
+    if (common != null) return common;
+
+    final hasExplicitLabel = RegExp(
+      r'^(?:chemistry|compound|molecule)\s*:',
+      caseSensitive: false,
+    ).hasMatch(recognizedText.trim());
+    if (hasExplicitLabel &&
+        RegExp(r'^[A-Za-z0-9][A-Za-z0-9 (),.+-]*$').hasMatch(candidate)) {
+      return candidate;
+    }
+
+    return null;
   }
 }

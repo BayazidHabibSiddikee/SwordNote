@@ -54,6 +54,16 @@
 
 **Pending:** Validate examples such as `y = x²`, `f(x) = 2x + 1`, division gaps, and ordinary text after restoring the Flutter SDK.
 
+## 2026-12-22 — Add compound lookup and structure preview
+
+**Done:** Added a chemistry trigger for common names and explicit compound labels, a PubChem PUG REST client for compound properties, and a contextual molecule panel with the PubChem 2D structure image. Added the Android release internet permission. Verified the caffeine property and PNG endpoints against PubChem.
+
+**Decided:** Use PubChem’s 2D structure PNG for the first renderer while retaining SMILES in the compound model for future interactive rendering.
+
+**Bugs found:** Flutter is unavailable, so the Dart client and screen changes have not been compiled or exercised. Chemistry name detection currently handles a common-name set and explicit labels; broad name extraction remains future work.
+
+**Pending:** Verify compound lookup in the app, expand supported compound detection, and add interactive 3D molecule rendering.
+
 ---
 
 ## 2026-11-22 — Agent framework setup + project planning

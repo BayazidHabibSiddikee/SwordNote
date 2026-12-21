@@ -17,9 +17,6 @@
 ## 🟡 NEXT (Queued)
 
 - [ ] **[MATH-03]** (Pro) Integrate Mathpix API client in `lib/services/api/mathpix_service.dart` — sends stroke image, returns LaTeX. Gate behind `SubscriptionProvider.isPro`.
-- [ ] **[CHEM-01]** Implement chemistry NLP trigger — scan recognized text for IUPAC/common chemical names; trigger PubChem lookup via `ChemistryProvider`.
-- [ ] **[CHEM-02]** PubChem REST client — query `/rest/pug/compound/name/{name}/property/CanonicalSMILES/JSON` → returns SMILES string.
-- [ ] **[CHEM-03]** Molecule 2D renderer — render SMILES as 2D structure in sidebar `MoleculeSidebarWidget` (using SmilesDrawer WebView or custom canvas painter).
 - [ ] **[SAVE-01]** Canvas persistence — serialize `List<Stroke>` to JSON → store in SQLite via `CanvasRepository`. Auto-save every 30s.
 - [ ] **[SAVE-02]** Note list screen — display saved canvases with thumbnail preview, title, date.
 - [ ] **[AUTH-01]** Supabase auth integration — email + Google OAuth. Store JWT in `flutter_secure_storage`.
@@ -45,6 +42,9 @@
 
 ## ✅ DONE
 
+- [x] **[CHEM-01]** Added chemistry triggers for common names and explicit `Compound:`/`Molecule:` labels in recognized text (Dec 22 2026)
+- [x] **[CHEM-02]** Added a timeout-bound PubChem PUG REST client returning CID, formula, SMILES, and IUPAC name (Dec 22 2026)
+- [x] **[CHEM-03]** Added a contextual molecule panel with PubChem 2D structure image and compound details (Dec 22 2026)
 - [x] **[MATH-01]** Added `MathFeature` recognition and `mathFeatureProvider`; graph controls appear only for evaluable function text (Dec 22 2026)
 - [x] **[MATH-02]** Sampled recognized functions with `math_expressions` and displayed the graph inline with `fl_chart` (Dec 22 2026)
 - [x] **[CANVAS-04]** Implemented large zoomable canvas board with world-coordinate strokes, grid rendering, pinch zoom, and dedicated pan tool (Dec 22 2026)

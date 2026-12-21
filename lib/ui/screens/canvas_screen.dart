@@ -2,6 +2,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
+import '../../features/chemistry/chemistry_feature.dart';
+import '../../features/chemistry/pubchem_service.dart';
+import '../../providers/chemistry_providers.dart';
 import '../../providers/model_providers.dart';
 import '../../providers/math_providers.dart';
 import '../../services/model/models.dart';
@@ -105,7 +108,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   bool _isAnalyzing = false;
   List<FlSpot>? _plotSpots;
   String? _plotExpression;
+  PubChemCompound? _compound;
+  String? _chemistryStatus;
   bool _canvasCentered = false;
+  int _analysisRequestId = 0;
 
   @override
   void dispose() {
@@ -178,11 +184,14 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
 
   Future<void> _analyze() async {
     if (_strokes.isEmpty) return;
+    final requestId = ++_analysisRequestId;
     setState(() {
       _isAnalyzing = true;
       _recognitionResult = null;
       _plotSpots = null;
       _plotExpression = null;
+      _compound = null;
+      _chemistryStatus = null;
     });
     final service = ref.read(modelServiceProvider);
     final allPoints = _strokes.expand((stroke) => stroke.points).toList();
@@ -206,16 +215,40 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       writingWidth: inkBounds.width,
       writingHeight: inkBounds.height,
     );
-    if (!mounted) return;
+    if (!mounted || requestId != _analysisRequestId) return;
     final graph = ref.read(mathFeatureProvider).graphRecognizedText(result.text);
+    final compoundName =
+        ref.read(chemistryFeatureProvider).detectCompoundName(result.text);
     setState(() {
-      _isAnalyzing = false;
       _recognitionResult = result.text;
       _plotSpots = graph?.chart.spots
           .map((spot) => FlSpot(spot.x, spot.y))
           .toList(growable: false);
       _plotExpression = graph?.expression;
+      _compound = null;
+      _chemistryStatus = compoundName == null
+          ? null
+          : 'Looking up $compoundName in PubChem…';
     });
+
+    if (compoundName != null) {
+      try {
+        final compound = await ref.read(pubChemServiceProvider).lookup(compoundName);
+        if (!mounted || requestId != _analysisRequestId) return;
+        setState(() {
+          _compound = compound;
+          _chemistryStatus = compound == null
+              ? 'No PubChem compound found for $compoundName.'
+              : null;
+        });
+      } catch (error) {
+        if (!mounted || requestId != _analysisRequestId) return;
+        setState(() => _chemistryStatus = error.toString());
+      }
+    }
+
+    if (!mounted || requestId != _analysisRequestId) return;
+    setState(() => _isAnalyzing = false);
   }
 
   void _showGraphDialog() {
@@ -285,10 +318,14 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
             onColorChanged: (c) => setState(() => _currentColor = c),
             onWidthChanged: (w) => setState(() => _strokeWidth = w),
             onClear: () => setState(() {
+              _analysisRequestId++;
+              _isAnalyzing = false;
               _strokes.clear();
               _recognitionResult = null;
               _plotSpots = null;
               _plotExpression = null;
+              _compound = null;
+              _chemistryStatus = null;
             }),
           ),
           const Divider(height: 1),
@@ -338,6 +375,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
               expression: _plotExpression,
               spots: _plotSpots,
             ),
+          if (_compound != null || _chemistryStatus != null)
+            _MoleculePanel(compound: _compound, status: _chemistryStatus),
           const SizedBox(height: 8),
         ],
       ),
@@ -441,6 +480,92 @@ class _ResultPanel extends StatelessWidget {
           const SizedBox(height: 8),
         ],
       ]),
+    );
+  }
+}
+
+class _MoleculePanel extends StatelessWidget {
+  final PubChemCompound? compound;
+  final String? status;
+
+  const _MoleculePanel({this.compound, this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    final value = compound;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E293B),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF334155)),
+      ),
+      child: value == null
+          ? Row(
+              children: [
+                if (status?.startsWith('Looking up') ?? false) ...[
+                  const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  const SizedBox(width: 12),
+                ] else ...[
+                  const Icon(Icons.science_outlined, color: Color(0xFF34D399)),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(child: Text(status ?? 'Compound lookup unavailable.')),
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Container(
+                    width: 120,
+                    height: 120,
+                    color: Colors.white,
+                    child: Image.network(
+                      value.structureImage.toString(),
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => const Icon(
+                        Icons.science_outlined,
+                        size: 48,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        value.title,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      if (value.molecularFormula.isNotEmpty)
+                        Text('Formula: ${value.molecularFormula}'),
+                      if (value.iupacName.isNotEmpty)
+                        Text(
+                          value.iupacName,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white70, fontSize: 12),
+                        ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'PubChem · CID ${value.cid}',
+                        style: const TextStyle(color: Colors.white54, fontSize: 11),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }

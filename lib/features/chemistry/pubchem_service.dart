@@ -1,0 +1,117 @@
+import 'dart:convert';
+import 'dart:io';
+
+class PubChemCompound {
+  final int cid;
+  final String title;
+  final String molecularFormula;
+  final String smiles;
+  final String iupacName;
+  final Uri structureImage;
+
+  const PubChemCompound({
+    required this.cid,
+    required this.title,
+    required this.molecularFormula,
+    required this.smiles,
+    required this.iupacName,
+    required this.structureImage,
+  });
+}
+
+class PubChemService {
+  static const _host = 'pubchem.ncbi.nlm.nih.gov';
+  static const _timeout = Duration(seconds: 15);
+
+  final HttpClient _client = HttpClient()
+    ..connectionTimeout = const Duration(seconds: 8);
+  final Map<String, Future<PubChemCompound?>> _cache = {};
+
+  Future<PubChemCompound?> lookup(String compoundName) async {
+    final name = compoundName.trim();
+    if (name.isEmpty) return null;
+    final key = name.toLowerCase();
+    final cached = _cache[key];
+    if (cached != null) return cached;
+
+    final pending = _fetch(name);
+    _cache[key] = pending;
+    try {
+      return await pending;
+    } on Object {
+      _cache.remove(key);
+      rethrow;
+    }
+  }
+
+  Future<PubChemCompound?> _fetch(String name) async {
+    final encodedName = Uri.encodeComponent(name);
+    final uri = Uri.parse(
+      'https://$_host/rest/pug/compound/name/$encodedName/property/'
+      'Title,MolecularFormula,SMILES,IUPACName/JSON',
+    );
+
+    try {
+      final request = await _client.getUrl(uri).timeout(_timeout);
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      final response = await request.close().timeout(_timeout);
+      if (response.statusCode == HttpStatus.notFound) return null;
+      if (response.statusCode != HttpStatus.ok) {
+        throw PubChemException('PubChem returned HTTP ${response.statusCode}.');
+      }
+
+      final body = await utf8.decoder.bind(response).join().timeout(_timeout);
+      final json = jsonDecode(body);
+      if (json is! Map<String, dynamic>) {
+        throw const PubChemException('PubChem returned an invalid response.');
+      }
+      final propertyTable = json['PropertyTable'];
+      if (propertyTable is! Map<String, dynamic>) return null;
+      final properties = propertyTable['Properties'];
+      if (properties is! List || properties.isEmpty) return null;
+      final first = properties.first;
+      if (first is! Map<String, dynamic>) {
+        throw const PubChemException('PubChem returned invalid compound data.');
+      }
+
+      final cid = first['CID'];
+      final smiles = first['SMILES'];
+      final title = first['Title'];
+      final formula = first['MolecularFormula'];
+      final iupacName = first['IUPACName'];
+      if (cid is! int || smiles is! String || smiles.isEmpty) {
+        throw const PubChemException('PubChem did not return a usable structure.');
+      }
+
+      return PubChemCompound(
+        cid: cid,
+        title: title is String ? title : name,
+        molecularFormula: formula is String ? formula : '',
+        smiles: smiles,
+        iupacName: iupacName is String ? iupacName : '',
+        structureImage: Uri.https(
+          _host,
+          '/rest/pug/compound/cid/$cid/PNG',
+          {'image_size': '300x300'},
+        ),
+      );
+    } on PubChemException {
+      rethrow;
+    } on Object catch (error) {
+      throw PubChemException('PubChem lookup failed: $error');
+    }
+  }
+
+  void close() {
+    _client.close(force: true);
+  }
+}
+
+class PubChemException implements Exception {
+  final String message;
+
+  const PubChemException(this.message);
+
+  @override
+  String toString() => message;
+}
