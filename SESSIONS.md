@@ -1,3 +1,11 @@
+## 2026-12-22 — Pro math OCR proxy client
+
+**Done:** Added `MathpixService` calling a configurable SwordNote proxy with the signed-in Supabase token. Pro and sign-in checks happen before requests; the Mathpix secret stays off device. Added fail-closed tests and setup notes.
+
+**Verification:** Focused Mathpix client tests passed (2); `flutter analyze` reported no errors (existing infos and warnings remain).
+
+**Pending:** Connect canvas image capture and deploy a server proxy that verifies Supabase Pro entitlement.
+
 ## 2026-12-22 — Subscription allowance
 
 **Done:** Added Supabase-backed Pro entitlement parsing and a serialized five-query monthly local budget with rollover and account scoping. Added entitlement and budget tests.

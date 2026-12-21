@@ -13,7 +13,7 @@ No active items. Brush rendering, persistence, and handwriting recognition are i
 
 ## 🟡 NEXT (Queued)
 
-- [ ] **[MATH-03]** (Pro) Integrate Mathpix API client in `lib/services/api/mathpix_service.dart` — sends stroke image, returns LaTeX. Gate behind `SubscriptionProvider.isPro`.
+- [ ] **[MATH-03]** Finish Pro math OCR: wire canvas image capture to `MathpixService`, provide the authenticated backend proxy, and verify server-side entitlement before Mathpix requests. The client proxy contract and fail-closed Pro/sign-in gates are implemented.
 - [x] **[SAVE-01]** Canvas persistence — serialize canvas strokes to JSON in SQLite via `CanvasRepository`; auto-save every 30s and save on back.
 - [x] **[SAVE-02]** Saved notes screen — list saved canvases with stroke preview, title, and update date.
 - [ ] **[AUTH-01]** Verify email + Google OAuth and secure session persistence against a configured Supabase project; implementation, deep links, and unconfigured UI are in place.

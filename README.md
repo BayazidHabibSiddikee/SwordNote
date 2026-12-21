@@ -83,3 +83,8 @@ flutter run
 - CupCake (`../CupCake/`) — llama.cpp JNI bridge pattern, GGUF model loading
 - ADSKAILab/Zero-To-CAD-Qwen3-VL-2B — sketch-to-CAD model
 - pen2step (research) — hand-drawn → STEP, not yet production-ready
+
+
+### Cloud math recognition (Pro)
+
+Set `SWORDNOTE_API_BASE_URL` to a trusted SwordNote backend that implements `POST /math/recognize` and returns `{ "latex": "..." }`. The app sends the image as `image_base64` with the signed-in Supabase access token. Keep Mathpix credentials on that backend; it must independently verify the user's Pro entitlement before calling Mathpix.
