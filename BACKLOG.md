@@ -43,6 +43,7 @@ No active items. Brush rendering, persistence, and handwriting recognition are i
 - [x] **[CANVAS-02]** Implemented pen, pencil, marker, watercolor, airbrush, and eraser rendering and tool switching (Dec 22 2026)
 - [x] **[CANVAS-03]** Verified brush UI and stroke style serialization with `flutter test` (Dec 22 2026)
 - [x] **[ML-01]** Integrated offline Google ML Kit Digital Ink Recognition with timestamped canvas strokes (Dec 22 2026)
+- [x] **[MATH-05]** Debounced local handwriting recognition after canvas edits so equation graphs and contextual results refresh as the user writes (Dec 22 2026)
 
 - [x] **[CHEM-01]** Added chemistry triggers for common names and explicit `Compound:`/`Molecule:` labels in recognized text (Dec 22 2026)
 - [x] **[CHEM-02]** Added a timeout-bound PubChem PUG REST client returning CID, formula, SMILES, and IUPAC name (Dec 22 2026)

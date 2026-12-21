@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:swordnote/app.dart';
+import 'package:swordnote/providers/model_providers.dart';
+import 'package:swordnote/services/model/model_service.dart';
+import 'package:swordnote/services/model/models.dart';
 import 'package:swordnote/ui/screens/canvas_screen.dart';
 
 void main() {
@@ -56,4 +59,56 @@ void main() {
       isTrue,
     );
   });
+
+  testWidgets('Canvas reruns local recognition after writing pauses', (
+    tester,
+  ) async {
+    final model = _FakeModelService();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [modelServiceProvider.overrideWithValue(model)],
+        child: const MaterialApp(home: CanvasScreen()),
+      ),
+    );
+    await tester.pump();
+
+    await tester.drag(
+      find
+          .descendant(
+            of: find.byType(InteractiveViewer),
+            matching: find.byType(GestureDetector),
+          )
+          .first,
+      const Offset(80, 40),
+    );
+    await tester.pump(const Duration(milliseconds: 899));
+    expect(model.calls, 0);
+    await tester.pump(const Duration(milliseconds: 2));
+    await tester.pump();
+
+    expect(model.calls, 1);
+    expect(find.text('Graph: y = x^2'), findsOneWidget);
+  });
+}
+
+class _FakeModelService implements ModelService {
+  int calls = 0;
+
+  @override
+  Future<RecognitionResult> recognizeContent(
+    List<List<InkSample>> strokes, {
+    required double writingWidth,
+    required double writingHeight,
+    String preContext = '',
+  }) async {
+    calls++;
+    return const RecognitionResult(text: 'y = x^2');
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

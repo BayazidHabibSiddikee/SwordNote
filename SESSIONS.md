@@ -14,6 +14,12 @@
 **Pending:** ...
 ```
 
+## 2026-12-22 — Refresh STEM context after handwriting edits
+
+**Done:** Added a 900 ms pause debounce to rerun on-device handwriting recognition after a new stroke or an erasure. Graph and STEM context now follow edits, stale recognition responses are discarded, and clearing the final stroke removes stale results. Added a widget test using a fake recognizer.
+
+**Validation:** `flutter test` passes all six tests. `flutter analyze` reports no errors; existing lint warnings and infos remain.
+
 ## 2026-12-22 — Add persistent canvas brushes
 
 **Done:** Added six brush choices with distinct rendering, persisted each stroke's brush type in SQLite JSON, and preserved compatibility by defaulting older strokes to pen. Added serialization, legacy-loading, brush label/icon, and selection tests.

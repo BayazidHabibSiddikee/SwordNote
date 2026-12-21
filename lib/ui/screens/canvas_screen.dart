@@ -191,10 +191,12 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   bool _saving = false;
   String? _saveError;
   Timer? _saveTimer;
+  Timer? _recognitionTimer;
 
   @override
   void dispose() {
     _saveTimer?.cancel();
+    _recognitionTimer?.cancel();
     _transformController.dispose();
     for (final image in _diagramImages.values) {
       image.dispose();
@@ -431,8 +433,15 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   }
 
   void _onPanStart(DragStartDetails details) {
-    if (_mode != ToolMode.pen) return;
+    if (_mode == ToolMode.pan) return;
+    _recognitionTimer?.cancel();
+    _analysisRequestId++;
+    if (_mode != ToolMode.pen) {
+      setState(() => _isAnalyzing = false);
+      return;
+    }
     setState(() {
+      _isAnalyzing = false;
       _currentPoints
         ..clear()
         ..add(details.localPosition);
@@ -461,9 +470,25 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
           : details.localPosition;
       final before = _strokes.length;
       setState(() => _strokes.removeWhere((s) => _near(s.points, pos)));
-      if (_strokes.length != before) _markDirty();
+      final didErase = _strokes.length != before;
+      if (didErase) _markDirty();
       _currentPoints.clear();
       _currentTimestamps.clear();
+      if (didErase) {
+        if (_strokes.isNotEmpty) {
+          _scheduleRecognition();
+        } else {
+          setState(() {
+            _recognitionResult = null;
+            _plotSpots = null;
+            _plotExpression = null;
+            _compound = null;
+            _chemistryStatus = null;
+            _biologyTopic = null;
+            _biologyError = null;
+          });
+        }
+      }
       return;
     }
     if (_currentPoints.isEmpty) return;
@@ -481,6 +506,14 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _currentTimestamps.clear();
     });
     _markDirty();
+    _scheduleRecognition();
+  }
+
+  void _scheduleRecognition() {
+    _recognitionTimer?.cancel();
+    _recognitionTimer = Timer(const Duration(milliseconds: 900), () {
+      if (mounted && _loaded && !_loadFailed) _analyze();
+    });
   }
 
   bool _near(List<Offset> points, Offset point) {
@@ -502,6 +535,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   }
 
   Future<void> _analyze() async {
+    _recognitionTimer?.cancel();
     if (_strokes.isEmpty) return;
     final requestId = ++_analysisRequestId;
     setState(() {
