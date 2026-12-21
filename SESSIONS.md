@@ -40,6 +40,14 @@
 
 **Pending:** Validate the WebView on Android and iOS in a Flutter-equipped environment.
 
+## 2026-12-22 — Add biology diagrams to the canvas
+
+**Done:** Added contextual detection for Krebs/citric-acid cycle and mitochondria terms. Bundled attributed diagrams work offline, can be inserted under the ink layer, persist with notes, and show in saved-note previews.
+
+**Bugs found:** Flutter and Dart tooling are unavailable in this environment, so analyzer, formatter, and tests cannot run here.
+
+**Pending:** Validate diagram insertion, annotation, and note reload on a Flutter-equipped environment.
+
 ## 2026-12-22 — Implement offline handwriting recognition
 
 **Done:** Added Google ML Kit Digital Ink Recognition to the canvas flow. Canvas strokes now keep monotonic timestamps and are passed as digital ink; the English language model is downloaded on first analysis and then used on device. Updated the home status to describe the actual handwriting model.

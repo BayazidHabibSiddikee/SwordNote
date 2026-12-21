@@ -1,16 +1,21 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/painting.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../../features/biology/biology_feature.dart';
 import '../../features/chemistry/chemistry_feature.dart';
 import '../../features/chemistry/pubchem_service.dart';
 import '../../features/canvas/models/canvas_note.dart';
 import '../../providers/canvas_providers.dart';
+import '../../providers/biology_providers.dart';
 import '../../providers/chemistry_providers.dart';
 import '../../providers/model_providers.dart';
 import '../../providers/math_providers.dart';
@@ -40,10 +45,14 @@ class StrokePainter extends CustomPainter {
   final List<Offset> currentPoints;
   final Color currentColor;
   final double currentStrokeWidth;
+  final List<CanvasDiagram> diagrams;
+  final Map<String, ui.Image> diagramImages;
 
   StrokePainter({
     required this.strokes,
     required this.currentPoints,
+    this.diagrams = const [],
+    this.diagramImages = const {},
     this.currentColor = const Color(0xFF38BDF8),
     this.currentStrokeWidth = 2.5,
   });
@@ -85,6 +94,16 @@ class StrokePainter extends CustomPainter {
       }
     }
 
+    for (final diagram in diagrams) {
+      final image = diagramImages[diagram.assetPath];
+      if (image == null) continue;
+      canvas.drawImageRect(
+        image,
+        Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+        Rect.fromLTWH(diagram.x, diagram.y, diagram.width, diagram.height),
+        Paint()..filterQuality = FilterQuality.high,
+      );
+    }
     for (final s in strokes) draw(s.points, s.color, s.strokeWidth);
     if (currentPoints.length >= 2) draw(currentPoints, currentColor, currentStrokeWidth);
   }
@@ -108,6 +127,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   static const double _boardSize = 100000;
   final TransformationController _transformController = TransformationController();
   final List<PenStroke> _strokes = [];
+  final List<CanvasDiagram> _diagrams = [];
+  final Map<String, ui.Image> _diagramImages = {};
   final List<Offset> _currentPoints = [];
   final List<int> _currentTimestamps = [];
   Color _currentColor = const Color(0xFF38BDF8);
@@ -119,6 +140,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   String? _plotExpression;
   PubChemCompound? _compound;
   String? _chemistryStatus;
+  BiologyTopic? _biologyTopic;
+  String? _biologyError;
+  Size _viewportSize = Size.zero;
   bool _canvasCentered = false;
   int _analysisRequestId = 0;
   late String _noteId;
@@ -136,6 +160,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   void dispose() {
     _saveTimer?.cancel();
     _transformController.dispose();
+    for (final image in _diagramImages.values) {
+      image.dispose();
+    }
     super.dispose();
   }
 
@@ -172,8 +199,14 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                 color: Color(stroke.colorValue),
                 strokeWidth: stroke.width,
               )));
+        _diagrams
+          ..clear()
+          ..addAll(note.diagrams);
         _loaded = true;
       });
+      for (final diagram in note.diagrams) {
+        unawaited(_loadDiagramImage(diagram.assetPath));
+      }
     } catch (_) {
       if (mounted) setState(() => _loadFailed = true);
     }
@@ -198,6 +231,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
               colorValue: stroke.color.value,
               width: stroke.strokeWidth,
             )).toList(growable: false),
+        diagrams: List<CanvasDiagram>.of(_diagrams, growable: false),
         createdAt: _createdAt,
         updatedAt: now,
       );
@@ -214,6 +248,51 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       return false;
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _loadDiagramImage(String assetPath) async {
+    if (_diagramImages.containsKey(assetPath)) return;
+    try {
+      final asset = await rootBundle.load(assetPath);
+      final image = await decodeImageFromList(
+        asset.buffer.asUint8List(asset.offsetInBytes, asset.lengthInBytes),
+      );
+      if (!mounted) {
+        image.dispose();
+        return;
+      }
+      _diagramImages[assetPath] = image;
+      setState(() {});
+    } catch (error) {
+      if (mounted) setState(() => _biologyError = 'Could not load diagram: $error');
+    }
+  }
+
+  Future<void> _insertBiologyDiagram(BiologyTopic topic) async {
+    try {
+      await _loadDiagramImage(topic.assetPath);
+      if (!mounted || !_diagramImages.containsKey(topic.assetPath)) return;
+      final sceneCenter = _transformController.toScene(
+        Offset(_viewportSize.width / 2, _viewportSize.height / 2),
+      );
+      setState(() {
+        _diagrams.add(CanvasDiagram(
+          title: topic.title,
+          assetPath: topic.assetPath,
+          x: sceneCenter.dx - topic.width / 2,
+          y: sceneCenter.dy - topic.height / 2,
+          width: topic.width,
+          height: topic.height,
+        ));
+        _biologyTopic = null;
+      });
+      _markDirty();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${topic.title} added. Write over it to annotate.')),
+      );
+    } catch (error) {
+      if (mounted) setState(() => _biologyError = 'Could not add diagram: $error');
     }
   }
 
@@ -248,6 +327,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _plotExpression = null;
       _compound = null;
       _chemistryStatus = null;
+      _biologyTopic = null;
+      _biologyError = null;
+      _diagrams.clear();
     });
     _markDirty();
   }
@@ -347,6 +429,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _plotExpression = null;
       _compound = null;
       _chemistryStatus = null;
+      _biologyTopic = null;
     });
     final service = ref.read(modelServiceProvider);
     final allPoints = _strokes.expand((stroke) => stroke.points).toList();
@@ -374,6 +457,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     final graph = ref.read(mathFeatureProvider).graphRecognizedText(result.text);
     final compoundName =
         ref.read(chemistryFeatureProvider).detectCompoundName(result.text);
+    final biologyTopic = ref.read(biologyFeatureProvider).detectTopic(result.text);
     setState(() {
       _recognitionResult = result.text;
       _plotSpots = graph?.chart.spots
@@ -384,6 +468,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _chemistryStatus = compoundName == null
           ? null
           : 'Looking up $compoundName in PubChem…';
+      _biologyTopic = biologyTopic;
+      _biologyError = null;
     });
 
     if (compoundName != null) {
@@ -502,6 +588,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
+                _viewportSize = constraints.biggest;
                 if (!_canvasCentered) {
                   _canvasCentered = true;
                   WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -530,6 +617,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                       painter: StrokePainter(
                         strokes: _strokes,
                         currentPoints: _currentPoints,
+                        diagrams: _diagrams,
+                        diagramImages: _diagramImages,
                         currentColor: _currentColor,
                         currentStrokeWidth: _strokeWidth,
                       ),
@@ -547,6 +636,16 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
             ),
           if (_compound != null || _chemistryStatus != null)
             _MoleculePanel(compound: _compound, status: _chemistryStatus),
+          if (_biologyTopic != null)
+            _BiologyPanel(
+              topic: _biologyTopic!,
+              onAdd: () => _insertBiologyDiagram(_biologyTopic!),
+            ),
+          if (_biologyError != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text(_biologyError!, style: const TextStyle(color: Colors.orangeAccent)),
+            ),
           const SizedBox(height: 8),
         ],
       ),
@@ -773,6 +872,95 @@ class _MoleculePanelState extends ConsumerState<_MoleculePanel> {
                 );
               },
             ),
+    );
+  }
+}
+
+class _BiologyPanel extends StatelessWidget {
+  const _BiologyPanel({required this.topic, required this.onAdd});
+
+  final BiologyTopic topic;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E293B),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFF334155)),
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.asset(
+              topic.assetPath,
+              width: 112,
+              height: 112,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => const SizedBox(
+                width: 112,
+                height: 112,
+                child: Icon(Icons.biotech_outlined, size: 42),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Biology diagram',
+                    style: TextStyle(color: Colors.white54, fontSize: 11)),
+                Text(topic.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                Text(topic.summary, maxLines: 2, overflow: TextOverflow.ellipsis),
+                TextButton.icon(
+                  onPressed: onAdd,
+                  icon: const Icon(Icons.add_to_photos_outlined, size: 18),
+                  label: const Text('Add to canvas'),
+                ),
+                InkWell(
+                  onTap: () => _showAttribution(context, topic),
+                  child: const Text('Image attribution',
+                      style: TextStyle(color: Color(0xFF7DD3FC), fontSize: 11)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showAttribution(BuildContext context, BiologyTopic topic) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(topic.title),
+        content: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Image by ${topic.author}. ${topic.license}.'),
+              const SizedBox(height: 12),
+              const Text('Source'),
+              SelectableText(topic.sourceUrl),
+              const SizedBox(height: 8),
+              const Text('License'),
+              SelectableText(topic.licenseUrl),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+        ],
+      ),
     );
   }
 }

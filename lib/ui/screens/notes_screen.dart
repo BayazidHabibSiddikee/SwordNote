@@ -43,10 +43,15 @@ class _NoteTile extends ConsumerWidget {
         leading: SizedBox(
           width: 72,
           height: 52,
-          child: CustomPaint(painter: _NotePreviewPainter(note.strokes)),
+          child: note.diagrams.isEmpty
+              ? CustomPaint(painter: _NotePreviewPainter(note.strokes))
+              : Image.asset(note.diagrams.first.assetPath, fit: BoxFit.cover),
         ),
         title: Text(note.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: Text('${_dateLabel(note.updatedAt)} · ${note.strokes.length} strokes'),
+        subtitle: Text(
+          '${_dateLabel(note.updatedAt)} · ${note.strokes.length} strokes · '
+          '${note.diagrams.length} diagrams',
+        ),
         trailing: const Icon(Icons.chevron_right),
         onTap: () async {
           await Navigator.of(context).push(MaterialPageRoute<void>(

@@ -43,10 +43,47 @@ class CanvasStroke {
       );
 }
 
+class CanvasDiagram {
+  final String title;
+  final String assetPath;
+  final double x;
+  final double y;
+  final double width;
+  final double height;
+
+  const CanvasDiagram({
+    required this.title,
+    required this.assetPath,
+    required this.x,
+    required this.y,
+    required this.width,
+    required this.height,
+  });
+
+  Map<String, Object> toJson() => {
+        'title': title,
+        'assetPath': assetPath,
+        'x': x,
+        'y': y,
+        'width': width,
+        'height': height,
+      };
+
+  factory CanvasDiagram.fromJson(Map<String, dynamic> json) => CanvasDiagram(
+        title: json['title'] as String,
+        assetPath: json['assetPath'] as String,
+        x: (json['x'] as num).toDouble(),
+        y: (json['y'] as num).toDouble(),
+        width: (json['width'] as num).toDouble(),
+        height: (json['height'] as num).toDouble(),
+      );
+}
+
 class CanvasNote {
   final String id;
   final String title;
   final List<CanvasStroke> strokes;
+  final List<CanvasDiagram> diagrams;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -54,6 +91,7 @@ class CanvasNote {
     required this.id,
     required this.title,
     required this.strokes,
+    this.diagrams = const [],
     required this.createdAt,
     required this.updatedAt,
   });
@@ -67,6 +105,7 @@ class CanvasNote {
         'id': id,
         'title': title,
         'strokes_json': jsonEncode(strokes.map((stroke) => stroke.toJson()).toList()),
+        'elements_json': jsonEncode(diagrams.map((diagram) => diagram.toJson()).toList()),
         'created_at': createdAt.millisecondsSinceEpoch,
         'updated_at': updatedAt.millisecondsSinceEpoch,
       };
@@ -76,11 +115,20 @@ class CanvasNote {
     final List<dynamic> strokesJson = decodedStrokes is String
         ? (jsonDecode(decodedStrokes) as List<dynamic>)
         : decodedStrokes as List<dynamic>;
+    final decodedDiagrams = row['elements_json'];
+    final List<dynamic> diagramsJson = decodedDiagrams == null
+        ? const []
+        : decodedDiagrams is String
+            ? jsonDecode(decodedDiagrams) as List<dynamic>
+            : decodedDiagrams as List<dynamic>;
     return CanvasNote(
       id: row['id'] as String,
       title: row['title'] as String,
       strokes: strokesJson
           .map((stroke) => CanvasStroke.fromJson(stroke as Map<String, dynamic>))
+          .toList(growable: false),
+      diagrams: diagramsJson
+          .map((diagram) => CanvasDiagram.fromJson(diagram as Map<String, dynamic>))
           .toList(growable: false),
       createdAt: DateTime.fromMillisecondsSinceEpoch(row['created_at'] as int),
       updatedAt: DateTime.fromMillisecondsSinceEpoch(row['updated_at'] as int),

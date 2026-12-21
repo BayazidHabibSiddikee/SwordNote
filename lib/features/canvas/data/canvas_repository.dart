@@ -32,7 +32,7 @@ class CanvasRepository {
   Future<void> save(CanvasNote note) async {
     await (await database).insert(
       'canvas_notes',
-      {...note.toRow(), 'elements_json': '[]'},
+      note.toRow(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
