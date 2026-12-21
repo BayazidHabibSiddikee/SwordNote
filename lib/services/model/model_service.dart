@@ -1,24 +1,29 @@
-import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/services.dart' show MethodChannel, PlatformException, rootBundle;
 import 'package:path_provider/path_provider.dart';
 import 'models.dart';
 
-/// On-device model service — mirrors CupCake's LlamaEngine pattern.
+// Platform channel name must match the Kotlin plugin channel name.
+const platform = MethodChannel('com.swordnote.swordnote/model_service');
+
+// On-device model service — mirrors CupCake's LlamaEngine pattern.
 ///
 /// Loads a GGUF model from app bundle, runs inference via JNI (C++ llama.cpp),
 /// and exposes a simple `recognizeContent` API for the canvas feature.
 ///
-/// In the initial build this is a **stub** that simulates recognition results.
-/// The native bridge (`android/app/src/main/cpp/swordnote/`) is scaffolded
-/// but not yet compiled — see the README for setup steps.
+/// The bundled Qwen text model is loaded through the Android JNI bridge.
+/// Raster image recognition remains unavailable until an OCR or vision model
+/// is integrated.
 class ModelService {
   static const _kModelFileName = 'qwen2.5-0.5b-q4_0.gguf';
 
   bool _loaded = false;
   String? _errorMessage;
+  String? _modelFilePath;
+
+  String? get modelFilePath => _modelFilePath;
 
   /// Copy the bundled GGUF model from assets to the app's files dir.
   Future<File> _copyModelFromAssets() async {
@@ -51,14 +56,28 @@ class ModelService {
   /// Load the model into native memory. Returns true on success.
   Future<bool> load() async {
     if (_loaded) return true;
+    _errorMessage = null;
+    try {
+      final modelFile = await _copyModelFromAssets();
+      if (!await _isValidGguf(modelFile)) {
+        throw const FormatException('Bundled model is not a valid GGUF file.');
+      }
+      _modelFilePath = modelFile.path;
+      _loaded = await platform.invokeMethod<bool>(
+            'loadModel',
+            {'modelPath': modelFile.path},
+          ) ??
+          false;
+      if (!_loaded) _errorMessage = 'Native model failed to load.';
+    } on PlatformException catch (e) {
+      _loaded = false;
+      _errorMessage = 'Failed to initialize native model: ${e.message}';
+    } on Object catch (e) {
+      _loaded = false;
+      _errorMessage = 'Failed to load model: $e';
+    }
 
-    // TODO: Remove this stub once the native bridge is linked.
-    // _loaded = Platform.isAndroid;
-    // return _loaded;
-
-    // Stub: pretend ready so the UI can be tested without native code
-    _loaded = true;
-    return true;
+    return _loaded;
   }
 
   /// Check if model is loaded and ready.
@@ -73,34 +92,20 @@ class ModelService {
     if (!_loaded) {
       return const RecognitionResult(text: '(model not loaded)');
     }
-
-    // TODO: Replace with actual JNI call once native bridge is wired up.
-    // The native signature mirrors CupCake's LlamaEngine.generateStream().
-    //
-    // 1. Convert imageBytes → Base64 or save to temp file
-    // 2. Call native `analyzeImage(imagePath)` which:
-    //    a. Feeds image to Qwen2.5-VL via llama.cpp
-    //    b. Returns structured JSON with recognized text + optional math/chem/CAD
-    // 3. Parse JSON → RecognitionResult
-    //
-    // Example expected response structure:
-    // {
-    //   "text": "∫ x² dx = x³/3 + C",
-    //   "type": "math",
-    //   "latex": "x^2",
-    //   "context": "calculus"
-    // }
-
-    // Simulated result for UI development
-    await Future<void>.delayed(const Duration(milliseconds: 800));
+    // The current bundled Qwen2.5 text model cannot consume raster images.
+    // Keep the image bytes out of the text-only JNI API until an OCR model is wired in.
     return const RecognitionResult(
-      text: '∫ x² dx → (plot this to see the graph)',
+      text: 'Image recognition is not available with the bundled text model.',
     );
   }
 
   /// Release native model resources.
-  void unload() {
-    // TODO: Call native releaseModel() once bridge is linked
+  Future<void> unload() async {
+    try {
+      await platform.invokeMethod<void>('releaseModel');
+    } on PlatformException catch (e) {
+      _errorMessage = 'Failed to release native model: ${e.message}';
+    }
     _loaded = false;
   }
 }

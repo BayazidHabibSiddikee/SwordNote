@@ -1,0 +1,71 @@
+# SESSIONS.md — SwordNote Session Log
+
+> Running notes, decisions, bugs, and pending items between coding sessions.
+> AI agents: append a dated entry after every session. Humans: scan this for context.
+
+---
+
+## Session Template
+```
+### YYYY-MM-DD — [Session goal]
+**Done:** ...
+**Decided:** ...
+**Bugs found:** ...
+**Pending:** ...
+```
+
+## 2026-12-22 — Repair Android model bridge boundary
+
+**Done:** Connected the Flutter model service to an Android MethodChannel that loads the GGUF through the existing JNI `initModel` method. Added GGUF header validation and an explicit message for unsupported image recognition.
+
+**Decided:** Keep raster recognition disabled until an OCR or vision model is integrated; the bundled Qwen text model cannot analyze canvas images.
+
+**Bugs found:** The bundled model asset is currently a 148-byte placeholder. Flutter and Dart are not installed in this environment; Gradle compilation is blocked because `android/settings.gradle.kts` points to missing `/home/sword/flutter`.
+
+**Pending:** Provide a real GGUF model and wire the planned offline handwriting recognizer before enabling Analyze.
+
+---
+
+## 2026-11-22 — Agent framework setup + project planning
+
+**Done:**
+- Converted `blank.pdf` (Gemini design conversation) to markdown.
+- Built complete agent framework: `AGENTS.md`, `PLAN.md`, `BACKLOG.md`, `SESSIONS.md`, `DESIGN.md`, `SCHEMA.md`, `SKILL.md`.
+- Identified project is a Flutter app targeting Android/iOS with Riverpod state management.
+- Existing canvas screen has `BrushTypeChip` bug (iconData param redundancy) — tracked as CANVAS-01.
+
+**Decided:**
+- **Target STEM students only** (not artists) — competing with Procreate is a losing battle; STEM niche has no strong competitor.
+- **Infinite canvas > fixed pages** — this is the key differentiator from GoodNotes/Notability.
+- **Contextual UI** — blank canvas by default; STEM tools appear only when AI detects relevant content.
+- **Free tier HTR = Google ML Kit** (offline, free). **Pro tier OCR = Mathpix** (paid, STEM-grade).
+- **Backend stack:** FastAPI + SymPy + RDKit + PostgreSQL + Supabase + Stripe.
+- **No custom ML training** — use pre-trained SDKs (ML Kit, Mathpix, RDKit, Zero-To-CAD).
+
+**Key insight from blank.pdf:** "You aren't selling a notepad; you are selling an interactive technical notebook that happens to use a pen as the primary input device." The moat = treating ink as *computable data*.
+
+**Bugs found:**
+- `_BrushTypeChip` has redundant `iconData` parameter that should be computed internally (CANVAS-01).
+
+**Pending:**
+- Fix CANVAS-01 → CANVAS-02 → CANVAS-03 (brush chip rewrite + test validation).
+- Then begin ML-01 (Google ML Kit integration).
+
+---
+
+## 2026-11-21 — Initial scaffold
+
+**Done:**
+- Flutter project created (`flutter create swordnote`).
+- Riverpod, fl_chart, math_expressions, sqflite, google_fonts added to `pubspec.yaml`.
+- `CanvasScreen` with `CustomPainter` and `ToolMode` enum built.
+- llama.cpp JNI bridge scaffolded (mirrors CupCake pattern).
+- Dark engineering theme set up.
+- Initial docs: `README.md`, `PRD.md`, `Plan.md`, `Schema.md`, `UI_Spec.md`, `TRD.md`.
+
+**Decided:**
+- Use Flutter over Android-native for cross-platform canvas (iOS stylus support matters).
+- Mirror CupCake's llama.cpp JNI bridge rather than re-implement.
+- `ink` package for pen pressure input.
+
+**Pending:** BrushType chip implementation (discovered iconData param issue).
