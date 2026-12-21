@@ -45,3 +45,24 @@ First run will download ~4.2 GB.
 export HF_ENDPOINT=https://hf-mirror.com  # optional: use mirror
 uvicorn app:app --port 18765
 ```
+
+## Pro math recognition proxy
+
+Run the lightweight authenticated OCR proxy without loading the CAD model:
+
+```bash
+cp .env.example .env
+# Set the four server-side values in .env, then export them into the process.
+set -a && source .env && set +a
+uvicorn mathpix_app:app --host 0.0.0.0 --port 18766
+```
+
+The Flutter app should set `SWORDNOTE_API_BASE_URL` to this server's base URL. The
+proxy verifies the bearer token through Supabase Auth, reads `app_metadata` from
+the verified user, rejects non-Pro or expired subscriptions, then sends the image
+to Mathpix `/v3/text`. The Mathpix app key must remain server-side. The server
+accepts PNG/JPEG images up to 1.5 MB and returns `{ "latex": "..." }`.
+
+For production, put the service behind HTTPS and normal request rate and access
+controls. Each request is charged by Mathpix after authorization; do not expose
+the service without the required Supabase and Mathpix configuration.

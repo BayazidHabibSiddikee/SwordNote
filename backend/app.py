@@ -26,6 +26,8 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from mathpix_router import router as mathpix_router
+
 from zero_to_cad import (
     ENGINE,
     MODEL_ID,
@@ -40,7 +42,8 @@ from zero_to_cad import (
 MAX_IMAGES = 8
 MAX_BYTES = 10 * 1024 * 1024
 
-app = FastAPI(title="SwordNote Zero-To-CAD", version="0.2.0")
+app = FastAPI(title="SwordNote STEM Backend", version="0.3.0")
+app.include_router(mathpix_router)
 
 
 class GenerateB64(BaseModel):

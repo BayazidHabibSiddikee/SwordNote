@@ -1,3 +1,11 @@
+## 2026-12-22 — Authenticated Mathpix backend proxy
+
+**Done:** Added a lightweight FastAPI proxy that validates bearer tokens with Supabase Auth, checks verified server-controlled Pro metadata and expiry, limits image format/size, and calls Mathpix with backend-only credentials. Added standalone deployment instructions and unit tests.
+
+**Verification:** Four backend proxy unit tests and Python compilation passed.
+
+**Pending:** Connect the canvas selection/capture flow to produce a cropped PNG for this endpoint.
+
 ## 2026-12-22 — Pro math OCR proxy client
 
 **Done:** Added `MathpixService` calling a configurable SwordNote proxy with the signed-in Supabase token. Pro and sign-in checks happen before requests; the Mathpix secret stays off device. Added fail-closed tests and setup notes.
