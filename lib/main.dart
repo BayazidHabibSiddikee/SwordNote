@@ -6,6 +6,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app.dart';
 import 'features/auth/data/secure_supabase_storage.dart';
 import 'features/auth/providers/auth_providers.dart';
+import 'features/subscription/data/query_budget_repository.dart';
+import 'features/subscription/providers/subscription_providers.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,9 +31,16 @@ Future<void> main() async {
     }
   }
 
+  final budgetRepository = QueryBudgetRepository(
+    await SharedPreferences.getInstance(),
+  );
+
   runApp(
     ProviderScope(
-      overrides: [supabaseClientProvider.overrideWithValue(client)],
+      overrides: [
+        supabaseClientProvider.overrideWithValue(client),
+        queryBudgetRepositoryProvider.overrideWithValue(budgetRepository),
+      ],
       child: const SwordNoteApp(),
     ),
   );

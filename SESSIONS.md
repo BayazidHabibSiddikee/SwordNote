@@ -1,3 +1,11 @@
+## 2026-12-22 — Subscription allowance
+
+**Done:** Added Supabase-backed Pro entitlement parsing and a serialized five-query monthly local budget with rollover and account scoping. Added entitlement and budget tests.
+
+**Verification:** `flutter test --reporter expanded` passed (17 tests); `flutter analyze` reported no errors (existing infos and three warnings remain).
+
+**Pending:** Enforce the allowance in the server endpoint when paid AI services are introduced; client-side storage alone cannot protect API spend.
+
 # SESSIONS.md — SwordNote Session Log
 
 > Running notes, decisions, bugs, and pending items between coding sessions.
