@@ -1593,7 +1593,6 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                     });
                   }
                   return Stack(
-                    key: const ValueKey('canvasViewport'),
                     children: [
                       InteractiveViewer(
                         transformationController: _transformController,
