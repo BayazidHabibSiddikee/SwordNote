@@ -14,6 +14,7 @@
 ## 🟡 NEXT (Queued)
 
 - [ ] **[MATH-03]** Finish Pro math OCR: wire canvas image capture to `MathpixService`, provide the authenticated backend proxy, and verify server-side entitlement before Mathpix requests. The Flutter canvas flow captures ink as PNG, calls the Pro-gated client, and displays LaTeX; FastAPI verifies Supabase entitlements before using server-only Mathpix credentials. Live deployment/configuration verification remains pending.
+- [x] **[MATH-06]** Pro symbolic equation solving — parse bounded plain-text/Mathpix equations with a restricted AST and solve over the reals with SymPy; expose an authenticated endpoint and canvas solution action.
 - [x] **[SAVE-01]** Canvas persistence — serialize canvas strokes to JSON in SQLite via `CanvasRepository`; auto-save every 30s and save on back.
 - [x] **[SAVE-02]** Saved notes screen — list saved canvases with stroke preview, title, and update date.
 - [ ] **[AUTH-01]** Verify email + Google OAuth and secure session persistence against a configured Supabase project; implementation, deep links, and unconfigured UI are in place.
@@ -70,6 +71,7 @@
 - [x] **[ARCH-01]** Moved canvas and saved-note screens under `features/canvas/presentation`, CAD screen/widgets under `features/cad/presentation`, and updated app routing imports (Dec 22 2026)
 - [x] **[CANVAS-08]** Added a canvas grid visibility toggle and widget coverage for hiding and restoring the grid (Dec 22 2026)
 - [x] **[CANVAS-09]** Added pressure-aware stroke rendering with 0.5×–2× clamping, persistence compatibility, and spatial bounds that include pressure-expanded brush widths (Dec 22 2026)
+- [x] **[MATH-06]** Added a Pro-gated SymPy solve route, a restricted equation parser, a canvas solve action, and auth/parser/widget tests (Dec 22 2026)
 
 - [x] **[CHEM-01]** Added chemistry triggers for common names and explicit `Compound:`/`Molecule:` labels in recognized text (Dec 22 2026)
 - [x] **[CHEM-02]** Added a timeout-bound PubChem PUG REST client returning CID, formula, SMILES, and IUPAC name (Dec 22 2026)

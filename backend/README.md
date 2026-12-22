@@ -63,6 +63,10 @@ proxy verifies the bearer token through Supabase Auth, reads `app_metadata` from
 the verified user, rejects non-Pro or expired subscriptions, then sends the image
 to Mathpix `/v3/text`. The Mathpix app key must remain server-side. The server
 accepts PNG/JPEG images up to 1.5 MB and returns `{ "latex": "..." }`.
+The same lightweight app exposes `/math/solve`: it accepts a short equation or
+supported Mathpix LaTeX, parses only arithmetic, variables, and a small set of
+math functions, then returns real solutions from SymPy. A verified Pro session
+is required server-side; the Flutter Pro check only controls the UI.
 
 ## Stripe subscriptions
 
@@ -74,6 +78,7 @@ The same lightweight app exposes:
 | `/billing/portal` | POST | Opens the Stripe customer portal for an existing billing account |
 | `/billing/webhook` | POST | Verifies Stripe signatures and updates Supabase `app_metadata` from subscription events |
 | `/ai/ask` | POST | Answers a question using recognized text from the current canvas note |
+| `/math/solve` | POST | Solves a bounded symbolic equation with SymPy (Pro session required) |
 
 Configure the `STRIPE_*` and `SUPABASE_SERVICE_ROLE_KEY` settings from
 `.env.example`. The service role key is used only by the webhook endpoint and

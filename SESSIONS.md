@@ -349,3 +349,8 @@
 **Done:** Canvas pointer pressure now scales each stroke segment between 0.5× and 2×. Pressure samples persist in local and cloud note data, and old notes load with neutral pressure.
 
 **Verification:** Added local and cloud JSON round-trip assertions plus legacy JSON coverage. Flutter and Dart are unavailable in this shell; run analysis, all tests, and the Android build in pushed CI.
+## 2026-12-22 — Add symbolic equation solving
+
+**Done:** Added a Supabase-verified Pro `/math/solve` endpoint backed by SymPy, with a restricted arithmetic/function parser and support for simple Mathpix LaTeX. Pro canvas users can solve recognized equations and see real solutions.
+
+**Verification:** Eight backend tests cover linear/polynomial solving, no-real-solution output, invalid Python rejection, request validation, and Pro authorization. Added the solver test to CI and a Pro canvas widget test; Flutter test/analyzer/build results are pending the pushed CI run.

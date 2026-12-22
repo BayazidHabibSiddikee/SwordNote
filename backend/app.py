@@ -33,6 +33,7 @@ from pydantic import BaseModel, Field
 from mathpix_router import router as mathpix_router
 from billing_router import router as billing_router
 from ai_router import router as ai_router
+from math_solver_router import router as math_solver_router
 from mathpix_router import get_http_client, _authenticated_pro_user
 
 from zero_to_cad import (
@@ -106,6 +107,7 @@ app = FastAPI(title="SwordNote STEM Backend", version="0.3.0")
 app.include_router(mathpix_router)
 app.include_router(billing_router)
 app.include_router(ai_router)
+app.include_router(math_solver_router)
 
 
 class GenerateB64(BaseModel):

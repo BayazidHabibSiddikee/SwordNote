@@ -9,6 +9,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:dio/dio.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -288,6 +289,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   bool _isAnalyzing = false;
   bool _isMathOcrBusy = false;
   String? _mathOcrResult;
+  bool _isSolvingEquation = false;
+  String? _equationSolution;
   List<FlSpot>? _plotSpots;
   String? _plotExpression;
   PubChemCompound? _compound;
@@ -634,6 +637,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _plotSpots = null;
       _plotExpression = null;
       _mathOcrResult = null;
+      _equationSolution = null;
       _compound = null;
       _chemistryStatus = null;
       _biologyTopic = null;
@@ -693,6 +697,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _plotSpots = null;
       _plotExpression = null;
       _mathOcrResult = null;
+      _equationSolution = null;
       _compound = null;
       _chemistryStatus = null;
       _biologyTopic = null;
@@ -760,6 +765,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _recognitionResult = null;
       _plotSpots = null;
       _plotExpression = null;
+      _mathOcrResult = null;
+      _equationSolution = null;
       _currentPoints
         ..clear()
         ..add(details.localPosition);
@@ -939,6 +946,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _plotSpots = null;
       _plotExpression = null;
       _mathOcrResult = null;
+      _equationSolution = null;
       _compound = null;
       _chemistryStatus = null;
       _biologyTopic = null;
@@ -1094,6 +1102,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       final graph = ref.read(mathFeatureProvider).graphRecognizedText(latex);
       setState(() {
         _mathOcrResult = latex;
+        _equationSolution = null;
         _plotSpots = graph?.chart.spots
             .map((spot) => FlSpot(spot.x, spot.y))
             .toList(growable: false);
@@ -1110,6 +1119,33 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       );
     } finally {
       if (mounted) setState(() => _isMathOcrBusy = false);
+    }
+  }
+
+  Future<void> _solveEquation() async {
+    final equation = _mathOcrResult ?? _recognitionResult;
+    if (_isSolvingEquation || equation == null || equation.trim().isEmpty) {
+      return;
+    }
+    setState(() => _isSolvingEquation = true);
+    try {
+      final solution = await ref.read(mathSolverServiceProvider).solve(equation);
+      if (!mounted) return;
+      setState(() => _equationSolution = solution);
+    } catch (error) {
+      if (!mounted) return;
+      final message = error is DioException
+          ? error.response?.data is Map<String, dynamic>
+                ? (error.response!.data as Map<String, dynamic>)['detail']
+                      ?.toString() ??
+                    'The equation could not be solved.'
+                : 'Could not connect to the equation solver.'
+          : error.toString();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } finally {
+      if (mounted) setState(() => _isSolvingEquation = false);
     }
   }
 
@@ -1657,8 +1693,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                 spots: _plotSpots,
                 mathOcrResult: _mathOcrResult,
                 mathOcrBusy: _isMathOcrBusy,
+                equationSolution: _equationSolution,
+                solvingEquation: _isSolvingEquation,
                 canUseMathOcr: canUseCad,
                 onMathOcr: _recognizeMathWithMathpix,
+                onSolveEquation: _solveEquation,
                 onAskAi: _askAiAboutNote,
                 canGenerateCad: canUseCad && _strokes.isNotEmpty,
                 onGenerateCad: _sendSketchToCad,
@@ -1931,8 +1970,11 @@ class _ResultPanel extends StatelessWidget {
   final List<FlSpot>? spots;
   final String? mathOcrResult;
   final bool mathOcrBusy;
+  final String? equationSolution;
+  final bool solvingEquation;
   final bool canUseMathOcr;
   final VoidCallback onMathOcr;
+  final VoidCallback onSolveEquation;
   final VoidCallback onAskAi;
   final bool canGenerateCad;
   final VoidCallback onGenerateCad;
@@ -1942,8 +1984,11 @@ class _ResultPanel extends StatelessWidget {
     this.spots,
     this.mathOcrResult,
     this.mathOcrBusy = false,
+    this.equationSolution,
+    this.solvingEquation = false,
     this.canUseMathOcr = false,
     this.onMathOcr = _noop,
+    this.onSolveEquation = _noop,
     this.onAskAi = _noop,
     this.canGenerateCad = false,
     this.onGenerateCad = _noop,
@@ -2007,6 +2052,33 @@ class _ResultPanel extends StatelessWidget {
                 label: const Text('Recognize equation with Pro'),
               ),
             ),
+            if ((mathOcrResult ?? result)?.contains('=') ?? false) ...[
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: solvingEquation ? null : onSolveEquation,
+                  icon: solvingEquation
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.functions),
+                  label: const Text('Solve equation with Pro'),
+                ),
+              ),
+            ],
+            if (equationSolution != null) ...[
+              const SizedBox(height: 8),
+              const Text(
+                'Solution:',
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+              SelectableText(
+                equationSolution!,
+                style: const TextStyle(fontFamily: 'monospace'),
+              ),
+            ],
             if (mathOcrResult != null) ...[
               const SizedBox(height: 8),
               const Text(

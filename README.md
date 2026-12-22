@@ -6,7 +6,7 @@ STEM smart notebook for students and educators. Write on an infinite canvas and 
 
 - **Infinite canvas** with freehand pen/stylus input
 - **Handwriting recognition** — Google ML Kit Digital Ink recognizes timestamped pen strokes on device. The English model downloads on first use; recognition then runs locally.
-- **Equations → Graphs** — recognized functions graph locally; Pro users can open the interactive Desmos calculator when a key is configured. Pro Mathpix OCR is available through the authenticated backend proxy.
+- **Equations → Graphs and solutions** — recognized functions graph locally; Pro users can solve supported equations with the authenticated SymPy service and open the interactive Desmos calculator when a key is configured. Pro Mathpix OCR is available through the authenticated backend proxy.
 - **Chemistry and biology** — recognized molecule names look up PubChem structures; 2D diagrams can be saved with a note, Pro users can view 3D conformers, and bundled biology diagrams can be placed on the canvas.
 - **AI study help** — ask questions or generate flashcards from recognized note text and relevant saved notes. Free accounts have five monthly queries; Pro accounts have unlimited access.
 - **CAD generation** — Pro users can send selected canvas regions and additional views to the authenticated FastAPI service for CadQuery generation and STEP export.
@@ -19,7 +19,7 @@ STEM smart notebook for students and educators. Write on an infinite canvas and 
 | Frontend | Flutter (Dart) + Riverpod |
 | Canvas | Flutter `CustomPainter`, zoomable world-coordinate canvas, SQLite notes |
 | On-device recognition | Google ML Kit Digital Ink Recognition |
-| Math | `math_expressions`, `fl_chart`, optional Desmos WebView, authenticated Mathpix proxy |
+| Math | `math_expressions`, `fl_chart`, SymPy solver, optional Desmos WebView, authenticated Mathpix proxy |
 | Chemistry | PubChem PUG REST and Pro-only 3Dmol.js viewer |
 | Backend | FastAPI services for Mathpix, AI study help, Stripe billing, and Pro CAD generation |
 | Accounts and cloud notes | Supabase Auth and RLS-protected `canvas_states` |

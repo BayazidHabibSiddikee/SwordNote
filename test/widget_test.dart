@@ -19,6 +19,7 @@ import 'package:swordnote/features/onboarding/providers/onboarding_providers.dar
 import 'package:swordnote/features/canvas/data/canvas_repository.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
 import 'package:swordnote/services/api/mathpix_service.dart';
+import 'package:swordnote/services/api/math_solver_service.dart';
 import 'package:swordnote/services/api/ai_tutor_service.dart';
 import 'package:swordnote/ui/screens/canvas_screen.dart';
 
@@ -240,6 +241,7 @@ void main() {
   testWidgets('Pro can recognize canvas ink with Mathpix', (tester) async {
     final model = _FakeModelService();
     final mathpix = _FakeMathpixService();
+    final solver = _FakeMathSolverService();
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -252,6 +254,7 @@ void main() {
             const SubscriptionStatus(isPro: true),
           ),
           mathpixServiceProvider.overrideWithValue(mathpix),
+          mathSolverServiceProvider.overrideWithValue(solver),
           mathInkImageCaptureProvider.overrideWithValue(
             () async => Uint8List.fromList([137, 80, 78, 71, 13, 10, 26, 10]),
           ),
@@ -290,6 +293,11 @@ void main() {
     ]);
     expect(find.text('Mathpix LaTeX:'), findsOneWidget);
     expect(find.text('y = x^2'), findsWidgets);
+    await tester.tap(find.text('Solve equation with Pro'));
+    await tester.pumpAndSettle();
+    expect(solver.calls, 1);
+    expect(solver.lastEquation, 'y = x^2');
+    expect(find.text('x = -sqrt(y), x = sqrt(y)'), findsOneWidget);
   });
 
   testWidgets('Canvas AI dialog displays generated study flashcards', (
@@ -670,6 +678,21 @@ class _FakeMathpixService implements MathpixService {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeMathSolverService extends MathSolverService {
+  _FakeMathSolverService()
+    : super(baseUrl: null, isPro: () => true, accessToken: () => 'token');
+
+  int calls = 0;
+  String? lastEquation;
+
+  @override
+  Future<String> solve(String equation) async {
+    calls++;
+    lastEquation = equation;
+    return 'x = -sqrt(y), x = sqrt(y)';
+  }
 }
 
 class _FakeAiTutorService extends AiTutorService {

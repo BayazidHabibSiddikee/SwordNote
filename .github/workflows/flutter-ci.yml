@@ -36,7 +36,7 @@ jobs:
 
       - name: Run backend unit tests
         working-directory: backend
-        run: python -m unittest -v test_ai_router test_billing_router test_cad_backend test_mathpix_router
+        run: python -m unittest -v test_ai_router test_billing_router test_cad_backend test_mathpix_router test_math_solver_router
 
       - name: Compile backend modules
         working-directory: backend
