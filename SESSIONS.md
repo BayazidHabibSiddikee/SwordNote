@@ -191,3 +191,9 @@
 - `ink` package for pen pressure input.
 
 **Pending:** BrushType chip implementation (discovered iconData param issue).
+
+## 2026-12-22 — Gate equation graphs to Pro
+
+**Done:** Matched the PDF tier split: local handwriting recognition remains available to free users, while graph generation and controls only appear for Pro. Added widget assertions for both tiers.
+
+**Verification:** Widget tests pass.

@@ -110,7 +110,9 @@ void main() {
     await tester.pump();
 
     expect(model.calls, 1);
-    expect(find.text('Graph: y = x^2'), findsOneWidget);
+    expect(find.text('Recognition:'), findsOneWidget);
+    expect(find.text('Graph: y = x^2'), findsNothing);
+    expect(find.byIcon(Icons.show_chart), findsNothing);
   });
 
   testWidgets('Pro can recognize canvas ink with Mathpix', (tester) async {
@@ -149,6 +151,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 901));
     await tester.pump();
 
+    expect(find.byIcon(Icons.show_chart), findsOneWidget);
     await tester.tap(find.text('Recognize equation with Pro'));
     await tester.pumpAndSettle();
     expect(mathpix.calls, 1);

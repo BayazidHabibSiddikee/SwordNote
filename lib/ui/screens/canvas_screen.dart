@@ -656,9 +656,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       writingHeight: inkBounds.height,
     );
     if (!mounted || requestId != _analysisRequestId) return;
-    final graph = ref
-        .read(mathFeatureProvider)
-        .graphRecognizedText(result.text);
+    final graph = ref.read(subscriptionStatusProvider).isPro
+        ? ref.read(mathFeatureProvider).graphRecognizedText(result.text)
+        : null;
     final compoundName = ref
         .read(chemistryFeatureProvider)
         .detectCompoundName(result.text);

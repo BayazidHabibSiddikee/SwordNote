@@ -51,7 +51,7 @@ No active items. Brush rendering, persistence, and handwriting recognition are i
 - [x] **[CHEM-01]** Added chemistry triggers for common names and explicit `Compound:`/`Molecule:` labels in recognized text (Dec 22 2026)
 - [x] **[CHEM-02]** Added a timeout-bound PubChem PUG REST client returning CID, formula, SMILES, and IUPAC name (Dec 22 2026)
 - [x] **[CHEM-03]** Added a contextual molecule panel with PubChem 2D structure image and compound details (Dec 22 2026)
-- [x] **[MATH-01]** Added `MathFeature` recognition and `mathFeatureProvider`; graph controls appear only for evaluable function text (Dec 22 2026)
+- [x] **[MATH-01]** Added local function recognition and graphing with Pro-only graph controls; free users keep offline handwriting recognition (Dec 22 2026)
 - [x] **[MATH-02]** Sampled recognized functions with `math_expressions` and displayed the graph inline with `fl_chart` (Dec 22 2026)
 - [x] **[CANVAS-04]** Implemented large zoomable canvas board with world-coordinate strokes, grid rendering, pinch zoom, and dedicated pan tool (Dec 22 2026)
 - [x] Project scaffold — Flutter + Riverpod + `pubspec.yaml` deps (Nov 21 2026)
