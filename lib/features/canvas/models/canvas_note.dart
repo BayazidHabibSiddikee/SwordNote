@@ -28,12 +28,14 @@ class CanvasStroke {
   final int colorValue;
   final double width;
   final BrushType brushType;
+  final double opacity;
 
   const CanvasStroke({
     required this.points,
     required this.colorValue,
     required this.width,
     this.brushType = BrushType.pen,
+    this.opacity = 1,
   });
 
   Map<String, Object> toJson() => {
@@ -41,6 +43,7 @@ class CanvasStroke {
     'colorValue': colorValue,
     'width': width,
     'brushType': brushType.name,
+    'opacity': opacity,
   };
 
   factory CanvasStroke.fromJson(Map<String, dynamic> json) => CanvasStroke(
@@ -53,6 +56,7 @@ class CanvasStroke {
       (brush) => brush.name == json['brushType'],
       orElse: () => BrushType.pen,
     ),
+    opacity: (json['opacity'] as num?)?.toDouble() ?? 1,
   );
 }
 

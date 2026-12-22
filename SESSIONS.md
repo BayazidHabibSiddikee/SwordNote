@@ -51,6 +51,12 @@
 > Running notes, decisions, bugs, and pending items between coding sessions.
 > AI agents: append a dated entry after every session. Humans: scan this for context.
 
+## 2026-12-22 — Add adjustable brush width and opacity
+
+**Done:** Expanded width control to 0.5–30 px and added a watercolor/airbrush opacity slider. Opacity now renders with live ink and round-trips through SQLite and cloud stroke JSON; older strokes default to full opacity.
+
+**Validation:** All 48 Flutter tests passed. Flutter analysis found no errors and reported 60 existing infos/warnings; model/widget coverage checks slider range, opacity persistence, and legacy defaults.
+
 ## 2026-12-22 — Add SwordNote Android launcher branding
 
 **Done:** Replaced the default Android launcher mark with a cyan-on-dark notebook and graph vector, added an adaptive icon for Android 8+, and standardized the app display name to SwordNote on Android and iOS.

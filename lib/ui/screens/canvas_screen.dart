@@ -37,12 +37,14 @@ class PenStroke {
   final Color color;
   final double strokeWidth;
   final BrushType brushType;
+  final double opacity;
   PenStroke({
     required this.points,
     required this.timestamps,
     required this.color,
     required this.strokeWidth,
     required this.brushType,
+    this.opacity = 1,
   });
 }
 
@@ -54,6 +56,7 @@ class StrokePainter extends CustomPainter {
   final Color currentColor;
   final double currentStrokeWidth;
   final BrushType currentBrushType;
+  final double currentOpacity;
   final List<CanvasDiagram> diagrams;
   final Map<String, ui.Image> diagramImages;
   final Color backgroundColor;
@@ -75,6 +78,7 @@ class StrokePainter extends CustomPainter {
     this.currentColor = const Color(0xFF38BDF8),
     this.currentStrokeWidth = 2.5,
     this.currentBrushType = BrushType.pen,
+    this.currentOpacity = 1,
   });
 
   @override
@@ -100,8 +104,14 @@ class StrokePainter extends CustomPainter {
       }
     }
 
-    void draw(List<Offset> pts, Color c, double w, BrushType brushType) {
-      final opacity = switch (brushType) {
+    void draw(
+      List<Offset> pts,
+      Color c,
+      double w,
+      BrushType brushType,
+      double opacity,
+    ) {
+      final brushOpacity = switch (brushType) {
         BrushType.pen => 1.0,
         BrushType.pencil => 0.72,
         BrushType.marker => 0.42,
@@ -117,7 +127,7 @@ class StrokePainter extends CustomPainter {
         _ => w,
       };
       final p = Paint()
-        ..color = c.withValues(alpha: c.a * opacity)
+        ..color = c.withValues(alpha: c.a * brushOpacity * opacity)
         ..strokeWidth = renderWidth
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round;
@@ -135,7 +145,7 @@ class StrokePainter extends CustomPainter {
       }
       if (brushType == BrushType.airbrush) {
         final airbrush = Paint()
-          ..color = c.withValues(alpha: c.a * 0.12)
+          ..color = c.withValues(alpha: c.a * 0.12 * opacity)
           ..style = PaintingStyle.fill;
         for (var index = 0; index < pts.length; index += 2) {
           canvas.drawCircle(pts[index], renderWidth * 0.8, airbrush);
@@ -155,10 +165,16 @@ class StrokePainter extends CustomPainter {
     }
     final visibleStrokes = spatialIndex?.query(clip) ?? strokes;
     for (final s in visibleStrokes) {
-      draw(s.points, s.color, s.strokeWidth, s.brushType);
+      draw(s.points, s.color, s.strokeWidth, s.brushType, s.opacity);
     }
     if (currentPoints.isNotEmpty) {
-      draw(currentPoints, currentColor, currentStrokeWidth, currentBrushType);
+      draw(
+        currentPoints,
+        currentColor,
+        currentStrokeWidth,
+        currentBrushType,
+        currentOpacity,
+      );
     }
     if (selectionRect != null) {
       canvas.drawRect(selectionRect!, Paint()..color = const Color(0x5038BDF8));
@@ -178,6 +194,7 @@ class StrokePainter extends CustomPainter {
       currentColor != old.currentColor ||
       currentStrokeWidth != old.currentStrokeWidth ||
       currentBrushType != old.currentBrushType ||
+      currentOpacity != old.currentOpacity ||
       backgroundColor != old.backgroundColor ||
       drawGrid != old.drawGrid ||
       selectionRect != old.selectionRect ||
@@ -246,6 +263,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   Rect? _cadSelectionRect;
   Color _currentColor = const Color(0xFF38BDF8);
   double _strokeWidth = 2.5;
+  double _opacity = 1;
   BrushType _brushType = BrushType.pen;
   ToolMode _mode = ToolMode.pen;
   String? _recognitionResult;
@@ -274,6 +292,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   String? _saveError;
   Timer? _saveTimer;
   Timer? _recognitionTimer;
+
+  double get _activeOpacity =>
+      _brushType == BrushType.watercolor || _brushType == BrushType.airbrush
+      ? _opacity
+      : 1;
 
   @override
   void dispose() {
@@ -330,6 +353,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                 color: Color(stroke.colorValue),
                 strokeWidth: stroke.width,
                 brushType: stroke.brushType,
+                opacity: stroke.opacity,
               ),
             ),
           );
@@ -387,6 +411,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                 colorValue: stroke.color.value,
                 width: stroke.strokeWidth,
                 brushType: stroke.brushType,
+                opacity: stroke.opacity,
               ),
             )
             .toList(growable: false),
@@ -781,6 +806,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
           color: _currentColor,
           strokeWidth: _strokeWidth,
           brushType: _brushType,
+          opacity: _activeOpacity,
         ),
       );
       _indexStroke(_strokes.last);
@@ -998,6 +1024,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
             color: stroke.color,
             strokeWidth: stroke.strokeWidth * scale,
             brushType: stroke.brushType,
+            opacity: stroke.opacity,
           ),
         )
         .toList(growable: false);
@@ -1456,10 +1483,12 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
               color: _currentColor,
               width: _strokeWidth,
               brushType: _brushType,
+              opacity: _opacity,
               canUndo: _undoHistory.isNotEmpty && _loaded && !_loadFailed,
               canRedo: _redoHistory.isNotEmpty && _loaded && !_loadFailed,
               onColorChanged: (c) => setState(() => _currentColor = c),
               onWidthChanged: (w) => setState(() => _strokeWidth = w),
+              onOpacityChanged: (opacity) => setState(() => _opacity = opacity),
               onUndo: _undoStrokeEdit,
               onRedo: _redoStrokeEdit,
               onBrushChanged: (brush) => setState(() {
@@ -1528,6 +1557,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                               currentColor: _currentColor,
                               currentStrokeWidth: _strokeWidth,
                               currentBrushType: _brushType,
+                              currentOpacity: _activeOpacity,
                             ),
                           ),
                         ),
@@ -1646,10 +1676,12 @@ class _StyleBar extends StatelessWidget {
   final Color color;
   final double width;
   final BrushType brushType;
+  final double opacity;
   final bool canUndo;
   final bool canRedo;
   final void Function(Color) onColorChanged;
   final void Function(double) onWidthChanged;
+  final void Function(double) onOpacityChanged;
   final void Function(BrushType) onBrushChanged;
   final VoidCallback onUndo;
   final VoidCallback onRedo;
@@ -1658,10 +1690,12 @@ class _StyleBar extends StatelessWidget {
     required this.color,
     required this.width,
     required this.brushType,
+    required this.opacity,
     required this.canUndo,
     required this.canRedo,
     required this.onColorChanged,
     required this.onWidthChanged,
+    required this.onOpacityChanged,
     required this.onBrushChanged,
     required this.onUndo,
     required this.onRedo,
@@ -1740,13 +1774,31 @@ class _StyleBar extends StatelessWidget {
                 SizedBox(
                   width: 100,
                   child: Slider(
+                    key: const ValueKey('strokeWidthSlider'),
                     value: width,
-                    min: 1,
-                    max: 8,
-                    divisions: 7,
+                    min: 0.5,
+                    max: 30,
+                    divisions: 59,
                     onChanged: onWidthChanged,
                   ),
                 ),
+                if (brushType == BrushType.watercolor ||
+                    brushType == BrushType.airbrush) ...[
+                  const SizedBox(width: 8),
+                  const Text('Opacity:', style: TextStyle(fontSize: 13)),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 100,
+                    child: Slider(
+                      key: const ValueKey('brushOpacitySlider'),
+                      value: opacity,
+                      min: 0.1,
+                      max: 1,
+                      divisions: 9,
+                      onChanged: onOpacityChanged,
+                    ),
+                  ),
+                ],
                 const SizedBox(width: 8),
                 IconButton(
                   icon: const Icon(Icons.delete_outline, size: 20),

@@ -9,11 +9,13 @@ void main() {
         colorValue: 0xff123456,
         width: 4,
         brushType: BrushType.watercolor,
+        opacity: 0.4,
       );
 
       final restored = CanvasStroke.fromJson(stroke.toJson());
 
       expect(restored.brushType, BrushType.watercolor);
+      expect(restored.opacity, 0.4);
       expect(restored.points.single.x, 1);
     });
 
@@ -27,6 +29,7 @@ void main() {
       });
 
       expect(restored.brushType, BrushType.pen);
+      expect(restored.opacity, 1);
     });
   });
 
@@ -63,7 +66,8 @@ void main() {
           points: [CanvasPoint(x: 14, y: 27, timestamp: 42)],
           colorValue: 0xff123456,
           width: 2.5,
-          brushType: BrushType.pen,
+          brushType: BrushType.airbrush,
+          opacity: 0.7,
         ),
       ],
       createdAt: DateTime.utc(2026, 12, 22),
@@ -80,6 +84,8 @@ void main() {
     expect(restored.flashcards.single.front, flashcard.front);
     expect(localRestored.flashcards.single.back, flashcard.back);
     expect(restored.strokes.single.points.single.timestamp, 42);
+    expect(restored.strokes.single.opacity, 0.7);
+    expect(localRestored.strokes.single.opacity, 0.7);
     expect(restored.updatedAt.isAtSameMomentAs(note.updatedAt), isTrue);
   });
 }

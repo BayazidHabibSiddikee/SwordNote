@@ -145,6 +145,27 @@ void main() {
           .selected,
       isTrue,
     );
+    final widthSlider = find.byKey(const ValueKey('strokeWidthSlider'));
+    expect(tester.widget<Slider>(widthSlider).min, 0.5);
+    expect(tester.widget<Slider>(widthSlider).max, 30);
+    expect(tester.widget<Slider>(widthSlider).divisions, 59);
+
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Watercolor'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Watercolor'));
+    await tester.pump();
+    final opacitySlider = find.byKey(const ValueKey('brushOpacitySlider'));
+    expect(opacitySlider, findsOneWidget);
+    expect(tester.widget<Slider>(opacitySlider).value, 1);
+    expect(tester.widget<Slider>(opacitySlider).min, 0.1);
+    expect(tester.widget<Slider>(opacitySlider).max, 1);
+    await tester.ensureVisible(opacitySlider);
+    await tester.drag(opacitySlider, const Offset(-35, 0));
+    await tester.pump();
+    expect(tester.widget<Slider>(opacitySlider).value, lessThan(1));
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Pen'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Pen'));
+    await tester.pump();
+    expect(opacitySlider, findsNothing);
   });
 
   testWidgets('Canvas reruns local recognition after writing pauses', (
