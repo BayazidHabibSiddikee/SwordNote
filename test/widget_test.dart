@@ -16,6 +16,7 @@ import 'package:swordnote/features/subscription/providers/subscription_providers
 import 'package:swordnote/features/onboarding/data/onboarding_repository.dart';
 import 'package:swordnote/features/onboarding/providers/onboarding_providers.dart';
 import 'package:swordnote/services/api/mathpix_service.dart';
+import 'package:swordnote/services/api/ai_tutor_service.dart';
 import 'package:swordnote/ui/screens/canvas_screen.dart';
 
 void main() {
@@ -235,6 +236,51 @@ void main() {
     expect(find.text('y = x^2'), findsWidgets);
   });
 
+  testWidgets('Canvas AI dialog displays generated study flashcards', (
+    tester,
+  ) async {
+    final model = _FakeModelService();
+    final aiTutor = _FakeAiTutorService();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          modelServiceProvider.overrideWithValue(model),
+          aiTutorServiceProvider.overrideWithValue(aiTutor),
+        ],
+        child: const MaterialApp(home: CanvasScreen()),
+      ),
+    );
+    await tester.pump();
+
+    await tester.drag(
+      find
+          .descendant(
+            of: find.byType(InteractiveViewer),
+            matching: find.byType(GestureDetector),
+          )
+          .first,
+      const Offset(80, 40),
+    );
+    await tester.pump(const Duration(milliseconds: 901));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Ask AI about this note'));
+    await tester.tap(find.text('Ask AI about this note'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Make flashcards'));
+    await tester.pumpAndSettle();
+
+    expect(aiTutor.flashcardCalls, 1);
+    expect(find.text('1. What does the equation describe?'), findsOneWidget);
+    await tester.tap(find.text('1. What does the equation describe?'));
+    await tester.pumpAndSettle();
+    expect(find.text('A relationship between variables.'), findsOneWidget);
+  });
+
   testWidgets('Pro can select a canvas region and send it to CAD', (
     tester,
   ) async {
@@ -413,4 +459,31 @@ class _FakeMathpixService implements MathpixService {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeAiTutorService extends AiTutorService {
+  _FakeAiTutorService() : super(baseUrl: null, accessToken: () => null);
+
+  int flashcardCalls = 0;
+
+  @override
+  Future<AiTutorAnswer> generateFlashcards({
+    required String context,
+    required String title,
+  }) async {
+    flashcardCalls++;
+    return const AiTutorAnswer(
+      flashcards: [
+        AiStudyFlashcard(
+          front: 'What does the equation describe?',
+          back: 'A relationship between variables.',
+        ),
+        AiStudyFlashcard(front: 'Card 2', back: 'Answer 2'),
+        AiStudyFlashcard(front: 'Card 3', back: 'Answer 3'),
+        AiStudyFlashcard(front: 'Card 4', back: 'Answer 4'),
+        AiStudyFlashcard(front: 'Card 5', back: 'Answer 5'),
+        AiStudyFlashcard(front: 'Card 6', back: 'Answer 6'),
+      ],
+    );
+  }
 }

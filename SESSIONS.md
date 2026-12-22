@@ -102,7 +102,7 @@
 
 **Done:** Added a canvas AI action that generates six expandable question/answer flashcards from recognized current and relevant saved-note text. Requests use the existing authenticated endpoint and free-query budget; the Responses API is constrained by a strict JSON schema, and empty context is rejected before reservation.
 
-**Validation:** All 43 Flutter tests passed; Flutter analysis found no errors and reported 60 existing infos/warnings. All 23 backend unit tests passed, and Python compilation succeeded. Live OpenAI/Supabase verification remains pending configured credentials.
+**Validation:** All 44 Flutter tests passed, including a canvas dialog test that requests flashcards and expands a card to reveal its answer. Flutter analysis found no errors and reported 60 existing infos/warnings. All 23 backend unit tests passed, and Python compilation succeeded. Live OpenAI/Supabase verification remains pending configured credentials.
 
 ## 2026-12-22 — Place 2D molecular structures on the canvas
 
