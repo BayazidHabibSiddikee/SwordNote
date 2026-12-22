@@ -506,7 +506,10 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.dragFrom(const Offset(195, 300), const Offset(150, 80));
+    await tester.dragFrom(
+      tester.getCenter(find.byType(InteractiveViewer)),
+      const Offset(150, 80),
+    );
     await tester.pump();
     expect(find.text('Use region'), findsOneWidget);
     await tester.tap(find.text('Use region'));
