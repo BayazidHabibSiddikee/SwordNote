@@ -9,9 +9,13 @@ class ViewSlot extends StatelessWidget {
   final Uint8List? bytes;
   final VoidCallback onTap;
   final VoidCallback? onClear;
-  const ViewSlot(
-      {super.key, required this.label, this.bytes,
-       required this.onTap, this.onClear});
+  const ViewSlot({
+    super.key,
+    required this.label,
+    this.bytes,
+    required this.onTap,
+    this.onClear,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +24,8 @@ class ViewSlot extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           border: Border.all(
-              color: bytes == null ? Colors.white24 : Colors.green),
+            color: bytes == null ? Colors.white24 : Colors.green,
+          ),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Stack(
@@ -39,8 +44,7 @@ class ViewSlot extends StatelessWidget {
               left: 6,
               bottom: 4,
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: Colors.black54,
                   borderRadius: BorderRadius.circular(4),
@@ -73,8 +77,15 @@ class CodePanel extends StatelessWidget {
   final bool? executeOk;
   final bool working;
   final VoidCallback onValidate;
-  const CodePanel({super.key, required this.code, this.executeOk,
-    required this.working, required this.onValidate});
+  final VoidCallback onExport;
+  const CodePanel({
+    super.key,
+    required this.code,
+    this.executeOk,
+    required this.working,
+    required this.onValidate,
+    required this.onExport,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -84,23 +95,30 @@ class CodePanel extends StatelessWidget {
         const SizedBox(height: 16),
         Row(
           children: [
-            const Text('CadQuery code',
-                style: TextStyle(fontWeight: FontWeight.w600)),
+            const Text(
+              'CadQuery code',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
             const Spacer(),
             IconButton(
               icon: const Icon(Icons.copy, size: 20),
               tooltip: 'Copy code',
               onPressed: () {
                 Clipboard.setData(ClipboardData(text: code));
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Code copied')),
-                );
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(const SnackBar(content: Text('Code copied')));
               },
             ),
             TextButton.icon(
               onPressed: working ? null : onValidate,
               icon: const Icon(Icons.play_arrow, size: 20),
               label: const Text('Validate'),
+            ),
+            TextButton.icon(
+              onPressed: working ? null : onExport,
+              icon: const Icon(Icons.download_outlined, size: 20),
+              label: const Text('Export STEP'),
             ),
           ],
         ),

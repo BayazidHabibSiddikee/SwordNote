@@ -25,7 +25,7 @@
 
 ## 🔵 LATER (Backlog)
 
-- [ ] **[CAD-01]** Sketch → CAD pipeline — capture canvas region, send to `Zero-To-CAD-Qwen3-VL-2B` backend, return STEP file download link.
+- [ ] **[CAD-01]** Finish Sketch → CAD — capture canvas region, verify authenticated model generation and STEP export against a configured server (multi-view photo client, Pro backend gate, CadQuery export endpoint, and Android save picker are implemented).
 - [x] **[CHEM-04]** 3D molecule rendering — show PubChem 3D SDF conformers in a touch-enabled `3Dmol.js` WebView; fall back to the PubChem 2D structure image when no 3D conformer exists.
 - [x] **[BIO-01]** Biology keyword trigger — detect Krebs/citric-acid cycle and mitochondria terms; offer bundled, attributed diagrams that can be placed and annotated on the canvas.
 - [ ] **[MATH-04]** Desmos API integration — render interactive graphs via WebView for Pro tier.

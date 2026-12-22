@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../features/cad/cad_feature.dart';
+import '../../features/subscription/providers/subscription_providers.dart';
 import '../../services/api/cad_api_client.dart';
 import 'cad_widgets.dart';
 
@@ -80,10 +81,11 @@ class _CadScreenState extends ConsumerState<CadScreen> {
         }
       });
     } catch (e) {
-      if (mounted) setState(() {
-        _working = false;
-        _error = 'Generation failed: $e';
-      });
+      if (mounted)
+        setState(() {
+          _working = false;
+          _error = 'Generation failed: $e';
+        });
     }
   }
 
@@ -92,28 +94,62 @@ class _CadScreenState extends ConsumerState<CadScreen> {
     setState(() => _working = true);
     try {
       final ok = await ref.read(cadApiClientProvider).execute(_code!);
-      if (mounted) setState(() {
-        _working = false;
-        _executeOk = ok;
-      });
+      if (mounted)
+        setState(() {
+          _working = false;
+          _executeOk = ok;
+        });
     } catch (_) {
-      if (mounted) setState(() {
-        _working = false;
-        _executeOk = false;
-      });
+      if (mounted)
+        setState(() {
+          _working = false;
+          _executeOk = false;
+        });
+    }
+  }
+
+  Future<void> _exportStep() async {
+    final code = _code;
+    if (code == null || _working) return;
+    setState(() {
+      _working = true;
+      _error = null;
+    });
+    try {
+      final bytes = await ref.read(cadApiClientProvider).exportStep(code);
+      final saved = await const MethodChannel('swordnote/files')
+          .invokeMethod<bool>('saveStep', {
+            'bytes': bytes,
+            'fileName': 'swordnote-model.step',
+          });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            saved == true ? 'STEP model saved.' : 'STEP export cancelled.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) setState(() => _error = 'STEP export failed: $error');
+    } finally {
+      if (mounted) setState(() => _working = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final ready = _health?.ready ?? false;
+    final isPro = ref.watch(subscriptionStatusProvider).isPro;
     return Scaffold(
       appBar: AppBar(
         title: const Text('CAD Sketch to Code'),
         actions: [
           IconButton(
-            icon: Icon(Icons.cloud_outlined,
-                color: ready ? Colors.green : Colors.orange),
+            icon: Icon(
+              Icons.cloud_outlined,
+              color: ready ? Colors.green : Colors.orange,
+            ),
             tooltip: _health == null ? 'Backend offline' : _health!.device,
             onPressed: _refreshHealth,
           ),
@@ -123,7 +159,9 @@ class _CadScreenState extends ConsumerState<CadScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            'Photograph orthographic projections (1-8 views).',
+            isPro
+                ? 'Photograph orthographic projections (1-8 views).'
+                : 'CAD generation and STEP export require SwordNote Pro.',
             style: TextStyle(color: Colors.grey[400], fontSize: 13),
           ),
           const SizedBox(height: 12),
@@ -131,7 +169,10 @@ class _CadScreenState extends ConsumerState<CadScreen> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3, crossAxisSpacing: 8, mainAxisSpacing: 8),
+              crossAxisCount: 3,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+            ),
             itemCount: kCadViewLabels.length,
             itemBuilder: (context, i) {
               final label = kCadViewLabels[i];
@@ -148,11 +189,15 @@ class _CadScreenState extends ConsumerState<CadScreen> {
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
-            onPressed: (_views.isEmpty || _working) ? null : _generate,
+            onPressed: (_views.isEmpty || _working || !isPro)
+                ? null
+                : _generate,
             icon: _working
                 ? const SizedBox(
-                    width: 18, height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2))
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
                 : const Icon(Icons.architecture),
             label: Text(_working ? 'Generating...' : 'Generate CadQuery'),
           ),
@@ -166,10 +211,10 @@ class _CadScreenState extends ConsumerState<CadScreen> {
               executeOk: _executeOk,
               working: _working,
               onValidate: _validate,
+              onExport: _exportStep,
             ),
         ],
       ),
     );
   }
 }
-

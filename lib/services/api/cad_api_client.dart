@@ -7,13 +7,17 @@ class CadResult {
   final String code;
   final bool mock;
   final int views;
-  const CadResult({required this.code, required this.mock, required this.views});
+  const CadResult({
+    required this.code,
+    required this.mock,
+    required this.views,
+  });
 
   factory CadResult.fromJson(Map<String, dynamic> json) => CadResult(
-        code: (json['code'] ?? '') as String,
-        mock: (json['mock'] ?? false) as bool,
-        views: (json['views'] ?? 0) as int,
-      );
+    code: (json['code'] ?? '') as String,
+    mock: (json['mock'] ?? false) as bool,
+    views: (json['views'] ?? 0) as int,
+  );
 }
 
 /// Backend health snapshot (mirrors GET /health).
@@ -23,17 +27,21 @@ class BackendHealth {
   final bool mock;
   final String model;
   final String device;
-  const BackendHealth(
-      {required this.ok, required this.ready, required this.mock,
-       required this.model, required this.device});
+  const BackendHealth({
+    required this.ok,
+    required this.ready,
+    required this.mock,
+    required this.model,
+    required this.device,
+  });
 
   factory BackendHealth.fromJson(Map<String, dynamic> json) => BackendHealth(
-        ok: (json['ok'] ?? false) as bool,
-        ready: (json['ready'] ?? false) as bool,
-        mock: (json['mock'] ?? false) as bool,
-        model: (json['model'] ?? '') as String,
-        device: (json['device'] ?? '') as String,
-      );
+    ok: (json['ok'] ?? false) as bool,
+    ready: (json['ready'] ?? false) as bool,
+    mock: (json['mock'] ?? false) as bool,
+    model: (json['model'] ?? '') as String,
+    device: (json['device'] ?? '') as String,
+  );
 }
 
 /// HTTP client for the Phase-2 Zero-To-CAD backend.
@@ -43,15 +51,31 @@ class BackendHealth {
 /// CPU), single in-flight generation at a time (server serializes anyway).
 class CadApiClient {
   final Dio _dio;
+  final String? Function()? _accessToken;
 
-  CadApiClient({String baseUrl = 'http://10.0.2.2:18765', Dio? dio})
-      : _dio = dio ??
-            Dio(BaseOptions(
-              baseUrl: baseUrl,
-              connectTimeout: const Duration(seconds: 10),
-              receiveTimeout: const Duration(minutes: 6),
-              sendTimeout: const Duration(minutes: 2),
-            ));
+  CadApiClient({
+    String baseUrl = 'http://10.0.2.2:18765',
+    Dio? dio,
+    String? Function()? accessToken,
+  }) : _accessToken = accessToken,
+       _dio =
+           dio ??
+           Dio(
+             BaseOptions(
+               baseUrl: baseUrl,
+               connectTimeout: const Duration(seconds: 10),
+               receiveTimeout: const Duration(minutes: 6),
+               sendTimeout: const Duration(minutes: 2),
+             ),
+           );
+
+  Options _authOptions({ResponseType? responseType}) => Options(
+    responseType: responseType,
+    headers: {
+      if (_accessToken?.call() case final String token when token.isNotEmpty)
+        'Authorization': 'Bearer $token',
+    },
+  );
 
   /// GET /health — liveness + model status.
   Future<BackendHealth> health() async {
@@ -61,7 +85,7 @@ class CadApiClient {
 
   /// POST /load — warm the model (idempotent).
   Future<bool> load() async {
-    final res = await _dio.post('/load');
+    final res = await _dio.post('/load', options: _authOptions());
     return (res.data['ok'] ?? false) as bool;
   }
 
@@ -86,13 +110,32 @@ class CadApiClient {
         'max_new_tokens': maxNewTokens,
         'temperature': temperature,
       },
+      options: _authOptions(),
     );
     return CadResult.fromJson(res.data as Map<String, dynamic>);
   }
 
-  /// POST /execute — sandboxed validation of generated code.
+  /// POST /execute — restricted CadQuery expression validation.
   Future<bool> execute(String code) async {
-    final res = await _dio.post('/execute', data: {'code': code});
+    final res = await _dio.post(
+      '/execute',
+      data: {'code': code},
+      options: _authOptions(),
+    );
     return (res.data['ok'] ?? false) as bool;
+  }
+
+  /// POST /export-step — execute generated CadQuery and return STEP bytes.
+  Future<Uint8List> exportStep(String code) async {
+    final response = await _dio.post<List<int>>(
+      '/export-step',
+      data: {'code': code},
+      options: _authOptions(responseType: ResponseType.bytes),
+    );
+    final bytes = response.data;
+    if (bytes == null || bytes.isEmpty) {
+      throw const FormatException('CAD backend returned an empty STEP file.');
+    }
+    return Uint8List.fromList(bytes);
   }
 }

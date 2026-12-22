@@ -1,11 +1,17 @@
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../features/auth/providers/auth_providers.dart';
 
 import '../../services/api/cad_api_client.dart';
 
 /// Provider for the Phase-2 CAD backend client.
-final cadApiClientProvider = Provider<CadApiClient>((ref) => CadApiClient());
+final cadApiClientProvider = Provider<CadApiClient>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  return CadApiClient(
+    accessToken: () => client?.auth.currentSession?.accessToken,
+  );
+});
 
 /// CAD feature: multi-view drawing photos -> editable CadQuery code.
 ///
@@ -45,8 +51,14 @@ class CadFeature {
   /// Check if the current stroke context looks like an engineering sketch.
   static bool isEngineeringContext(String recognition) {
     const engTerms = {
-      'dimension', 'tolerance', 'surface finish', 'datum',
-      'geometric tolerance', 'profile', 'concentricity', 'parallelism',
+      'dimension',
+      'tolerance',
+      'surface finish',
+      'datum',
+      'geometric tolerance',
+      'profile',
+      'concentricity',
+      'parallelism',
     };
     return engTerms.any((term) => recognition.toLowerCase().contains(term));
   }
@@ -56,4 +68,3 @@ class CadFeature {
 final cadFeatureProvider = Provider<CadFeature>(
   (ref) => CadFeature(ref.watch(cadApiClientProvider)),
 );
-

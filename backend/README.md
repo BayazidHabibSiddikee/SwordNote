@@ -32,9 +32,10 @@ uvicorn app:app --port 8080
 | Endpoint | Method | Description |
 |----------|--------|-------------|
 | `/health` | GET | Liveness + model status |
-| `/load` | POST | Warm the model (idempotent) |
-| `/generate-b64` | POST | Multi-view images → CadQuery code |
-| `/execute` | POST | Validate generated CadQuery code |
+| `/load` | POST | Warm the model (Pro session required) |
+| `/generate-b64` | POST | Multi-view images → CadQuery code (Pro session required) |
+| `/execute` | POST | Validate generated CadQuery code (Pro session required) |
+| `/export-step` | POST | Return a STEP artifact from generated code (Pro session required) |
 
 ## Model
 
@@ -111,5 +112,16 @@ First sync assigns previously unowned local notes to the signed-in account;
 after that, notes only sync under that account ID.
 
 For production, put the service behind HTTPS and normal request rate and access
-controls. Each request is charged by Mathpix after authorization; do not expose
-the service without the required Supabase and Mathpix configuration.
+controls. Mathpix OCR requests incur third-party costs after authorization. Do not
+expose that route without the required Supabase and Mathpix configuration.
+
+## CAD generation and STEP export
+
+CAD model loading, generation, validation, and export now require a verified
+Supabase Pro bearer session. The authenticated caller's generated code is parsed
+against a restricted CadQuery expression allowlist before it runs in the backend
+worker. `/export-step` runs the model through CadQuery, checks the STEP markers,
+and returns the artifact as `model/step` up to 20 MB. The Android app opens the
+system Create Document picker so the user chooses where to save the file. The
+generation screen still accepts multi-view photos; capture from canvas strokes
+and live model-server verification are remaining CAD work.

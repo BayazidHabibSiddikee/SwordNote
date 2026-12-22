@@ -219,3 +219,9 @@
 **Done:** Added the authenticated `/ai/ask` Responses API proxy and canvas question dialog. Free requests use an atomic five-per-UTC-month Supabase counter; Pro requests bypass the free counter. Requests contain recognized note text and title, not raw ink.
 
 **Verification:** 27 Flutter tests and 13 backend router tests pass; Python compilation passes. Flutter analysis reports no errors, with existing warnings/infos. Supabase migration and live OpenAI configuration remain pending.
+
+## 2026-12-22 — Gate CAD and export STEP models
+
+**Done:** Protected CAD load, generation, validation, and STEP export with verified Pro entitlements. Added a CadQuery expression allowlist, binary STEP response validation, authenticated Flutter calls, and Android's system save picker. The existing multi-view photo UI now exposes **Export STEP**.
+
+**Verification:** All 28 Flutter tests and all 17 backend router/CAD tests pass. Flutter analysis has no errors and existing warnings; Android Kotlin compilation is blocked before compilation because the installed NDK license is not accepted. Live Supabase/model server export and canvas-stroke capture remain pending.
