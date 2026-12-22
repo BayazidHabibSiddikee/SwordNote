@@ -321,8 +321,11 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 901));
     await tester.pump();
-    await tester.tap(find.text('Recognize molecule drawing with Pro'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Recognize molecule drawing with Pro'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
     expect(mathpix.moleculeCalls, 1);
     expect(pubChem.smilesLookups, 1);
     expect(find.text('3D molecular models are a Pro feature.'), findsNothing);

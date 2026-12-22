@@ -1563,6 +1563,20 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
               tooltip: 'Recognize handwriting',
               onPressed: _isAnalyzing ? null : _analyze,
             ),
+            if (canUseCad && _strokes.isNotEmpty)
+              IconButton(
+                tooltip: 'Recognize molecule drawing with Pro',
+                onPressed: _isMoleculeOcrBusy
+                    ? null
+                    : _recognizeMoleculeWithMathpix,
+                icon: _isMoleculeOcrBusy
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.biotech_outlined),
+              ),
             if (_plotSpots != null)
               IconButton(
                 icon: const Icon(Icons.show_chart),
@@ -1726,8 +1740,6 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                 solvingEquation: _isSolvingEquation,
                 canUseMathOcr: canUseCad,
                 onMathOcr: _recognizeMathWithMathpix,
-                moleculeOcrBusy: _isMoleculeOcrBusy,
-                onMoleculeOcr: _recognizeMoleculeWithMathpix,
                 onSolveEquation: _solveEquation,
                 onAskAi: _askAiAboutNote,
                 canGenerateCad: canUseCad && _strokes.isNotEmpty,
@@ -2007,8 +2019,6 @@ class _ResultPanel extends StatelessWidget {
   final List<FlSpot>? spots;
   final String? mathOcrResult;
   final bool mathOcrBusy;
-  final bool moleculeOcrBusy;
-  final VoidCallback onMoleculeOcr;
   final String? equationSolution;
   final bool solvingEquation;
   final bool canUseMathOcr;
@@ -2023,8 +2033,6 @@ class _ResultPanel extends StatelessWidget {
     this.spots,
     this.mathOcrResult,
     this.mathOcrBusy = false,
-    this.moleculeOcrBusy = false,
-    this.onMoleculeOcr = _noop,
     this.equationSolution,
     this.solvingEquation = false,
     this.canUseMathOcr = false,
@@ -2079,16 +2087,6 @@ class _ResultPanel extends StatelessWidget {
             ),
           ],
           if (canUseMathOcr) ...[
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                onPressed: moleculeOcrBusy ? null : onMoleculeOcr,
-                icon: moleculeOcrBusy
-                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.biotech_outlined),
-                label: const Text('Recognize molecule drawing with Pro'),
-              ),
-            ),
             Align(
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(
