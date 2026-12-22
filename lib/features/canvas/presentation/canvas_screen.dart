@@ -264,6 +264,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   Color _currentColor = const Color(0xFF38BDF8);
   double _strokeWidth = 2.5;
   double _opacity = 1;
+  bool _showGrid = true;
   BrushType _brushType = BrushType.pen;
   ToolMode _mode = ToolMode.pen;
   String? _recognitionResult;
@@ -1484,6 +1485,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
               width: _strokeWidth,
               brushType: _brushType,
               opacity: _opacity,
+              showGrid: _showGrid,
+              onToggleGrid: () => setState(() => _showGrid = !_showGrid),
               canUndo: _undoHistory.isNotEmpty && _loaded && !_loadFailed,
               canRedo: _redoHistory.isNotEmpty && _loaded && !_loadFailed,
               onColorChanged: (c) => setState(() => _currentColor = c),
@@ -1558,6 +1561,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                               currentStrokeWidth: _strokeWidth,
                               currentBrushType: _brushType,
                               currentOpacity: _activeOpacity,
+                              drawGrid: _showGrid,
                             ),
                           ),
                         ),
@@ -1677,6 +1681,8 @@ class _StyleBar extends StatelessWidget {
   final double width;
   final BrushType brushType;
   final double opacity;
+  final bool showGrid;
+  final VoidCallback onToggleGrid;
   final bool canUndo;
   final bool canRedo;
   final void Function(Color) onColorChanged;
@@ -1691,6 +1697,8 @@ class _StyleBar extends StatelessWidget {
     required this.width,
     required this.brushType,
     required this.opacity,
+    required this.showGrid,
+    required this.onToggleGrid,
     required this.canUndo,
     required this.canRedo,
     required this.onColorChanged,
@@ -1753,6 +1761,11 @@ class _StyleBar extends StatelessWidget {
                   icon: const Icon(Icons.redo),
                   tooltip: 'Redo stroke edit',
                   onPressed: canRedo ? onRedo : null,
+                ),
+                IconButton(
+                  icon: Icon(showGrid ? Icons.grid_4x4 : Icons.grid_off),
+                  tooltip: showGrid ? 'Hide canvas grid' : 'Show canvas grid',
+                  onPressed: onToggleGrid,
                 ),
                 const Text('Color:', style: TextStyle(fontSize: 13)),
                 const SizedBox(width: 8),

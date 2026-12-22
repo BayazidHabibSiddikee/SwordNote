@@ -339,3 +339,8 @@
 **Done:** Added a three-page intro for handwriting, contextual STEM tools, and free/Pro access. Completion persists in the existing preferences store, skip is available, and returning users go directly to Home.
 
 **Verification:** All 34 Flutter tests pass. Widget tests cover all three pages, skip, completion, and return to Home; a repository test verifies persisted completion. Flutter analysis has no errors but still reports warnings and infos.
+## 2026-12-22 — Add canvas grid toggle
+
+**Done:** Added a style-bar control to hide and restore the canvas background grid. The grid remains visible by default.
+
+**Verification:** Added widget coverage for both toggle states. Local Flutter tooling is unavailable in this environment, so analyzer and test execution could not run; CI will verify the pushed change.

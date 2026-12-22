@@ -23,6 +23,38 @@ import 'package:swordnote/services/api/ai_tutor_service.dart';
 import 'package:swordnote/ui/screens/canvas_screen.dart';
 
 void main() {
+  testWidgets('Canvas grid can be hidden and shown', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          modelServiceProvider.overrideWithValue(_FakeModelService()),
+          canvasRepositoryProvider.overrideWithValue(_FakeCanvasRepository()),
+        ],
+        child: const MaterialApp(home: CanvasScreen()),
+      ),
+    );
+    await tester.pump();
+
+    StrokePainter painter() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<StrokePainter>()
+        .first;
+
+    expect(painter().drawGrid, isTrue);
+    await tester.ensureVisible(find.byTooltip('Hide canvas grid'));
+    await tester.tap(find.byTooltip('Hide canvas grid'));
+    await tester.pump();
+    expect(painter().drawGrid, isFalse);
+    await tester.tap(find.byTooltip('Show canvas grid'));
+    await tester.pump();
+    expect(painter().drawGrid, isTrue);
+  });
+
   testWidgets('App loads HomeScreen', (WidgetTester tester) async {
     await tester.pumpWidget(
       ProviderScope(
