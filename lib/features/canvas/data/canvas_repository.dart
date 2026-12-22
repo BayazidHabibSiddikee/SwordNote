@@ -12,7 +12,7 @@ class CanvasRepository {
     final databasePath = path.join(await getDatabasesPath(), 'swordnote.db');
     return openDatabase(
       databasePath,
-      version: 2,
+      version: 3,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE canvas_notes (
@@ -21,6 +21,7 @@ class CanvasRepository {
             title TEXT NOT NULL,
             strokes_json TEXT NOT NULL,
             elements_json TEXT NOT NULL DEFAULT '[]',
+            recognized_text TEXT NOT NULL DEFAULT '',
             thumbnail_path TEXT,
             created_at INTEGER NOT NULL,
             updated_at INTEGER NOT NULL
@@ -31,6 +32,11 @@ class CanvasRepository {
         if (oldVersion < 2) {
           await db.execute(
             'ALTER TABLE canvas_notes ADD COLUMN owner_user_id TEXT',
+          );
+        }
+        if (oldVersion < 3) {
+          await db.execute(
+            "ALTER TABLE canvas_notes ADD COLUMN recognized_text TEXT NOT NULL DEFAULT ''",
           );
         }
       },
@@ -61,5 +67,24 @@ class CanvasRepository {
       orderBy: 'updated_at DESC',
     );
     return rows.map(CanvasNote.fromRow).toList(growable: false);
+  }
+
+  Future<List<CanvasNote>> listNotesForUser(String userId) async {
+    final rows = await (await database).query(
+      'canvas_notes',
+      where: 'owner_user_id = ?',
+      whereArgs: [userId],
+      orderBy: 'updated_at DESC',
+    );
+    return rows.map(CanvasNote.fromRow).toList(growable: false);
+  }
+
+  Future<void> updateRecognizedText(String noteId, String text) async {
+    await (await database).update(
+      'canvas_notes',
+      {'recognized_text': text},
+      where: 'id = ?',
+      whereArgs: [noteId],
+    );
   }
 }

@@ -92,14 +92,19 @@ Stripe webhooks, rather than the browser redirect, determine the Pro entitlement
 ## Canvas AI tutor
 
 The canvas result panel provides **Ask AI about this note**. The request sends the
-note title and recognized text, not raw ink, to the authenticated `/ai/ask` route.
+note title and retrieved recognized text, not raw ink, to the authenticated
+`/ai/ask` route. Retrieval ranks local recognized-text entries from the signed-in
+account by keyword overlap and includes the most relevant saved notes with the
+open note. This keeps retrieval offline and filters the local corpus by stored
+note ownership before any context leaves the device.
 The server calls the OpenAI Responses API with server-only `OPENAI_API_KEY` and
 `OPENAI_MODEL` settings. Pro users have no monthly query cap. Other signed-in
 users consume up to five queries per UTC month using the atomic counter in
 `supabase/migrations/202612220002_ai_query_usage.sql`; apply that migration before
 enabling the route. The Supabase service role key is required for the budget RPC
-and must remain on the server. This first version uses recognized text from the
-currently open note and does not yet index/search all saved notes.
+and must remain on the server. Recognition text is stored alongside each local
+note and synced in its JSON state so the same account can retrieve it across
+devices after cloud sync.
 
 ## Cloud note sync
 

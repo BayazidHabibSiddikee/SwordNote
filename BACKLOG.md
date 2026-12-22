@@ -7,7 +7,7 @@
 
 ## 🔴 NOW (Active Sprint)
 
-- [ ] **[AI-02]** Apply and verify the server-side AI query usage migration and OpenAI endpoint in a configured environment; add retrieval across saved notes.
+- [ ] **[AI-02]** Apply and verify the AI query usage migration and OpenAI endpoint in a configured environment, including saved-note retrieval with real accounts.
 
 ---
 
@@ -30,7 +30,7 @@
 - [x] **[BIO-01]** Biology keyword trigger — detect Krebs/citric-acid cycle and mitochondria terms; offer bundled, attributed diagrams that can be placed and annotated on the canvas.
 - [ ] **[MATH-04]** Desmos API integration — render interactive graphs via WebView for Pro tier.
 - [x] **[SYNC-01]** Cloud sync — serialize canvas JSON → Supabase `canvas_states` table. Conflict resolution: last-write-wins.
-- [x] **[AI-01]** Canvas-context AI tutor — ask about recognized text in the current note; full saved-note retrieval and live deployment remain in AI-02.
+- [x] **[AI-01]** RAG AI assistant — rank locally stored recognized text from the signed-in account and send relevant saved-note snippets with the current note; live deployment remains in AI-02.
 - [ ] **[UX-01]** Onboarding flow — 3-screen intro explaining contextual UI, subscription tiers, stylus setup.
 - [ ] **[UX-02]** Haptic feedback — `HapticFeedback.selectionClick()` on tool activation, `heavyImpact()` on molecule trigger.
 - [ ] **[PERF-01]** Stroke rendering optimization — partition strokes by viewport quadrant; only repaint visible strokes in `CustomPainter`.
@@ -44,7 +44,7 @@
 - [x] **[SUB-01]** Added Supabase `app_metadata` based Pro status and server-enforced five-query free monthly budget for canvas AI (Dec 22 2026)
 - [x] **[BILL-01]** Added authenticated Stripe Checkout and customer portal endpoints, raw-body webhook signature checks, event-ordered Pro entitlement updates, and Account screen upgrade/manage/refresh actions (Dec 22 2026)
 - [x] **[SYNC-01]** Added Pro-only manual Supabase sync, per-account local note ownership, paginated cloud reads, conflict resolution by last-write-wins timestamps, and RLS migration policies (Dec 22 2026)
-- [x] **[AI-01]** Added authenticated canvas-context AI tutor, server-only OpenAI Responses API proxy, Pro unlimited access, and atomic five-per-month free query enforcement (Dec 22 2026; configured deployment and full-note retrieval remain open)
+- [x] **[AI-01]** Added authenticated AI tutor with offline, account-owned saved-note retrieval, server-only OpenAI Responses API proxy, Pro unlimited access, and atomic five-per-month free query enforcement (Dec 22 2026; configured deployment remains open)
 
 - [x] **[CANVAS-01]** Added brush chips with icons selected from the `BrushType` enum inside `build()` (Dec 22 2026)
 - [x] **[CANVAS-02]** Implemented pen, pencil, marker, watercolor, airbrush, and eraser rendering and tool switching (Dec 22 2026)

@@ -12,6 +12,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../features/biology/biology_feature.dart';
+import '../../features/ai/data/note_context_retriever.dart';
 import '../../features/chemistry/pubchem_service.dart';
 import '../../features/canvas/models/canvas_note.dart';
 import '../../providers/canvas_providers.dart';
@@ -240,6 +241,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       }
       setState(() {
         _title = note.title;
+        _recognitionResult = note.recognizedText.isEmpty
+            ? null
+            : note.recognizedText;
         _ownerUserId = note.ownerUserId;
         _createdAt = note.createdAt;
         _strokes
@@ -271,6 +275,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
             imageBase64: diagram.imageBase64,
           ),
         );
+      }
+      if (note.recognizedText.isEmpty && note.strokes.isNotEmpty) {
+        _scheduleRecognition();
       }
     } catch (_) {
       if (mounted) setState(() => _loadFailed = true);
@@ -306,6 +313,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
             )
             .toList(growable: false),
         diagrams: List<CanvasDiagram>.of(_diagrams, growable: false),
+        recognizedText: _recognitionResult ?? '',
         createdAt: _createdAt,
         updatedAt: now,
       );
@@ -522,6 +530,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     }
     setState(() {
       _isAnalyzing = false;
+      _recognitionResult = null;
+      _plotSpots = null;
+      _plotExpression = null;
       _currentPoints
         ..clear()
         ..add(details.localPosition);
@@ -529,6 +540,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
         ..clear()
         ..add(DateTime.now().millisecondsSinceEpoch);
     });
+    unawaited(_clearStoredRecognition());
   }
 
   void _onPanUpdate(DragUpdateDetails details) {
@@ -551,7 +563,15 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       final before = _strokes.length;
       setState(() => _strokes.removeWhere((s) => _near(s.points, pos)));
       final didErase = _strokes.length != before;
-      if (didErase) _markDirty();
+      if (didErase) {
+        setState(() {
+          _recognitionResult = null;
+          _plotSpots = null;
+          _plotExpression = null;
+        });
+        unawaited(_clearStoredRecognition());
+        _markDirty();
+      }
       _currentPoints.clear();
       _currentTimestamps.clear();
       if (didErase) {
@@ -573,6 +593,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     }
     if (_currentPoints.isEmpty) return;
     setState(() {
+      _recognitionResult = null;
+      _plotSpots = null;
+      _plotExpression = null;
       _strokes.add(
         PenStroke(
           points: List.from(_currentPoints),
@@ -585,6 +608,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _currentPoints.clear();
       _currentTimestamps.clear();
     });
+    unawaited(_clearStoredRecognition());
     _markDirty();
     _scheduleRecognition();
   }
@@ -683,6 +707,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _biologyTopic = biologyTopic;
       _biologyError = null;
     });
+    unawaited(_persistRecognizedText(result.text));
 
     if (compoundName != null) {
       try {
@@ -856,11 +881,28 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                         answer = null;
                       });
                       try {
+                        final userId = ref
+                            .read(supabaseClientProvider)
+                            ?.auth
+                            .currentUser
+                            ?.id;
+                        final savedNotes = userId == null
+                            ? const <CanvasNote>[]
+                            : await ref
+                                  .read(canvasRepositoryProvider)
+                                  .listNotesForUser(userId);
+                        final contextText = const NoteContextRetriever().build(
+                          question: question.text.trim(),
+                          currentNoteId: _noteId,
+                          currentTitle: _title,
+                          currentText: _recognitionResult ?? '',
+                          savedNotes: savedNotes,
+                        );
                         final result = await ref
                             .read(aiTutorServiceProvider)
                             .ask(
                               question: question.text.trim(),
-                              context: _recognitionResult ?? '',
+                              context: contextText,
                               title: _title,
                             );
                         if (dialogContext.mounted)
@@ -881,6 +923,18 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     );
     question.dispose();
   }
+
+  Future<void> _persistRecognizedText(String text) async {
+    try {
+      await ref
+          .read(canvasRepositoryProvider)
+          .updateRecognizedText(_noteId, text);
+    } on Object {
+      // A first-time note has no database row until its first save.
+    }
+  }
+
+  Future<void> _clearStoredRecognition() => _persistRecognizedText('');
 
   Future<void> _sendSketchToCad() async {
     if (_strokes.isEmpty) return;

@@ -102,6 +102,7 @@ class CanvasNote {
   final String title;
   final List<CanvasStroke> strokes;
   final List<CanvasDiagram> diagrams;
+  final String recognizedText;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -111,6 +112,7 @@ class CanvasNote {
     required this.title,
     required this.strokes,
     this.diagrams = const [],
+    this.recognizedText = '',
     required this.createdAt,
     required this.updatedAt,
   });
@@ -130,6 +132,7 @@ class CanvasNote {
     'elements_json': jsonEncode(
       diagrams.map((diagram) => diagram.toJson()).toList(),
     ),
+    'recognized_text': recognizedText,
     'created_at': createdAt.millisecondsSinceEpoch,
     'updated_at': updatedAt.millisecondsSinceEpoch,
   };
@@ -141,6 +144,7 @@ class CanvasNote {
     'state_json': {
       'strokes': strokes.map((stroke) => stroke.toJson()).toList(),
       'diagrams': diagrams.map((diagram) => diagram.toJson()).toList(),
+      'recognizedText': recognizedText,
     },
     'created_at': createdAt.toUtc().toIso8601String(),
     'updated_at': updatedAt.toUtc().toIso8601String(),
@@ -157,6 +161,7 @@ class CanvasNote {
       'title': row['title'],
       'strokes_json': state['strokes'] ?? const <dynamic>[],
       'elements_json': state['diagrams'] ?? const <dynamic>[],
+      'recognized_text': state['recognizedText'] ?? '',
       'created_at': DateTime.parse(
         row['created_at'] as String,
       ).millisecondsSinceEpoch,
@@ -192,6 +197,7 @@ class CanvasNote {
                 CanvasDiagram.fromJson(diagram as Map<String, dynamic>),
           )
           .toList(growable: false),
+      recognizedText: row['recognized_text'] as String? ?? '',
       createdAt: DateTime.fromMillisecondsSinceEpoch(row['created_at'] as int),
       updatedAt: DateTime.fromMillisecondsSinceEpoch(row['updated_at'] as int),
     );

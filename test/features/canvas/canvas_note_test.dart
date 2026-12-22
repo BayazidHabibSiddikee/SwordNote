@@ -52,6 +52,7 @@ void main() {
       id: 'note-1',
       ownerUserId: 'user-1',
       title: 'Kinematics',
+      recognizedText: 'acceleration is the change in velocity over time',
       strokes: const [
         CanvasStroke(
           points: [CanvasPoint(x: 14, y: 27, timestamp: 42)],
@@ -65,9 +66,12 @@ void main() {
     );
 
     final restored = CanvasNote.fromCloudRow(note.toCloudRow('user-1'));
+    final localRestored = CanvasNote.fromRow(note.toRow());
 
     expect(restored.ownerUserId, 'user-1');
     expect(restored.title, 'Kinematics');
+    expect(restored.recognizedText, note.recognizedText);
+    expect(localRestored.recognizedText, note.recognizedText);
     expect(restored.strokes.single.points.single.timestamp, 42);
     expect(restored.updatedAt.isAtSameMomentAs(note.updatedAt), isTrue);
   });
