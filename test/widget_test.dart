@@ -304,7 +304,7 @@ void main() {
     final model = _FakeModelService();
     final mathpix = _FakeMathpixService();
     final pubChem = _FakePubChemService();
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = const Size(390, 1200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
