@@ -92,6 +92,12 @@
 
 **Validation:** All 20 backend `unittest` cases passed and Python compilation succeeded. The separate legacy `backend/test_backend.py` integration suite requires pytest plus a running Phase-2 server and was not run. Live migration verification still requires configured Supabase credentials.
 
+## 2026-12-22 — Graph Mathpix LaTeX output
+
+**Done:** The graph feature now normalizes common Mathpix LaTeX into expressions it can plot, including braced powers, fractions, square roots, and common trig/log functions.
+
+**Validation:** Added focused graph tests; all 42 Flutter tests passed. Flutter analysis reported 60 existing infos/warnings and no errors. Live Mathpix verification remains pending configured service credentials.
+
 ## 2026-12-22 — Place 2D molecular structures on the canvas
 
 **Done:** Added a contextual “Add 2D structure to canvas” action to the molecule panel. PubChem PNG data is embedded in the saved diagram JSON, displayed from memory on the canvas, and shown as the saved-note thumbnail so existing notes reopen offline.

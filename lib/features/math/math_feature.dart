@@ -45,7 +45,7 @@ class MathFeature {
   }
 
   String? _extractFunction(String input) {
-    var expression = input.trim().toLowerCase();
+    var expression = _normalizeLatex(input.trim().toLowerCase());
     if (expression.isEmpty) return null;
 
     expression = expression
@@ -76,8 +76,51 @@ class MathFeature {
     }
 
     expression = expression
-        .replaceAllMapped(RegExp(r'(\d)(x)'), (match) => '${match[1]}*${match[2]}')
-        .replaceAllMapped(RegExp(r'(x)(\d)'), (match) => '${match[1]}^${match[2]}');
+        .replaceAllMapped(
+          RegExp(r'(\d)(x)'),
+          (match) => '${match[1]}*${match[2]}',
+        )
+        .replaceAllMapped(
+          RegExp(r'(x)(\d)'),
+          (match) => '${match[1]}^${match[2]}',
+        );
+    return expression;
+  }
+
+  String _normalizeLatex(String input) {
+    var expression = input
+        .replaceAll(r'\left', '')
+        .replaceAll(r'\right', '')
+        .replaceAll(r'\(', '')
+        .replaceAll(r'\)', '')
+        .replaceAll(r'\[', '')
+        .replaceAll(r'\]', '')
+        .replaceAll(r'\cdot', '*')
+        .replaceAll(r'\times', '*')
+        .replaceAll(r'\pi', 'pi');
+
+    expression = expression.replaceAllMapped(
+      RegExp(r'([\^_])\{([^{}]*)\}'),
+      (match) => '${match[1]}(${match[2]})',
+    );
+    final fraction = RegExp(r'\\frac\{([^{}]*)\}\{([^{}]*)\}');
+    while (fraction.hasMatch(expression)) {
+      expression = expression.replaceAllMapped(
+        fraction,
+        (match) => '((${match[1]})/(${match[2]}))',
+      );
+    }
+    expression = expression.replaceAllMapped(
+      RegExp(r'\\sqrt\{([^{}]*)\}'),
+      (match) => 'sqrt(${match[1]})',
+    );
+    expression = expression
+        .replaceAllMapped(
+          RegExp(r'\\(sin|cos|tan|log|ln|exp)\b'),
+          (match) => match[1]!,
+        )
+        .replaceAll('{', '(')
+        .replaceAll('}', ')');
     return expression;
   }
 }
