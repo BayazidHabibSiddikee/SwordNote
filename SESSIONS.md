@@ -110,6 +110,12 @@
 
 **Validation:** All 45 Flutter tests passed, including explicit free-versus-Pro conformer-fetch checks. Flutter analysis found no errors and reported 60 existing infos/warnings.
 
+## 2026-12-22 — Run backend unit tests in CI
+
+**Done:** Added a separate Python 3.12 GitHub Actions job with lightweight backend test dependencies, the AI/billing/CAD/Mathpix unit suites, and Python bytecode compilation.
+
+**Validation:** Pending the hosted run for this workflow change. The same 23 backend unit tests and compilation passed in a clean local virtual environment.
+
 ## 2026-12-22 — Place 2D molecular structures on the canvas
 
 **Done:** Added a contextual “Add 2D structure to canvas” action to the molecule panel. PubChem PNG data is embedded in the saved diagram JSON, displayed from memory on the canvas, and shown as the saved-note thumbnail so existing notes reopen offline.

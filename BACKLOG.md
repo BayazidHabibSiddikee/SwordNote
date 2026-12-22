@@ -34,7 +34,7 @@
 - [x] **[UX-01]** Onboarding flow — persisted 3-screen intro covers the canvas, contextual STEM tools, free allowance, and Pro features.
 - [x] **[UX-02]** Haptic feedback — selection clicks on pen/eraser/pan and brush changes; heavy impact when adding a molecular structure.
 - [x] **[PERF-01]** Stroke rendering optimization — index strokes in a 1024 px spatial grid, query only visible cells, and repaint only when canvas paint data changes.
-- [x] **[CI-01]** GitHub Actions — Flutter analyze, tests, and Android debug APK build run on pushes and pull requests.
+- [x] **[CI-01]** GitHub Actions — Flutter analysis/tests, Android debug APK build, and Python backend unit tests run on pushes and pull requests.
 - [ ] **[RELEASE-01]** Play Store setup — app icon, store listing, screenshots, privacy policy.
 
 ---
@@ -49,7 +49,7 @@
 - [x] **[PERF-01]** Added spatial stroke lookup for viewport painting and explicit canvas paint revisions; covered index ordering, oversized strokes, removal, reindexing, and clearing (Dec 22 2026)
 - [x] **[MATH-04]** Added the Desmos Graphing Calculator WebView for recognized Pro functions, escaped expression embedding, optional `.env` key setup, and offline `fl_chart` fallback; live API verification remains pending a Desmos key (Dec 22 2026)
 - [x] **[UX-02]** Added selection haptics for canvas mode and brush changes and a heavy impact when placing a molecular structure (Dec 22 2026)
-- [x] **[CI-01]** Added push/PR Flutter analysis, full tests, and Android debug APK build workflow; verified green on GitHub Actions (Dec 22 2026)
+- [x] **[CI-01]** Added push/PR Flutter analysis, full tests, Android debug APK build, and backend unit tests; verified green on GitHub Actions (Dec 22 2026)
 
 - [x] **[CANVAS-01]** Added brush chips with icons selected from the `BrushType` enum inside `build()` (Dec 22 2026)
 - [x] **[CANVAS-02]** Implemented pen, pencil, marker, watercolor, airbrush, and eraser rendering and tool switching (Dec 22 2026)
