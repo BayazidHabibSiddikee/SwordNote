@@ -80,6 +80,12 @@
 
 **Validation:** Full Flutter suite passed (39 tests). `flutter analyze` reported no errors and 60 existing project infos/warnings.
 
+## 2026-12-22 — Add Flutter CI workflow
+
+**Done:** Added a GitHub Actions workflow for Flutter analysis, the complete test suite, and an Android debug APK on pushes and pull requests. The workflow creates a blank `.env` from the example so the ignored local config is not required.
+
+**Validation:** Workflow YAML parses and the analysis/test commands pass locally. The local APK build is blocked because the Android NDK license is not accepted; the hosted workflow’s first build still needs verification.
+
 ## 2026-12-22 — Place 2D molecular structures on the canvas
 
 **Done:** Added a contextual “Add 2D structure to canvas” action to the molecule panel. PubChem PNG data is embedded in the saved diagram JSON, displayed from memory on the canvas, and shown as the saved-note thumbnail so existing notes reopen offline.

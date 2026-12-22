@@ -34,7 +34,7 @@
 - [x] **[UX-01]** Onboarding flow — persisted 3-screen intro covers the canvas, contextual STEM tools, free allowance, and Pro features.
 - [x] **[UX-02]** Haptic feedback — selection clicks on pen/eraser/pan and brush changes; heavy impact when adding a molecular structure.
 - [x] **[PERF-01]** Stroke rendering optimization — index strokes in a 1024 px spatial grid, query only visible cells, and repaint only when canvas paint data changes.
-- [ ] **[CI-01]** GitHub Actions — `flutter analyze`, `flutter test`, `flutter build apk` on every PR.
+- [ ] **[CI-01]** GitHub Actions — Flutter analyze, tests, and Android APK build run on pushes and pull requests; first hosted run still needs verification.
 - [ ] **[RELEASE-01]** Play Store setup — app icon, store listing, screenshots, privacy policy.
 
 ---
