@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 /// Core theme constants for SwordNote.
 abstract class AppTheme {
+  static const Color canvasBackground = Color(0xFF0D0D0D);
+  static const Color canvasGrid = Color(0xFF2A2A2A);
   static const Color primary = Color(0xFF0EA5E9);      // sky-500
   static const Color surface = Color(0xFF0F172A);      // slate-900
   static const Color surfaceVariant = Color(0xFF1E293B); // slate-800

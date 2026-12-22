@@ -354,3 +354,8 @@
 **Done:** Added a Supabase-verified Pro `/math/solve` endpoint backed by SymPy, with a restricted arithmetic/function parser and support for simple Mathpix LaTeX. Pro canvas users can solve recognized equations and see real solutions.
 
 **Verification:** Eight solver backend tests cover linear/polynomial solving, no-real-solution output, invalid Python rejection, request validation, and Pro authorization. All 31 backend tests pass. Flutter analysis has no errors, all 49 Flutter tests pass, and the Android debug APK builds successfully in CI run 50966677994.
+## 2026-12-22 — Match canvas background and grid design
+
+**Done:** Switched to the specified #0D0D0D background and subtle #2A2A2A 1 px dot grid at 32 px spacing. The visibility toggle still controls the dots.
+
+**Verification:** Added pixel-render tests for exact background color, dot placement, spacing, and the hidden-grid state. Flutter tooling is unavailable locally; the pushed CI run will analyze, test, and build Android.

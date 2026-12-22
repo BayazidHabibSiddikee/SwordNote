@@ -4,15 +4,16 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'dart:typed_data';
 
+import 'package:dio/dio.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:dio/dio.dart';
-import 'package:fl_chart/fl_chart.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import 'package:swordnote/core/theme/theme.dart';
 import 'package:swordnote/features/ai/data/note_context_retriever.dart';
 import 'package:swordnote/features/auth/providers/auth_providers.dart';
 import 'package:swordnote/features/biology/biology_feature.dart';
@@ -75,7 +76,7 @@ class StrokePainter extends CustomPainter {
     this.currentPressures = const [],
     this.diagrams = const [],
     this.diagramImages = const {},
-    this.backgroundColor = const Color(0xFF0B1220),
+    this.backgroundColor = AppTheme.canvasBackground,
     this.drawGrid = true,
     this.selectionRect,
     this.spatialIndex,
@@ -90,22 +91,21 @@ class StrokePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.drawColor(backgroundColor, BlendMode.src);
     final gridPaint = Paint()
-      ..color = const Color(0xFF17263A)
-      ..strokeWidth = 1;
-    const gridSpacing = 48.0;
+      ..color = AppTheme.canvasGrid
+      ..style = PaintingStyle.fill;
+    const gridSpacing = 32.0;
     final clip = canvas.getLocalClipBounds();
     final left = clip.left.clamp(0.0, size.width).toDouble();
     final right = clip.right.clamp(0.0, size.width).toDouble();
     final top = clip.top.clamp(0.0, size.height).toDouble();
     final bottom = clip.bottom.clamp(0.0, size.height).toDouble();
-    final firstX = ((left / gridSpacing).floor() * gridSpacing).toDouble();
-    final firstY = ((top / gridSpacing).floor() * gridSpacing).toDouble();
+    final firstX = ((left / gridSpacing).ceil() * gridSpacing).toDouble();
+    final firstY = ((top / gridSpacing).ceil() * gridSpacing).toDouble();
     if (drawGrid) {
       for (double x = firstX; x <= right; x += gridSpacing) {
-        canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
-      }
-      for (double y = firstY; y <= bottom; y += gridSpacing) {
-        canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+        for (double y = firstY; y <= bottom; y += gridSpacing) {
+          canvas.drawCircle(Offset(x, y), 0.5, gridPaint);
+        }
       }
     }
 

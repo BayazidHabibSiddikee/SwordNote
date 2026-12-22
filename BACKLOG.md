@@ -39,6 +39,7 @@
 - [x] **[CANVAS-07]** Brush controls — set stroke width from 0.5 to 30 px and adjust watercolor/airbrush opacity; persist opacity on local and cloud note strokes.
 - [x] **[CANVAS-08]** Canvas grid toggle — show or hide the background grid from the style controls while preserving the default visible grid.
 - [x] **[CANVAS-09]** Stylus pressure — use normalized pointer pressure for variable stroke width and persist pressure samples through local/cloud note JSON.
+- [x] **[CANVAS-10]** Canvas visual tokens — use the specified near-black canvas with a toggleable 32 px subtle dot grid.
 - [x] **[ARCH-01]** Move canvas, saved-note, and CAD screens into feature presentation folders; keep UI-path re-exports for existing callers.
 - [x] **[PERF-01]** Stroke rendering optimization — index strokes in a 1024 px spatial grid, query only visible cells, and repaint only when canvas paint data changes.
 - [x] **[CI-01]** GitHub Actions — Flutter analysis/tests, Android debug APK build, and Python backend unit tests run on pushes and pull requests.
@@ -72,6 +73,7 @@
 - [x] **[CANVAS-08]** Added a canvas grid visibility toggle and widget coverage for hiding and restoring the grid (Dec 22 2026)
 - [x] **[CANVAS-09]** Added pressure-aware stroke rendering with 0.5×–2× clamping, persistence compatibility, and spatial bounds that include pressure-expanded brush widths (Dec 22 2026)
 - [x] **[MATH-06]** Added a Pro-gated SymPy solve route, a restricted equation parser, a canvas solve action, and auth/parser/widget tests (Dec 22 2026)
+- [x] **[CANVAS-10]** Matched the canvas background and dot-grid color/spacing to DESIGN.md; added pixel-level painter tests for enabled and disabled grid rendering (Dec 22 2026)
 
 - [x] **[CHEM-01]** Added chemistry triggers for common names and explicit `Compound:`/`Molecule:` labels in recognized text (Dec 22 2026)
 - [x] **[CHEM-02]** Added a timeout-bound PubChem PUG REST client returning CID, formula, SMILES, and IUPAC name (Dec 22 2026)
