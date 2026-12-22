@@ -364,4 +364,4 @@
 
 **Done:** Added Pro-only canvas molecule OCR through the authenticated Mathpix proxy. Mathpix SMILES output now resolves through PubChem into the existing molecule details and 3D panel. Added backend auth/OCR tests and a Flutter widget test.
 
-**Verification:** Six Mathpix backend tests pass locally. Dart and Flutter are unavailable in this shell; Flutter analysis, widget tests, backend suite, and Android build are pending pushed CI.
+**Verification:** CI run 50972182696 passed Flutter analysis, all 52 Flutter tests, the backend suite, and the Android debug APK build. Six Mathpix backend tests also pass locally.
