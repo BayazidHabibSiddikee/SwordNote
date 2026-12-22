@@ -1731,20 +1731,27 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                 (_recognitionResult != null ||
                     _plotSpots != null ||
                     (canUseCad && _strokes.isNotEmpty)))
-              _ResultPanel(
-                result: _recognitionResult,
-                expression: _plotExpression,
-                spots: _plotSpots,
-                mathOcrResult: _mathOcrResult,
-                mathOcrBusy: _isMathOcrBusy,
-                equationSolution: _equationSolution,
-                solvingEquation: _isSolvingEquation,
-                canUseMathOcr: canUseCad,
-                onMathOcr: _recognizeMathWithMathpix,
-                onSolveEquation: _solveEquation,
-                onAskAi: _askAiAboutNote,
-                canGenerateCad: canUseCad && _strokes.isNotEmpty,
-                onGenerateCad: _sendSketchToCad,
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.36,
+                ),
+                child: SingleChildScrollView(
+                  child: _ResultPanel(
+                    result: _recognitionResult,
+                    expression: _plotExpression,
+                    spots: _plotSpots,
+                    mathOcrResult: _mathOcrResult,
+                    mathOcrBusy: _isMathOcrBusy,
+                    equationSolution: _equationSolution,
+                    solvingEquation: _isSolvingEquation,
+                    canUseMathOcr: canUseCad,
+                    onMathOcr: _recognizeMathWithMathpix,
+                    onSolveEquation: _solveEquation,
+                    onAskAi: _askAiAboutNote,
+                    canGenerateCad: canUseCad && _strokes.isNotEmpty,
+                    onGenerateCad: _sendSketchToCad,
+                  ),
+                ),
               ),
             if (!_isSelectingCadRegion &&
                 _cadSelectionRect == null &&
