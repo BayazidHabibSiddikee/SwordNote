@@ -213,3 +213,9 @@
 **Done:** Matched the PDF tier split: local handwriting recognition remains available to free users, while graph generation and controls only appear for Pro. Added widget assertions for both tiers.
 
 **Verification:** Widget tests pass.
+
+## 2026-12-22 — Add canvas AI tutor
+
+**Done:** Added the authenticated `/ai/ask` Responses API proxy and canvas question dialog. Free requests use an atomic five-per-UTC-month Supabase counter; Pro requests bypass the free counter. Requests contain recognized note text and title, not raw ink.
+
+**Verification:** 27 Flutter tests and 13 backend router tests pass; Python compilation passes. Flutter analysis reports no errors, with existing warnings/infos. Supabase migration and live OpenAI configuration remain pending.

@@ -72,6 +72,7 @@ The same lightweight app exposes:
 | `/billing/checkout` | POST | Creates a Stripe-hosted monthly subscription checkout for the signed-in user |
 | `/billing/portal` | POST | Opens the Stripe customer portal for an existing billing account |
 | `/billing/webhook` | POST | Verifies Stripe signatures and updates Supabase `app_metadata` from subscription events |
+| `/ai/ask` | POST | Answers a question using recognized text from the current canvas note |
 
 Configure the `STRIPE_*` and `SUPABASE_SERVICE_ROLE_KEY` settings from
 `.env.example`. The service role key is used only by the webhook endpoint and
@@ -86,6 +87,18 @@ any access is granted or removed.
 The mobile account screen opens Checkout and the Portal in the external browser.
 After returning, tap **Refresh plan status** to refresh the Supabase session.
 Stripe webhooks, rather than the browser redirect, determine the Pro entitlement.
+
+## Canvas AI tutor
+
+The canvas result panel provides **Ask AI about this note**. The request sends the
+note title and recognized text, not raw ink, to the authenticated `/ai/ask` route.
+The server calls the OpenAI Responses API with server-only `OPENAI_API_KEY` and
+`OPENAI_MODEL` settings. Pro users have no monthly query cap. Other signed-in
+users consume up to five queries per UTC month using the atomic counter in
+`supabase/migrations/202612220002_ai_query_usage.sql`; apply that migration before
+enabling the route. The Supabase service role key is required for the budget RPC
+and must remain on the server. This first version uses recognized text from the
+currently open note and does not yet index/search all saved notes.
 
 ## Cloud note sync
 

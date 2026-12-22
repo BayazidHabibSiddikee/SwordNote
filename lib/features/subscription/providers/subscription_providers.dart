@@ -7,6 +7,7 @@ import '../../canvas/data/cloud_sync_service.dart';
 import '../../../providers/canvas_providers.dart';
 import '../data/billing_service.dart';
 import '../../../services/api/mathpix_service.dart';
+import '../../../services/api/ai_tutor_service.dart';
 import '../data/query_budget_repository.dart';
 import '../models/subscription_status.dart';
 
@@ -49,6 +50,14 @@ final mathpixServiceProvider = Provider<MathpixService>((ref) {
   return MathpixService(
     proxyBaseUrl: dotenv.env['SWORDNOTE_API_BASE_URL'],
     isPro: () => ref.read(subscriptionStatusProvider).isPro,
+    accessToken: () => client?.auth.currentSession?.accessToken,
+  );
+});
+
+final aiTutorServiceProvider = Provider<AiTutorService>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  return AiTutorService(
+    baseUrl: dotenv.env['SWORDNOTE_API_BASE_URL'],
     accessToken: () => client?.auth.currentSession?.accessToken,
   );
 });

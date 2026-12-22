@@ -28,6 +28,7 @@ from pydantic import BaseModel, Field
 
 from mathpix_router import router as mathpix_router
 from billing_router import router as billing_router
+from ai_router import router as ai_router
 
 from zero_to_cad import (
     ENGINE,
@@ -46,6 +47,7 @@ MAX_BYTES = 10 * 1024 * 1024
 app = FastAPI(title="SwordNote STEM Backend", version="0.3.0")
 app.include_router(mathpix_router)
 app.include_router(billing_router)
+app.include_router(ai_router)
 
 
 class GenerateB64(BaseModel):

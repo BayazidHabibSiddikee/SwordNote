@@ -788,6 +788,99 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     }
   }
 
+  Future<void> _askAiAboutNote() async {
+    final question = TextEditingController();
+    var busy = false;
+    String? answer;
+    String? error;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, refresh) => AlertDialog(
+          title: const Text('Ask about this note'),
+          content: SizedBox(
+            width: 440,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: question,
+                    enabled: !busy,
+                    minLines: 2,
+                    maxLines: 5,
+                    decoration: const InputDecoration(
+                      labelText: 'Your STEM question',
+                      hintText: 'Explain the equation or concept in my notes…',
+                    ),
+                  ),
+                  if (busy) ...[
+                    const SizedBox(height: 16),
+                    const Center(child: CircularProgressIndicator()),
+                  ],
+                  if (error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      error!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ],
+                  if (answer != null) ...[
+                    const SizedBox(height: 16),
+                    SelectableText(answer!),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: busy ? null : () => Navigator.of(dialogContext).pop(),
+              child: const Text('Close'),
+            ),
+            FilledButton.icon(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      if (question.text.trim().isEmpty) {
+                        refresh(() => error = 'Write a question first.');
+                        return;
+                      }
+                      refresh(() {
+                        busy = true;
+                        error = null;
+                        answer = null;
+                      });
+                      try {
+                        final result = await ref
+                            .read(aiTutorServiceProvider)
+                            .ask(
+                              question: question.text.trim(),
+                              context: _recognitionResult ?? '',
+                              title: _title,
+                            );
+                        if (dialogContext.mounted)
+                          refresh(() => answer = result.text);
+                      } catch (failure) {
+                        if (dialogContext.mounted)
+                          refresh(() => error = failure.toString());
+                      } finally {
+                        if (dialogContext.mounted) refresh(() => busy = false);
+                      }
+                    },
+              icon: const Icon(Icons.auto_awesome),
+              label: const Text('Ask AI'),
+            ),
+          ],
+        ),
+      ),
+    );
+    question.dispose();
+  }
+
   void _showGraphDialog() {
     final spots = _plotSpots;
     if (spots == null || spots.isEmpty) return;
@@ -964,6 +1057,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                 mathOcrBusy: _isMathOcrBusy,
                 canUseMathOcr: ref.watch(subscriptionStatusProvider).isPro,
                 onMathOcr: _recognizeMathWithMathpix,
+                onAskAi: _askAiAboutNote,
               ),
             if (_compound != null || _chemistryStatus != null)
               _MoleculePanel(
@@ -1177,6 +1271,7 @@ class _ResultPanel extends StatelessWidget {
   final bool mathOcrBusy;
   final bool canUseMathOcr;
   final VoidCallback onMathOcr;
+  final VoidCallback onAskAi;
   const _ResultPanel({
     this.result,
     this.expression,
@@ -1185,6 +1280,7 @@ class _ResultPanel extends StatelessWidget {
     this.mathOcrBusy = false,
     this.canUseMathOcr = false,
     this.onMathOcr = _noop,
+    this.onAskAi = _noop,
   });
 
   static void _noop() {}
@@ -1211,6 +1307,14 @@ class _ResultPanel extends StatelessWidget {
               style: const TextStyle(fontSize: 16, fontFamily: 'monospace'),
             ),
             const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: onAskAi,
+                icon: const Icon(Icons.auto_awesome),
+                label: const Text('Ask AI about this note'),
+              ),
+            ),
           ],
           if (canUseMathOcr) ...[
             Align(
