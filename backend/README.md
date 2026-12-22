@@ -127,6 +127,7 @@ Supabase Pro bearer session. The authenticated caller's generated code is parsed
 against a restricted CadQuery expression allowlist before it runs in the backend
 worker. `/export-step` runs the model through CadQuery, checks the STEP markers,
 and returns the artifact as `model/step` up to 20 MB. The Android app opens the
-system Create Document picker so the user chooses where to save the file. The
-generation screen still accepts multi-view photos; capture from canvas strokes
-and live model-server verification are remaining CAD work.
+system Create Document picker so the user chooses where to save the file. Pro
+users can select a rectangular area of the current canvas and send that crop as
+the ISO view, then add orthographic photos for other angles. Live model-server
+and STEP export verification remain pending.

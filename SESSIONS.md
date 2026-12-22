@@ -231,3 +231,9 @@
 **Done:** Persisted recognized text in SQLite and cloud note state, invalidated the text when ink changes, and added offline keyword retrieval over notes owned by the signed-in account. The AI request now includes relevant saved-note snippets plus the current note, never raw ink.
 
 **Verification:** 30 Flutter tests pass, including retrieval relevance, context size limits, and cloud JSON round-trip. Configured-account and live OpenAI verification remain pending.
+
+## 2026-12-22 — Select canvas regions for CAD
+
+**Done:** Added a visible rectangle selection mode on the canvas. It crops the chosen area to a bounded white-background image and passes it to CAD as the ISO view; the student can add more views before generating.
+
+**Verification:** All 31 Flutter tests pass, including selection bounds and image handoff. Flutter analysis found no errors but retains existing warnings and infos. Live model-server export remains pending.

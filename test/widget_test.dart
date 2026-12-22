@@ -171,6 +171,68 @@ void main() {
     expect(find.text('y = x^2'), findsWidgets);
   });
 
+  testWidgets('Pro can select a canvas region and send it to CAD', (
+    tester,
+  ) async {
+    final model = _FakeModelService();
+    Rect? selectedRegion;
+    Uint8List? sentImage;
+    const imageBytes = [137, 80, 78, 71, 13, 10, 26, 10];
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          modelServiceProvider.overrideWithValue(model),
+          subscriptionStatusProvider.overrideWithValue(
+            const SubscriptionStatus(isPro: true),
+          ),
+          cadInkImageCaptureProvider.overrideWithValue((region) async {
+            selectedRegion = region;
+            return Uint8List.fromList(imageBytes);
+          }),
+        ],
+        child: MaterialApp(
+          home: const CanvasScreen(),
+          onGenerateRoute: (settings) {
+            if (settings.name != '/cad') return null;
+            sentImage = settings.arguments as Uint8List;
+            return MaterialPageRoute<void>(
+              builder: (_) => const Scaffold(body: Text('CAD input received')),
+            );
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.dragFrom(const Offset(195, 300), const Offset(80, 30));
+    await tester.pump(const Duration(milliseconds: 901));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Generate CAD from this sketch'));
+    await tester.tap(find.text('Generate CAD from this sketch'));
+    await tester.pump();
+    expect(
+      find.text('Draw a rectangle around the sketch area to send to CAD.'),
+      findsOneWidget,
+    );
+
+    await tester.dragFrom(const Offset(195, 300), const Offset(150, 80));
+    await tester.pump();
+    expect(find.text('Use region'), findsOneWidget);
+    await tester.tap(find.text('Use region'));
+    await tester.pumpAndSettle();
+
+    expect(selectedRegion, isNotNull);
+    expect(selectedRegion!.width, greaterThan(12));
+    expect(selectedRegion!.height, greaterThan(12));
+    expect(sentImage, orderedEquals(imageBytes));
+    expect(find.text('CAD input received'), findsOneWidget);
+  });
+
   testWidgets('Recognized molecule can be placed offline on the canvas', (
     tester,
   ) async {

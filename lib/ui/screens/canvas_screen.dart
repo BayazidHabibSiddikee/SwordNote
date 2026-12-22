@@ -53,12 +53,18 @@ class StrokePainter extends CustomPainter {
   final BrushType currentBrushType;
   final List<CanvasDiagram> diagrams;
   final Map<String, ui.Image> diagramImages;
+  final Color backgroundColor;
+  final bool drawGrid;
+  final Rect? selectionRect;
 
   StrokePainter({
     required this.strokes,
     required this.currentPoints,
     this.diagrams = const [],
     this.diagramImages = const {},
+    this.backgroundColor = const Color(0xFF0B1220),
+    this.drawGrid = true,
+    this.selectionRect,
     this.currentColor = const Color(0xFF38BDF8),
     this.currentStrokeWidth = 2.5,
     this.currentBrushType = BrushType.pen,
@@ -66,7 +72,7 @@ class StrokePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawColor(const Color(0xFF0B1220), BlendMode.src);
+    canvas.drawColor(backgroundColor, BlendMode.src);
     final gridPaint = Paint()
       ..color = const Color(0xFF17263A)
       ..strokeWidth = 1;
@@ -78,11 +84,13 @@ class StrokePainter extends CustomPainter {
     final bottom = clip.bottom.clamp(0.0, size.height).toDouble();
     final firstX = ((left / gridSpacing).floor() * gridSpacing).toDouble();
     final firstY = ((top / gridSpacing).floor() * gridSpacing).toDouble();
-    for (double x = firstX; x <= right; x += gridSpacing) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
-    }
-    for (double y = firstY; y <= bottom; y += gridSpacing) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+    if (drawGrid) {
+      for (double x = firstX; x <= right; x += gridSpacing) {
+        canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
+      }
+      for (double y = firstY; y <= bottom; y += gridSpacing) {
+        canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+      }
     }
 
     void draw(List<Offset> pts, Color c, double w, BrushType brushType) {
@@ -144,6 +152,16 @@ class StrokePainter extends CustomPainter {
     if (currentPoints.isNotEmpty) {
       draw(currentPoints, currentColor, currentStrokeWidth, currentBrushType);
     }
+    if (selectionRect != null) {
+      canvas.drawRect(selectionRect!, Paint()..color = const Color(0x5038BDF8));
+      canvas.drawRect(
+        selectionRect!,
+        Paint()
+          ..color = const Color(0xFF38BDF8)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3,
+      );
+    }
   }
 
   @override
@@ -153,6 +171,9 @@ class StrokePainter extends CustomPainter {
 final mathInkImageCaptureProvider = Provider<Future<Uint8List> Function()?>(
   (ref) => null,
 );
+
+final cadInkImageCaptureProvider =
+    Provider<Future<Uint8List> Function(Rect cropRect)?>((ref) => null);
 
 // ─── Screen ──────────────────────────────────────────────────────────────────
 
@@ -174,6 +195,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   final Map<String, ui.Image> _diagramImages = {};
   final List<Offset> _currentPoints = [];
   final List<int> _currentTimestamps = [];
+  bool _isSelectingCadRegion = false;
+  Offset? _cadSelectionStart;
+  Rect? _cadSelectionRect;
   Color _currentColor = const Color(0xFF38BDF8);
   double _strokeWidth = 2.5;
   BrushType _brushType = BrushType.pen;
@@ -521,6 +545,16 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   }
 
   void _onPanStart(DragStartDetails details) {
+    if (_isSelectingCadRegion || _cadSelectionRect != null) {
+      setState(() {
+        _cadSelectionStart = details.localPosition;
+        _cadSelectionRect = Rect.fromPoints(
+          details.localPosition,
+          details.localPosition,
+        );
+      });
+      return;
+    }
     if (_mode == ToolMode.pan) return;
     _recognitionTimer?.cancel();
     _analysisRequestId++;
@@ -544,6 +578,16 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   }
 
   void _onPanUpdate(DragUpdateDetails details) {
+    final selectionStart = _cadSelectionStart;
+    if (selectionStart != null) {
+      setState(() {
+        _cadSelectionRect = Rect.fromPoints(
+          selectionStart,
+          details.localPosition,
+        );
+      });
+      return;
+    }
     if (_mode != ToolMode.pen) return;
     setState(() {
       _currentPoints.add(details.localPosition);
@@ -555,6 +599,17 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   }
 
   void _onPanEnd(DragEndDetails details) {
+    final selectionStart = _cadSelectionStart;
+    if (selectionStart != null) {
+      final selection = Rect.fromPoints(selectionStart, details.localPosition);
+      final isUsable = selection.width >= 12 && selection.height >= 12;
+      setState(() {
+        _cadSelectionStart = null;
+        _isSelectingCadRegion = !isUsable;
+        _cadSelectionRect = isUsable ? selection : null;
+      });
+      return;
+    }
     if (_mode == ToolMode.pan) return;
     if (_mode == ToolMode.eraser) {
       final pos = _currentPoints.isNotEmpty
@@ -731,14 +786,19 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     setState(() => _isAnalyzing = false);
   }
 
-  Future<Uint8List> _captureInkPng() async {
+  Future<Uint8List> _captureInkPng({Rect? cropRect}) async {
     final points = _strokes.expand((stroke) => stroke.points).toList();
     if (points.isEmpty)
       throw StateError('There is no handwriting to recognize.');
-    final left = points.map((point) => point.dx).reduce(math.min) - 24;
-    final top = points.map((point) => point.dy).reduce(math.min) - 24;
-    final right = points.map((point) => point.dx).reduce(math.max) + 24;
-    final bottom = points.map((point) => point.dy).reduce(math.max) + 24;
+    final bounds = cropRect?.inflate(16);
+    final left =
+        bounds?.left ?? points.map((point) => point.dx).reduce(math.min) - 24;
+    final top =
+        bounds?.top ?? points.map((point) => point.dy).reduce(math.min) - 24;
+    final right =
+        bounds?.right ?? points.map((point) => point.dx).reduce(math.max) + 24;
+    final bottom =
+        bounds?.bottom ?? points.map((point) => point.dy).reduce(math.max) + 24;
     final width = math.max(1.0, right - left);
     final height = math.max(1.0, bottom - top);
     final scale = math.min(1.0, 1400 / math.max(width, height));
@@ -764,10 +824,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
         .toList(growable: false);
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
-    canvas.drawColor(Colors.white, BlendMode.src);
     StrokePainter(
       strokes: normalizedStrokes,
       currentPoints: const [],
+      backgroundColor: Colors.white,
+      drawGrid: false,
     ).paint(canvas, Size(imageWidth.toDouble(), imageHeight.toDouble()));
     final image = await recorder.endRecording().toImage(
       imageWidth,
@@ -936,19 +997,62 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
 
   Future<void> _clearStoredRecognition() => _persistRecognizedText('');
 
-  Future<void> _sendSketchToCad() async {
+  void _sendSketchToCad() {
     if (_strokes.isEmpty) return;
+    setState(() {
+      _isSelectingCadRegion = true;
+      _cadSelectionStart = null;
+      _cadSelectionRect = null;
+    });
+  }
+
+  void _cancelCadSelection() {
+    setState(() {
+      _isSelectingCadRegion = false;
+      _cadSelectionStart = null;
+      _cadSelectionRect = null;
+    });
+  }
+
+  Future<void> _useSelectedCadRegion() async {
+    final region = _cadSelectionRect;
+    if (region == null) return;
+    final containsInk = _strokes.any(
+      (stroke) => _strokeTouchesRegion(stroke, region),
+    );
+    if (!containsInk) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Select a region containing ink.')),
+      );
+      return;
+    }
     try {
-      final capture = ref.read(mathInkImageCaptureProvider);
-      final sketch = await (capture?.call() ?? _captureInkPng());
+      final capture = ref.read(cadInkImageCaptureProvider);
+      final sketch =
+          await (capture?.call(region) ?? _captureInkPng(cropRect: region));
       if (!mounted) return;
       await Navigator.of(context).pushNamed('/cad', arguments: sketch);
+      if (mounted) _cancelCadSelection();
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Could not capture the canvas sketch: $error')),
       );
     }
+  }
+
+  bool _strokeTouchesRegion(PenStroke stroke, Rect region) {
+    final expanded = region.inflate(stroke.strokeWidth / 2);
+    if (stroke.points.any(expanded.contains)) return true;
+    for (var index = 1; index < stroke.points.length; index++) {
+      if (Rect.fromPoints(
+        stroke.points[index - 1],
+        stroke.points[index],
+      ).overlaps(expanded)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   void _showGraphDialog() {
@@ -1088,33 +1192,83 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                       );
                     });
                   }
-                  return InteractiveViewer(
-                    transformationController: _transformController,
-                    constrained: false,
-                    panEnabled: _mode == ToolMode.pan,
-                    scaleEnabled: true,
-                    boundaryMargin: const EdgeInsets.all(_boardSize * 2),
-                    minScale: 0.2,
-                    maxScale: 5,
-                    child: GestureDetector(
-                      onPanStart: _loaded && !_loadFailed ? _onPanStart : null,
-                      onPanUpdate: _loaded && !_loadFailed
-                          ? _onPanUpdate
-                          : null,
-                      onPanEnd: _loaded && !_loadFailed ? _onPanEnd : null,
-                      child: CustomPaint(
-                        size: const Size(_boardSize, _boardSize),
-                        painter: StrokePainter(
-                          strokes: _strokes,
-                          currentPoints: _currentPoints,
-                          diagrams: _diagrams,
-                          diagramImages: _diagramImages,
-                          currentColor: _currentColor,
-                          currentStrokeWidth: _strokeWidth,
-                          currentBrushType: _brushType,
+                  return Stack(
+                    children: [
+                      InteractiveViewer(
+                        transformationController: _transformController,
+                        constrained: false,
+                        panEnabled:
+                            _mode == ToolMode.pan &&
+                            !_isSelectingCadRegion &&
+                            _cadSelectionRect == null,
+                        scaleEnabled:
+                            !_isSelectingCadRegion && _cadSelectionRect == null,
+                        boundaryMargin: const EdgeInsets.all(_boardSize * 2),
+                        minScale: 0.2,
+                        maxScale: 5,
+                        child: GestureDetector(
+                          onPanStart: _loaded && !_loadFailed
+                              ? _onPanStart
+                              : null,
+                          onPanUpdate: _loaded && !_loadFailed
+                              ? _onPanUpdate
+                              : null,
+                          onPanEnd: _loaded && !_loadFailed ? _onPanEnd : null,
+                          child: CustomPaint(
+                            size: const Size(_boardSize, _boardSize),
+                            painter: StrokePainter(
+                              strokes: _strokes,
+                              currentPoints: _currentPoints,
+                              diagrams: _diagrams,
+                              diagramImages: _diagramImages,
+                              selectionRect: _cadSelectionRect,
+                              currentColor: _currentColor,
+                              currentStrokeWidth: _strokeWidth,
+                              currentBrushType: _brushType,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                      if (_isSelectingCadRegion || _cadSelectionRect != null)
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          child: Material(
+                            color: const Color(0xEE0F172A),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    _cadSelectionRect == null
+                                        ? 'Draw a rectangle around the sketch area to send to CAD.'
+                                        : 'Selected area is ready to send to CAD.',
+                                  ),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      TextButton(
+                                        onPressed: _cancelCadSelection,
+                                        child: const Text('Cancel'),
+                                      ),
+                                      if (_cadSelectionRect != null)
+                                        FilledButton(
+                                          onPressed: _useSelectedCadRegion,
+                                          child: const Text('Use region'),
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   );
                 },
               ),
