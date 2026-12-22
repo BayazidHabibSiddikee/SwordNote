@@ -80,6 +80,64 @@ class AiTutorTests(unittest.TestCase):
         self.assertIsNone(result.remaining_free_queries)
         self.assertEqual(len(http.posts), 1)
 
+    def test_flashcards_are_returned_as_validated_cards_and_use_the_free_budget(self):
+        http = FakeHttp({"id": "user-1", "app_metadata": {"subscription_tier": "free"}})
+        http.openai_response = FakeResponse(200, {
+            "output": [{
+                "type": "message",
+                "content": [{
+                    "type": "output_text",
+                    "text": '{"flashcards": ['
+                    '{"front": "What is energy?", "back": "The capacity to do work."},'
+                    '{"front": "What is mass?", "back": "A measure of matter."},'
+                    '{"front": "What is c?", "back": "The speed of light in vacuum."}'
+                    ']}'
+                }]
+            }]
+        })
+
+        result = asyncio.run(ask_canvas(
+            CanvasQuestion(
+                question="",
+                context="E = mc^2",
+                note_title="Physics",
+                mode="flashcards",
+            ),
+            authorization="Bearer session-token",
+            http=http,
+        ))
+
+        self.assertEqual(len(result.flashcards), 3)
+        self.assertEqual(result.flashcards[0].front, "What is energy?")
+        self.assertEqual(result.remaining_free_queries, 4)
+        self.assertIn("Create 6 concise study flashcards", http.posts[1][2]["input"])
+
+    def test_flashcards_require_recognized_note_content_before_budget_reservation(self):
+        http = FakeHttp({"id": "user-1", "app_metadata": {"subscription_tier": "free"}})
+
+        with self.assertRaises(HTTPException) as error:
+            asyncio.run(ask_canvas(
+                CanvasQuestion(question="", context="", mode="flashcards"),
+                authorization="Bearer session-token",
+                http=http,
+            ))
+
+        self.assertEqual(error.exception.status_code, 422)
+        self.assertEqual(http.posts, [])
+
+    def test_empty_question_is_rejected_before_budget_reservation(self):
+        http = FakeHttp({"id": "user-1", "app_metadata": {"subscription_tier": "free"}})
+
+        with self.assertRaises(HTTPException) as error:
+            asyncio.run(ask_canvas(
+                CanvasQuestion(question="  "),
+                authorization="Bearer session-token",
+                http=http,
+            ))
+
+        self.assertEqual(error.exception.status_code, 422)
+        self.assertEqual(http.posts, [])
+
     def test_free_limit_stops_before_openai_call(self):
         http = FakeHttp({"id": "user-1", "app_metadata": {"subscription_tier": "free"}})
         http.post = lambda url, headers, json: asyncio.sleep(0, result=FakeResponse(200, {"allowed": False, "remaining": 0}))

@@ -25,6 +25,7 @@ import '../../providers/model_providers.dart';
 import '../../providers/math_providers.dart';
 import '../../features/subscription/providers/subscription_providers.dart';
 import '../../features/auth/providers/auth_providers.dart';
+import '../../services/api/ai_tutor_service.dart';
 import '../../services/model/models.dart';
 
 // ─── Data types ──────────────────────────────────────────────────────────────
@@ -971,6 +972,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     final question = TextEditingController();
     var busy = false;
     String? answer;
+    var flashcards = <AiStudyFlashcard>[];
     String? error;
     await showDialog<void>(
       context: context,
@@ -1011,6 +1013,29 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                     const SizedBox(height: 16),
                     SelectableText(answer!),
                   ],
+                  if (flashcards.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    for (var index = 0; index < flashcards.length; index++)
+                      Card(
+                        child: ExpansionTile(
+                          title: Text(
+                            '${index + 1}. ${flashcards[index].front}',
+                          ),
+                          childrenPadding: const EdgeInsets.fromLTRB(
+                            16,
+                            0,
+                            16,
+                            16,
+                          ),
+                          children: [
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: SelectableText(flashcards[index].back),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
                 ],
               ),
             ),
@@ -1032,6 +1057,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                         busy = true;
                         error = null;
                         answer = null;
+                        flashcards = [];
                       });
                       try {
                         final userId = ref
@@ -1069,6 +1095,55 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                     },
               icon: const Icon(Icons.auto_awesome),
               label: const Text('Ask AI'),
+            ),
+            OutlinedButton.icon(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      refresh(() {
+                        busy = true;
+                        error = null;
+                        answer = null;
+                        flashcards = [];
+                      });
+                      try {
+                        final userId = ref
+                            .read(supabaseClientProvider)
+                            ?.auth
+                            .currentUser
+                            ?.id;
+                        final savedNotes = userId == null
+                            ? const <CanvasNote>[]
+                            : await ref
+                                  .read(canvasRepositoryProvider)
+                                  .listNotesForUser(userId);
+                        final contextText = const NoteContextRetriever().build(
+                          question:
+                              'study flashcards $_title ${_recognitionResult ?? ''}',
+                          currentNoteId: _noteId,
+                          currentTitle: _title,
+                          currentText: _recognitionResult ?? '',
+                          savedNotes: savedNotes,
+                        );
+                        final result = await ref
+                            .read(aiTutorServiceProvider)
+                            .generateFlashcards(
+                              context: contextText,
+                              title: _title,
+                            );
+                        if (dialogContext.mounted) {
+                          refresh(() => flashcards = result.flashcards);
+                        }
+                      } catch (failure) {
+                        if (dialogContext.mounted) {
+                          refresh(() => error = failure.toString());
+                        }
+                      } finally {
+                        if (dialogContext.mounted) refresh(() => busy = false);
+                      }
+                    },
+              icon: const Icon(Icons.style_outlined),
+              label: const Text('Make flashcards'),
             ),
           ],
         ),

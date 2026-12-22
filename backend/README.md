@@ -98,9 +98,10 @@ account by keyword overlap and includes the most relevant saved notes with the
 open note. This keeps retrieval offline and filters the local corpus by stored
 note ownership before any context leaves the device.
 The server calls the OpenAI Responses API with server-only `OPENAI_API_KEY` and
-`OPENAI_MODEL` settings. Pro users have no monthly query cap. Other signed-in
-users consume up to five queries per UTC month using the atomic counter in
-`supabase/migrations/202612220002_ai_query_usage.sql`; migration
+`OPENAI_MODEL` settings. The canvas AI route answers note-specific questions and
+can generate validated study flashcards from recognized text. Pro users have no
+monthly query cap. Other signed-in users consume up to five queries per UTC
+month using the atomic counter in `supabase/migrations/202612220002_ai_query_usage.sql`; migration
 `202612220003_ai_query_refunds.sql` adds the reservation month and refund RPC.
 Apply both migrations before enabling the route. A free query is reserved
 atomically before the OpenAI request and released if that request fails, without

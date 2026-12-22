@@ -30,7 +30,7 @@
 - [x] **[BIO-01]** Biology keyword trigger — detect Krebs/citric-acid cycle and mitochondria terms; offer bundled, attributed diagrams that can be placed and annotated on the canvas.
 - [ ] **[MATH-04]** Desmos API integration — Pro WebView and local graph fallback are implemented; add a Desmos API key and verify interactive rendering at runtime.
 - [x] **[SYNC-01]** Cloud sync — serialize canvas JSON → Supabase `canvas_states` table. Conflict resolution: last-write-wins.
-- [x] **[AI-01]** RAG AI assistant — rank locally stored recognized text from the signed-in account and send relevant saved-note snippets with the current note; live deployment remains in AI-02.
+- [x] **[AI-01]** RAG AI study assistant — answer note-specific questions and generate flashcards from recognized text using ranked, account-owned saved notes; live deployment remains in AI-02.
 - [x] **[UX-01]** Onboarding flow — persisted 3-screen intro covers the canvas, contextual STEM tools, free allowance, and Pro features.
 - [x] **[UX-02]** Haptic feedback — selection clicks on pen/eraser/pan and brush changes; heavy impact when adding a molecular structure.
 - [x] **[PERF-01]** Stroke rendering optimization — index strokes in a 1024 px spatial grid, query only visible cells, and repaint only when canvas paint data changes.
@@ -44,7 +44,7 @@
 - [x] **[SUB-01]** Added Supabase `app_metadata` based Pro status and server-enforced five-query free monthly budget for canvas AI (Dec 22 2026)
 - [x] **[BILL-01]** Added authenticated Stripe Checkout and customer portal endpoints, raw-body webhook signature checks, event-ordered Pro entitlement updates, and Account screen upgrade/manage/refresh actions (Dec 22 2026)
 - [x] **[SYNC-01]** Added Pro-only manual Supabase sync, per-account local note ownership, paginated cloud reads, conflict resolution by last-write-wins timestamps, and RLS migration policies (Dec 22 2026)
-- [x] **[AI-01]** Added authenticated AI tutor with offline, account-owned saved-note retrieval, server-only OpenAI Responses API proxy, Pro unlimited access, and atomic five-per-month free query enforcement (Dec 22 2026; configured deployment remains open)
+- [x] **[AI-01]** Added authenticated AI study assistant with offline, account-owned saved-note retrieval, question answering, validated flashcard generation, server-only OpenAI Responses API proxy, Pro unlimited access, and atomic five-per-month free query enforcement (Dec 22 2026; configured deployment remains open)
 - [x] **[UX-01]** Added a persisted three-page first-run introduction for canvas input, contextual tools, free AI allowance, and Pro features (Dec 22 2026)
 - [x] **[PERF-01]** Added spatial stroke lookup for viewport painting and explicit canvas paint revisions; covered index ordering, oversized strokes, removal, reindexing, and clearing (Dec 22 2026)
 - [x] **[MATH-04]** Added the Desmos Graphing Calculator WebView for recognized Pro functions, escaped expression embedding, optional `.env` key setup, and offline `fl_chart` fallback; live API verification remains pending a Desmos key (Dec 22 2026)
