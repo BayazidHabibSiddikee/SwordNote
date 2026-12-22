@@ -55,7 +55,7 @@
 
 **Done:** Replaced the default Android launcher mark with a cyan-on-dark notebook and graph vector, added an adaptive icon for Android 8+, and standardized the app display name to SwordNote on Android and iOS.
 
-**Validation:** Android XML and iOS plist syntax checks passed. GitHub Actions Android build is pending for this push.
+**Validation:** Android XML and iOS plist syntax checks passed. GitHub Actions run 50958190152 passed backend tests, Flutter analysis/tests, and Android APK build.
 
 ## 2026-12-22 — Erase along the full canvas gesture
 
