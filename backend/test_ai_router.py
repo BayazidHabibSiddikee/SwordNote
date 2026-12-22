@@ -2,9 +2,11 @@
 
 import asyncio
 import unittest
+from datetime import datetime, timezone
 from unittest.mock import patch
 
 from fastapi import HTTPException
+import httpx
 
 from ai_router import CanvasQuestion, ask_canvas
 
@@ -22,6 +24,10 @@ class FakeHttp:
     def __init__(self, user):
         self.user = user
         self.posts = []
+        self.openai_response = FakeResponse(200, {
+            "output": [{"type": "message", "content": [{"type": "output_text", "text": "Use conservation of energy."}]}]
+        })
+        self.openai_error = None
 
     async def get(self, url, headers):
         return FakeResponse(200, self.user)
@@ -29,10 +35,16 @@ class FakeHttp:
     async def post(self, url, headers, json):
         self.posts.append((url, headers, json))
         if url.endswith("/rpc/consume_ai_query"):
-            return FakeResponse(200, {"allowed": True, "remaining": 4})
-        return FakeResponse(200, {
-            "output": [{"type": "message", "content": [{"type": "output_text", "text": "Use conservation of energy."}]}]
-        })
+            return FakeResponse(200, {
+                "allowed": True,
+                "remaining": 4,
+                "usage_month": datetime.now(timezone.utc).date().replace(day=1).isoformat(),
+            })
+        if url.endswith("/rpc/release_ai_query"):
+            return FakeResponse(200, {"released": True})
+        if self.openai_error is not None:
+            raise self.openai_error
+        return self.openai_response
 
 
 class AiTutorTests(unittest.TestCase):
@@ -74,6 +86,39 @@ class AiTutorTests(unittest.TestCase):
         with self.assertRaises(HTTPException) as error:
             self.run_request(http)
         self.assertEqual(error.exception.status_code, 429)
+
+    def test_failed_openai_response_releases_the_reserved_free_query(self):
+        http = FakeHttp({"id": "user-1", "app_metadata": {"subscription_tier": "free"}})
+        http.openai_response = FakeResponse(503, {})
+
+        with self.assertRaises(HTTPException) as error:
+            self.run_request(http)
+
+        self.assertEqual(error.exception.status_code, 502)
+        release_url, headers, payload = http.posts[-1]
+        self.assertTrue(release_url.endswith("/rpc/release_ai_query"))
+        self.assertEqual(headers["Authorization"], "Bearer server-key")
+        self.assertEqual(payload["p_user_id"], "user-1")
+        self.assertEqual(payload["p_usage_month"], datetime.now(timezone.utc).date().replace(day=1).isoformat())
+
+    def test_openai_transport_error_releases_the_reserved_free_query(self):
+        http = FakeHttp({"id": "user-1", "app_metadata": {"subscription_tier": "free"}})
+        http.openai_error = httpx.ReadTimeout("OpenAI timed out")
+
+        with self.assertRaises(HTTPException) as error:
+            self.run_request(http)
+
+        self.assertEqual(error.exception.status_code, 502)
+        self.assertTrue(http.posts[-1][0].endswith("/rpc/release_ai_query"))
+
+    def test_pro_failure_does_not_call_free_budget_release(self):
+        http = FakeHttp({"id": "user-1", "app_metadata": {"subscription_tier": "pro"}})
+        http.openai_response = FakeResponse(503, {})
+
+        with self.assertRaises(HTTPException):
+            self.run_request(http)
+
+        self.assertEqual(len(http.posts), 1)
 
 
 if __name__ == "__main__":

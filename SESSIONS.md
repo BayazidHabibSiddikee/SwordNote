@@ -86,6 +86,12 @@
 
 **Validation:** The first hosted run caught and led to a fix for `MainActivity` using an Activity Result API unavailable on `FlutterActivity`. A subsequent run hit a corrupt NDK download; explicit NDK/CMake setup with retries fixed that environment issue. GitHub Actions run 50944322262 passed analysis, all tests, and Android debug APK build. The local APK build remains blocked by the unaccepted local Android NDK license.
 
+## 2026-12-22 — Refund failed free AI requests
+
+**Done:** Added a Supabase reservation/refund migration and refund handling for OpenAI transport, HTTP, malformed, and empty responses. The refund is scoped to the UTC month originally reserved.
+
+**Validation:** All 20 backend `unittest` cases passed and Python compilation succeeded. The separate legacy `backend/test_backend.py` integration suite requires pytest plus a running Phase-2 server and was not run. Live migration verification still requires configured Supabase credentials.
+
 ## 2026-12-22 — Place 2D molecular structures on the canvas
 
 **Done:** Added a contextual “Add 2D structure to canvas” action to the molecule panel. PubChem PNG data is embedded in the saved diagram JSON, displayed from memory on the canvas, and shown as the saved-note thumbnail so existing notes reopen offline.

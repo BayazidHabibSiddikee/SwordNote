@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime, timezone
+import logging
+from datetime import date, datetime, timezone
 from typing import Annotated
 
 import httpx
@@ -15,6 +16,7 @@ from mathpix_router import get_http_client
 
 router = APIRouter()
 FREE_MONTHLY_QUERIES = 5
+_logger = logging.getLogger(__name__)
 
 
 class CanvasQuestion(BaseModel):
@@ -28,7 +30,9 @@ class CanvasAnswer(BaseModel):
     remaining_free_queries: int | None
 
 
-async def _consume_free_query(http: httpx.AsyncClient, user_id: str) -> int:
+async def _consume_free_query(
+    http: httpx.AsyncClient, user_id: str
+) -> tuple[int, date]:
     supabase_url = os.getenv("SUPABASE_URL", "").rstrip("/")
     service_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
     if not supabase_url or not service_key:
@@ -54,7 +58,45 @@ async def _consume_free_query(http: httpx.AsyncClient, user_id: str) -> int:
     if not result["allowed"]:
         raise HTTPException(status_code=429, detail="Free monthly AI query limit reached")
     remaining = result.get("remaining")
-    return max(0, remaining) if isinstance(remaining, int) else 0
+    usage_month = result.get("usage_month")
+    if not isinstance(usage_month, str):
+        raise HTTPException(status_code=503, detail="Invalid AI query budget response")
+    try:
+        reservation_month = date.fromisoformat(usage_month)
+    except ValueError as error:
+        raise HTTPException(status_code=503, detail="Invalid AI query budget response") from error
+    return max(0, remaining) if isinstance(remaining, int) else 0, reservation_month
+
+
+async def _release_free_query(
+    http: httpx.AsyncClient, user_id: str, usage_month: date
+) -> None:
+    supabase_url = os.getenv("SUPABASE_URL", "").rstrip("/")
+    service_key = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+    if not supabase_url or not service_key:
+        _logger.error("Could not release failed AI query reservation: budget is not configured")
+        return
+    try:
+        response = await http.post(
+            f"{supabase_url}/rest/v1/rpc/release_ai_query",
+            headers={"Authorization": f"Bearer {service_key}", "apikey": service_key},
+            json={"p_user_id": user_id, "p_usage_month": usage_month.isoformat()},
+        )
+    except httpx.HTTPError:
+        _logger.exception("Could not release failed AI query reservation")
+        return
+    if response.status_code >= 400:
+        _logger.error("Could not release failed AI query reservation (HTTP %s)", response.status_code)
+        return
+    try:
+        result = response.json()
+    except ValueError:
+        _logger.exception("Invalid response while releasing failed AI query reservation")
+        return
+    if isinstance(result, list) and result:
+        result = result[0]
+    if not isinstance(result, dict) or result.get("released") is not True:
+        _logger.error("AI query reservation was not released after a failed response")
 
 
 def _response_text(payload: object) -> str:
@@ -103,7 +145,10 @@ async def ask_canvas(
     api_key = os.getenv("OPENAI_API_KEY", "")
     if not api_key:
         raise HTTPException(status_code=503, detail="AI assistant is not configured")
-    remaining = None if is_pro else await _consume_free_query(http, str(user["id"]))
+    reservation: tuple[int, date] | None = None
+    if not is_pro:
+        reservation = await _consume_free_query(http, str(user["id"]))
+    remaining = reservation[0] if reservation is not None else None
 
     model = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
     question = request.question.strip()
@@ -125,13 +170,21 @@ async def ask_canvas(
             },
         )
     except httpx.HTTPError as error:
+        if reservation is not None:
+            await _release_free_query(http, str(user["id"]), reservation[1])
         raise HTTPException(status_code=502, detail="AI service unavailable") from error
     if response.status_code >= 400:
+        if reservation is not None:
+            await _release_free_query(http, str(user["id"]), reservation[1])
         raise HTTPException(status_code=502, detail="AI request failed")
     try:
         answer = _response_text(response.json())
     except ValueError as error:
+        if reservation is not None:
+            await _release_free_query(http, str(user["id"]), reservation[1])
         raise HTTPException(status_code=502, detail="Invalid AI response") from error
     if not answer:
+        if reservation is not None:
+            await _release_free_query(http, str(user["id"]), reservation[1])
         raise HTTPException(status_code=502, detail="AI returned an empty answer")
     return CanvasAnswer(answer=answer, remaining_free_queries=remaining)

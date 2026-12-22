@@ -100,9 +100,12 @@ note ownership before any context leaves the device.
 The server calls the OpenAI Responses API with server-only `OPENAI_API_KEY` and
 `OPENAI_MODEL` settings. Pro users have no monthly query cap. Other signed-in
 users consume up to five queries per UTC month using the atomic counter in
-`supabase/migrations/202612220002_ai_query_usage.sql`; apply that migration before
-enabling the route. The Supabase service role key is required for the budget RPC
-and must remain on the server. Recognition text is stored alongside each local
+`supabase/migrations/202612220002_ai_query_usage.sql`; migration
+`202612220003_ai_query_refunds.sql` adds the reservation month and refund RPC.
+Apply both migrations before enabling the route. A free query is reserved
+atomically before the OpenAI request and released if that request fails, without
+decrementing a later UTC month's allowance. The Supabase service role key is
+required for both budget RPCs and must remain on the server. Recognition text is stored alongside each local
 note and synced in its JSON state so the same account can retrieve it across
 devices after cloud sync.
 

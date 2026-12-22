@@ -7,7 +7,7 @@
 
 ## 🔴 NOW (Active Sprint)
 
-- [ ] **[AI-02]** Apply and verify the AI query usage migration and OpenAI endpoint in a configured environment, including saved-note retrieval with real accounts.
+- [ ] **[AI-02]** Apply migrations 002/003 and verify the OpenAI endpoint in a configured environment, including saved-note retrieval and failed-query refunds with real accounts (server-side reservation/refund implementation and tests are in place).
 
 ---
 
