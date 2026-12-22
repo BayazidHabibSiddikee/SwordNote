@@ -239,6 +239,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   final Map<String, ui.Image> _diagramImages = {};
   final List<Offset> _currentPoints = [];
   final List<int> _currentTimestamps = [];
+  Offset? _lastEraserPosition;
+  bool _eraserChanged = false;
   bool _isSelectingCadRegion = false;
   Offset? _cadSelectionStart;
   Rect? _cadSelectionRect;
@@ -696,6 +698,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     _analysisRequestId++;
     if (_mode != ToolMode.pen) {
       setState(() => _isAnalyzing = false);
+      if (_mode == ToolMode.eraser) {
+        _eraserChanged = false;
+        _lastEraserPosition = details.localPosition;
+        _eraseAt(details.localPosition);
+      }
       return;
     }
     setState(() {
@@ -726,6 +733,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       });
       return;
     }
+    if (_mode == ToolMode.eraser) {
+      _eraseAlongGesture(details.localPosition);
+      return;
+    }
     if (_mode != ToolMode.pen) return;
     setState(() {
       _paintRevision++;
@@ -752,46 +763,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     }
     if (_mode == ToolMode.pan) return;
     if (_mode == ToolMode.eraser) {
-      final pos = _currentPoints.isNotEmpty
-          ? _currentPoints.last
-          : details.localPosition;
-      final before = _strokes.length;
-      final removed = _strokes.where((s) => _near(s.points, pos)).toList();
-      if (removed.isNotEmpty) _checkpointStrokeHistory();
-      setState(() {
-        for (final stroke in removed) {
-          _strokeIndex.remove(stroke);
-        }
-        _strokes.removeWhere((s) => _near(s.points, pos));
-        if (removed.isNotEmpty) _paintRevision++;
-      });
-      final didErase = _strokes.length != before;
-      if (didErase) {
-        setState(() {
-          _recognitionResult = null;
-          _plotSpots = null;
-          _plotExpression = null;
-        });
-        unawaited(_clearStoredRecognition());
-        _markDirty();
-      }
-      _currentPoints.clear();
-      _currentTimestamps.clear();
-      if (didErase) {
-        if (_strokes.isNotEmpty) {
-          _scheduleRecognition();
-        } else {
-          setState(() {
-            _recognitionResult = null;
-            _plotSpots = null;
-            _plotExpression = null;
-            _compound = null;
-            _chemistryStatus = null;
-            _biologyTopic = null;
-            _biologyError = null;
-          });
-        }
-      }
+      _eraseAlongGesture(details.localPosition);
+      _finishEraserGesture();
       return;
     }
     if (_currentPoints.isEmpty) return;
@@ -817,6 +790,61 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     unawaited(_clearStoredRecognition());
     _markDirty();
     _scheduleRecognition();
+  }
+
+  void _eraseAlongGesture(Offset position) {
+    final previous = _lastEraserPosition;
+    if (previous == null) {
+      _eraseAt(position);
+      _lastEraserPosition = position;
+      return;
+    }
+    final distance = (position - previous).distance;
+    final steps = (distance / 16).ceil().clamp(1, 200);
+    for (var step = 1; step <= steps; step++) {
+      final point = Offset.lerp(previous, position, step / steps)!;
+      _eraseAt(point);
+    }
+    _lastEraserPosition = position;
+  }
+
+  void _eraseAt(Offset position) {
+    final removed = _strokeIndex
+        .query(Rect.fromCircle(center: position, radius: 30))
+        .where((stroke) => _near(stroke.points, position));
+    if (removed.isEmpty) return;
+    if (!_eraserChanged) _checkpointStrokeHistory();
+    _eraserChanged = true;
+    final removedStrokes = removed.toList(growable: false);
+    setState(() {
+      for (final stroke in removedStrokes) {
+        _strokeIndex.remove(stroke);
+      }
+      _strokes.removeWhere(removedStrokes.contains);
+      _paintRevision++;
+      _recognitionResult = null;
+      _plotSpots = null;
+      _plotExpression = null;
+    });
+  }
+
+  void _finishEraserGesture() {
+    _lastEraserPosition = null;
+    final didErase = _eraserChanged;
+    _eraserChanged = false;
+    if (!didErase) return;
+    unawaited(_clearStoredRecognition());
+    _markDirty();
+    if (_strokes.isNotEmpty) {
+      _scheduleRecognition();
+      return;
+    }
+    setState(() {
+      _compound = null;
+      _chemistryStatus = null;
+      _biologyTopic = null;
+      _biologyError = null;
+    });
   }
 
   void _scheduleRecognition() {

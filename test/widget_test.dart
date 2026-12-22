@@ -344,6 +344,58 @@ void main() {
     expect(historyButton('Redo stroke edit').onPressed, isNull);
   });
 
+  testWidgets('Canvas eraser edits are undoable', (tester) async {
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          modelServiceProvider.overrideWithValue(_FakeModelService()),
+          canvasRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: const MaterialApp(home: CanvasScreen()),
+      ),
+    );
+    await tester.pump();
+
+    final gestureTarget = find
+        .descendant(
+          of: find.byType(InteractiveViewer),
+          matching: find.byType(GestureDetector),
+        )
+        .first;
+    await tester.drag(gestureTarget, const Offset(120, 0));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Save note'));
+    await tester.pumpAndSettle();
+    expect(repository.savedNote?.strokes, hasLength(1));
+
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Eraser'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Eraser'));
+    await tester.pump();
+    expect(
+      tester
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Eraser'))
+          .selected,
+      isTrue,
+    );
+    await tester.drag(gestureTarget, const Offset(120, 0));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Save note'));
+    await tester.pumpAndSettle();
+    expect(repository.savedNote?.strokes, isEmpty);
+
+    await tester.ensureVisible(find.byTooltip('Undo stroke edit'));
+    await tester.tap(find.byTooltip('Undo stroke edit'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Save note'));
+    await tester.pumpAndSettle();
+    expect(repository.savedNote?.strokes, hasLength(1));
+  });
+
   testWidgets('Pro can select a canvas region and send it to CAD', (
     tester,
   ) async {

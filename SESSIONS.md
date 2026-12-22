@@ -51,6 +51,12 @@
 > Running notes, decisions, bugs, and pending items between coding sessions.
 > AI agents: append a dated entry after every session. Humans: scan this for context.
 
+## 2026-12-22 — Erase along the full canvas gesture
+
+**Done:** The eraser now samples the pointer path so fast drags do not leave gaps. A drag creates one undo checkpoint and schedules one recognition refresh at the end.
+
+**Validation:** All 48 Flutter tests passed, including erasing and undoing an eraser edit. Flutter analysis found no errors and reported 60 existing infos/warnings.
+
 ## 2026-12-22 — Add undo and redo for canvas strokes
 
 **Done:** Added undo/redo controls for drawing and eraser edits, capped history at 100 edits, and refresh handwriting recognition after restoring ink. Clear remains an explicit operation that clears the history.

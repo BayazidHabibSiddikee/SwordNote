@@ -34,6 +34,7 @@
 - [x] **[UX-01]** Onboarding flow — persisted 3-screen intro covers the canvas, contextual STEM tools, free allowance, and Pro features.
 - [x] **[UX-02]** Haptic feedback — selection clicks on pen/eraser/pan and brush changes; heavy impact when adding a molecular structure.
 - [x] **[CANVAS-05]** Stroke undo/redo — restore pen strokes and eraser edits with a capped in-memory history; recompute recognition after restoring ink.
+- [x] **[CANVAS-06]** Eraser sweep — erase strokes along the full pointer path and group each drag into one undoable edit.
 - [x] **[PERF-01]** Stroke rendering optimization — index strokes in a 1024 px spatial grid, query only visible cells, and repaint only when canvas paint data changes.
 - [x] **[CI-01]** GitHub Actions — Flutter analysis/tests, Android debug APK build, and Python backend unit tests run on pushes and pull requests.
 - [ ] **[RELEASE-01]** Play Store setup — app icon, store listing, screenshots, privacy policy.
@@ -60,6 +61,7 @@
 - [x] **[CHEM-05]** Add PubChem 2D structure images to the canvas and embed image data in note JSON for offline reopening (Dec 22 2026)
 - [x] **[CHEM-04]** Restrict 3D conformer fetching and rendering to Pro while keeping 2D molecule details available to free users (Dec 22 2026)
 - [x] **[CANVAS-05]** Added canvas stroke undo and redo controls for pen and eraser edits with a 100-step history and recognition refresh after restore (Dec 22 2026)
+- [x] **[CANVAS-06]** Eraser now samples the full drag path, saves one history checkpoint per erase gesture, and refreshes recognition once the gesture ends (Dec 22 2026)
 
 - [x] **[CHEM-01]** Added chemistry triggers for common names and explicit `Compound:`/`Molecule:` labels in recognized text (Dec 22 2026)
 - [x] **[CHEM-02]** Added a timeout-bound PubChem PUG REST client returning CID, formula, SMILES, and IUPAC name (Dec 22 2026)
