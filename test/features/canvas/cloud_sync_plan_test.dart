@@ -45,14 +45,33 @@ void main() {
     expect(identical.toDownload, isEmpty);
     expect(identical.unchanged, 1);
   });
+
+  test('treats study flashcards as part of synced note content', () {
+    final local = _note(
+      'same',
+      DateTime.utc(2026, 12, 22),
+      flashcards: const [CanvasFlashcard(front: 'Question', back: 'Answer')],
+    );
+    final remote = _note('same', DateTime.utc(2026, 12, 22));
+
+    final plan = CloudSyncPlan.resolve([local], [remote]);
+
+    expect(plan.toUpload, [local]);
+    expect(plan.toDownload, isEmpty);
+  });
 }
 
-CanvasNote _note(String id, DateTime updatedAt, {String title = 'Note'}) =>
-    CanvasNote(
-      id: id,
-      ownerUserId: 'student-1',
-      title: title,
-      strokes: const [],
-      createdAt: DateTime.utc(2026, 12, 22),
-      updatedAt: updatedAt,
-    );
+CanvasNote _note(
+  String id,
+  DateTime updatedAt, {
+  String title = 'Note',
+  List<CanvasFlashcard> flashcards = const [],
+}) => CanvasNote(
+  id: id,
+  ownerUserId: 'student-1',
+  title: title,
+  strokes: const [],
+  flashcards: flashcards,
+  createdAt: DateTime.utc(2026, 12, 22),
+  updatedAt: updatedAt,
+);

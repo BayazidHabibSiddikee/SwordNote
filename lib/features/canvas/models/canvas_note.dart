@@ -96,12 +96,28 @@ class CanvasDiagram {
   );
 }
 
+class CanvasFlashcard {
+  final String front;
+  final String back;
+
+  const CanvasFlashcard({required this.front, required this.back});
+
+  Map<String, String> toJson() => {'front': front, 'back': back};
+
+  factory CanvasFlashcard.fromJson(Map<String, dynamic> json) =>
+      CanvasFlashcard(
+        front: json['front'] as String,
+        back: json['back'] as String,
+      );
+}
+
 class CanvasNote {
   final String id;
   final String? ownerUserId;
   final String title;
   final List<CanvasStroke> strokes;
   final List<CanvasDiagram> diagrams;
+  final List<CanvasFlashcard> flashcards;
   final String recognizedText;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -112,6 +128,7 @@ class CanvasNote {
     required this.title,
     required this.strokes,
     this.diagrams = const [],
+    this.flashcards = const [],
     this.recognizedText = '',
     required this.createdAt,
     required this.updatedAt,
@@ -132,6 +149,9 @@ class CanvasNote {
     'elements_json': jsonEncode(
       diagrams.map((diagram) => diagram.toJson()).toList(),
     ),
+    'flashcards_json': jsonEncode(
+      flashcards.map((card) => card.toJson()).toList(),
+    ),
     'recognized_text': recognizedText,
     'created_at': createdAt.millisecondsSinceEpoch,
     'updated_at': updatedAt.millisecondsSinceEpoch,
@@ -144,6 +164,7 @@ class CanvasNote {
     'state_json': {
       'strokes': strokes.map((stroke) => stroke.toJson()).toList(),
       'diagrams': diagrams.map((diagram) => diagram.toJson()).toList(),
+      'flashcards': flashcards.map((card) => card.toJson()).toList(),
       'recognizedText': recognizedText,
     },
     'created_at': createdAt.toUtc().toIso8601String(),
@@ -161,6 +182,7 @@ class CanvasNote {
       'title': row['title'],
       'strokes_json': state['strokes'] ?? const <dynamic>[],
       'elements_json': state['diagrams'] ?? const <dynamic>[],
+      'flashcards_json': state['flashcards'] ?? const <dynamic>[],
       'recognized_text': state['recognizedText'] ?? '',
       'created_at': DateTime.parse(
         row['created_at'] as String,
@@ -182,6 +204,12 @@ class CanvasNote {
         : decodedDiagrams is String
         ? jsonDecode(decodedDiagrams) as List<dynamic>
         : decodedDiagrams as List<dynamic>;
+    final decodedFlashcards = row['flashcards_json'];
+    final List<dynamic> flashcardsJson = decodedFlashcards == null
+        ? const []
+        : decodedFlashcards is String
+        ? jsonDecode(decodedFlashcards) as List<dynamic>
+        : decodedFlashcards as List<dynamic>;
     return CanvasNote(
       id: row['id'] as String,
       ownerUserId: row['owner_user_id'] as String?,
@@ -196,6 +224,9 @@ class CanvasNote {
             (diagram) =>
                 CanvasDiagram.fromJson(diagram as Map<String, dynamic>),
           )
+          .toList(growable: false),
+      flashcards: flashcardsJson
+          .map((card) => CanvasFlashcard.fromJson(card as Map<String, dynamic>))
           .toList(growable: false),
       recognizedText: row['recognized_text'] as String? ?? '',
       createdAt: DateTime.fromMillisecondsSinceEpoch(row['created_at'] as int),

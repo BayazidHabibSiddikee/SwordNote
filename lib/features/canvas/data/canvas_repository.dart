@@ -12,7 +12,7 @@ class CanvasRepository {
     final databasePath = path.join(await getDatabasesPath(), 'swordnote.db');
     return openDatabase(
       databasePath,
-      version: 3,
+      version: 4,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE canvas_notes (
@@ -21,6 +21,7 @@ class CanvasRepository {
             title TEXT NOT NULL,
             strokes_json TEXT NOT NULL,
             elements_json TEXT NOT NULL DEFAULT '[]',
+            flashcards_json TEXT NOT NULL DEFAULT '[]',
             recognized_text TEXT NOT NULL DEFAULT '',
             thumbnail_path TEXT,
             created_at INTEGER NOT NULL,
@@ -37,6 +38,11 @@ class CanvasRepository {
         if (oldVersion < 3) {
           await db.execute(
             "ALTER TABLE canvas_notes ADD COLUMN recognized_text TEXT NOT NULL DEFAULT ''",
+          );
+        }
+        if (oldVersion < 4) {
+          await db.execute(
+            "ALTER TABLE canvas_notes ADD COLUMN flashcards_json TEXT NOT NULL DEFAULT '[]'",
           );
         }
       },

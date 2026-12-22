@@ -25,7 +25,6 @@ import '../../providers/model_providers.dart';
 import '../../providers/math_providers.dart';
 import '../../features/subscription/providers/subscription_providers.dart';
 import '../../features/auth/providers/auth_providers.dart';
-import '../../services/api/ai_tutor_service.dart';
 import '../../services/model/models.dart';
 
 // ─── Data types ──────────────────────────────────────────────────────────────
@@ -234,6 +233,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   final StrokeSpatialIndex<PenStroke> _strokeIndex = StrokeSpatialIndex();
   int _paintRevision = 0;
   final List<CanvasDiagram> _diagrams = [];
+  final List<CanvasFlashcard> _flashcards = [];
   final Map<String, ui.Image> _diagramImages = {};
   final List<Offset> _currentPoints = [];
   final List<int> _currentTimestamps = [];
@@ -337,6 +337,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
         _diagrams
           ..clear()
           ..addAll(note.diagrams);
+        _flashcards
+          ..clear()
+          ..addAll(note.flashcards);
         _loaded = true;
       });
       for (final diagram in note.diagrams) {
@@ -384,6 +387,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
             )
             .toList(growable: false),
         diagrams: List<CanvasDiagram>.of(_diagrams, growable: false),
+        flashcards: List<CanvasFlashcard>.of(_flashcards, growable: false),
         recognizedText: _recognitionResult ?? '',
         createdAt: _createdAt,
         updatedAt: now,
@@ -972,7 +976,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     final question = TextEditingController();
     var busy = false;
     String? answer;
-    var flashcards = <AiStudyFlashcard>[];
+    var flashcards = List<CanvasFlashcard>.of(_flashcards);
     String? error;
     await showDialog<void>(
       context: context,
@@ -1131,8 +1135,29 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                               context: contextText,
                               title: _title,
                             );
-                        if (dialogContext.mounted) {
-                          refresh(() => flashcards = result.flashcards);
+                        if (dialogContext.mounted && mounted) {
+                          final savedCards = result.flashcards
+                              .map(
+                                (card) => CanvasFlashcard(
+                                  front: card.front,
+                                  back: card.back,
+                                ),
+                              )
+                              .toList(growable: false);
+                          setState(() {
+                            _flashcards
+                              ..clear()
+                              ..addAll(savedCards);
+                          });
+                          refresh(() => flashcards = savedCards);
+                          _markDirty();
+                          if (!await _saveNote(force: true) &&
+                              dialogContext.mounted) {
+                            refresh(
+                              () => error =
+                                  'Cards were created, but the note could not be saved.',
+                            );
+                          }
                         }
                       } catch (failure) {
                         if (dialogContext.mounted) {

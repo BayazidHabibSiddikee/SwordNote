@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:swordnote/app.dart';
 import 'package:swordnote/providers/model_providers.dart';
+import 'package:swordnote/providers/canvas_providers.dart';
 import 'package:swordnote/providers/chemistry_providers.dart';
 import 'package:swordnote/features/chemistry/pubchem_service.dart';
 import 'package:swordnote/features/auth/presentation/account_screen.dart';
@@ -15,6 +16,8 @@ import 'package:swordnote/features/subscription/models/subscription_status.dart'
 import 'package:swordnote/features/subscription/providers/subscription_providers.dart';
 import 'package:swordnote/features/onboarding/data/onboarding_repository.dart';
 import 'package:swordnote/features/onboarding/providers/onboarding_providers.dart';
+import 'package:swordnote/features/canvas/data/canvas_repository.dart';
+import 'package:swordnote/features/canvas/models/canvas_note.dart';
 import 'package:swordnote/services/api/mathpix_service.dart';
 import 'package:swordnote/services/api/ai_tutor_service.dart';
 import 'package:swordnote/ui/screens/canvas_screen.dart';
@@ -241,6 +244,7 @@ void main() {
   ) async {
     final model = _FakeModelService();
     final aiTutor = _FakeAiTutorService();
+    final canvasRepository = _FakeCanvasRepository();
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -250,6 +254,7 @@ void main() {
         overrides: [
           modelServiceProvider.overrideWithValue(model),
           aiTutorServiceProvider.overrideWithValue(aiTutor),
+          canvasRepositoryProvider.overrideWithValue(canvasRepository),
         ],
         child: const MaterialApp(home: CanvasScreen()),
       ),
@@ -275,10 +280,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(aiTutor.flashcardCalls, 1);
+    expect(canvasRepository.savedNote?.flashcards, hasLength(6));
     expect(find.text('1. What does the equation describe?'), findsOneWidget);
     await tester.tap(find.text('1. What does the equation describe?'));
     await tester.pumpAndSettle();
     expect(find.text('A relationship between variables.'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ask AI about this note'));
+    await tester.pumpAndSettle();
+    expect(find.text('1. What does the equation describe?'), findsOneWidget);
   });
 
   testWidgets('Pro can select a canvas region and send it to CAD', (
@@ -529,4 +540,25 @@ class _FakeAiTutorService extends AiTutorService {
       ],
     );
   }
+}
+
+class _FakeCanvasRepository extends CanvasRepository {
+  CanvasNote? savedNote;
+
+  @override
+  Future<void> save(CanvasNote note) async => savedNote = note;
+
+  @override
+  Future<CanvasNote?> getById(String id) async =>
+      savedNote?.id == id ? savedNote : null;
+
+  @override
+  Future<void> updateRecognizedText(String noteId, String text) async {}
+
+  @override
+  Future<List<CanvasNote>> listNotesForUser(String userId) async => const [];
+
+  @override
+  Future<List<CanvasNote>> listNotes() async =>
+      savedNote == null ? const [] : [savedNote!];
 }

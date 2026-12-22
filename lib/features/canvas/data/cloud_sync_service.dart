@@ -82,6 +82,7 @@ class CloudSyncPlan {
     'title': note.title,
     'strokes': note.strokes.map((stroke) => stroke.toJson()).toList(),
     'diagrams': note.diagrams.map((diagram) => diagram.toJson()).toList(),
+    'flashcards': note.flashcards.map((card) => card.toJson()).toList(),
     'recognizedText': note.recognizedText,
   });
 }
@@ -162,6 +163,7 @@ class CloudSyncService {
     title: note.title,
     strokes: note.strokes,
     diagrams: note.diagrams,
+    flashcards: note.flashcards,
     recognizedText: note.recognizedText,
     createdAt: note.createdAt,
     updatedAt: note.updatedAt,

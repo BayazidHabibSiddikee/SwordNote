@@ -114,7 +114,13 @@
 
 **Done:** Added a separate Python 3.12 GitHub Actions job with lightweight backend test dependencies, the AI/billing/CAD/Mathpix unit suites, and Python bytecode compilation.
 
-**Validation:** Pending the hosted run for this workflow change. The same 23 backend unit tests and compilation passed in a clean local virtual environment.
+**Validation:** All 23 backend unit tests and compilation passed in a clean local virtual environment. GitHub Actions run 50952172521 passed the backend job and the Flutter analysis, test, and Android APK jobs.
+
+## 2026-12-22 — Persist generated flashcards with notes
+
+**Done:** Added flashcards to canvas note serialization, SQLite schema version 4, and cloud-state sync. Generated cards are saved immediately and remain visible when the AI dialog is reopened.
+
+**Validation:** All 46 Flutter tests passed, including UI generation/reopen and local/cloud model round trips. Flutter analysis found no errors and reported 60 existing infos/warnings.
 
 ## 2026-12-22 — Place 2D molecular structures on the canvas
 

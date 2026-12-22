@@ -48,11 +48,16 @@ void main() {
   });
 
   test('cloud JSON round-trips note data and account ownership', () {
+    const flashcard = CanvasFlashcard(
+      front: 'What is acceleration?',
+      back: 'Change in velocity over time.',
+    );
     final note = CanvasNote(
       id: 'note-1',
       ownerUserId: 'user-1',
       title: 'Kinematics',
       recognizedText: 'acceleration is the change in velocity over time',
+      flashcards: const [flashcard],
       strokes: const [
         CanvasStroke(
           points: [CanvasPoint(x: 14, y: 27, timestamp: 42)],
@@ -72,6 +77,8 @@ void main() {
     expect(restored.title, 'Kinematics');
     expect(restored.recognizedText, note.recognizedText);
     expect(localRestored.recognizedText, note.recognizedText);
+    expect(restored.flashcards.single.front, flashcard.front);
+    expect(localRestored.flashcards.single.back, flashcard.back);
     expect(restored.strokes.single.points.single.timestamp, 42);
     expect(restored.updatedAt.isAtSameMomentAs(note.updatedAt), isTrue);
   });
