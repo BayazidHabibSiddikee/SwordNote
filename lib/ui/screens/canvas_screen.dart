@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -16,6 +17,7 @@ import '../../features/ai/data/note_context_retriever.dart';
 import '../../features/chemistry/pubchem_service.dart';
 import '../../features/canvas/models/canvas_note.dart';
 import '../../features/canvas/domain/stroke_spatial_index.dart';
+import '../../features/math/desmos_graph_embed.dart';
 import '../../providers/canvas_providers.dart';
 import '../../providers/biology_providers.dart';
 import '../../providers/chemistry_providers.dart';
@@ -189,6 +191,28 @@ final mathInkImageCaptureProvider = Provider<Future<Uint8List> Function()?>(
 
 final cadInkImageCaptureProvider =
     Provider<Future<Uint8List> Function(Rect cropRect)?>((ref) => null);
+
+Widget _staticGraph(List<FlSpot> spots, BuildContext context) => LineChart(
+  LineChartData(
+    gridData: const FlGridData(show: false),
+    titlesData: const FlTitlesData(show: false),
+    lineBarsData: [
+      LineChartBarData(
+        spots: spots,
+        isCurved: true,
+        curveSmoothness: 0.2,
+        color: Theme.of(context).colorScheme.primary,
+        barWidth: 2,
+        dotData: const FlDotData(show: false),
+        belowBarData: BarAreaData(show: false),
+      ),
+    ],
+    minX: -10,
+    maxX: 10,
+    minY: spots.map((s) => s.y).reduce((a, b) => a < b ? a : b) - 2,
+    maxY: spots.map((s) => s.y).reduce((a, b) => a > b ? a : b) + 2,
+  ),
+);
 
 // ─── Screen ──────────────────────────────────────────────────────────────────
 
@@ -1127,38 +1151,59 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   void _showGraphDialog() {
     final spots = _plotSpots;
     if (spots == null || spots.isEmpty) return;
+    final desmosApiKey = dotenv.env['DESMOS_API_KEY']?.trim() ?? '';
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Graph Visualization'),
-        content: LineChart(
-          LineChartData(
-            gridData: const FlGridData(show: false),
-            titlesData: const FlTitlesData(show: false),
-            lineBarsData: [
-              LineChartBarData(
-                spots: spots,
-                isCurved: true,
-                curveSmoothness: 0.2,
-                color: Theme.of(context).colorScheme.primary,
-                barWidth: 2,
-                dotData: const FlDotData(show: false),
-                belowBarData: BarAreaData(show: false),
+      builder: (dialogContext) => desmosApiKey.isEmpty
+          ? AlertDialog(
+              title: const Text('Graph Visualization'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    height: 260,
+                    child: _staticGraph(spots, dialogContext),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Add DESMOS_API_KEY to .env to enable the interactive graph. '
+                    'This offline graph remains available without it.',
+                  ),
+                ],
               ),
-            ],
-            minX: -10,
-            maxX: 10,
-            minY: spots.map((s) => s.y).reduce((a, b) => a < b ? a : b) - 2,
-            maxY: spots.map((s) => s.y).reduce((a, b) => a > b ? a : b) + 2,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Close'),
+                ),
+              ],
+            )
+          : Dialog(
+              child: SizedBox(
+                width: 900,
+                height: 620,
+                child: Column(
+                  children: [
+                    ListTile(
+                      title: const Text('Interactive graph'),
+                      subtitle: Text('y = ${_plotExpression ?? ''}'),
+                      trailing: IconButton(
+                        tooltip: 'Close graph',
+                        onPressed: () => Navigator.of(dialogContext).pop(),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ),
+                    Expanded(
+                      child: _DesmosGraphView(
+                        apiKey: desmosApiKey,
+                        expression: _plotExpression ?? '',
+                        spots: spots,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
     );
   }
 
@@ -1972,6 +2017,78 @@ class _Molecule3DView extends StatefulWidget {
 
   @override
   State<_Molecule3DView> createState() => _Molecule3DViewState();
+}
+
+class _DesmosGraphView extends StatefulWidget {
+  const _DesmosGraphView({
+    required this.apiKey,
+    required this.expression,
+    required this.spots,
+  });
+
+  final String apiKey;
+  final String expression;
+  final List<FlSpot> spots;
+
+  @override
+  State<_DesmosGraphView> createState() => _DesmosGraphViewState();
+}
+
+class _DesmosGraphViewState extends State<_DesmosGraphView> {
+  late final WebViewController _controller;
+  bool _loadFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(const Color(0xFF0B1220))
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onWebResourceError: (_) {
+            if (mounted && !_loadFailed) setState(() => _loadFailed = true);
+          },
+          onPageFinished: (_) async {
+            try {
+              final isAvailable = await _controller
+                  .runJavaScriptReturningResult(
+                    "typeof Desmos !== 'undefined'",
+                  );
+              if (mounted && isAvailable != true) {
+                setState(() => _loadFailed = true);
+              }
+            } on Object {
+              if (mounted) setState(() => _loadFailed = true);
+            }
+          },
+        ),
+      );
+    _controller.loadHtmlString(
+      DesmosGraphEmbed.buildHtml(
+        apiKey: widget.apiKey,
+        expression: widget.expression,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => _loadFailed
+      ? Column(
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: Text(
+                'Interactive graph unavailable. Showing the offline graph.',
+              ),
+            ),
+            Expanded(child: _staticGraph(widget.spots, context)),
+          ],
+        )
+      : ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: WebViewWidget(controller: _controller),
+        );
 }
 
 class _Molecule3DViewState extends State<_Molecule3DView> {

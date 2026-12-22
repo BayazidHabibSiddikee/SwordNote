@@ -28,7 +28,7 @@
 - [ ] **[CAD-01]** Finish Sketch → CAD — verify authenticated model generation and STEP export against a configured server (selected canvas-region capture, multi-view photo client, Pro backend gate, CadQuery export endpoint, and Android save picker are implemented).
 - [x] **[CHEM-04]** 3D molecule rendering — show PubChem 3D SDF conformers in a touch-enabled `3Dmol.js` WebView; fall back to the PubChem 2D structure image when no 3D conformer exists.
 - [x] **[BIO-01]** Biology keyword trigger — detect Krebs/citric-acid cycle and mitochondria terms; offer bundled, attributed diagrams that can be placed and annotated on the canvas.
-- [ ] **[MATH-04]** Desmos API integration — render interactive graphs via WebView for Pro tier.
+- [ ] **[MATH-04]** Desmos API integration — Pro WebView and local graph fallback are implemented; add a Desmos API key and verify interactive rendering at runtime.
 - [x] **[SYNC-01]** Cloud sync — serialize canvas JSON → Supabase `canvas_states` table. Conflict resolution: last-write-wins.
 - [x] **[AI-01]** RAG AI assistant — rank locally stored recognized text from the signed-in account and send relevant saved-note snippets with the current note; live deployment remains in AI-02.
 - [x] **[UX-01]** Onboarding flow — persisted 3-screen intro covers the canvas, contextual STEM tools, free allowance, and Pro features.
@@ -47,6 +47,7 @@
 - [x] **[AI-01]** Added authenticated AI tutor with offline, account-owned saved-note retrieval, server-only OpenAI Responses API proxy, Pro unlimited access, and atomic five-per-month free query enforcement (Dec 22 2026; configured deployment remains open)
 - [x] **[UX-01]** Added a persisted three-page first-run introduction for canvas input, contextual tools, free AI allowance, and Pro features (Dec 22 2026)
 - [x] **[PERF-01]** Added spatial stroke lookup for viewport painting and explicit canvas paint revisions; covered index ordering, oversized strokes, removal, reindexing, and clearing (Dec 22 2026)
+- [x] **[MATH-04]** Added the Desmos Graphing Calculator WebView for recognized Pro functions, escaped expression embedding, optional `.env` key setup, and offline `fl_chart` fallback; live API verification remains pending a Desmos key (Dec 22 2026)
 
 - [x] **[CANVAS-01]** Added brush chips with icons selected from the `BrushType` enum inside `build()` (Dec 22 2026)
 - [x] **[CANVAS-02]** Implemented pen, pencil, marker, watercolor, airbrush, and eraser rendering and tool switching (Dec 22 2026)

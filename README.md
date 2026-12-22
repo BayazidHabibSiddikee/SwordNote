@@ -64,6 +64,14 @@ work and the Account screen explains that sign-in is unavailable.
 For Google sign-in, enable Google in Supabase Auth and add
 `com.swordnote.swordnote://auth-callback` to the Supabase redirect allow list.
 
+### Interactive Pro graphing
+
+Pro users can open recognized functions in the Desmos Graphing Calculator. Set
+`DESMOS_API_KEY` in `.env` to enable interactive editing and zoom controls. The
+Desmos key is supplied to the embedded calculator as required by its API; obtain
+one from [Desmos API keys](https://www.desmos.com/my-api). Without a key, the app
+keeps showing its local `fl_chart` graph, which also works offline.
+
 Then run:
 
 ```bash
