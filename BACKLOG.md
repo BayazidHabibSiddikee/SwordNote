@@ -36,6 +36,7 @@
 - [x] **[CANVAS-05]** Stroke undo/redo — restore pen strokes and eraser edits with a capped in-memory history; recompute recognition after restoring ink.
 - [x] **[CANVAS-06]** Eraser sweep — erase strokes along the full pointer path and group each drag into one undoable edit.
 - [x] **[CANVAS-07]** Brush controls — set stroke width from 0.5 to 30 px and adjust watercolor/airbrush opacity; persist opacity on local and cloud note strokes.
+- [x] **[ARCH-01]** Move canvas, saved-note, and CAD screens into feature presentation folders; keep UI-path re-exports for existing callers.
 - [x] **[PERF-01]** Stroke rendering optimization — index strokes in a 1024 px spatial grid, query only visible cells, and repaint only when canvas paint data changes.
 - [x] **[CI-01]** GitHub Actions — Flutter analysis/tests, Android debug APK build, and Python backend unit tests run on pushes and pull requests.
 - [ ] **[RELEASE-01]** Store setup — added the branded Android launcher icon and SwordNote display name on Android/iOS; store listing, screenshots, privacy policy, and iOS icon remain.
@@ -64,6 +65,7 @@
 - [x] **[CANVAS-05]** Added canvas stroke undo and redo controls for pen and eraser edits with a 100-step history and recognition refresh after restore (Dec 22 2026)
 - [x] **[CANVAS-06]** Eraser now samples the full drag path, saves one history checkpoint per erase gesture, and refreshes recognition once the gesture ends (Dec 22 2026)
 - [x] **[CANVAS-07]** Added a 0.5–30 px width control, watercolor/airbrush opacity slider, and backward-compatible opacity storage in local/cloud stroke JSON (Dec 22 2026)
+- [x] **[ARCH-01]** Moved canvas and saved-note screens under `features/canvas/presentation`, CAD screen/widgets under `features/cad/presentation`, and updated app routing imports (Dec 22 2026)
 
 - [x] **[CHEM-01]** Added chemistry triggers for common names and explicit `Compound:`/`Molecule:` labels in recognized text (Dec 22 2026)
 - [x] **[CHEM-02]** Added a timeout-bound PubChem PUG REST client returning CID, formula, SMILES, and IUPAC name (Dec 22 2026)

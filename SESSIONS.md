@@ -51,6 +51,12 @@
 > Running notes, decisions, bugs, and pending items between coding sessions.
 > AI agents: append a dated entry after every session. Humans: scan this for context.
 
+## 2026-12-22 — Move screens into feature presentation folders
+
+**Done:** Moved the canvas, saved notes, and CAD screens into their owning feature presentation folders, moved CAD widgets with the CAD screen, and kept re-export files at the previous UI paths.
+
+**Validation:** All 48 Flutter tests passed. Flutter analysis found no errors and reported 60 existing infos/warnings.
+
 ## 2026-12-22 — Add adjustable brush width and opacity
 
 **Done:** Expanded width control to 0.5–30 px and added a watercolor/airbrush opacity slider. Opacity now renders with live ink and round-trips through SQLite and cloud stroke JSON; older strokes default to full opacity.

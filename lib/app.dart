@@ -3,9 +3,9 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'ui/screens/canvas_screen.dart';
-import 'ui/screens/cad_screen.dart';
-import 'ui/screens/notes_screen.dart';
+import 'features/cad/presentation/cad_screen.dart';
+import 'features/canvas/presentation/canvas_screen.dart';
+import 'features/canvas/presentation/notes_screen.dart';
 import 'features/auth/presentation/account_screen.dart';
 import 'features/onboarding/presentation/onboarding_screen.dart';
 

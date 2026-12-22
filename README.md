@@ -28,11 +28,11 @@ STEM smart notebook for students and educators. Write on an infinite canvas and 
 
 ```
 lib/
-├── features/                    # Canvas data, AI, auth, math, chemistry, billing
+├── features/                    # Canvas/CAD presentation, data, AI, auth, math, chemistry, billing
 ├── services/model/              # Google ML Kit Digital Ink integration
 ├── services/api/                # Authenticated backend clients
 ├── providers/                   # Riverpod feature providers
-└── ui/screens/                  # Canvas and app screens
+└── ui/screens/                  # Home screen and compatibility exports
 backend/                         # FastAPI AI, billing, Mathpix, and CAD routes
 supabase/migrations/             # Canvas sync and AI query budget/refund schema
 android/app/src/main/cpp/        # Experimental JNI bridge scaffold; not used by HTR
