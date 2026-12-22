@@ -344,3 +344,8 @@
 **Done:** Added a style-bar control to hide and restore the canvas background grid. The grid remains visible by default.
 
 **Verification:** Added widget coverage for both toggle states. Local Flutter tooling is unavailable in this environment, so analyzer and test execution could not run; CI will verify the pushed change.
+## 2026-12-22 — Add stylus pressure support
+
+**Done:** Canvas pointer pressure now scales each stroke segment between 0.5× and 2×. Pressure samples persist in local and cloud note data, and old notes load with neutral pressure.
+
+**Verification:** Added local and cloud JSON round-trip assertions plus legacy JSON coverage. Flutter and Dart are unavailable in this shell; run analysis, all tests, and the Android build in pushed CI.

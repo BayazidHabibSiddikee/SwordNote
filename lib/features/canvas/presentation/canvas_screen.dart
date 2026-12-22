@@ -33,6 +33,7 @@ enum ToolMode { pen, eraser, pan }
 
 class PenStroke {
   final List<Offset> points;
+  final List<double> pressures;
   final List<int> timestamps;
   final Color color;
   final double strokeWidth;
@@ -40,6 +41,7 @@ class PenStroke {
   final double opacity;
   PenStroke({
     required this.points,
+    this.pressures = const [],
     required this.timestamps,
     required this.color,
     required this.strokeWidth,
@@ -53,6 +55,7 @@ class PenStroke {
 class StrokePainter extends CustomPainter {
   final List<PenStroke> strokes;
   final List<Offset> currentPoints;
+  final List<double> currentPressures;
   final Color currentColor;
   final double currentStrokeWidth;
   final BrushType currentBrushType;
@@ -68,6 +71,7 @@ class StrokePainter extends CustomPainter {
   StrokePainter({
     required this.strokes,
     required this.currentPoints,
+    this.currentPressures = const [],
     this.diagrams = const [],
     this.diagramImages = const {},
     this.backgroundColor = const Color(0xFF0B1220),
@@ -106,6 +110,7 @@ class StrokePainter extends CustomPainter {
 
     void draw(
       List<Offset> pts,
+      List<double> pressures,
       Color c,
       double w,
       BrushType brushType,
@@ -126,22 +131,24 @@ class StrokePainter extends CustomPainter {
         BrushType.airbrush => w * 3.6,
         _ => w,
       };
-      final p = Paint()
+      Paint pressurePaint(double pressure) => Paint()
         ..color = c.withValues(alpha: c.a * brushOpacity * opacity)
-        ..strokeWidth = renderWidth
+        ..strokeWidth = renderWidth * pressure
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round;
       if (pts.length == 1) {
         canvas.drawCircle(
           pts.single,
-          renderWidth / 2,
-          p..style = PaintingStyle.fill,
+          renderWidth * (pressures.isEmpty ? 1 : pressures.first) / 2,
+          pressurePaint(pressures.isEmpty ? 1 : pressures.first)
+            ..style = PaintingStyle.fill,
         );
         return;
       }
       if (pts.length < 2) return;
       for (int i = 1; i < pts.length; i++) {
-        canvas.drawLine(pts[i - 1], pts[i], p);
+        final pressure = i < pressures.length ? pressures[i] : 1.0;
+        canvas.drawLine(pts[i - 1], pts[i], pressurePaint(pressure));
       }
       if (brushType == BrushType.airbrush) {
         final airbrush = Paint()
@@ -165,11 +172,19 @@ class StrokePainter extends CustomPainter {
     }
     final visibleStrokes = spatialIndex?.query(clip) ?? strokes;
     for (final s in visibleStrokes) {
-      draw(s.points, s.color, s.strokeWidth, s.brushType, s.opacity);
+      draw(
+        s.points,
+        s.pressures,
+        s.color,
+        s.strokeWidth,
+        s.brushType,
+        s.opacity,
+      );
     }
     if (currentPoints.isNotEmpty) {
       draw(
         currentPoints,
+        currentPressures,
         currentColor,
         currentStrokeWidth,
         currentBrushType,
@@ -255,6 +270,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   final List<CanvasFlashcard> _flashcards = [];
   final Map<String, ui.Image> _diagramImages = {};
   final List<Offset> _currentPoints = [];
+  final List<double> _currentPressures = [];
   final List<int> _currentTimestamps = [];
   Offset? _lastEraserPosition;
   bool _eraserChanged = false;
@@ -264,6 +280,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   Color _currentColor = const Color(0xFF38BDF8);
   double _strokeWidth = 2.5;
   double _opacity = 1;
+  double _pointerPressure = 1;
   bool _showGrid = true;
   BrushType _brushType = BrushType.pen;
   ToolMode _mode = ToolMode.pen;
@@ -298,6 +315,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _brushType == BrushType.watercolor || _brushType == BrushType.airbrush
       ? _opacity
       : 1;
+
+  void _updatePointerPressure(PointerEvent event) {
+    _pointerPressure = (event.pressure * 2).clamp(0.5, 2.0).toDouble();
+  }
 
   @override
   void dispose() {
@@ -348,6 +369,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                 points: stroke.points
                     .map((point) => Offset(point.x, point.y))
                     .toList(),
+                pressures: stroke.pressures,
                 timestamps: stroke.points
                     .map((point) => point.timestamp)
                     .toList(),
@@ -409,6 +431,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                     timestamp: stroke.timestamps[index],
                   ),
                 ),
+                pressures: stroke.pressures,
                 colorValue: stroke.color.value,
                 width: stroke.strokeWidth,
                 brushType: stroke.brushType,
@@ -441,10 +464,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   void _indexStroke(PenStroke stroke) {
     if (stroke.points.isEmpty) return;
     final expansion = switch (stroke.brushType) {
-      BrushType.marker => stroke.strokeWidth * 1.1,
-      BrushType.watercolor => stroke.strokeWidth * 1.4,
-      BrushType.airbrush => stroke.strokeWidth * 3,
-      _ => stroke.strokeWidth / 2,
+      BrushType.pencil => stroke.strokeWidth * 0.72,
+      BrushType.marker => stroke.strokeWidth * 2.2,
+      BrushType.watercolor => stroke.strokeWidth * 2.8,
+      BrushType.airbrush => stroke.strokeWidth * 2.9,
+      _ => stroke.strokeWidth,
     };
     var left = stroke.points.first.dx;
     var right = left;
@@ -739,6 +763,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _currentPoints
         ..clear()
         ..add(details.localPosition);
+      _currentPressures
+        ..clear()
+        ..add(_pointerPressure);
       _paintRevision++;
       _currentTimestamps
         ..clear()
@@ -767,6 +794,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     setState(() {
       _paintRevision++;
       _currentPoints.add(details.localPosition);
+      _currentPressures.add(_pointerPressure);
       final nextTimestamp = DateTime.now().millisecondsSinceEpoch;
       _currentTimestamps.add(
         math.max(nextTimestamp, _currentTimestamps.last + 1).toInt(),
@@ -803,6 +831,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _strokes.add(
         PenStroke(
           points: List.from(_currentPoints),
+          pressures: List.from(_currentPressures),
           timestamps: List.from(_currentTimestamps),
           color: _currentColor,
           strokeWidth: _strokeWidth,
@@ -812,6 +841,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       );
       _indexStroke(_strokes.last);
       _currentPoints.clear();
+      _currentPressures.clear();
       _currentTimestamps.clear();
     });
     unawaited(_clearStoredRecognition());
@@ -1021,6 +1051,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                   ),
                 )
                 .toList(growable: false),
+            pressures: stroke.pressures,
             timestamps: stroke.timestamps,
             color: stroke.color,
             strokeWidth: stroke.strokeWidth * scale,
@@ -1346,7 +1377,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   }
 
   bool _strokeTouchesRegion(PenStroke stroke, Rect region) {
-    final expanded = region.inflate(stroke.strokeWidth / 2);
+    final expanded = region.inflate(stroke.strokeWidth);
     if (stroke.points.any(expanded.contains)) return true;
     for (var index = 1; index < stroke.points.length; index++) {
       if (Rect.fromPoints(
@@ -1547,21 +1578,28 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                               ? _onPanUpdate
                               : null,
                           onPanEnd: _loaded && !_loadFailed ? _onPanEnd : null,
-                          child: CustomPaint(
-                            size: const Size(_boardSize, _boardSize),
-                            painter: StrokePainter(
-                              strokes: _strokes,
-                              currentPoints: _currentPoints,
-                              diagrams: _diagrams,
-                              diagramImages: _diagramImages,
-                              selectionRect: _cadSelectionRect,
-                              spatialIndex: _strokeIndex,
-                              paintRevision: _paintRevision,
-                              currentColor: _currentColor,
-                              currentStrokeWidth: _strokeWidth,
-                              currentBrushType: _brushType,
-                              currentOpacity: _activeOpacity,
-                              drawGrid: _showGrid,
+                          child: Listener(
+                            onPointerDown: _updatePointerPressure,
+                            onPointerMove: _updatePointerPressure,
+                            onPointerUp: (_) => _pointerPressure = 1,
+                            onPointerCancel: (_) => _pointerPressure = 1,
+                            child: CustomPaint(
+                              size: const Size(_boardSize, _boardSize),
+                              painter: StrokePainter(
+                                strokes: _strokes,
+                                currentPoints: _currentPoints,
+                                currentPressures: _currentPressures,
+                                diagrams: _diagrams,
+                                diagramImages: _diagramImages,
+                                selectionRect: _cadSelectionRect,
+                                spatialIndex: _strokeIndex,
+                                paintRevision: _paintRevision,
+                                currentColor: _currentColor,
+                                currentStrokeWidth: _strokeWidth,
+                                currentBrushType: _brushType,
+                                currentOpacity: _activeOpacity,
+                                drawGrid: _showGrid,
+                              ),
                             ),
                           ),
                         ),

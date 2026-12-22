@@ -6,6 +6,7 @@ void main() {
     test('round trips the selected brush type', () {
       const stroke = CanvasStroke(
         points: [CanvasPoint(x: 1, y: 2, timestamp: 3)],
+        pressures: [0.6],
         colorValue: 0xff123456,
         width: 4,
         brushType: BrushType.watercolor,
@@ -17,6 +18,7 @@ void main() {
       expect(restored.brushType, BrushType.watercolor);
       expect(restored.opacity, 0.4);
       expect(restored.points.single.x, 1);
+      expect(restored.pressures, [0.6]);
     });
 
     test('treats strokes saved before brush styles as pen', () {
@@ -30,6 +32,7 @@ void main() {
 
       expect(restored.brushType, BrushType.pen);
       expect(restored.opacity, 1);
+      expect(restored.pressures, isEmpty);
     });
   });
 
@@ -64,6 +67,7 @@ void main() {
       strokes: const [
         CanvasStroke(
           points: [CanvasPoint(x: 14, y: 27, timestamp: 42)],
+          pressures: [1.4],
           colorValue: 0xff123456,
           width: 2.5,
           brushType: BrushType.airbrush,
@@ -85,6 +89,7 @@ void main() {
     expect(localRestored.flashcards.single.back, flashcard.back);
     expect(restored.strokes.single.points.single.timestamp, 42);
     expect(restored.strokes.single.opacity, 0.7);
+    expect(restored.strokes.single.pressures, [1.4]);
     expect(localRestored.strokes.single.opacity, 0.7);
     expect(restored.updatedAt.isAtSameMomentAs(note.updatedAt), isTrue);
   });

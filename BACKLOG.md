@@ -37,6 +37,7 @@
 - [x] **[CANVAS-06]** Eraser sweep — erase strokes along the full pointer path and group each drag into one undoable edit.
 - [x] **[CANVAS-07]** Brush controls — set stroke width from 0.5 to 30 px and adjust watercolor/airbrush opacity; persist opacity on local and cloud note strokes.
 - [x] **[CANVAS-08]** Canvas grid toggle — show or hide the background grid from the style controls while preserving the default visible grid.
+- [x] **[CANVAS-09]** Stylus pressure — use normalized pointer pressure for variable stroke width and persist pressure samples through local/cloud note JSON.
 - [x] **[ARCH-01]** Move canvas, saved-note, and CAD screens into feature presentation folders; keep UI-path re-exports for existing callers.
 - [x] **[PERF-01]** Stroke rendering optimization — index strokes in a 1024 px spatial grid, query only visible cells, and repaint only when canvas paint data changes.
 - [x] **[CI-01]** GitHub Actions — Flutter analysis/tests, Android debug APK build, and Python backend unit tests run on pushes and pull requests.
@@ -68,6 +69,7 @@
 - [x] **[CANVAS-07]** Added a 0.5–30 px width control, watercolor/airbrush opacity slider, and backward-compatible opacity storage in local/cloud stroke JSON (Dec 22 2026)
 - [x] **[ARCH-01]** Moved canvas and saved-note screens under `features/canvas/presentation`, CAD screen/widgets under `features/cad/presentation`, and updated app routing imports (Dec 22 2026)
 - [x] **[CANVAS-08]** Added a canvas grid visibility toggle and widget coverage for hiding and restoring the grid (Dec 22 2026)
+- [x] **[CANVAS-09]** Added pressure-aware stroke rendering with 0.5×–2× clamping, persistence compatibility, and spatial bounds that include pressure-expanded brush widths (Dec 22 2026)
 
 - [x] **[CHEM-01]** Added chemistry triggers for common names and explicit `Compound:`/`Molecule:` labels in recognized text (Dec 22 2026)
 - [x] **[CHEM-02]** Added a timeout-bound PubChem PUG REST client returning CID, formula, SMILES, and IUPAC name (Dec 22 2026)

@@ -25,6 +25,7 @@ class CanvasPoint {
 
 class CanvasStroke {
   final List<CanvasPoint> points;
+  final List<double> pressures;
   final int colorValue;
   final double width;
   final BrushType brushType;
@@ -32,6 +33,7 @@ class CanvasStroke {
 
   const CanvasStroke({
     required this.points,
+    this.pressures = const [],
     required this.colorValue,
     required this.width,
     this.brushType = BrushType.pen,
@@ -40,6 +42,7 @@ class CanvasStroke {
 
   Map<String, Object> toJson() => {
     'points': points.map((point) => point.toJson()).toList(growable: false),
+    if (pressures.isNotEmpty) 'pressures': pressures,
     'colorValue': colorValue,
     'width': width,
     'brushType': brushType.name,
@@ -50,6 +53,10 @@ class CanvasStroke {
     points: (json['points'] as List<dynamic>)
         .map((point) => CanvasPoint.fromJson(point as Map<String, dynamic>))
         .toList(growable: false),
+    pressures: (json['pressures'] as List<dynamic>?)
+            ?.map((pressure) => (pressure as num).toDouble())
+            .toList(growable: false) ??
+        const [],
     colorValue: json['colorValue'] as int,
     width: (json['width'] as num).toDouble(),
     brushType: BrushType.values.firstWhere(
