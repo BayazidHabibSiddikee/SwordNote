@@ -3,11 +3,11 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'ui/screens/home_screen.dart';
 import 'ui/screens/canvas_screen.dart';
 import 'ui/screens/cad_screen.dart';
 import 'ui/screens/notes_screen.dart';
 import 'features/auth/presentation/account_screen.dart';
+import 'features/onboarding/presentation/onboarding_screen.dart';
 
 class SwordNoteApp extends ConsumerWidget {
   const SwordNoteApp({super.key});
@@ -39,7 +39,7 @@ class SwordNoteApp extends ConsumerWidget {
       theme: theme,
       initialRoute: '/',
       routes: {
-        '/': (_) => const HomeScreen(),
+        '/': (_) => const OnboardingGate(),
         '/canvas': (_) => const CanvasScreen(),
         '/cad': (context) {
           final argument = ModalRoute.of(context)?.settings.arguments;

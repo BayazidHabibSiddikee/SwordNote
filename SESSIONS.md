@@ -237,3 +237,9 @@
 **Done:** Added a visible rectangle selection mode on the canvas. It crops the chosen area to a bounded white-background image and passes it to CAD as the ISO view; the student can add more views before generating.
 
 **Verification:** All 31 Flutter tests pass, including selection bounds and image handoff. Flutter analysis found no errors but retains existing warnings and infos. Live model-server export remains pending.
+
+## 2026-12-22 — Add persisted first-run onboarding
+
+**Done:** Added a three-page intro for handwriting, contextual STEM tools, and free/Pro access. Completion persists in the existing preferences store, skip is available, and returning users go directly to Home.
+
+**Verification:** All 34 Flutter tests pass. Widget tests cover all three pages, skip, completion, and return to Home; a repository test verifies persisted completion. Flutter analysis has no errors but still reports warnings and infos.

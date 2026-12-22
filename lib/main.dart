@@ -8,6 +8,8 @@ import 'features/auth/data/secure_supabase_storage.dart';
 import 'features/auth/providers/auth_providers.dart';
 import 'features/subscription/data/query_budget_repository.dart';
 import 'features/subscription/providers/subscription_providers.dart';
+import 'features/onboarding/data/onboarding_repository.dart';
+import 'features/onboarding/providers/onboarding_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> main() async {
@@ -31,8 +33,10 @@ Future<void> main() async {
     }
   }
 
-  final budgetRepository = QueryBudgetRepository(
-    await SharedPreferences.getInstance(),
+  final preferences = await SharedPreferences.getInstance();
+  final budgetRepository = QueryBudgetRepository(preferences);
+  final onboardingRepository = SharedPreferencesOnboardingRepository(
+    preferences,
   );
 
   runApp(
@@ -40,6 +44,7 @@ Future<void> main() async {
       overrides: [
         supabaseClientProvider.overrideWithValue(client),
         queryBudgetRepositoryProvider.overrideWithValue(budgetRepository),
+        onboardingRepositoryProvider.overrideWithValue(onboardingRepository),
       ],
       child: const SwordNoteApp(),
     ),

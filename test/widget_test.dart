@@ -13,13 +13,67 @@ import 'package:swordnote/services/model/model_service.dart';
 import 'package:swordnote/services/model/models.dart';
 import 'package:swordnote/features/subscription/models/subscription_status.dart';
 import 'package:swordnote/features/subscription/providers/subscription_providers.dart';
+import 'package:swordnote/features/onboarding/data/onboarding_repository.dart';
+import 'package:swordnote/features/onboarding/providers/onboarding_providers.dart';
 import 'package:swordnote/services/api/mathpix_service.dart';
 import 'package:swordnote/ui/screens/canvas_screen.dart';
 
 void main() {
   testWidgets('App loads HomeScreen', (WidgetTester tester) async {
-    await tester.pumpWidget(const ProviderScope(child: SwordNoteApp()));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          onboardingRepositoryProvider.overrideWithValue(
+            _FakeOnboardingRepository(completed: true),
+          ),
+        ],
+        child: const SwordNoteApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
     expect(find.text('SwordNote'), findsOneWidget);
+  });
+
+  testWidgets('First launch shows intro and completes after three pages', (
+    tester,
+  ) async {
+    final onboarding = _FakeOnboardingRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [onboardingRepositoryProvider.overrideWithValue(onboarding)],
+        child: const SwordNoteApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Write it your way.'), findsOneWidget);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your notes can do more.'), findsOneWidget);
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Study with your notes.'), findsOneWidget);
+    await tester.tap(find.text('Get started'));
+    await tester.pumpAndSettle();
+
+    expect(onboarding.completed, isTrue);
+    expect(find.text('New Note'), findsOneWidget);
+  });
+
+  testWidgets('Skip intro also completes onboarding', (tester) async {
+    final onboarding = _FakeOnboardingRepository();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [onboardingRepositoryProvider.overrideWithValue(onboarding)],
+        child: const SwordNoteApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Skip intro'));
+    await tester.pumpAndSettle();
+
+    expect(onboarding.completed, isTrue);
+    expect(find.text('New Note'), findsOneWidget);
   });
 
   testWidgets('Account explains when Supabase config is missing', (
@@ -33,7 +87,17 @@ void main() {
   });
 
   testWidgets('HomeScreen shows quick actions', (WidgetTester tester) async {
-    await tester.pumpWidget(const ProviderScope(child: SwordNoteApp()));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          onboardingRepositoryProvider.overrideWithValue(
+            _FakeOnboardingRepository(completed: true),
+          ),
+        ],
+        child: const SwordNoteApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
     expect(find.text('New Note'), findsOneWidget);
     expect(find.text('Math Solver'), findsOneWidget);
     expect(find.text('Chemistry'), findsOneWidget);
@@ -273,6 +337,18 @@ void main() {
     expect(find.textContaining('Could not load diagram'), findsNothing);
     expect(find.text('Unsaved changes'), findsOneWidget);
   });
+}
+
+class _FakeOnboardingRepository implements OnboardingRepository {
+  _FakeOnboardingRepository({this.completed = false});
+
+  bool completed;
+
+  @override
+  Future<bool> hasCompletedIntro() async => completed;
+
+  @override
+  Future<void> markIntroComplete() async => completed = true;
 }
 
 class _FakeModelService implements ModelService {
