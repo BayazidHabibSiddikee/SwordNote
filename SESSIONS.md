@@ -51,6 +51,12 @@
 > Running notes, decisions, bugs, and pending items between coding sessions.
 > AI agents: append a dated entry after every session. Humans: scan this for context.
 
+## 2026-12-22 — Add SwordNote Android launcher branding
+
+**Done:** Replaced the default Android launcher mark with a cyan-on-dark notebook and graph vector, added an adaptive icon for Android 8+, and standardized the app display name to SwordNote on Android and iOS.
+
+**Validation:** Android XML and iOS plist syntax checks passed. GitHub Actions Android build is pending for this push.
+
 ## 2026-12-22 — Erase along the full canvas gesture
 
 **Done:** The eraser now samples the pointer path so fast drags do not leave gaps. A drag creates one undo checkpoint and schedules one recognition refresh at the end.

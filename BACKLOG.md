@@ -37,7 +37,7 @@
 - [x] **[CANVAS-06]** Eraser sweep — erase strokes along the full pointer path and group each drag into one undoable edit.
 - [x] **[PERF-01]** Stroke rendering optimization — index strokes in a 1024 px spatial grid, query only visible cells, and repaint only when canvas paint data changes.
 - [x] **[CI-01]** GitHub Actions — Flutter analysis/tests, Android debug APK build, and Python backend unit tests run on pushes and pull requests.
-- [ ] **[RELEASE-01]** Play Store setup — app icon, store listing, screenshots, privacy policy.
+- [ ] **[RELEASE-01]** Store setup — added the branded Android launcher icon and SwordNote display name on Android/iOS; store listing, screenshots, privacy policy, and iOS icon remain.
 
 ---
 
