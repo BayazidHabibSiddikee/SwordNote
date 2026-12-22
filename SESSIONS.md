@@ -353,4 +353,4 @@
 
 **Done:** Added a Supabase-verified Pro `/math/solve` endpoint backed by SymPy, with a restricted arithmetic/function parser and support for simple Mathpix LaTeX. Pro canvas users can solve recognized equations and see real solutions.
 
-**Verification:** Eight backend tests cover linear/polynomial solving, no-real-solution output, invalid Python rejection, request validation, and Pro authorization. Added the solver test to CI and a Pro canvas widget test; Flutter test/analyzer/build results are pending the pushed CI run.
+**Verification:** Eight solver backend tests cover linear/polynomial solving, no-real-solution output, invalid Python rejection, request validation, and Pro authorization. All 31 backend tests pass. Flutter analysis has no errors, all 49 Flutter tests pass, and the Android debug APK builds successfully in CI run 50966677994.
