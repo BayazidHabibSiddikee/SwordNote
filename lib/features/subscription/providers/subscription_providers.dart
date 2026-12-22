@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../auth/providers/auth_providers.dart';
+import '../../canvas/data/cloud_sync_service.dart';
+import '../../../providers/canvas_providers.dart';
 import '../data/billing_service.dart';
 import '../../../services/api/mathpix_service.dart';
 import '../data/query_budget_repository.dart';
@@ -32,6 +34,13 @@ final billingServiceProvider = Provider<BillingService>((ref) {
   return BillingService(
     baseUrl: dotenv.env['SWORDNOTE_API_BASE_URL'],
     accessToken: () => client?.auth.currentSession?.accessToken,
+  );
+});
+
+final cloudSyncServiceProvider = Provider<CloudSyncService>((ref) {
+  return CloudSyncService(
+    client: ref.watch(supabaseClientProvider),
+    localRepository: ref.watch(canvasRepositoryProvider),
   );
 });
 

@@ -87,6 +87,16 @@ The mobile account screen opens Checkout and the Portal in the external browser.
 After returning, tap **Refresh plan status** to refresh the Supabase session.
 Stripe webhooks, rather than the browser redirect, determine the Pro entitlement.
 
+## Cloud note sync
+
+Apply `supabase/migrations/202612220001_canvas_states.sql` to the Supabase
+project before enabling sync. It creates an RLS-protected table that permits
+only the authenticated note owner with an active Pro entitlement to read or
+write cloud notes. The Flutter client keeps SQLite as the local copy and merges
+with last-write-wins timestamps when a Pro user taps **Sync notes to cloud**.
+First sync assigns previously unowned local notes to the signed-in account;
+after that, notes only sync under that account ID.
+
 For production, put the service behind HTTPS and normal request rate and access
 controls. Each request is charged by Mathpix after authorization; do not expose
 the service without the required Supabase and Mathpix configuration.

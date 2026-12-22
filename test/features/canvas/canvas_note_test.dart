@@ -46,4 +46,29 @@ void main() {
     expect(restored.imageBase64, 'cG5n');
     expect(restored.assetPath, diagram.assetPath);
   });
+
+  test('cloud JSON round-trips note data and account ownership', () {
+    final note = CanvasNote(
+      id: 'note-1',
+      ownerUserId: 'user-1',
+      title: 'Kinematics',
+      strokes: const [
+        CanvasStroke(
+          points: [CanvasPoint(x: 14, y: 27, timestamp: 42)],
+          colorValue: 0xff123456,
+          width: 2.5,
+          brushType: BrushType.pen,
+        ),
+      ],
+      createdAt: DateTime.utc(2026, 12, 22),
+      updatedAt: DateTime.utc(2026, 12, 22, 1),
+    );
+
+    final restored = CanvasNote.fromCloudRow(note.toCloudRow('user-1'));
+
+    expect(restored.ownerUserId, 'user-1');
+    expect(restored.title, 'Kinematics');
+    expect(restored.strokes.single.points.single.timestamp, 42);
+    expect(restored.updatedAt.isAtSameMomentAs(note.updatedAt), isTrue);
+  });
 }

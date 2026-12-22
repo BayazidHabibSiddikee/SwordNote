@@ -20,6 +20,7 @@ import '../../providers/chemistry_providers.dart';
 import '../../providers/model_providers.dart';
 import '../../providers/math_providers.dart';
 import '../../features/subscription/providers/subscription_providers.dart';
+import '../../features/auth/providers/auth_providers.dart';
 import '../../services/model/models.dart';
 
 // ─── Data types ──────────────────────────────────────────────────────────────
@@ -191,6 +192,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   int _analysisRequestId = 0;
   late String _noteId;
   String _title = 'Untitled';
+  String? _ownerUserId;
   DateTime _createdAt = DateTime.now();
   bool _loaded = false;
   bool _loadFailed = false;
@@ -218,6 +220,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     super.initState();
     _noteId = widget.noteId ?? CanvasNote.createId();
     if (widget.noteId == null) {
+      _ownerUserId = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
       _loaded = true;
     } else {
       _loadNote();
@@ -237,6 +240,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       }
       setState(() {
         _title = note.title;
+        _ownerUserId = note.ownerUserId;
         _createdAt = note.createdAt;
         _strokes
           ..clear()
@@ -282,6 +286,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       final now = DateTime.now();
       final note = CanvasNote(
         id: _noteId,
+        ownerUserId: _ownerUserId,
         title: _title,
         strokes: _strokes
             .map(

@@ -5,17 +5,74 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/canvas/models/canvas_note.dart';
+import '../../features/auth/providers/auth_providers.dart';
 import '../../providers/canvas_providers.dart';
+import '../../features/subscription/providers/subscription_providers.dart';
 import 'canvas_screen.dart';
 
-class NotesScreen extends ConsumerWidget {
+class NotesScreen extends ConsumerStatefulWidget {
   const NotesScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NotesScreen> createState() => _NotesScreenState();
+}
+
+class _NotesScreenState extends ConsumerState<NotesScreen> {
+  bool _syncing = false;
+
+  Future<void> _sync() async {
+    if (_syncing) return;
+    setState(() => _syncing = true);
+    try {
+      final result = await ref
+          .read(cloudSyncServiceProvider)
+          .sync(isPro: ref.read(subscriptionStatusProvider).isPro);
+      ref.invalidate(savedNotesProvider);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Cloud sync complete · ${result.uploaded} uploaded · '
+              '${result.downloaded} downloaded',
+            ),
+          ),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Cloud sync failed: $error')));
+      }
+    } finally {
+      if (mounted) setState(() => _syncing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final notes = ref.watch(savedNotesProvider);
+    final canSync =
+        ref.watch(authUserProvider).asData?.value != null &&
+        ref.watch(subscriptionStatusProvider).isPro;
     return Scaffold(
-      appBar: AppBar(title: const Text('Saved notes')),
+      appBar: AppBar(
+        title: const Text('Saved notes'),
+        actions: [
+          if (canSync)
+            IconButton(
+              tooltip: 'Sync notes to cloud',
+              onPressed: _syncing ? null : _sync,
+              icon: _syncing
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.cloud_sync_outlined),
+            ),
+        ],
+      ),
       body: notes.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) =>

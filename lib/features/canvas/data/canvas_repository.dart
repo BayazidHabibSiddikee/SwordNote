@@ -12,11 +12,12 @@ class CanvasRepository {
     final databasePath = path.join(await getDatabasesPath(), 'swordnote.db');
     return openDatabase(
       databasePath,
-      version: 1,
+      version: 2,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE canvas_notes (
             id TEXT PRIMARY KEY,
+            owner_user_id TEXT,
             title TEXT NOT NULL,
             strokes_json TEXT NOT NULL,
             elements_json TEXT NOT NULL DEFAULT '[]',
@@ -25,6 +26,13 @@ class CanvasRepository {
             updated_at INTEGER NOT NULL
           )
         ''');
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute(
+            'ALTER TABLE canvas_notes ADD COLUMN owner_user_id TEXT',
+          );
+        }
       },
     );
   }

@@ -14,6 +14,14 @@
 
 **Pending:** Configure a Stripe monthly Price and webhook plus Supabase server credentials, then verify a test-mode purchase/cancellation lifecycle.
 
+## 2026-12-22 — Add Pro cloud note sync
+
+**Done:** Added local note account ownership, a versioned SQLite migration, Supabase sync with paginated reads and timestamp conflict resolution, and a manual Pro-only sync action. Added a database migration with RLS checks for user ownership and active Pro entitlement.
+
+**Verification:** Cloud merge/serialization and widget tests pass; analyzer reports no errors.
+
+**Pending:** Apply the migration to a configured Supabase project and verify two-device behavior and RLS with test accounts.
+
 ## 2026-12-22 — Authenticated Mathpix backend proxy
 
 **Done:** Added a lightweight FastAPI proxy that validates bearer tokens with Supabase Auth, checks verified server-controlled Pro metadata and expiry, limits image format/size, and calls Mathpix with backend-only credentials. Added standalone deployment instructions and unit tests.

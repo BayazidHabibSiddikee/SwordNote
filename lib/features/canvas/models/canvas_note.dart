@@ -98,6 +98,7 @@ class CanvasDiagram {
 
 class CanvasNote {
   final String id;
+  final String? ownerUserId;
   final String title;
   final List<CanvasStroke> strokes;
   final List<CanvasDiagram> diagrams;
@@ -106,6 +107,7 @@ class CanvasNote {
 
   const CanvasNote({
     required this.id,
+    this.ownerUserId,
     required this.title,
     required this.strokes,
     this.diagrams = const [],
@@ -120,6 +122,7 @@ class CanvasNote {
 
   Map<String, Object?> toRow() => {
     'id': id,
+    'owner_user_id': ownerUserId,
     'title': title,
     'strokes_json': jsonEncode(
       strokes.map((stroke) => stroke.toJson()).toList(),
@@ -130,6 +133,38 @@ class CanvasNote {
     'created_at': createdAt.millisecondsSinceEpoch,
     'updated_at': updatedAt.millisecondsSinceEpoch,
   };
+
+  Map<String, Object?> toCloudRow(String userId) => {
+    'user_id': userId,
+    'note_id': id,
+    'title': title,
+    'state_json': {
+      'strokes': strokes.map((stroke) => stroke.toJson()).toList(),
+      'diagrams': diagrams.map((diagram) => diagram.toJson()).toList(),
+    },
+    'created_at': createdAt.toUtc().toIso8601String(),
+    'updated_at': updatedAt.toUtc().toIso8601String(),
+  };
+
+  factory CanvasNote.fromCloudRow(Map<String, dynamic> row) {
+    final state = row['state_json'];
+    if (state is! Map<String, dynamic>) {
+      throw const FormatException('Cloud note has invalid canvas state.');
+    }
+    return CanvasNote.fromRow({
+      'id': row['note_id'],
+      'owner_user_id': row['user_id'],
+      'title': row['title'],
+      'strokes_json': state['strokes'] ?? const <dynamic>[],
+      'elements_json': state['diagrams'] ?? const <dynamic>[],
+      'created_at': DateTime.parse(
+        row['created_at'] as String,
+      ).millisecondsSinceEpoch,
+      'updated_at': DateTime.parse(
+        row['updated_at'] as String,
+      ).millisecondsSinceEpoch,
+    });
+  }
 
   factory CanvasNote.fromRow(Map<String, Object?> row) {
     final decodedStrokes = row['strokes_json'];
@@ -144,6 +179,7 @@ class CanvasNote {
         : decodedDiagrams as List<dynamic>;
     return CanvasNote(
       id: row['id'] as String,
+      ownerUserId: row['owner_user_id'] as String?,
       title: row['title'] as String,
       strokes: strokesJson
           .map(
