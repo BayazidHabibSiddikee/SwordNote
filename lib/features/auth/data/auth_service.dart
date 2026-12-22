@@ -55,6 +55,10 @@ class AuthService {
 
   Future<void> signOut() => _requireClient().auth.signOut();
 
+  Future<void> refreshSession() async {
+    await _requireClient().auth.refreshSession();
+  }
+
   SupabaseClient _requireClient() =>
       _client ?? (throw const AuthNotConfiguredException());
 }

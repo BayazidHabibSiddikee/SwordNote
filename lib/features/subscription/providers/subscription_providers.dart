@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../auth/providers/auth_providers.dart';
+import '../data/billing_service.dart';
 import '../../../services/api/mathpix_service.dart';
 import '../data/query_budget_repository.dart';
 import '../models/subscription_status.dart';
@@ -24,6 +25,14 @@ final remainingFreeQueriesProvider = Provider<int>((ref) {
   return ref
       .watch(queryBudgetRepositoryProvider)
       .remainingFor(userId: user?.id, isPro: status.isPro);
+});
+
+final billingServiceProvider = Provider<BillingService>((ref) {
+  final client = ref.watch(supabaseClientProvider);
+  return BillingService(
+    baseUrl: dotenv.env['SWORDNOTE_API_BASE_URL'],
+    accessToken: () => client?.auth.currentSession?.accessToken,
+  );
 });
 
 final mathpixServiceProvider = Provider<MathpixService>((ref) {

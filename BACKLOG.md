@@ -17,6 +17,7 @@ No active items. Brush rendering, persistence, and handwriting recognition are i
 - [x] **[SAVE-01]** Canvas persistence — serialize canvas strokes to JSON in SQLite via `CanvasRepository`; auto-save every 30s and save on back.
 - [x] **[SAVE-02]** Saved notes screen — list saved canvases with stroke preview, title, and update date.
 - [ ] **[AUTH-01]** Verify email + Google OAuth and secure session persistence against a configured Supabase project; implementation, deep links, and unconfigured UI are in place.
+- [ ] **[BILL-02]** Configure the Stripe monthly Price, HTTPS success/cancel/portal URLs, webhook destination, and Supabase service role key; verify a real test-mode subscription lifecycle.
 
 
 ---
@@ -40,6 +41,7 @@ No active items. Brush rendering, persistence, and handwriting recognition are i
 ## ✅ DONE
 
 - [x] **[SUB-01]** Added Supabase `app_metadata` based Pro status and a per-user, UTC-month budget allowing five free AI query attempts; server-side paid API enforcement remains required when cloud AI is added (Dec 22 2026)
+- [x] **[BILL-01]** Added authenticated Stripe Checkout and customer portal endpoints, raw-body webhook signature checks, event-ordered Pro entitlement updates, and Account screen upgrade/manage/refresh actions (Dec 22 2026)
 
 - [x] **[CANVAS-01]** Added brush chips with icons selected from the `BrushType` enum inside `build()` (Dec 22 2026)
 - [x] **[CANVAS-02]** Implemented pen, pencil, marker, watercolor, airbrush, and eraser rendering and tool switching (Dec 22 2026)

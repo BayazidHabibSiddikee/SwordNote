@@ -6,6 +6,14 @@
 
 **Pending:** Configure/deploy the proxy and verify a live OCR request using user-owned Supabase and Mathpix credentials.
 
+## 2026-12-22 — Add Stripe Pro subscriptions
+
+**Done:** Added authenticated Stripe subscription checkout and customer portal endpoints, raw-body webhook signature verification, stale-event protection, and Supabase `app_metadata` updates for active/expired subscriptions. Added Account screen upgrade, manage, and session refresh actions.
+
+**Verification:** Full Flutter suite passed (24 tests); ten backend proxy/billing tests and Python compilation passed. `flutter analyze` reports no errors; existing infos and three warnings remain.
+
+**Pending:** Configure a Stripe monthly Price and webhook plus Supabase server credentials, then verify a test-mode purchase/cancellation lifecycle.
+
 ## 2026-12-22 — Authenticated Mathpix backend proxy
 
 **Done:** Added a lightweight FastAPI proxy that validates bearer tokens with Supabase Auth, checks verified server-controlled Pro metadata and expiry, limits image format/size, and calls Mathpix with backend-only credentials. Added standalone deployment instructions and unit tests.

@@ -88,3 +88,13 @@ flutter run
 ### Cloud math recognition (Pro)
 
 Set `SWORDNOTE_API_BASE_URL` to the base URL for the proxy in `backend/mathpix_app.py` (see `backend/README.md`). The app sends the image as `image_base64` with the signed-in Supabase access token. The proxy verifies the user through Supabase Auth and checks server-controlled Pro entitlement before calling Mathpix. Keep Mathpix credentials in backend environment variables, never in the Flutter `.env`.
+
+### Pro billing
+
+The Account screen opens Stripe-hosted monthly checkout for free accounts and
+the customer portal for existing Stripe customers. Configure the server-side
+Stripe Price ID, checkout/return URLs, webhook signing secret, and Supabase
+service role key as described in `backend/README.md`. Subscription access is
+updated only after signed Stripe subscription events reach `/billing/webhook`;
+the app’s **Refresh plan status** button refreshes the Supabase session after
+returning from Checkout or the portal.

@@ -63,6 +63,30 @@ the verified user, rejects non-Pro or expired subscriptions, then sends the imag
 to Mathpix `/v3/text`. The Mathpix app key must remain server-side. The server
 accepts PNG/JPEG images up to 1.5 MB and returns `{ "latex": "..." }`.
 
+## Stripe subscriptions
+
+The same lightweight app exposes:
+
+| Route | Method | Purpose |
+|---|---|---|
+| `/billing/checkout` | POST | Creates a Stripe-hosted monthly subscription checkout for the signed-in user |
+| `/billing/portal` | POST | Opens the Stripe customer portal for an existing billing account |
+| `/billing/webhook` | POST | Verifies Stripe signatures and updates Supabase `app_metadata` from subscription events |
+
+Configure the `STRIPE_*` and `SUPABASE_SERVICE_ROLE_KEY` settings from
+`.env.example`. The service role key is used only by the webhook endpoint and
+must never be bundled into the app. Create one recurring monthly Pro price in
+Stripe and set its Price ID as `STRIPE_PRO_PRICE_ID`. Set the webhook to send
+`customer.subscription.created`, `customer.subscription.updated`, and
+`customer.subscription.deleted` events to `/billing/webhook`. The subscription
+metadata maps each event to the user ID supplied by the authenticated checkout
+endpoint. The Stripe webhook signature is checked against the raw body before
+any access is granted or removed.
+
+The mobile account screen opens Checkout and the Portal in the external browser.
+After returning, tap **Refresh plan status** to refresh the Supabase session.
+Stripe webhooks, rather than the browser redirect, determine the Pro entitlement.
+
 For production, put the service behind HTTPS and normal request rate and access
 controls. Each request is charged by Mathpix after authorization; do not expose
 the service without the required Supabase and Mathpix configuration.

@@ -1,12 +1,20 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class SubscriptionStatus {
-  const SubscriptionStatus({required this.isPro, this.expiresAt});
+  const SubscriptionStatus({
+    required this.isPro,
+    this.expiresAt,
+    this.hasBillingAccount = false,
+  });
 
-  const SubscriptionStatus.free() : isPro = false, expiresAt = null;
+  const SubscriptionStatus.free()
+    : isPro = false,
+      expiresAt = null,
+      hasBillingAccount = false;
 
   final bool isPro;
   final DateTime? expiresAt;
+  final bool hasBillingAccount;
 
   factory SubscriptionStatus.fromUser(User? user, {DateTime? now}) {
     if (user == null) return const SubscriptionStatus.free();
@@ -19,6 +27,11 @@ class SubscriptionStatus {
     final isPro =
         tier == 'pro' &&
         (expiresAt == null || expiresAt.isAfter(now ?? DateTime.now().toUtc()));
-    return SubscriptionStatus(isPro: isPro, expiresAt: expiresAt);
+    final customerId = metadata['stripe_customer_id'];
+    return SubscriptionStatus(
+      isPro: isPro,
+      expiresAt: expiresAt,
+      hasBillingAccount: customerId is String && customerId.isNotEmpty,
+    );
   }
 }

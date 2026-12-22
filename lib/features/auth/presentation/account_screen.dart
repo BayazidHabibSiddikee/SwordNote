@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../providers/auth_providers.dart';
+import '../../subscription/providers/subscription_providers.dart';
+import '../../subscription/models/subscription_status.dart';
 
 class AccountScreen extends ConsumerStatefulWidget {
   const AccountScreen({super.key});
@@ -75,10 +78,60 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     }
   }
 
+  Future<void> _openBilling({required bool portal}) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _message = null;
+      _error = null;
+    });
+    try {
+      final billing = ref.read(billingServiceProvider);
+      final url = portal
+          ? await billing.createPortal()
+          : await billing.createCheckout();
+      final launched = await launchUrl(
+        url,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched)
+        throw StateError('Could not open the secure billing page.');
+      if (mounted) {
+        setState(
+          () => _message = portal
+              ? 'Billing portal opened. Return here and refresh your plan when finished.'
+              : 'Secure checkout opened. Return here and refresh your plan after checkout.',
+        );
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _refreshPlan() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _message = null;
+      _error = null;
+    });
+    try {
+      await ref.read(authServiceProvider).refreshSession();
+      if (mounted) setState(() => _message = 'Subscription status refreshed.');
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final service = ref.watch(authServiceProvider);
     final auth = ref.watch(authUserProvider);
+    final subscription = ref.watch(subscriptionStatusProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Account')),
       body: Center(
@@ -93,7 +146,10 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     error: (error, _) => Text('Could not read account: $error'),
                     data: (user) => user == null
                         ? _authForm()
-                        : _signedIn(user.email ?? 'SwordNote user'),
+                        : _signedIn(
+                            user.email ?? 'SwordNote user',
+                            subscription,
+                          ),
                   ),
           ),
         ),
@@ -194,7 +250,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
     );
   }
 
-  Widget _signedIn(String email) {
+  Widget _signedIn(String email, SubscriptionStatus subscription) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -202,6 +258,58 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
         const Icon(Icons.verified_user_outlined, size: 48),
         const SizedBox(height: 12),
         Text(email, textAlign: TextAlign.center),
+        const SizedBox(height: 20),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  subscription.isPro ? 'SwordNote Pro' : 'SwordNote Free',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  subscription.isPro
+                      ? 'Pro features are active on this account.'
+                      : 'Get equation graphs, Mathpix handwriting recognition, and unlimited STEM tools.',
+                ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: _busy
+                      ? null
+                      : () => _openBilling(
+                          portal: subscription.hasBillingAccount,
+                        ),
+                  child: Text(
+                    _busy
+                        ? 'Please wait…'
+                        : subscription.hasBillingAccount
+                        ? 'Manage subscription'
+                        : 'Upgrade to Pro',
+                  ),
+                ),
+                OutlinedButton(
+                  onPressed: _busy ? null : _refreshPlan,
+                  child: const Text('Refresh plan status'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_message != null) ...[
+          const SizedBox(height: 8),
+          Text(_message!, textAlign: TextAlign.center),
+        ],
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            _error!,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ],
         const SizedBox(height: 20),
         OutlinedButton(
           onPressed: _busy
