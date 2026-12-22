@@ -1,51 +1,41 @@
 # SwordNote
 
-STEM Smart Notebook for engineering students — an infinite canvas where your handwritten notes come alive.
+STEM smart notebook for students and educators. Write on an infinite canvas and use contextual tools for equations, chemistry, biology, study questions, and CAD.
 
 ## What it does
 
 - **Infinite canvas** with freehand pen/stylus input
-- **Handwriting recognition** — on-device via GGUF model (llama.cpp JNI bridge, like CupCake)
-- **Equations → Interactive graphs** — recognize math notation, plot instantly
-- **Chemistry** — molecule names → 3D models, molecular structures
-- **CAD generation** — sketch → parametric CAD (integrating ADSKAILab/Zero-To-CAD-Qwen3-VL-2B)
-- **Contextual UI** — tools appear only when the AI detects STEM context
+- **Handwriting recognition** — Google ML Kit Digital Ink recognizes timestamped pen strokes on device. The English model downloads on first use; recognition then runs locally.
+- **Equations → Graphs** — recognized functions graph locally; Pro users can open the interactive Desmos calculator when a key is configured. Pro Mathpix OCR is available through the authenticated backend proxy.
+- **Chemistry and biology** — recognized molecule names look up PubChem structures; 2D diagrams can be saved with a note, Pro users can view 3D conformers, and bundled biology diagrams can be placed on the canvas.
+- **AI study help** — ask questions or generate flashcards from recognized note text and relevant saved notes. Free accounts have five monthly queries; Pro accounts have unlimited access.
+- **CAD generation** — Pro users can send selected canvas regions and additional views to the authenticated FastAPI service for CadQuery generation and STEP export.
+- **Contextual tools** — graphing, chemistry, biology, AI, and CAD actions appear when the canvas has relevant content.
 
 ## Tech stack
 
 | Layer | Technology |
 |-------|-----------|
 | Frontend | Flutter (Dart) + Riverpod |
-| Canvas | `ink` package + custom viewport |
-| On-device ML | llama.cpp via JNI (ARM64 NEON) — mirrors CupCake's `llama_jni` bridge |
-| Backend (future) | FastAPI + RDKit + SymPy + Zero-To-CAD |
+| Canvas | Flutter `CustomPainter`, zoomable world-coordinate canvas, SQLite notes |
+| On-device recognition | Google ML Kit Digital Ink Recognition |
+| Math | `math_expressions`, `fl_chart`, optional Desmos WebView, authenticated Mathpix proxy |
+| Chemistry | PubChem PUG REST and Pro-only 3Dmol.js viewer |
+| Backend | FastAPI services for Mathpix, AI study help, Stripe billing, and Pro CAD generation |
+| Accounts and cloud notes | Supabase Auth and RLS-protected `canvas_states` |
 
 ## Architecture
 
 ```
 lib/
-├── main.dart                    # App entry point (ProviderScope)
-├── app.dart                     # MaterialApp + routing
-├── core/
-│   ├── theme/                   # Dark theme (engineering aesthetic)
-│   └── utils/                   # Formatters, math helpers
-├── features/
-│   ├── canvas/                  # Infinite canvas + pen input
-│   ├── math/                    # Equation recognition + graphing
-│   ├── chemistry/               # Molecule lookup + rendering
-│   └── cad/                     # CAD generation (Zero-To-CAD)
-├── services/
-│   ├── model/                   # NativeModelService (JNI bridge to llama.cpp)
-│   └── api/                     # HTTP client for backend
-├── providers/                   # Riverpod providers
-└── ui/
-    ├── screens/                 # HomeScreen, CanvasScreen, etc.
-    └── widgets/                 # Reusable components
-android/
-└── app/src/main/cpp/
-    └── swordnote/              # JNI bridge mirroring CupCake's llama_jni.cpp
-        ├── CMakeLists.txt
-        └── swordnote_jni.cpp
+├── features/                    # Canvas data, AI, auth, math, chemistry, billing
+├── services/model/              # Google ML Kit Digital Ink integration
+├── services/api/                # Authenticated backend clients
+├── providers/                   # Riverpod feature providers
+└── ui/screens/                  # Canvas and app screens
+backend/                         # FastAPI AI, billing, Mathpix, and CAD routes
+supabase/migrations/             # Canvas sync and AI query budget/refund schema
+android/app/src/main/cpp/        # Experimental JNI bridge scaffold; not used by HTR
 ```
 
 ## Getting started
@@ -88,7 +78,6 @@ flutter run
 
 ## References
 
-- CupCake (`../CupCake/`) — llama.cpp JNI bridge pattern, GGUF model loading
 - ADSKAILab/Zero-To-CAD-Qwen3-VL-2B — sketch-to-CAD model
 - pen2step (research) — hand-drawn → STEP, not yet production-ready
 

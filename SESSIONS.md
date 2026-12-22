@@ -57,6 +57,12 @@
 
 **Validation:** All 48 Flutter tests passed, including erasing and undoing an eraser edit. Flutter analysis found no errors and reported 60 existing infos/warnings.
 
+## 2026-12-22 — Correct README architecture and feature descriptions
+
+**Done:** Updated the README to describe the active ML Kit recognizer, current Flutter features, configured backend routes, and the unused JNI bridge scaffold accurately.
+
+**Validation:** Documentation-only change; `git diff --check` passed.
+
 ## 2026-12-22 — Add undo and redo for canvas strokes
 
 **Done:** Added undo/redo controls for drawing and eraser edits, capped history at 100 edits, and refresh handwriting recognition after restoring ink. Clear remains an explicit operation that clears the history.
