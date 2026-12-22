@@ -507,7 +507,7 @@ void main() {
     );
 
     await tester.dragFrom(
-      tester.getCenter(find.byType(InteractiveViewer)),
+      tester.getCenter(find.byKey(const ValueKey('canvasViewport'))),
       const Offset(150, 80),
     );
     await tester.pump();
