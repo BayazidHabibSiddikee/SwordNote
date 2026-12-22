@@ -11,6 +11,9 @@ import 'package:swordnote/features/chemistry/pubchem_service.dart';
 import 'package:swordnote/features/auth/presentation/account_screen.dart';
 import 'package:swordnote/services/model/model_service.dart';
 import 'package:swordnote/services/model/models.dart';
+import 'package:swordnote/features/subscription/models/subscription_status.dart';
+import 'package:swordnote/features/subscription/providers/subscription_providers.dart';
+import 'package:swordnote/services/api/mathpix_service.dart';
 import 'package:swordnote/ui/screens/canvas_screen.dart';
 
 void main() {
@@ -110,6 +113,59 @@ void main() {
     expect(find.text('Graph: y = x^2'), findsOneWidget);
   });
 
+  testWidgets('Pro can recognize canvas ink with Mathpix', (tester) async {
+    final model = _FakeModelService();
+    final mathpix = _FakeMathpixService();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          modelServiceProvider.overrideWithValue(model),
+          subscriptionStatusProvider.overrideWithValue(
+            const SubscriptionStatus(isPro: true),
+          ),
+          mathpixServiceProvider.overrideWithValue(mathpix),
+          mathInkImageCaptureProvider.overrideWithValue(
+            () async => Uint8List.fromList([137, 80, 78, 71, 13, 10, 26, 10]),
+          ),
+        ],
+        child: const MaterialApp(home: CanvasScreen()),
+      ),
+    );
+    await tester.pump();
+
+    await tester.drag(
+      find
+          .descendant(
+            of: find.byType(InteractiveViewer),
+            matching: find.byType(GestureDetector),
+          )
+          .first,
+      const Offset(80, 40),
+    );
+    await tester.pump(const Duration(milliseconds: 901));
+    await tester.pump();
+
+    await tester.tap(find.text('Recognize equation with Pro'));
+    await tester.pumpAndSettle();
+    expect(mathpix.calls, 1);
+    expect(mathpix.lastImage!.take(8).toList(), [
+      137,
+      80,
+      78,
+      71,
+      13,
+      10,
+      26,
+      10,
+    ]);
+    expect(find.text('Mathpix LaTeX:'), findsOneWidget);
+    expect(find.text('y = x^2'), findsWidgets);
+  });
+
   testWidgets('Recognized molecule can be placed offline on the canvas', (
     tester,
   ) async {
@@ -199,4 +255,19 @@ class _FakePubChemService implements PubChemService {
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==',
     );
   }
+}
+
+class _FakeMathpixService implements MathpixService {
+  int calls = 0;
+  Uint8List? lastImage;
+
+  @override
+  Future<String> recognizeImage(Uint8List image) async {
+    calls++;
+    lastImage = image;
+    return 'y = x^2';
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

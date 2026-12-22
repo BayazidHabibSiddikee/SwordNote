@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/painting.dart';
@@ -18,6 +19,7 @@ import '../../providers/biology_providers.dart';
 import '../../providers/chemistry_providers.dart';
 import '../../providers/model_providers.dart';
 import '../../providers/math_providers.dart';
+import '../../features/subscription/providers/subscription_providers.dart';
 import '../../services/model/models.dart';
 
 // ─── Data types ──────────────────────────────────────────────────────────────
@@ -146,6 +148,10 @@ class StrokePainter extends CustomPainter {
   bool shouldRepaint(StrokePainter old) => true;
 }
 
+final mathInkImageCaptureProvider = Provider<Future<Uint8List> Function()?>(
+  (ref) => null,
+);
+
 // ─── Screen ──────────────────────────────────────────────────────────────────
 
 class CanvasScreen extends ConsumerStatefulWidget {
@@ -172,6 +178,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   ToolMode _mode = ToolMode.pen;
   String? _recognitionResult;
   bool _isAnalyzing = false;
+  bool _isMathOcrBusy = false;
+  String? _mathOcrResult;
   List<FlSpot>? _plotSpots;
   String? _plotExpression;
   PubChemCompound? _compound;
@@ -460,6 +468,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _recognitionResult = null;
       _plotSpots = null;
       _plotExpression = null;
+      _mathOcrResult = null;
       _compound = null;
       _chemistryStatus = null;
       _biologyTopic = null;
@@ -609,6 +618,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _recognitionResult = null;
       _plotSpots = null;
       _plotExpression = null;
+      _mathOcrResult = null;
       _compound = null;
       _chemistryStatus = null;
       _biologyTopic = null;
@@ -689,6 +699,88 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
 
     if (!mounted || requestId != _analysisRequestId) return;
     setState(() => _isAnalyzing = false);
+  }
+
+  Future<Uint8List> _captureInkPng() async {
+    final points = _strokes.expand((stroke) => stroke.points).toList();
+    if (points.isEmpty)
+      throw StateError('There is no handwriting to recognize.');
+    final left = points.map((point) => point.dx).reduce(math.min) - 24;
+    final top = points.map((point) => point.dy).reduce(math.min) - 24;
+    final right = points.map((point) => point.dx).reduce(math.max) + 24;
+    final bottom = points.map((point) => point.dy).reduce(math.max) + 24;
+    final width = math.max(1.0, right - left);
+    final height = math.max(1.0, bottom - top);
+    final scale = math.min(1.0, 1400 / math.max(width, height));
+    final imageWidth = math.max(1, (width * scale).ceil());
+    final imageHeight = math.max(1, (height * scale).ceil());
+    final normalizedStrokes = _strokes
+        .map(
+          (stroke) => PenStroke(
+            points: stroke.points
+                .map(
+                  (point) => Offset(
+                    (point.dx - left) * scale,
+                    (point.dy - top) * scale,
+                  ),
+                )
+                .toList(growable: false),
+            timestamps: stroke.timestamps,
+            color: stroke.color,
+            strokeWidth: stroke.strokeWidth * scale,
+            brushType: stroke.brushType,
+          ),
+        )
+        .toList(growable: false);
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    StrokePainter(
+      strokes: normalizedStrokes,
+      currentPoints: const [],
+    ).paint(canvas, Size(imageWidth.toDouble(), imageHeight.toDouble()));
+    final image = await recorder.endRecording().toImage(
+      imageWidth,
+      imageHeight,
+    );
+    try {
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (data == null) throw StateError('Could not encode handwriting image.');
+      return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    } finally {
+      image.dispose();
+    }
+  }
+
+  Future<void> _recognizeMathWithMathpix() async {
+    if (_isMathOcrBusy || _strokes.isEmpty) return;
+    setState(() => _isMathOcrBusy = true);
+    try {
+      final capture = ref.read(mathInkImageCaptureProvider);
+      final image = await (capture?.call() ?? _captureInkPng());
+      final latex = await ref
+          .read(mathpixServiceProvider)
+          .recognizeImage(image);
+      if (!mounted) return;
+      final graph = ref.read(mathFeatureProvider).graphRecognizedText(latex);
+      setState(() {
+        _mathOcrResult = latex;
+        _plotSpots = graph?.chart.spots
+            .map((spot) => FlSpot(spot.x, spot.y))
+            .toList(growable: false);
+        _plotExpression = graph?.expression;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Math recognition failed. Check your connection and backend setup.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isMathOcrBusy = false);
+    }
   }
 
   void _showGraphDialog() {
@@ -863,6 +955,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                 result: _recognitionResult,
                 expression: _plotExpression,
                 spots: _plotSpots,
+                mathOcrResult: _mathOcrResult,
+                mathOcrBusy: _isMathOcrBusy,
+                canUseMathOcr: ref.watch(subscriptionStatusProvider).isPro,
+                onMathOcr: _recognizeMathWithMathpix,
               ),
             if (_compound != null || _chemistryStatus != null)
               _MoleculePanel(
@@ -1072,7 +1168,21 @@ class _ResultPanel extends StatelessWidget {
   final String? result;
   final String? expression;
   final List<FlSpot>? spots;
-  const _ResultPanel({this.result, this.expression, this.spots});
+  final String? mathOcrResult;
+  final bool mathOcrBusy;
+  final bool canUseMathOcr;
+  final VoidCallback onMathOcr;
+  const _ResultPanel({
+    this.result,
+    this.expression,
+    this.spots,
+    this.mathOcrResult,
+    this.mathOcrBusy = false,
+    this.canUseMathOcr = false,
+    this.onMathOcr = _noop,
+  });
+
+  static void _noop() {}
 
   @override
   Widget build(BuildContext context) {
@@ -1096,6 +1206,33 @@ class _ResultPanel extends StatelessWidget {
               style: const TextStyle(fontSize: 16, fontFamily: 'monospace'),
             ),
             const SizedBox(height: 8),
+          ],
+          if (canUseMathOcr) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: mathOcrBusy ? null : onMathOcr,
+                icon: mathOcrBusy
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.calculate_outlined),
+                label: const Text('Recognize equation with Pro'),
+              ),
+            ),
+            if (mathOcrResult != null) ...[
+              const SizedBox(height: 8),
+              const Text(
+                'Mathpix LaTeX:',
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+              SelectableText(
+                mathOcrResult!,
+                style: const TextStyle(fontFamily: 'monospace'),
+              ),
+            ],
           ],
           if (spots != null && spots!.isNotEmpty) ...[
             Text(

@@ -1,185 +1,71 @@
-## 2026-12-22 — Authenticated Mathpix backend proxy
+## 2026-12-22 — Connect canvas to Pro math OCR
 
-**Done:** Added a lightweight FastAPI proxy that validates bearer tokens with Supabase Auth, checks verified server-controlled Pro metadata and expiry, limits image format/size, and calls Mathpix with backend-only credentials. Added standalone deployment instructions and unit tests.
+**Done:** Added canvas ink cropping/PNG rendering, contextual Pro-only Mathpix action, and LaTeX result display. The action uses the authenticated FastAPI proxy added earlier. Added widget coverage for the client-to-result UI flow.
 
-**Verification:** Four backend proxy unit tests and Python compilation passed.
+**Verification:** Full Flutter tests pass; backend proxy unit tests and Python compilation pass.
 
-**Pending:** Connect the canvas selection/capture flow to produce a cropped PNG for this endpoint.
+**Pending:** Configure/deploy the proxy and verify a live OCR request using user-owned Supabase and Mathpix credentials.
 
-## 2026-12-22 — Pro math OCR proxy client
+# BACKLOG.md — SwordNote Task Board
 
-**Done:** Added `MathpixService` calling a configurable SwordNote proxy with the signed-in Supabase token. Pro and sign-in checks happen before requests; the Mathpix secret stays off device. Added fail-closed tests and setup notes.
-
-**Verification:** Focused Mathpix client tests passed (2); `flutter analyze` reported no errors (existing infos and warnings remain).
-
-**Pending:** Connect canvas image capture and deploy a server proxy that verifies Supabase Pro entitlement.
-
-## 2026-12-22 — Subscription allowance
-
-**Done:** Added Supabase-backed Pro entitlement parsing and a serialized five-query monthly local budget with rollover and account scoping. Added entitlement and budget tests.
-
-**Verification:** `flutter test --reporter expanded` passed (17 tests); `flutter analyze` reported no errors (existing infos and three warnings remain).
-
-**Pending:** Enforce the allowance in the server endpoint when paid AI services are introduced; client-side storage alone cannot protect API spend.
-
-# SESSIONS.md — SwordNote Session Log
-
-> Running notes, decisions, bugs, and pending items between coding sessions.
-> AI agents: append a dated entry after every session. Humans: scan this for context.
+> Ordered by priority within each section. AI agents: pick from **Now** first.
+> When done: move item to **Done**, add entry to `SESSIONS.md`.
 
 ---
 
-## Session Template
-```
-### YYYY-MM-DD — [Session goal]
-**Done:** ...
-**Decided:** ...
-**Bugs found:** ...
-**Pending:** ...
-```
+## 🔴 NOW (Active Sprint)
 
-## 2026-12-22 — Place 2D molecular structures on the canvas
-
-**Done:** Added a contextual “Add 2D structure to canvas” action to the molecule panel. PubChem PNG data is embedded in the saved diagram JSON, displayed from memory on the canvas, and shown as the saved-note thumbnail so existing notes reopen offline.
-
-**Validation:** Added widget coverage for recognizing a molecule and placing its 2D structure with a fake PubChem service. `flutter test` passes.
-
-## 2026-12-22 — Add Supabase account access
-
-**Done:** Added email sign-in/account creation, Google OAuth, secure persisted Supabase sessions, Android/iOS callback schemes, and a clear offline-first setup state. Added `.env.example`; real client config stays in ignored `.env`.
-
-**Validation:** `flutter test` passes all 11 tests; `flutter analyze` reports no errors with existing lint warnings and infos. The Android build reaches SDK setup but is blocked because the installed NDK 28.2.13676358 license has not been accepted. No Supabase project credentials are present here, so live email/Google exchange and refresh persistence still need verification against a configured project.
-
-## 2026-12-22 — Refresh STEM context after handwriting edits
-
-**Done:** Added a 900 ms pause debounce to rerun on-device handwriting recognition after a new stroke or an erasure. Graph and STEM context now follow edits, stale recognition responses are discarded, and clearing the final stroke removes stale results. Added a widget test using a fake recognizer.
-
-**Validation:** `flutter test` passes all six tests. `flutter analyze` reports no errors; existing lint warnings and infos remain.
-
-## 2026-12-22 — Add persistent canvas brushes
-
-**Done:** Added six brush choices with distinct rendering, persisted each stroke's brush type in SQLite JSON, and preserved compatibility by defaulting older strokes to pen. Added serialization, legacy-loading, brush label/icon, and selection tests.
-
-**Validation:** `flutter test` passes all five tests. `flutter analyze` reports zero errors with existing lint warnings and infos.
-
-**Pending:** Continue through the PDF plan after checking the remaining implementation against it.
-
-## 2026-12-22 — Repair Android model bridge boundary
-
-**Done:** Connected the Flutter model service to an Android MethodChannel that loads the GGUF through the existing JNI `initModel` method. Added GGUF header validation and an explicit message for unsupported image recognition.
-
-**Decided:** Keep raster recognition disabled until an OCR or vision model is integrated; the bundled Qwen text model cannot analyze canvas images.
-
-**Bugs found:** The bundled model asset is currently a 148-byte placeholder. Flutter and Dart are not installed in this environment; Gradle compilation is blocked because `android/settings.gradle.kts` points to missing `/home/sword/flutter`.
-
-**Pending:** Provide a real GGUF model and wire the planned offline handwriting recognizer before enabling Analyze.
-
-## 2026-12-22 — Persist canvas notes
-
-**Done:** Added SQLite note storage, 30-second autosave, save-on-back, editable titles, stroke previews, and a saved notes screen. Clearing canvas ink now asks for confirmation.
-
-**Bugs found:** Flutter and Dart tooling are unavailable in this environment, so analyzer and test commands cannot run here.
-
-**Pending:** Validate on a Flutter-equipped environment and add note deletion/thumbnail image export in a later increment.
-
-## 2026-12-22 — Render interactive 3D molecules
-
-**Done:** Added PubChem 3D SDF retrieval and a touch-enabled 3Dmol.js viewer in the contextual molecule panel, with the existing 2D structure image as a fallback.
-
-**Bugs found:** Flutter and Dart tooling are unavailable in this environment, so analyzer, formatter, and tests cannot run here.
-
-**Pending:** Validate the WebView on Android and iOS in a Flutter-equipped environment.
-
-## 2026-12-22 — Add biology diagrams to the canvas
-
-**Done:** Added contextual detection for Krebs/citric-acid cycle and mitochondria terms. Bundled attributed diagrams work offline, can be inserted under the ink layer, persist with notes, and show in saved-note previews.
-
-**Bugs found:** Flutter and Dart tooling are unavailable in this environment, so analyzer, formatter, and tests cannot run here.
-
-**Pending:** Validate diagram insertion, annotation, and note reload on a Flutter-equipped environment.
-
-## 2026-12-22 — Implement offline handwriting recognition
-
-**Done:** Added Google ML Kit Digital Ink Recognition to the canvas flow. Canvas strokes now keep monotonic timestamps and are passed as digital ink; the English language model is downloaded on first analysis and then used on device. Updated the home status to describe the actual handwriting model.
-
-**Decided:** Use stroke recognition for handwriting instead of sending a raster image to the text-only GGUF model.
-
-**Bugs found:** Flutter and Dart are absent, so dependency resolution, formatting, analysis, and tests could not run. The ML Kit package dependency is in `pubspec.yaml` but `pubspec.lock` could not be regenerated.
-
-**Pending:** Install/configure Flutter, run `flutter pub get`, analyze and test, and finish iOS ML Kit resource bundle setup.
-
-## 2026-12-22 — Expand the canvas workspace
-
-**Done:** Added a large zoomable board with a world-space grid, a dedicated hand-tool pan mode, pinch zoom, timestamped world-coordinate strokes, and recognition bounds normalized to the written content. Improved eraser hit testing across stroke segments.
-
-**Decided:** Keep drawing and navigation as separate tools so one-finger pen input remains unambiguous.
-
-**Bugs found:** Flutter is still unavailable, so gesture behavior and rendering have not been exercised on an emulator or device.
-
-**Pending:** Install Flutter and validate drawing, erasing, panning, zooming, and handwriting recognition on Android.
-
-## 2026-12-22 — Connect recognized functions to graphs
-
-**Done:** Added a math feature service that normalizes common handwriting output, recognizes supported single-variable functions, samples finite values, and returns chart data. The canvas now displays an inline chart and exposes the graph dialog only when a function can be evaluated.
-
-**Decided:** Keep equation detection and sampling in the math feature rather than in the canvas widget.
-
-**Bugs found:** Flutter is still unavailable, so the parser integration and graph rendering have not been compiled or exercised.
-
-**Pending:** Validate examples such as `y = x²`, `f(x) = 2x + 1`, division gaps, and ordinary text after restoring the Flutter SDK.
-
-## 2026-12-22 — Add compound lookup and structure preview
-
-**Done:** Added a chemistry trigger for common names and explicit compound labels, a PubChem PUG REST client for compound properties, and a contextual molecule panel with the PubChem 2D structure image. Added the Android release internet permission. Verified the caffeine property and PNG endpoints against PubChem.
-
-**Decided:** Use PubChem’s 2D structure PNG for the first renderer while retaining SMILES in the compound model for future interactive rendering.
-
-**Bugs found:** Flutter is unavailable, so the Dart client and screen changes have not been compiled or exercised. Chemistry name detection currently handles a common-name set and explicit labels; broad name extraction remains future work.
-
-**Pending:** Verify compound lookup in the app, expand supported compound detection, and add interactive 3D molecule rendering.
+No active items. Brush rendering, persistence, and handwriting recognition are implemented; the current next priority is selected from the PDF plan as work continues.
 
 ---
 
-## 2026-11-22 — Agent framework setup + project planning
+## 🟡 NEXT (Queued)
 
-**Done:**
-- Converted `blank.pdf` (Gemini design conversation) to markdown.
-- Built complete agent framework: `AGENTS.md`, `PLAN.md`, `BACKLOG.md`, `SESSIONS.md`, `DESIGN.md`, `SCHEMA.md`, `SKILL.md`.
-- Identified project is a Flutter app targeting Android/iOS with Riverpod state management.
-- Existing canvas screen has `BrushTypeChip` bug (iconData param redundancy) — tracked as CANVAS-01.
+- [ ] **[MATH-03]** Finish Pro math OCR: wire canvas image capture to `MathpixService`, provide the authenticated backend proxy, and verify server-side entitlement before Mathpix requests. The Flutter canvas flow captures ink as PNG, calls the Pro-gated client, and displays LaTeX; FastAPI verifies Supabase entitlements before using server-only Mathpix credentials. Live deployment/configuration verification remains pending.
+- [x] **[SAVE-01]** Canvas persistence — serialize canvas strokes to JSON in SQLite via `CanvasRepository`; auto-save every 30s and save on back.
+- [x] **[SAVE-02]** Saved notes screen — list saved canvases with stroke preview, title, and update date.
+- [ ] **[AUTH-01]** Verify email + Google OAuth and secure session persistence against a configured Supabase project; implementation, deep links, and unconfigured UI are in place.
 
-**Decided:**
-- **Target STEM students only** (not artists) — competing with Procreate is a losing battle; STEM niche has no strong competitor.
-- **Infinite canvas > fixed pages** — this is the key differentiator from GoodNotes/Notability.
-- **Contextual UI** — blank canvas by default; STEM tools appear only when AI detects relevant content.
-- **Free tier HTR = Google ML Kit** (offline, free). **Pro tier OCR = Mathpix** (paid, STEM-grade).
-- **Backend stack:** FastAPI + SymPy + RDKit + PostgreSQL + Supabase + Stripe.
-- **No custom ML training** — use pre-trained SDKs (ML Kit, Mathpix, RDKit, Zero-To-CAD).
-
-**Key insight from blank.pdf:** "You aren't selling a notepad; you are selling an interactive technical notebook that happens to use a pen as the primary input device." The moat = treating ink as *computable data*.
-
-**Bugs found:**
-- `_BrushTypeChip` has redundant `iconData` parameter that should be computed internally (CANVAS-01).
-
-**Pending:**
-- Fix CANVAS-01 → CANVAS-02 → CANVAS-03 (brush chip rewrite + test validation).
-- Then begin ML-01 (Google ML Kit integration).
 
 ---
 
-## 2026-11-21 — Initial scaffold
+## 🔵 LATER (Backlog)
 
-**Done:**
-- Flutter project created (`flutter create swordnote`).
-- Riverpod, fl_chart, math_expressions, sqflite, google_fonts added to `pubspec.yaml`.
-- `CanvasScreen` with `CustomPainter` and `ToolMode` enum built.
-- llama.cpp JNI bridge scaffolded (mirrors CupCake pattern).
-- Dark engineering theme set up.
-- Initial docs: `README.md`, `PRD.md`, `Plan.md`, `Schema.md`, `UI_Spec.md`, `TRD.md`.
+- [ ] **[CAD-01]** Sketch → CAD pipeline — capture canvas region, send to `Zero-To-CAD-Qwen3-VL-2B` backend, return STEP file download link.
+- [x] **[CHEM-04]** 3D molecule rendering — show PubChem 3D SDF conformers in a touch-enabled `3Dmol.js` WebView; fall back to the PubChem 2D structure image when no 3D conformer exists.
+- [x] **[BIO-01]** Biology keyword trigger — detect Krebs/citric-acid cycle and mitochondria terms; offer bundled, attributed diagrams that can be placed and annotated on the canvas.
+- [ ] **[MATH-04]** Desmos API integration — render interactive graphs via WebView for Pro tier.
+- [ ] **[SYNC-01]** Cloud sync — serialize canvas JSON → Supabase `canvas_states` table. Conflict resolution: last-write-wins.
+- [ ] **[AI-01]** RAG AI assistant — index canvas text chunks; answer student questions about their own notes (OpenAI/Gemini, Pro tier).
+- [ ] **[UX-01]** Onboarding flow — 3-screen intro explaining contextual UI, subscription tiers, stylus setup.
+- [ ] **[UX-02]** Haptic feedback — `HapticFeedback.selectionClick()` on tool activation, `heavyImpact()` on molecule trigger.
+- [ ] **[PERF-01]** Stroke rendering optimization — partition strokes by viewport quadrant; only repaint visible strokes in `CustomPainter`.
+- [ ] **[CI-01]** GitHub Actions — `flutter analyze`, `flutter test`, `flutter build apk` on every PR.
+- [ ] **[RELEASE-01]** Play Store setup — app icon, store listing, screenshots, privacy policy.
 
-**Decided:**
-- Use Flutter over Android-native for cross-platform canvas (iOS stylus support matters).
-- Mirror CupCake's llama.cpp JNI bridge rather than re-implement.
-- `ink` package for pen pressure input.
+---
 
-**Pending:** BrushType chip implementation (discovered iconData param issue).
+## ✅ DONE
+
+- [x] **[SUB-01]** Added Supabase `app_metadata` based Pro status and a per-user, UTC-month budget allowing five free AI query attempts; server-side paid API enforcement remains required when cloud AI is added (Dec 22 2026)
+
+- [x] **[CANVAS-01]** Added brush chips with icons selected from the `BrushType` enum inside `build()` (Dec 22 2026)
+- [x] **[CANVAS-02]** Implemented pen, pencil, marker, watercolor, airbrush, and eraser rendering and tool switching (Dec 22 2026)
+- [x] **[CANVAS-03]** Verified brush UI and stroke style serialization with `flutter test` (Dec 22 2026)
+- [x] **[ML-01]** Integrated offline Google ML Kit Digital Ink Recognition with timestamped canvas strokes (Dec 22 2026)
+- [x] **[MATH-05]** Debounced local handwriting recognition after canvas edits so equation graphs and contextual results refresh as the user writes (Dec 22 2026)
+- [x] **[CHEM-05]** Add PubChem 2D structure images to the canvas and embed image data in note JSON for offline reopening (Dec 22 2026)
+
+- [x] **[CHEM-01]** Added chemistry triggers for common names and explicit `Compound:`/`Molecule:` labels in recognized text (Dec 22 2026)
+- [x] **[CHEM-02]** Added a timeout-bound PubChem PUG REST client returning CID, formula, SMILES, and IUPAC name (Dec 22 2026)
+- [x] **[CHEM-03]** Added a contextual molecule panel with PubChem 2D structure image and compound details (Dec 22 2026)
+- [x] **[MATH-01]** Added `MathFeature` recognition and `mathFeatureProvider`; graph controls appear only for evaluable function text (Dec 22 2026)
+- [x] **[MATH-02]** Sampled recognized functions with `math_expressions` and displayed the graph inline with `fl_chart` (Dec 22 2026)
+- [x] **[CANVAS-04]** Implemented large zoomable canvas board with world-coordinate strokes, grid rendering, pinch zoom, and dedicated pan tool (Dec 22 2026)
+- [x] Project scaffold — Flutter + Riverpod + `pubspec.yaml` deps (Nov 21 2026)
+- [x] Basic `CanvasScreen` with `CustomPainter` stroke rendering (Nov 21 2026)
+- [x] `ToolMode` enum + tool selection UI scaffolding (Nov 21 2026)
+- [x] Dark engineering theme (`lib/core/theme/`) (Nov 21 2026)
+- [x] `BrushType` enum definition (Nov 21 2026)
+- [x] README, PRD, Plan, Schema, UI_Spec, TRD docs (Nov 21 2026)
+- [x] llama.cpp JNI bridge scaffolded (`android/app/src/main/cpp/swordnote/`) (Nov 21 2026)
