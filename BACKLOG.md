@@ -33,7 +33,7 @@
 - [x] **[AI-01]** RAG AI assistant — rank locally stored recognized text from the signed-in account and send relevant saved-note snippets with the current note; live deployment remains in AI-02.
 - [x] **[UX-01]** Onboarding flow — persisted 3-screen intro covers the canvas, contextual STEM tools, free allowance, and Pro features.
 - [ ] **[UX-02]** Haptic feedback — `HapticFeedback.selectionClick()` on tool activation, `heavyImpact()` on molecule trigger.
-- [ ] **[PERF-01]** Stroke rendering optimization — partition strokes by viewport quadrant; only repaint visible strokes in `CustomPainter`.
+- [x] **[PERF-01]** Stroke rendering optimization — index strokes in a 1024 px spatial grid, query only visible cells, and repaint only when canvas paint data changes.
 - [ ] **[CI-01]** GitHub Actions — `flutter analyze`, `flutter test`, `flutter build apk` on every PR.
 - [ ] **[RELEASE-01]** Play Store setup — app icon, store listing, screenshots, privacy policy.
 
@@ -46,6 +46,7 @@
 - [x] **[SYNC-01]** Added Pro-only manual Supabase sync, per-account local note ownership, paginated cloud reads, conflict resolution by last-write-wins timestamps, and RLS migration policies (Dec 22 2026)
 - [x] **[AI-01]** Added authenticated AI tutor with offline, account-owned saved-note retrieval, server-only OpenAI Responses API proxy, Pro unlimited access, and atomic five-per-month free query enforcement (Dec 22 2026; configured deployment remains open)
 - [x] **[UX-01]** Added a persisted three-page first-run introduction for canvas input, contextual tools, free AI allowance, and Pro features (Dec 22 2026)
+- [x] **[PERF-01]** Added spatial stroke lookup for viewport painting and explicit canvas paint revisions; covered index ordering, oversized strokes, removal, reindexing, and clearing (Dec 22 2026)
 
 - [x] **[CANVAS-01]** Added brush chips with icons selected from the `BrushType` enum inside `build()` (Dec 22 2026)
 - [x] **[CANVAS-02]** Implemented pen, pencil, marker, watercolor, airbrush, and eraser rendering and tool switching (Dec 22 2026)

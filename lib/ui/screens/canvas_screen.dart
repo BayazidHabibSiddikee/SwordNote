@@ -15,6 +15,7 @@ import '../../features/biology/biology_feature.dart';
 import '../../features/ai/data/note_context_retriever.dart';
 import '../../features/chemistry/pubchem_service.dart';
 import '../../features/canvas/models/canvas_note.dart';
+import '../../features/canvas/domain/stroke_spatial_index.dart';
 import '../../providers/canvas_providers.dart';
 import '../../providers/biology_providers.dart';
 import '../../providers/chemistry_providers.dart';
@@ -56,6 +57,8 @@ class StrokePainter extends CustomPainter {
   final Color backgroundColor;
   final bool drawGrid;
   final Rect? selectionRect;
+  final StrokeSpatialIndex<PenStroke>? spatialIndex;
+  final int paintRevision;
 
   StrokePainter({
     required this.strokes,
@@ -65,6 +68,8 @@ class StrokePainter extends CustomPainter {
     this.backgroundColor = const Color(0xFF0B1220),
     this.drawGrid = true,
     this.selectionRect,
+    this.spatialIndex,
+    this.paintRevision = 0,
     this.currentColor = const Color(0xFF38BDF8),
     this.currentStrokeWidth = 2.5,
     this.currentBrushType = BrushType.pen,
@@ -146,7 +151,8 @@ class StrokePainter extends CustomPainter {
         Paint()..filterQuality = FilterQuality.high,
       );
     }
-    for (final s in strokes) {
+    final visibleStrokes = spatialIndex?.query(clip) ?? strokes;
+    for (final s in visibleStrokes) {
       draw(s.points, s.color, s.strokeWidth, s.brushType);
     }
     if (currentPoints.isNotEmpty) {
@@ -165,7 +171,16 @@ class StrokePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(StrokePainter old) => true;
+  bool shouldRepaint(StrokePainter old) =>
+      paintRevision != old.paintRevision ||
+      currentColor != old.currentColor ||
+      currentStrokeWidth != old.currentStrokeWidth ||
+      currentBrushType != old.currentBrushType ||
+      backgroundColor != old.backgroundColor ||
+      drawGrid != old.drawGrid ||
+      selectionRect != old.selectionRect ||
+      !identical(diagrams, old.diagrams) ||
+      !identical(diagramImages, old.diagramImages);
 }
 
 final mathInkImageCaptureProvider = Provider<Future<Uint8List> Function()?>(
@@ -191,6 +206,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   final TransformationController _transformController =
       TransformationController();
   final List<PenStroke> _strokes = [];
+  final StrokeSpatialIndex<PenStroke> _strokeIndex = StrokeSpatialIndex();
+  int _paintRevision = 0;
   final List<CanvasDiagram> _diagrams = [];
   final Map<String, ui.Image> _diagramImages = {};
   final List<Offset> _currentPoints = [];
@@ -287,6 +304,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
               ),
             ),
           );
+        _strokeIndex.clear();
+        for (final stroke in _strokes) {
+          _indexStroke(stroke);
+        }
+        _paintRevision++;
         _diagrams
           ..clear()
           ..addAll(note.diagrams);
@@ -357,6 +379,30 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     }
   }
 
+  void _indexStroke(PenStroke stroke) {
+    if (stroke.points.isEmpty) return;
+    final expansion = switch (stroke.brushType) {
+      BrushType.marker => stroke.strokeWidth * 1.1,
+      BrushType.watercolor => stroke.strokeWidth * 1.4,
+      BrushType.airbrush => stroke.strokeWidth * 3,
+      _ => stroke.strokeWidth / 2,
+    };
+    var left = stroke.points.first.dx;
+    var right = left;
+    var top = stroke.points.first.dy;
+    var bottom = top;
+    for (final point in stroke.points.skip(1)) {
+      left = math.min(left, point.dx);
+      right = math.max(right, point.dx);
+      top = math.min(top, point.dy);
+      bottom = math.max(bottom, point.dy);
+    }
+    _strokeIndex.add(
+      stroke,
+      Rect.fromLTRB(left, top, right, bottom).inflate(expansion),
+    );
+  }
+
   Future<void> _loadDiagramImage(
     String assetPath, {
     String? imageBase64,
@@ -379,6 +425,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
         return;
       }
       _diagramImages[assetPath] = image;
+      _paintRevision++;
       setState(() {});
     } catch (error) {
       if (mounted)
@@ -404,6 +451,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
             height: topic.height,
           ),
         );
+        _paintRevision++;
         _biologyTopic = null;
       });
       _markDirty();
@@ -448,7 +496,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
           'PubChem returned an invalid 2D structure image.',
         );
       }
-      setState(() => _diagrams.add(diagram));
+      setState(() {
+        _diagrams.add(diagram);
+        _paintRevision++;
+      });
       _markDirty();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -502,6 +553,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _analysisRequestId++;
       _isAnalyzing = false;
       _strokes.clear();
+      _strokeIndex.clear();
+      _paintRevision++;
       _recognitionResult = null;
       _plotSpots = null;
       _plotExpression = null;
@@ -547,6 +600,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   void _onPanStart(DragStartDetails details) {
     if (_isSelectingCadRegion || _cadSelectionRect != null) {
       setState(() {
+        _paintRevision++;
         _cadSelectionStart = details.localPosition;
         _cadSelectionRect = Rect.fromPoints(
           details.localPosition,
@@ -570,6 +624,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _currentPoints
         ..clear()
         ..add(details.localPosition);
+      _paintRevision++;
       _currentTimestamps
         ..clear()
         ..add(DateTime.now().millisecondsSinceEpoch);
@@ -581,6 +636,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     final selectionStart = _cadSelectionStart;
     if (selectionStart != null) {
       setState(() {
+        _paintRevision++;
         _cadSelectionRect = Rect.fromPoints(
           selectionStart,
           details.localPosition,
@@ -590,6 +646,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     }
     if (_mode != ToolMode.pen) return;
     setState(() {
+      _paintRevision++;
       _currentPoints.add(details.localPosition);
       final nextTimestamp = DateTime.now().millisecondsSinceEpoch;
       _currentTimestamps.add(
@@ -604,6 +661,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       final selection = Rect.fromPoints(selectionStart, details.localPosition);
       final isUsable = selection.width >= 12 && selection.height >= 12;
       setState(() {
+        _paintRevision++;
         _cadSelectionStart = null;
         _isSelectingCadRegion = !isUsable;
         _cadSelectionRect = isUsable ? selection : null;
@@ -616,7 +674,14 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
           ? _currentPoints.last
           : details.localPosition;
       final before = _strokes.length;
-      setState(() => _strokes.removeWhere((s) => _near(s.points, pos)));
+      setState(() {
+        final removed = _strokes.where((s) => _near(s.points, pos)).toList();
+        for (final stroke in removed) {
+          _strokeIndex.remove(stroke);
+        }
+        _strokes.removeWhere((s) => _near(s.points, pos));
+        if (removed.isNotEmpty) _paintRevision++;
+      });
       final didErase = _strokes.length != before;
       if (didErase) {
         setState(() {
@@ -648,6 +713,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     }
     if (_currentPoints.isEmpty) return;
     setState(() {
+      _paintRevision++;
       _recognitionResult = null;
       _plotSpots = null;
       _plotExpression = null;
@@ -660,6 +726,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
           brushType: _brushType,
         ),
       );
+      _indexStroke(_strokes.last);
       _currentPoints.clear();
       _currentTimestamps.clear();
     });
@@ -1000,6 +1067,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   void _sendSketchToCad() {
     if (_strokes.isEmpty) return;
     setState(() {
+      _paintRevision++;
       _isSelectingCadRegion = true;
       _cadSelectionStart = null;
       _cadSelectionRect = null;
@@ -1008,6 +1076,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
 
   void _cancelCadSelection() {
     setState(() {
+      _paintRevision++;
       _isSelectingCadRegion = false;
       _cadSelectionStart = null;
       _cadSelectionRect = null;
@@ -1222,6 +1291,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                               diagrams: _diagrams,
                               diagramImages: _diagramImages,
                               selectionRect: _cadSelectionRect,
+                              spatialIndex: _strokeIndex,
+                              paintRevision: _paintRevision,
                               currentColor: _currentColor,
                               currentStrokeWidth: _strokeWidth,
                               currentBrushType: _brushType,

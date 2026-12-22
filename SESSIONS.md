@@ -62,6 +62,12 @@
 **Pending:** ...
 ```
 
+## 2026-12-22 — Optimize canvas stroke painting
+
+**Done:** Added a spatial grid index for stroke bounds, visible-clip lookup in the canvas painter, explicit paint revisions, and index lifecycle updates for loading, drawing, erasing, and clearing.
+
+**Validation:** Focused spatial index tests and the full Flutter suite pass (37 tests). `flutter analyze` reports no errors, with 60 existing project infos/warnings.
+
 ## 2026-12-22 — Place 2D molecular structures on the canvas
 
 **Done:** Added a contextual “Add 2D structure to canvas” action to the molecule panel. PubChem PNG data is embedded in the saved diagram JSON, displayed from memory on the canvas, and shown as the saved-note thumbnail so existing notes reopen offline.
