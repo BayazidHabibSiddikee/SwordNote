@@ -312,6 +312,9 @@ void main() {
       modelServiceProvider.overrideWithValue(model),
       mathpixServiceProvider.overrideWithValue(mathpix),
       pubChemServiceProvider.overrideWithValue(pubChem),
+      mathInkImageCaptureProvider.overrideWithValue(
+        () async => Uint8List.fromList([137, 80, 78, 71, 13, 10, 26, 10]),
+      ),
       subscriptionStatusProvider.overrideWithValue(const SubscriptionStatus(isPro: true)),
     ], child: const MaterialApp(home: CanvasScreen())));
     await tester.pump();
