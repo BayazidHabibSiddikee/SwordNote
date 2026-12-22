@@ -1484,6 +1484,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
               _MoleculePanel(
                 compound: _compound,
                 status: _chemistryStatus,
+                canView3d: ref.watch(subscriptionStatusProvider).isPro,
                 isAddingStructure: _isAddingMolecule,
                 onAddStructure: _compound == null
                     ? null
@@ -1836,12 +1837,14 @@ class _ResultPanel extends StatelessWidget {
 class _MoleculePanel extends ConsumerStatefulWidget {
   final PubChemCompound? compound;
   final String? status;
+  final bool canView3d;
   final bool isAddingStructure;
   final VoidCallback? onAddStructure;
 
   const _MoleculePanel({
     this.compound,
     this.status,
+    this.canView3d = false,
     this.isAddingStructure = false,
     this.onAddStructure,
   });
@@ -1862,12 +1865,15 @@ class _MoleculePanelState extends ConsumerState<_MoleculePanel> {
   @override
   void didUpdateWidget(covariant _MoleculePanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.compound?.cid != widget.compound?.cid) _loadStructure();
+    if (oldWidget.compound?.cid != widget.compound?.cid ||
+        oldWidget.canView3d != widget.canView3d) {
+      _loadStructure();
+    }
   }
 
   void _loadStructure() {
     final cid = widget.compound?.cid;
-    _sdfFuture = cid == null
+    _sdfFuture = cid == null || !widget.canView3d
         ? Future<String?>.value()
         : ref.read(pubChemServiceProvider).fetch3dSdf(cid);
   }
@@ -1951,6 +1957,26 @@ class _MoleculePanelState extends ConsumerState<_MoleculePanel> {
                       const Text(
                         'Drag to rotate · pinch to zoom',
                         style: TextStyle(color: Colors.white54, fontSize: 11),
+                      ),
+                    if (!widget.canView3d)
+                      const Row(
+                        children: [
+                          Icon(
+                            Icons.lock_outline,
+                            size: 14,
+                            color: Colors.white54,
+                          ),
+                          SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              '3D molecular models are a Pro feature.',
+                              style: TextStyle(
+                                color: Colors.white54,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     if (value.molecularFormula.isNotEmpty)
                       Text('Formula: ${value.molecularFormula}'),

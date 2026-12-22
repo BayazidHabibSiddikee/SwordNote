@@ -104,6 +104,12 @@
 
 **Validation:** All 44 Flutter tests passed, including a canvas dialog test that requests flashcards and expands a card to reveal its answer. Flutter analysis found no errors and reported 60 existing infos/warnings. All 23 backend unit tests passed, and Python compilation succeeded. Live OpenAI/Supabase verification remains pending configured credentials.
 
+## 2026-12-22 — Gate 3D molecule viewing to Pro
+
+**Done:** Free users retain PubChem 2D molecule details and can place the 2D structure on canvas. The app fetches and renders PubChem 3D SDF conformers only for Pro users, and explains the gate in the molecule panel.
+
+**Validation:** All 45 Flutter tests passed, including explicit free-versus-Pro conformer-fetch checks. Flutter analysis found no errors and reported 60 existing infos/warnings.
+
 ## 2026-12-22 — Place 2D molecular structures on the canvas
 
 **Done:** Added a contextual “Add 2D structure to canvas” action to the molecule panel. PubChem PNG data is embedded in the saved diagram JSON, displayed from memory on the canvas, and shown as the saved-note thumbnail so existing notes reopen offline.

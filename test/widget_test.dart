@@ -374,6 +374,8 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 901));
     await tester.pump();
+    expect(pubChem.fetch3dCalls, 0);
+    expect(find.text('3D molecular models are a Pro feature.'), findsOneWidget);
     expect(find.text('Add 2D structure to canvas'), findsOneWidget);
 
     await tester.tap(find.text('Add 2D structure to canvas'));
@@ -382,6 +384,43 @@ void main() {
     expect(pubChem.fetch2dCalls, 1);
     expect(find.textContaining('Could not load diagram'), findsNothing);
     expect(find.text('Unsaved changes'), findsOneWidget);
+  });
+
+  testWidgets('Pro molecule lookup requests a 3D structure', (tester) async {
+    final model = _FakeModelService(text: 'Caffeine');
+    final pubChem = _FakePubChemService();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          modelServiceProvider.overrideWithValue(model),
+          pubChemServiceProvider.overrideWithValue(pubChem),
+          subscriptionStatusProvider.overrideWithValue(
+            const SubscriptionStatus(isPro: true),
+          ),
+        ],
+        child: const MaterialApp(home: CanvasScreen()),
+      ),
+    );
+    await tester.pump();
+
+    await tester.drag(
+      find
+          .descendant(
+            of: find.byType(InteractiveViewer),
+            matching: find.byType(GestureDetector),
+          )
+          .first,
+      const Offset(80, 40),
+    );
+    await tester.pump(const Duration(milliseconds: 901));
+    await tester.pump();
+
+    expect(pubChem.fetch3dCalls, 1);
+    expect(find.text('3D molecular models are a Pro feature.'), findsNothing);
   });
 }
 
@@ -420,6 +459,7 @@ class _FakeModelService implements ModelService {
 
 class _FakePubChemService implements PubChemService {
   int fetch2dCalls = 0;
+  int fetch3dCalls = 0;
 
   @override
   Future<PubChemCompound?> lookup(String compoundName) async => PubChemCompound(
@@ -432,7 +472,10 @@ class _FakePubChemService implements PubChemService {
   );
 
   @override
-  Future<String?> fetch3dSdf(int cid) async => null;
+  Future<String?> fetch3dSdf(int cid) async {
+    fetch3dCalls++;
+    return null;
+  }
 
   @override
   void close() {}
