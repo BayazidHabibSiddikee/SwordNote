@@ -1131,7 +1131,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _chemistryStatus = 'Recognizing molecule drawing…';
     });
     try {
-      final image = await _captureInkPng();
+      final capture = ref.read(mathInkImageCaptureProvider);
+      final image = await (capture?.call() ?? _captureInkPng());
       final smiles = await ref.read(mathpixServiceProvider).recognizeMoleculeImage(image);
       final compound = await ref.read(pubChemServiceProvider).lookupSmiles(smiles);
       if (!mounted) return;
