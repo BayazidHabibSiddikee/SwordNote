@@ -2235,7 +2235,12 @@ class _MoleculePanelState extends ConsumerState<_MoleculePanel> {
   @override
   Widget build(BuildContext context) {
     final value = widget.compound;
-    return Container(
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.36,
+      ),
+      child: SingleChildScrollView(
+        child: Container(
       width: double.infinity,
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       padding: const EdgeInsets.all(12),
@@ -2367,6 +2372,8 @@ class _MoleculePanelState extends ConsumerState<_MoleculePanel> {
                 );
               },
             ),
+        ),
+      ),
     );
   }
 }
