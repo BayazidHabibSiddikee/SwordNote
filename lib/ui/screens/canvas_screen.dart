@@ -492,6 +492,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
 
   Future<void> _insertMoleculeStructure(PubChemCompound compound) async {
     if (_isAddingMolecule) return;
+    unawaited(HapticFeedback.heavyImpact());
     setState(() => _isAddingMolecule = true);
     try {
       final bytes = await ref
@@ -1440,11 +1441,14 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
         color: _mode == mode ? Theme.of(context).colorScheme.primary : null,
       ),
       tooltip: mode.name,
-      onPressed: () => setState(() {
-        _mode = mode;
-        if (mode == ToolMode.pen) _brushType = BrushType.pen;
-        if (mode == ToolMode.eraser) _brushType = BrushType.eraser;
-      }),
+      onPressed: () {
+        if (_mode != mode) unawaited(HapticFeedback.selectionClick());
+        setState(() {
+          _mode = mode;
+          if (mode == ToolMode.pen) _brushType = BrushType.pen;
+          if (mode == ToolMode.eraser) _brushType = BrushType.eraser;
+        });
+      },
     );
   }
 }
@@ -1494,7 +1498,12 @@ class _StyleBar extends StatelessWidget {
                       child: _BrushTypeChip(
                         brushType: brush,
                         selected: brushType == brush,
-                        onSelected: () => onBrushChanged(brush),
+                        onSelected: () {
+                          if (brush != brushType) {
+                            unawaited(HapticFeedback.selectionClick());
+                          }
+                          onBrushChanged(brush);
+                        },
                       ),
                     ),
                   )

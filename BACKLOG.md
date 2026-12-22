@@ -32,7 +32,7 @@
 - [x] **[SYNC-01]** Cloud sync — serialize canvas JSON → Supabase `canvas_states` table. Conflict resolution: last-write-wins.
 - [x] **[AI-01]** RAG AI assistant — rank locally stored recognized text from the signed-in account and send relevant saved-note snippets with the current note; live deployment remains in AI-02.
 - [x] **[UX-01]** Onboarding flow — persisted 3-screen intro covers the canvas, contextual STEM tools, free allowance, and Pro features.
-- [ ] **[UX-02]** Haptic feedback — `HapticFeedback.selectionClick()` on tool activation, `heavyImpact()` on molecule trigger.
+- [x] **[UX-02]** Haptic feedback — selection clicks on pen/eraser/pan and brush changes; heavy impact when adding a molecular structure.
 - [x] **[PERF-01]** Stroke rendering optimization — index strokes in a 1024 px spatial grid, query only visible cells, and repaint only when canvas paint data changes.
 - [ ] **[CI-01]** GitHub Actions — `flutter analyze`, `flutter test`, `flutter build apk` on every PR.
 - [ ] **[RELEASE-01]** Play Store setup — app icon, store listing, screenshots, privacy policy.
@@ -48,6 +48,7 @@
 - [x] **[UX-01]** Added a persisted three-page first-run introduction for canvas input, contextual tools, free AI allowance, and Pro features (Dec 22 2026)
 - [x] **[PERF-01]** Added spatial stroke lookup for viewport painting and explicit canvas paint revisions; covered index ordering, oversized strokes, removal, reindexing, and clearing (Dec 22 2026)
 - [x] **[MATH-04]** Added the Desmos Graphing Calculator WebView for recognized Pro functions, escaped expression embedding, optional `.env` key setup, and offline `fl_chart` fallback; live API verification remains pending a Desmos key (Dec 22 2026)
+- [x] **[UX-02]** Added selection haptics for canvas mode and brush changes and a heavy impact when placing a molecular structure (Dec 22 2026)
 
 - [x] **[CANVAS-01]** Added brush chips with icons selected from the `BrushType` enum inside `build()` (Dec 22 2026)
 - [x] **[CANVAS-02]** Implemented pen, pencil, marker, watercolor, airbrush, and eraser rendering and tool switching (Dec 22 2026)

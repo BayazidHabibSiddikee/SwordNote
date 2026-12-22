@@ -74,6 +74,12 @@
 
 **Pending:** Configure a Desmos API key and verify the live WebView loads and plots against Desmos.
 
+## 2026-12-22 — Add contextual canvas haptics
+
+**Done:** Added selection feedback when switching canvas modes or brushes and a heavy impact when placing a 2D molecule structure.
+
+**Validation:** Pending full Flutter test suite and analyzer.
+
 ## 2026-12-22 — Place 2D molecular structures on the canvas
 
 **Done:** Added a contextual “Add 2D structure to canvas” action to the molecule panel. PubChem PNG data is embedded in the saved diagram JSON, displayed from memory on the canvas, and shown as the saved-note thumbnail so existing notes reopen offline.
