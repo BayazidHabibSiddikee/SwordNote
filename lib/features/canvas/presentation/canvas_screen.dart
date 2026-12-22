@@ -1685,9 +1685,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                 },
               ),
             ),
-            if (_recognitionResult != null ||
-                _plotSpots != null ||
-                (canUseCad && _strokes.isNotEmpty))
+            if (!_isSelectingCadRegion &&
+                _cadSelectionRect == null &&
+                (_recognitionResult != null ||
+                    _plotSpots != null ||
+                    (canUseCad && _strokes.isNotEmpty)))
               _ResultPanel(
                 result: _recognitionResult,
                 expression: _plotExpression,
@@ -1703,7 +1705,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                 canGenerateCad: canUseCad && _strokes.isNotEmpty,
                 onGenerateCad: _sendSketchToCad,
               ),
-            if (_compound != null || _chemistryStatus != null)
+            if (!_isSelectingCadRegion &&
+                _cadSelectionRect == null &&
+                (_compound != null || _chemistryStatus != null))
               _MoleculePanel(
                 compound: _compound,
                 status: _chemistryStatus,
@@ -1713,12 +1717,16 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                     ? null
                     : () => _insertMoleculeStructure(_compound!),
               ),
-            if (_biologyTopic != null)
+            if (!_isSelectingCadRegion &&
+                _cadSelectionRect == null &&
+                _biologyTopic != null)
               _BiologyPanel(
                 topic: _biologyTopic!,
                 onAdd: () => _insertBiologyDiagram(_biologyTopic!),
               ),
-            if (_biologyError != null)
+            if (!_isSelectingCadRegion &&
+                _cadSelectionRect == null &&
+                _biologyError != null)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(

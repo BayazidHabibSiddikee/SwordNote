@@ -505,6 +505,7 @@ void main() {
       find.text('Draw a rectangle around the sketch area to send to CAD.'),
       findsOneWidget,
     );
+    expect(find.text('Recognition:'), findsNothing);
 
     await tester.dragFrom(
       tester.getCenter(find.byKey(const ValueKey('canvasViewport'))),
