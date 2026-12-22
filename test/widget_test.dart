@@ -292,6 +292,58 @@ void main() {
     expect(find.text('1. What does the equation describe?'), findsOneWidget);
   });
 
+  testWidgets('Canvas stroke edits can be undone and redone', (tester) async {
+    IconButton historyButton(String tooltip) => tester.widget<IconButton>(
+      find
+          .ancestor(
+            of: find.byTooltip(tooltip),
+            matching: find.byType(IconButton),
+          )
+          .first,
+    );
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          modelServiceProvider.overrideWithValue(_FakeModelService()),
+          canvasRepositoryProvider.overrideWithValue(_FakeCanvasRepository()),
+        ],
+        child: const MaterialApp(home: CanvasScreen()),
+      ),
+    );
+    await tester.pump();
+
+    final undo = historyButton('Undo stroke edit');
+    final redo = historyButton('Redo stroke edit');
+    expect(undo.onPressed, isNull);
+    expect(redo.onPressed, isNull);
+
+    await tester.drag(
+      find
+          .descendant(
+            of: find.byType(InteractiveViewer),
+            matching: find.byType(GestureDetector),
+          )
+          .first,
+      const Offset(80, 40),
+    );
+    await tester.pump();
+    expect(historyButton('Undo stroke edit').onPressed, isNotNull);
+
+    await tester.tap(find.byTooltip('Undo stroke edit'));
+    await tester.pump();
+    expect(historyButton('Undo stroke edit').onPressed, isNull);
+    expect(historyButton('Redo stroke edit').onPressed, isNotNull);
+
+    await tester.tap(find.byTooltip('Redo stroke edit'));
+    await tester.pump();
+    expect(historyButton('Undo stroke edit').onPressed, isNotNull);
+    expect(historyButton('Redo stroke edit').onPressed, isNull);
+  });
+
   testWidgets('Pro can select a canvas region and send it to CAD', (
     tester,
   ) async {

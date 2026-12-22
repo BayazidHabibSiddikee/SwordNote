@@ -51,6 +51,12 @@
 > Running notes, decisions, bugs, and pending items between coding sessions.
 > AI agents: append a dated entry after every session. Humans: scan this for context.
 
+## 2026-12-22 — Add undo and redo for canvas strokes
+
+**Done:** Added undo/redo controls for drawing and eraser edits, capped history at 100 edits, and refresh handwriting recognition after restoring ink. Clear remains an explicit operation that clears the history.
+
+**Validation:** All 47 Flutter tests passed, including undo/redo widget coverage. Flutter analysis found no errors and reported 60 existing infos/warnings.
+
 ---
 
 ## Session Template

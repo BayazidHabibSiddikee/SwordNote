@@ -230,6 +230,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   final TransformationController _transformController =
       TransformationController();
   final List<PenStroke> _strokes = [];
+  final List<List<PenStroke>> _undoHistory = [];
+  final List<List<PenStroke>> _redoHistory = [];
   final StrokeSpatialIndex<PenStroke> _strokeIndex = StrokeSpatialIndex();
   int _paintRevision = 0;
   final List<CanvasDiagram> _diagrams = [];
@@ -558,6 +560,54 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     });
   }
 
+  void _checkpointStrokeHistory() {
+    _undoHistory.add(List<PenStroke>.of(_strokes));
+    if (_undoHistory.length > 100) _undoHistory.removeAt(0);
+    _redoHistory.clear();
+  }
+
+  void _restoreStrokeHistory(List<PenStroke> strokes) {
+    setState(() {
+      _strokes
+        ..clear()
+        ..addAll(strokes);
+      _strokeIndex.clear();
+      for (final stroke in _strokes) {
+        _indexStroke(stroke);
+      }
+      _paintRevision++;
+      _analysisRequestId++;
+      _isAnalyzing = false;
+      _recognitionResult = null;
+      _plotSpots = null;
+      _plotExpression = null;
+      _mathOcrResult = null;
+      _compound = null;
+      _chemistryStatus = null;
+      _biologyTopic = null;
+      _biologyError = null;
+    });
+    unawaited(_clearStoredRecognition());
+    _markDirty();
+    if (_strokes.isNotEmpty) {
+      _scheduleRecognition();
+    } else {
+      _recognitionTimer?.cancel();
+    }
+  }
+
+  void _undoStrokeEdit() {
+    if (_undoHistory.isEmpty || !_loaded || _loadFailed) return;
+    _redoHistory.add(List<PenStroke>.of(_strokes));
+    _restoreStrokeHistory(_undoHistory.removeLast());
+  }
+
+  void _redoStrokeEdit() {
+    if (_redoHistory.isEmpty || !_loaded || _loadFailed) return;
+    _undoHistory.add(List<PenStroke>.of(_strokes));
+    _restoreStrokeHistory(_redoHistory.removeLast());
+  }
+
   Future<void> _confirmClear() async {
     final shouldClear = await showDialog<bool>(
       context: context,
@@ -583,6 +633,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _analysisRequestId++;
       _isAnalyzing = false;
       _strokes.clear();
+      _undoHistory.clear();
+      _redoHistory.clear();
       _strokeIndex.clear();
       _paintRevision++;
       _recognitionResult = null;
@@ -704,8 +756,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
           ? _currentPoints.last
           : details.localPosition;
       final before = _strokes.length;
+      final removed = _strokes.where((s) => _near(s.points, pos)).toList();
+      if (removed.isNotEmpty) _checkpointStrokeHistory();
       setState(() {
-        final removed = _strokes.where((s) => _near(s.points, pos)).toList();
         for (final stroke in removed) {
           _strokeIndex.remove(stroke);
         }
@@ -742,6 +795,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       return;
     }
     if (_currentPoints.isEmpty) return;
+    _checkpointStrokeHistory();
     setState(() {
       _paintRevision++;
       _recognitionResult = null;
@@ -1374,8 +1428,12 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
               color: _currentColor,
               width: _strokeWidth,
               brushType: _brushType,
+              canUndo: _undoHistory.isNotEmpty && _loaded && !_loadFailed,
+              canRedo: _redoHistory.isNotEmpty && _loaded && !_loadFailed,
               onColorChanged: (c) => setState(() => _currentColor = c),
               onWidthChanged: (w) => setState(() => _strokeWidth = w),
+              onUndo: _undoStrokeEdit,
+              onRedo: _redoStrokeEdit,
               onBrushChanged: (brush) => setState(() {
                 _brushType = brush;
                 _mode = brush == BrushType.eraser
@@ -1560,17 +1618,25 @@ class _StyleBar extends StatelessWidget {
   final Color color;
   final double width;
   final BrushType brushType;
+  final bool canUndo;
+  final bool canRedo;
   final void Function(Color) onColorChanged;
   final void Function(double) onWidthChanged;
   final void Function(BrushType) onBrushChanged;
+  final VoidCallback onUndo;
+  final VoidCallback onRedo;
   final VoidCallback onClear;
   const _StyleBar({
     required this.color,
     required this.width,
     required this.brushType,
+    required this.canUndo,
+    required this.canRedo,
     required this.onColorChanged,
     required this.onWidthChanged,
     required this.onBrushChanged,
+    required this.onUndo,
+    required this.onRedo,
     required this.onClear,
   });
 
@@ -1592,23 +1658,23 @@ class _StyleBar extends StatelessWidget {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
-              children: BrushType.values
-                  .map(
-                    (brush) => Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: _BrushTypeChip(
-                        brushType: brush,
-                        selected: brushType == brush,
-                        onSelected: () {
-                          if (brush != brushType) {
-                            unawaited(HapticFeedback.selectionClick());
-                          }
-                          onBrushChanged(brush);
-                        },
-                      ),
+              children: [
+                ...BrushType.values.map(
+                  (brush) => Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: _BrushTypeChip(
+                      brushType: brush,
+                      selected: brushType == brush,
+                      onSelected: () {
+                        if (brush != brushType) {
+                          unawaited(HapticFeedback.selectionClick());
+                        }
+                        onBrushChanged(brush);
+                      },
                     ),
-                  )
-                  .toList(growable: false),
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 8),
@@ -1616,6 +1682,16 @@ class _StyleBar extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
+                IconButton(
+                  icon: const Icon(Icons.undo),
+                  tooltip: 'Undo stroke edit',
+                  onPressed: canUndo ? onUndo : null,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.redo),
+                  tooltip: 'Redo stroke edit',
+                  onPressed: canRedo ? onRedo : null,
+                ),
                 const Text('Color:', style: TextStyle(fontSize: 13)),
                 const SizedBox(width: 8),
                 Wrap(
