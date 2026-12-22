@@ -224,4 +224,4 @@
 
 **Done:** Protected CAD load, generation, validation, and STEP export with verified Pro entitlements. Added a CadQuery expression allowlist, binary STEP response validation, authenticated Flutter calls, and Android's system save picker. The existing multi-view photo UI now exposes **Export STEP**.
 
-**Verification:** All 28 Flutter tests and all 17 backend router/CAD tests pass. Flutter analysis has no errors and existing warnings; Android Kotlin compilation is blocked before compilation because the installed NDK license is not accepted. Live Supabase/model server export and canvas-stroke capture remain pending.
+**Verification:** All 28 Flutter tests and all 17 backend router/CAD tests pass. Flutter analysis has no errors and existing warnings; Android Kotlin compilation is blocked before compilation because the installed NDK license is not accepted. The Pro canvas action captures all current ink into a white-background image and preloads it in the CAD ISO slot. Selected-region capture and live Supabase/model server export remain pending.

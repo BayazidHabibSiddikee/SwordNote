@@ -15,7 +15,9 @@ const kCadViewLabels = ['front', 'top', 'side', 'iso', 'back', 'bottom'];
 
 /// CAD screen — upload multi-view drawing photos, get editable CadQuery.
 class CadScreen extends ConsumerStatefulWidget {
-  const CadScreen({super.key});
+  const CadScreen({super.key, this.initialSketch});
+
+  final Uint8List? initialSketch;
 
   @override
   ConsumerState<CadScreen> createState() => _CadScreenState();
@@ -33,6 +35,9 @@ class _CadScreenState extends ConsumerState<CadScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialSketch case final Uint8List sketch) {
+      _views['iso'] = sketch;
+    }
     _refreshHealth();
   }
 

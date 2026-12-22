@@ -739,6 +739,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
         .toList(growable: false);
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
+    canvas.drawColor(Colors.white, BlendMode.src);
     StrokePainter(
       strokes: normalizedStrokes,
       currentPoints: const [],
@@ -881,6 +882,21 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     question.dispose();
   }
 
+  Future<void> _sendSketchToCad() async {
+    if (_strokes.isEmpty) return;
+    try {
+      final capture = ref.read(mathInkImageCaptureProvider);
+      final sketch = await (capture?.call() ?? _captureInkPng());
+      if (!mounted) return;
+      await Navigator.of(context).pushNamed('/cad', arguments: sketch);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not capture the canvas sketch: $error')),
+      );
+    }
+  }
+
   void _showGraphDialog() {
     final spots = _plotSpots;
     if (spots == null || spots.isEmpty) return;
@@ -921,6 +937,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final canUseCad = ref.watch(subscriptionStatusProvider).isPro;
     return PopScope<Object?>(
       canPop: !_dirty || _loadFailed,
       onPopInvokedWithResult: (didPop, result) async {
@@ -1048,16 +1065,20 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                 },
               ),
             ),
-            if (_recognitionResult != null || _plotSpots != null)
+            if (_recognitionResult != null ||
+                _plotSpots != null ||
+                (canUseCad && _strokes.isNotEmpty))
               _ResultPanel(
                 result: _recognitionResult,
                 expression: _plotExpression,
                 spots: _plotSpots,
                 mathOcrResult: _mathOcrResult,
                 mathOcrBusy: _isMathOcrBusy,
-                canUseMathOcr: ref.watch(subscriptionStatusProvider).isPro,
+                canUseMathOcr: canUseCad,
                 onMathOcr: _recognizeMathWithMathpix,
                 onAskAi: _askAiAboutNote,
+                canGenerateCad: canUseCad && _strokes.isNotEmpty,
+                onGenerateCad: _sendSketchToCad,
               ),
             if (_compound != null || _chemistryStatus != null)
               _MoleculePanel(
@@ -1272,6 +1293,8 @@ class _ResultPanel extends StatelessWidget {
   final bool canUseMathOcr;
   final VoidCallback onMathOcr;
   final VoidCallback onAskAi;
+  final bool canGenerateCad;
+  final VoidCallback onGenerateCad;
   const _ResultPanel({
     this.result,
     this.expression,
@@ -1281,6 +1304,8 @@ class _ResultPanel extends StatelessWidget {
     this.canUseMathOcr = false,
     this.onMathOcr = _noop,
     this.onAskAi = _noop,
+    this.canGenerateCad = false,
+    this.onGenerateCad = _noop,
   });
 
   static void _noop() {}
@@ -1313,6 +1338,16 @@ class _ResultPanel extends StatelessWidget {
                 onPressed: onAskAi,
                 icon: const Icon(Icons.auto_awesome),
                 label: const Text('Ask AI about this note'),
+              ),
+            ),
+          ],
+          if (canGenerateCad) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: onGenerateCad,
+                icon: const Icon(Icons.view_in_ar_outlined),
+                label: const Text('Generate CAD from this sketch'),
               ),
             ),
           ],

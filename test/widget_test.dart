@@ -113,6 +113,7 @@ void main() {
     expect(find.text('Recognition:'), findsOneWidget);
     expect(find.text('Graph: y = x^2'), findsNothing);
     expect(find.byIcon(Icons.show_chart), findsNothing);
+    expect(find.text('Generate CAD from this sketch'), findsNothing);
   });
 
   testWidgets('Pro can recognize canvas ink with Mathpix', (tester) async {
@@ -152,6 +153,7 @@ void main() {
     await tester.pump();
 
     expect(find.byIcon(Icons.show_chart), findsOneWidget);
+    expect(find.text('Generate CAD from this sketch'), findsOneWidget);
     await tester.tap(find.text('Recognize equation with Pro'));
     await tester.pumpAndSettle();
     expect(mathpix.calls, 1);
