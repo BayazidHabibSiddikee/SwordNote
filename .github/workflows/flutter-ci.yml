@@ -31,6 +31,24 @@ jobs:
           java-version: '17'
           cache: gradle
 
+      - name: Set up Android SDK tools
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ''
+
+      - name: Install Android native build tools
+        shell: bash
+        run: |
+          android_sdk_root="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?ANDROID_HOME is not set}}"
+          for attempt in 1 2 3; do
+            if sdkmanager --install "ndk;28.2.13676358" "cmake;3.22.1"; then
+              exit 0
+            fi
+            rm -rf "$android_sdk_root/ndk/28.2.13676358"
+            sleep 10
+          done
+          exit 1
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
