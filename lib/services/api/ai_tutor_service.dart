@@ -121,9 +121,9 @@ class AiTutorService {
           ),
         );
       }
-      if (cards.length < 3 || cards.length > 10) {
+      if (cards.length != 6) {
         throw const FormatException(
-          'AI response contained an invalid number of flashcards.',
+          'AI response did not include six flashcards.',
         );
       }
       return AiTutorAnswer(

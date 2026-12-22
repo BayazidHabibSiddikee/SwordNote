@@ -191,12 +191,7 @@ async def ask_canvas(
         response = await http.post(
             "https://api.openai.com/v1/responses",
             headers={"Authorization": f"Bearer {api_key}"},
-            json={
-                "model": model,
-                "instructions": instructions,
-                "input": prompt,
-                "max_output_tokens": 1800 if request.mode == "flashcards" else 1200,
-            },
+            json=_openai_request(model, instructions, prompt, request.mode),
         )
     except httpx.HTTPError as error:
         if reservation is not None:
@@ -225,9 +220,48 @@ async def ask_canvas(
             if reservation is not None:
                 await _release_free_query(http, str(user["id"]), reservation[1])
             raise HTTPException(status_code=502, detail="AI returned invalid flashcards") from error
-        if not 3 <= len(cards) <= 10:
+        if len(cards) != 6:
             if reservation is not None:
                 await _release_free_query(http, str(user["id"]), reservation[1])
             raise HTTPException(status_code=502, detail="AI returned an invalid flashcard count")
         return CanvasAnswer(flashcards=cards, remaining_free_queries=remaining)
     return CanvasAnswer(answer=answer, remaining_free_queries=remaining)
+
+
+def _openai_request(model: str, instructions: str, prompt: str, mode: str) -> dict:
+    request = {
+        "model": model,
+        "instructions": instructions,
+        "input": prompt,
+        "max_output_tokens": 1800 if mode == "flashcards" else 1200,
+    }
+    if mode == "flashcards":
+        request["text"] = {
+            "format": {
+                "type": "json_schema",
+                "name": "study_flashcards",
+                "strict": True,
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "flashcards": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "front": {"type": "string"},
+                                    "back": {"type": "string"},
+                                },
+                                "required": ["front", "back"],
+                                "additionalProperties": False,
+                            },
+                            "minItems": 6,
+                            "maxItems": 6,
+                        }
+                    },
+                    "required": ["flashcards"],
+                    "additionalProperties": False,
+                },
+            }
+        }
+    return request

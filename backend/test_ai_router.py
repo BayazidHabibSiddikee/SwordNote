@@ -90,7 +90,10 @@ class AiTutorTests(unittest.TestCase):
                     "text": '{"flashcards": ['
                     '{"front": "What is energy?", "back": "The capacity to do work."},'
                     '{"front": "What is mass?", "back": "A measure of matter."},'
-                    '{"front": "What is c?", "back": "The speed of light in vacuum."}'
+                    '{"front": "What is c?", "back": "The speed of light in vacuum."},'
+                    '{"front": "What is E?", "back": "Energy."},'
+                    '{"front": "What is m?", "back": "Mass."},'
+                    '{"front": "What is c squared?", "back": "The speed of light squared."}'
                     ']}'
                 }]
             }]
@@ -107,10 +110,17 @@ class AiTutorTests(unittest.TestCase):
             http=http,
         ))
 
-        self.assertEqual(len(result.flashcards), 3)
+        self.assertEqual(len(result.flashcards), 6)
         self.assertEqual(result.flashcards[0].front, "What is energy?")
         self.assertEqual(result.remaining_free_queries, 4)
         self.assertIn("Create 6 concise study flashcards", http.posts[1][2]["input"])
+        output_format = http.posts[1][2]["text"]["format"]
+        self.assertEqual(output_format["type"], "json_schema")
+        self.assertTrue(output_format["strict"])
+        self.assertEqual(
+            output_format["schema"]["properties"]["flashcards"]["minItems"],
+            6,
+        )
 
     def test_flashcards_require_recognized_note_content_before_budget_reservation(self):
         http = FakeHttp({"id": "user-1", "app_metadata": {"subscription_tier": "free"}})

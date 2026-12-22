@@ -100,7 +100,7 @@
 
 ## 2026-12-22 — Generate study flashcards from saved notes
 
-**Done:** Added a canvas AI action that generates expandable question/answer flashcards from recognized current and relevant saved-note text. Requests use the existing authenticated endpoint and free-query budget; the backend validates the model response and rejects empty context before reservation.
+**Done:** Added a canvas AI action that generates six expandable question/answer flashcards from recognized current and relevant saved-note text. Requests use the existing authenticated endpoint and free-query budget; the Responses API is constrained by a strict JSON schema, and empty context is rejected before reservation.
 
 **Validation:** All 43 Flutter tests passed; Flutter analysis found no errors and reported 60 existing infos/warnings. All 23 backend unit tests passed, and Python compilation succeeded. Live OpenAI/Supabase verification remains pending configured credentials.
 

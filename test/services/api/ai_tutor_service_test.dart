@@ -30,6 +30,12 @@ void main() {
                       'front': 'What process makes ATP?',
                       'back': 'Cellular respiration.',
                     },
+                    {'front': 'What uses ATP?', 'back': 'Cellular work.'},
+                    {
+                      'front': 'What releases energy?',
+                      'back': 'ATP hydrolysis.',
+                    },
+                    {'front': 'What stores energy?', 'back': 'ATP bonds.'},
                   ],
                   'remaining_free_queries': 4,
                 },
@@ -52,7 +58,7 @@ void main() {
       expect(request?.path, 'https://api.example.test/ai/ask');
       expect(request?.headers['Authorization'], 'Bearer session-token');
       expect(request?.data['mode'], 'flashcards');
-      expect(result.flashcards, hasLength(3));
+      expect(result.flashcards, hasLength(6));
       expect(result.flashcards.first.front, 'What is ATP?');
       expect(result.remainingFreeQueries, 4);
     },
