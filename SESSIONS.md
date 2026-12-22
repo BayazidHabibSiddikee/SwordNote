@@ -78,7 +78,7 @@
 
 **Done:** Added selection feedback when switching canvas modes or brushes and a heavy impact when placing a 2D molecule structure.
 
-**Validation:** Pending full Flutter test suite and analyzer.
+**Validation:** Full Flutter suite passed (39 tests). `flutter analyze` reported no errors and 60 existing project infos/warnings.
 
 ## 2026-12-22 — Place 2D molecular structures on the canvas
 
