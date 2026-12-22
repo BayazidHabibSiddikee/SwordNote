@@ -84,7 +84,7 @@
 
 **Done:** Added a GitHub Actions workflow for Flutter analysis, the complete test suite, and an Android debug APK on pushes and pull requests. The workflow creates a blank `.env` from the example so the ignored local config is not required.
 
-**Validation:** Workflow YAML parses and the analysis/test commands pass locally. The local APK build is blocked because the Android NDK license is not accepted; the hosted workflow’s first build still needs verification.
+**Validation:** Workflow YAML parses; hosted analysis and all tests pass. The local APK build is blocked because the Android NDK license is not accepted. The first hosted build exposed that `FlutterActivity` does not provide the Activity Result API used by `MainActivity`; switched the host to `FlutterFragmentActivity` and am rerunning CI.
 
 ## 2026-12-22 — Place 2D molecular structures on the canvas
 
