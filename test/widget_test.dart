@@ -300,6 +300,34 @@ void main() {
     expect(find.text('x = -sqrt(y), x = sqrt(y)'), findsOneWidget);
   });
 
+  testWidgets('Pro can recognize a hand-drawn molecule structure', (tester) async {
+    final model = _FakeModelService();
+    final mathpix = _FakeMathpixService();
+    final pubChem = _FakePubChemService();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides: [
+      modelServiceProvider.overrideWithValue(model),
+      mathpixServiceProvider.overrideWithValue(mathpix),
+      pubChemServiceProvider.overrideWithValue(pubChem),
+      subscriptionStatusProvider.overrideWithValue(const SubscriptionStatus(isPro: true)),
+    ], child: const MaterialApp(home: CanvasScreen())));
+    await tester.pump();
+    await tester.drag(
+      find.descendant(of: find.byType(InteractiveViewer), matching: find.byType(GestureDetector)).first,
+      const Offset(80, 40),
+    );
+    await tester.pump(const Duration(milliseconds: 901));
+    await tester.pump();
+    await tester.tap(find.text('Recognize molecule drawing with Pro'));
+    await tester.pumpAndSettle();
+    expect(mathpix.moleculeCalls, 1);
+    expect(pubChem.smilesLookups, 1);
+    expect(find.text('3D molecular models are a Pro feature.'), findsNothing);
+  });
+
   testWidgets('Canvas AI dialog displays generated study flashcards', (
     tester,
   ) async {
@@ -648,6 +676,14 @@ class _FakePubChemService implements PubChemService {
     structureImage: Uri.parse('https://example.com/caffeine.png'),
   );
 
+  int smilesLookups = 0;
+
+  @override
+  Future<PubChemCompound?> lookupSmiles(String smiles) async {
+    smilesLookups++;
+    return lookup('Caffeine');
+  }
+
   @override
   Future<String?> fetch3dSdf(int cid) async {
     fetch3dCalls++;
@@ -668,6 +704,7 @@ class _FakePubChemService implements PubChemService {
 
 class _FakeMathpixService implements MathpixService {
   int calls = 0;
+  int moleculeCalls = 0;
   Uint8List? lastImage;
 
   @override
@@ -675,6 +712,13 @@ class _FakeMathpixService implements MathpixService {
     calls++;
     lastImage = image;
     return 'y = x^2';
+  }
+
+  @override
+  Future<String> recognizeMoleculeImage(Uint8List image) async {
+    moleculeCalls++;
+    lastImage = image;
+    return 'CCO';
   }
 
   @override

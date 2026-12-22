@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from fastapi import HTTPException
 
-from mathpix_router import MathRecognitionRequest, recognize_math
+from mathpix_router import MathRecognitionRequest, recognize_math, recognize_molecule
 
 
 class FakeResponse:
@@ -104,6 +104,26 @@ class MathpixProxyTests(unittest.TestCase):
         with self.assertRaises(HTTPException) as error:
             self.run_request(http)
 
+        self.assertEqual(error.exception.status_code, 403)
+        self.assertEqual(http.post_calls, [])
+
+    def test_recognizes_chemical_diagram_as_smiles(self):
+        http = FakeHttp(
+            FakeResponse(200, {"app_metadata": {"subscription_tier": "pro"}}),
+            FakeResponse(200, {"text": "<smiles>CCO</smiles>"}),
+        )
+        result = asyncio.run(
+            recognize_molecule(self.payload, authorization="Bearer user-token", http=http)
+        )
+        self.assertEqual(result.smiles, "CCO")
+        self.assertTrue(http.post_calls[0][2]["include_smiles"])
+
+    def test_rejects_molecule_recognition_for_free_user(self):
+        http = FakeHttp(FakeResponse(200, {"app_metadata": {"subscription_tier": "free"}}))
+        with self.assertRaises(HTTPException) as error:
+            asyncio.run(
+                recognize_molecule(self.payload, authorization="Bearer user-token", http=http)
+            )
         self.assertEqual(error.exception.status_code, 403)
         self.assertEqual(http.post_calls, [])
 

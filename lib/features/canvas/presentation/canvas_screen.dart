@@ -288,6 +288,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   String? _recognitionResult;
   bool _isAnalyzing = false;
   bool _isMathOcrBusy = false;
+  bool _isMoleculeOcrBusy = false;
   String? _mathOcrResult;
   bool _isSolvingEquation = false;
   String? _equationSolution;
@@ -1122,6 +1123,32 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     }
   }
 
+  Future<void> _recognizeMoleculeWithMathpix() async {
+    if (_isMoleculeOcrBusy || _strokes.isEmpty) return;
+    setState(() {
+      _isMoleculeOcrBusy = true;
+      _compound = null;
+      _chemistryStatus = 'Recognizing molecule drawing…';
+    });
+    try {
+      final image = await _captureInkPng();
+      final smiles = await ref.read(mathpixServiceProvider).recognizeMoleculeImage(image);
+      final compound = await ref.read(pubChemServiceProvider).lookupSmiles(smiles);
+      if (!mounted) return;
+      setState(() {
+        _compound = compound;
+        _chemistryStatus = compound == null
+            ? 'Structure recognized, but no matching PubChem compound was found.'
+            : null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _chemistryStatus = 'Molecule recognition failed. Check your connection and backend setup.');
+    } finally {
+      if (mounted) setState(() => _isMoleculeOcrBusy = false);
+    }
+  }
+
   Future<void> _solveEquation() async {
     final equation = _mathOcrResult ?? _recognitionResult;
     if (_isSolvingEquation || equation == null || equation.trim().isEmpty) {
@@ -1699,6 +1726,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                 solvingEquation: _isSolvingEquation,
                 canUseMathOcr: canUseCad,
                 onMathOcr: _recognizeMathWithMathpix,
+                moleculeOcrBusy: _isMoleculeOcrBusy,
+                onMoleculeOcr: _recognizeMoleculeWithMathpix,
                 onSolveEquation: _solveEquation,
                 onAskAi: _askAiAboutNote,
                 canGenerateCad: canUseCad && _strokes.isNotEmpty,
@@ -1978,6 +2007,8 @@ class _ResultPanel extends StatelessWidget {
   final List<FlSpot>? spots;
   final String? mathOcrResult;
   final bool mathOcrBusy;
+  final bool moleculeOcrBusy;
+  final VoidCallback onMoleculeOcr;
   final String? equationSolution;
   final bool solvingEquation;
   final bool canUseMathOcr;
@@ -1992,6 +2023,8 @@ class _ResultPanel extends StatelessWidget {
     this.spots,
     this.mathOcrResult,
     this.mathOcrBusy = false,
+    this.moleculeOcrBusy = false,
+    this.onMoleculeOcr = _noop,
     this.equationSolution,
     this.solvingEquation = false,
     this.canUseMathOcr = false,
@@ -2046,6 +2079,16 @@ class _ResultPanel extends StatelessWidget {
             ),
           ],
           if (canUseMathOcr) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: moleculeOcrBusy ? null : onMoleculeOcr,
+                icon: moleculeOcrBusy
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.biotech_outlined),
+                label: const Text('Recognize molecule drawing with Pro'),
+              ),
+            ),
             Align(
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(

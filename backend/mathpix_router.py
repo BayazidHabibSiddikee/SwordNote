@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import binascii
 import os
+import re
 from datetime import datetime, timezone
 from typing import Annotated
 
@@ -22,6 +23,10 @@ class MathRecognitionRequest(BaseModel):
 
 class MathRecognitionResponse(BaseModel):
     latex: str
+
+
+class MoleculeRecognitionResponse(BaseModel):
+    smiles: str
 
 
 async def get_http_client():
@@ -118,3 +123,50 @@ async def recognize_math(
     if not isinstance(latex, str) or not latex.strip():
         raise HTTPException(status_code=422, detail="No equation was recognized")
     return MathRecognitionResponse(latex=latex.strip())
+
+
+@router.post("/chemistry/recognize", response_model=MoleculeRecognitionResponse)
+async def recognize_molecule(
+    request: MathRecognitionRequest,
+    authorization: Annotated[str | None, Header()] = None,
+    http: httpx.AsyncClient = Depends(get_http_client),
+):
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Bearer token required")
+    await _authenticated_pro_user(authorization, http)
+    app_id = os.getenv("MATHPIX_APP_ID", "")
+    app_key = os.getenv("MATHPIX_APP_KEY", "")
+    if not app_id or not app_key:
+        raise HTTPException(status_code=503, detail="Chemistry recognition is not configured")
+    try:
+        image = base64.b64decode(request.image_base64, validate=True)
+    except (binascii.Error, ValueError) as error:
+        raise HTTPException(status_code=400, detail="Invalid base64 image") from error
+    if not image or len(image) > MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail="Image is empty or exceeds the size limit")
+    if image.startswith(b"\x89PNG\r\n\x1a\n"):
+        mime_type = "image/png"
+    elif image.startswith(b"\xff\xd8\xff"):
+        mime_type = "image/jpeg"
+    else:
+        raise HTTPException(status_code=400, detail="Only PNG and JPEG images are supported")
+    try:
+        response = await http.post(
+            "https://api.mathpix.com/v3/text",
+            headers={"app_id": app_id, "app_key": app_key},
+            json={"src": f"data:{mime_type};base64,{request.image_base64}", "formats": ["text"], "include_smiles": True},
+        )
+    except httpx.HTTPError as error:
+        raise HTTPException(status_code=502, detail="Chemistry recognition service unavailable") from error
+    if response.status_code != 200:
+        raise HTTPException(status_code=502, detail="Chemistry recognition request failed")
+    try:
+        result = response.json()
+    except ValueError as error:
+        raise HTTPException(status_code=502, detail="Invalid chemistry recognition response") from error
+    text = result.get("text") if isinstance(result, dict) else None
+    match = re.search(r"<smiles(?:\s+[^>]*)?>(.*?)</smiles>", text, re.IGNORECASE | re.DOTALL) if isinstance(text, str) else None
+    smiles = match.group(1).strip() if match else ""
+    if not smiles:
+        raise HTTPException(status_code=422, detail="No molecule structure was recognized")
+    return MoleculeRecognitionResponse(smiles=smiles)

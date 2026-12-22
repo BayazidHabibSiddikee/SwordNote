@@ -359,3 +359,9 @@
 **Done:** Switched to the specified #0D0D0D background and subtle #2A2A2A 1 px dot grid at 32 px spacing. The visibility toggle still controls the dots.
 
 **Verification:** Added pixel-render tests for exact background color, dot placement, spacing, and the hidden-grid state. CI run 50968252304 passed analysis with no errors, all 51 Flutter tests, backend tests, and the Android debug APK build.
+
+## 2026-12-22 — Recognize hand-drawn molecule structures
+
+**Done:** Added Pro-only canvas molecule OCR through the authenticated Mathpix proxy. Mathpix SMILES output now resolves through PubChem into the existing molecule details and 3D panel. Added backend auth/OCR tests and a Flutter widget test.
+
+**Verification:** Six Mathpix backend tests pass locally. Dart and Flutter are unavailable in this shell; Flutter analysis, widget tests, backend suite, and Android build are pending pushed CI.

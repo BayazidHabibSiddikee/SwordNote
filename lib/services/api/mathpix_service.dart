@@ -73,4 +73,36 @@ class MathpixService {
     }
     return latex.trim();
   }
+
+  Future<String> recognizeMoleculeImage(Uint8List image) async {
+    if (!_isPro()) throw const MathpixProRequiredException();
+    final baseUrl = _proxyBaseUrl;
+    if (baseUrl == null || baseUrl.isEmpty) {
+      throw const MathpixNotConfiguredException();
+    }
+    final token = _accessToken();
+    if (token == null || token.isEmpty) {
+      throw const MathpixSignInRequiredException();
+    }
+    if (image.isEmpty) {
+      throw ArgumentError.value(image, 'image', 'Image cannot be empty.');
+    }
+    final response = await _dio.post<Map<String, dynamic>>(
+      '${baseUrl.replaceFirst(RegExp(r'/+$'), '')}/chemistry/recognize',
+      data: {'image_base64': base64Encode(image)},
+      options: Options(
+        headers: {'Authorization': 'Bearer $token'},
+        contentType: Headers.jsonContentType,
+        receiveTimeout: const Duration(seconds: 45),
+        sendTimeout: const Duration(seconds: 20),
+      ),
+    );
+    final smiles = response.data?['smiles'];
+    if (smiles is! String || smiles.trim().isEmpty) {
+      throw const FormatException(
+        'Molecule recognition response did not include SMILES.',
+      );
+    }
+    return smiles.trim();
+  }
 }
