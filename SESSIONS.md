@@ -365,3 +365,9 @@
 **Done:** Added Pro-only canvas molecule OCR through the authenticated Mathpix proxy. Mathpix SMILES output now resolves through PubChem into the existing molecule details and 3D panel. Added backend auth/OCR tests and a Flutter widget test.
 
 **Verification:** CI run 50972182696 passed Flutter analysis, all 52 Flutter tests, the backend suite, and the Android debug APK build. Six Mathpix backend tests also pass locally.
+
+## 2026-12-22 — Keep contextual panels usable on compact screens
+
+**Done:** Bounded the canvas result and molecule panels to the available screen height and made their contents scrollable. The Pro molecule OCR widget test runs at the standard 390 × 844 phone viewport, including the recognized structure panel.
+
+**Verification:** CI run 51012732834 passed Flutter analysis, all 52 Flutter tests, backend tests, and the Android debug APK build.
