@@ -8,6 +8,7 @@ import 'package:swordnote/providers/canvas_providers.dart';
 import 'package:swordnote/providers/model_providers.dart';
 import 'package:swordnote/providers/revision_providers.dart';
 import 'package:swordnote/features/study/presentation/revision_planner_screen.dart';
+import 'package:swordnote/features/study/presentation/study_search_screen.dart';
 import 'package:swordnote/features/projects/presentation/study_projects_screen.dart';
 
 /// Home reads the actual local note repository. No demo notes are seeded.
@@ -72,6 +73,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       appBar: AppBar(
         title: const Text('SwordNote'),
         actions: [
+          IconButton(
+            tooltip: 'Search study material',
+            icon: const Icon(Icons.search),
+            onPressed: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const StudySearchScreen(),
+                ),
+              );
+              if (mounted) ref.invalidate(savedNotesProvider);
+            },
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: Chip(
