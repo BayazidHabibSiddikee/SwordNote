@@ -451,6 +451,24 @@ void main() {
     expect(repository.savedPins.length, 1);
     await tester.pageBack();
     await tester.pumpAndSettle();
+    final typed = find.byKey(const ValueKey('open-study-content'));
+    await tester.ensureVisible(typed);
+    await tester.tap(typed);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Export selected study text'));
+    await tester.pumpAndSettle();
+    final check = find.byKey(const ValueKey('export-section-0'));
+    await tester.ensureVisible(check);
+    await tester.tap(check);
+    await tester.pumpAndSettle();
+    final preview = find.text('Preview selected text');
+    await tester.ensureVisible(preview);
+    await tester.tap(preview);
+    await tester.pumpAndSettle();
+    final rendered = find.byKey(const ValueKey('export-preview-text'));
+    await tester.ensureVisible(rendered);
+    expect(tester.widget<SelectableText>(rendered).data, contains('Concentration gradient decreases.'));
+    expect(repository.savedNote!.strokes.length, 1);
     expect(tester.takeException(), isNull);
   });
 

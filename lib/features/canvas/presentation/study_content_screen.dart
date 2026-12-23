@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:swordnote/features/canvas/models/study_content.dart';
 
@@ -9,12 +10,14 @@ class StudyContentScreen extends StatefulWidget {
     required this.initial,
     required this.onSave,
     required this.onVisualize,
+    this.onExport,
   });
 
   final String noteTitle;
   final StudyContent initial;
   final Future<void> Function(StudyContent) onSave;
   final Future<void> Function(String) onVisualize;
+  final Future<void> Function(StudyContent)? onExport;
 
   @override
   State<StudyContentScreen> createState() => _StudyContentScreenState();
@@ -52,7 +55,7 @@ class _StudyContentScreenState extends State<StudyContentScreen>
   Timer? _idle;
   Future<bool>? _inFlight;
   int _revision = 0, _savedRevision = 0;
-  bool _saving = false, _leaving = false;
+  bool _saving = false, _leaving = false, _exporting = false;
   String? _error, _tagError;
   bool get _dirty => _savedRevision != _revision;
 
@@ -208,6 +211,33 @@ class _StudyContentScreenState extends State<StudyContentScreen>
     await widget.onVisualize(text);
   }
 
+  Future<void> _export() async {
+    if (_exporting || widget.onExport == null || widget.initial.unavailable)
+      return;
+    setState(() => _exporting = true);
+    try {
+      if (!await _save() || !mounted || _dirty) return;
+      final snapshot = StudyContent.create([
+        for (final s in _drafts)
+          StudySection(title: s.title.text, text: s.text.text),
+      ], _subjects);
+      FocusScope.of(context).unfocus();
+      await widget.onExport!(snapshot);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Cannot prepare study export. Return to the notebook and try again.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !_dirty && !_saving,
@@ -239,6 +269,18 @@ class _StudyContentScreenState extends State<StudyContentScreen>
           ],
         ),
         actions: [
+          if (widget.onExport != null)
+            IconButton(
+              tooltip: 'Export selected study text',
+              onPressed:
+                  _exporting ||
+                      _saving ||
+                      widget.initial.unavailable ||
+                      _drafts.isEmpty
+                  ? null
+                  : _export,
+              icon: const Icon(Icons.ios_share_outlined),
+            ),
           IconButton(
             tooltip: 'Save study content',
             onPressed: _saving || !_dirty ? null : () => _save(),

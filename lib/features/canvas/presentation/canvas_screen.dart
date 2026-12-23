@@ -22,6 +22,7 @@ import 'package:swordnote/features/canvas/domain/stroke_spatial_index.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
 import 'package:swordnote/features/canvas/models/study_content.dart';
 import 'package:swordnote/features/canvas/presentation/study_content_screen.dart';
+import 'package:swordnote/features/study/export/notebook_text_export_screen.dart';
 import 'package:swordnote/features/projects/presentation/connected_notes_screen.dart';
 import 'package:swordnote/features/sources/presentation/reading_sources_screen.dart';
 import 'package:swordnote/features/sources/presentation/pdf_bookshelf_screen.dart';
@@ -1509,14 +1510,17 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
 
   Future<void> _openStudyContent() async {
     if (!_loaded || _loadFailed) return;
+    final openingOwner = _currentVisualOwner();
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => StudyContentScreen(
           noteTitle: _title,
           initial: _studyContent,
           onSave: (content) async {
-            _currentVisualOwner();
-            if (!await _saveNote(force: true) || !mounted) {
+            if (_currentVisualOwner() != openingOwner ||
+                !await _saveNote(force: true) ||
+                !mounted ||
+                _currentVisualOwner() != openingOwner) {
               throw StateError('Notebook could not be saved.');
             }
             final owner = _currentVisualOwner();
@@ -1527,6 +1531,22 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
               setState(() => _studyContent = content);
               ref.invalidate(savedNotesProvider);
             }
+          },
+          onExport: (content) async {
+            if (!mounted || _currentVisualOwner() != openingOwner) {
+              throw StateError('Notebook profile changed.');
+            }
+            final auth = ref.read(authUserProvider).asData;
+            if (auth == null || auth.value?.id != openingOwner) {
+              throw StateError('Notebook profile unavailable.');
+            }
+            await Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => NotebookTextExportScreen(
+                noteTitle: _title,
+                content: content,
+                owner: openingOwner,
+              )),
+            );
           },
           onVisualize: (text) async {
             if (!mounted) return;

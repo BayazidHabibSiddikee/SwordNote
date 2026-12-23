@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swordnote/features/canvas/models/study_content.dart';
@@ -163,4 +164,42 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('export waits for successful save of newest typed text', (
+    tester,
+  ) async {
+    final exported = <StudyContent>[];
+    var writes = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: StudyContentScreen(
+          noteTitle: 'Study',
+          initial: StudyContent.create([
+            const StudySection(title: 'A', text: 'before'),
+          ], []),
+          onSave: (_) async {
+            if (++writes == 1) throw StateError('disk full');
+          },
+          onVisualize: (_) async {},
+          onExport: (content) async => exported.add(content),
+        ),
+      ),
+    );
+    final field = find.byKey(const ValueKey('study-section-text-0'));
+    await tester.scrollUntilVisible(
+      field,
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.enterText(field, 'Newest edited evidence');
+    await tester.pump();
+    final action = find.byTooltip('Export selected study text');
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(exported, isEmpty);
+    expect(find.text('Save failed'), findsOneWidget);
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(exported.single.sections.single.text, 'Newest edited evidence');
+    expect(writes, 2);
+  });
 }
