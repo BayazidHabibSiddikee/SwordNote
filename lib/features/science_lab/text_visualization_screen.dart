@@ -5,10 +5,16 @@ import 'visualization_request.dart';
 import 'recognized_candidates.dart';
 import 'formula_engine.dart';
 import 'formula_visualization_screen.dart';
+import 'formula_snapshot.dart';
 
 class TextVisualizationScreen extends StatefulWidget {
-  const TextVisualizationScreen({super.key, this.initialText = ''});
+  const TextVisualizationScreen({
+    super.key,
+    this.initialText = '',
+    this.onSaveFormula,
+  });
   final String initialText;
+  final Future<void> Function(FormulaSnapshot)? onSaveFormula;
 
   @override
   State<TextVisualizationScreen> createState() =>
@@ -80,7 +86,11 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       FocusScope.of(context).unfocus();
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => FormulaVisualizationScreen(model: formula),
+          builder: (_) => FormulaVisualizationScreen(
+            model: formula,
+            source: _text.text,
+            onSave: widget.onSaveFormula,
+          ),
         ),
       );
       return;

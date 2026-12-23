@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:swordnote/core/theme/theme.dart';
 import 'formula_engine.dart';
+import 'formula_snapshot.dart';
 
 String _number(double n) {
   if (n.abs() >= 1e6 || (n != 0 && n.abs() < .001))
@@ -10,8 +11,17 @@ String _number(double n) {
 }
 
 class FormulaVisualizationScreen extends StatefulWidget {
-  const FormulaVisualizationScreen({super.key, required this.model});
+  const FormulaVisualizationScreen({
+    super.key,
+    required this.model,
+    this.source,
+    this.initialSnapshot,
+    this.onSave,
+  });
   final FormulaModel model;
+  final String? source;
+  final FormulaSnapshot? initialSnapshot;
+  final Future<void> Function(FormulaSnapshot)? onSave;
   @override
   State<FormulaVisualizationScreen> createState() =>
       _FormulaVisualizationScreenState();
@@ -24,7 +34,8 @@ class _FormulaVisualizationScreenState
   late RangeValues _domain;
   late final Map<String, TextEditingController> _controllers;
   final Map<String, String> _errors = {};
-  FormulaModel get model => widget.model;
+  bool _saving = false;
+  FormulaModel get model => widget.initialSnapshot?.model ?? widget.model;
   @override
   void initState() {
     super.initState();
@@ -37,9 +48,19 @@ class _FormulaVisualizationScreenState
       _ => model.variables.first.symbol,
     };
     _resetDomain();
+    final saved = widget.initialSnapshot;
+    if (saved != null) {
+      _values = Map.of(saved.values);
+      _axis = saved.axis;
+      _domain = RangeValues(saved.domainMin, saved.domainMax);
+    }
     _controllers = {
       for (final v in model.variables)
-        v.symbol: TextEditingController(text: _number(v.initial)),
+        v.symbol: TextEditingController(
+          text: saved == null
+              ? _number(v.initial)
+              : saved.values[v.symbol]!.toString(),
+        ),
     };
   }
 
@@ -86,6 +107,40 @@ class _FormulaVisualizationScreenState
     });
   }
 
+  Future<void> _save() async {
+    if (_saving || widget.onSave == null || _errors.isNotEmpty) return;
+    setState(() => _saving = true);
+    try {
+      final snapshot = FormulaSnapshot.capture(
+        source:
+            widget.source ?? widget.initialSnapshot?.source ?? model.equation,
+        model: model,
+        values: _values,
+        axis: _axis,
+        domainMin: _domain.start,
+        domainMax: _domain.end,
+      );
+      await widget.onSave!(snapshot);
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Visualization saved to notebook on this device.'),
+          ),
+        );
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not save visualization. Check your inputs or notebook and retry.',
+            ),
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final result = _errors.isEmpty ? model.evaluate(_values) : null;
@@ -102,6 +157,24 @@ class _FormulaVisualizationScreenState
     return Scaffold(
       appBar: AppBar(
         title: const Text('Formula visualization'),
+        actions: [
+          if (widget.onSave != null)
+            IconButton(
+              tooltip: 'Save visualization to notebook',
+              onPressed:
+                  _saving ||
+                      _errors.isNotEmpty ||
+                      (result == null && plot == null)
+                  ? null
+                  : _save,
+              icon: _saving
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.bookmark_add_outlined),
+            ),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(58),
           child: Container(
@@ -248,9 +321,15 @@ class _FormulaVisualizationScreenState
                             ),
                           ],
                         ),
-                        const Text(
-                          'Starting values are samples. Edit them to match your problem.',
+                        Text(
+                          widget.initialSnapshot == null
+                              ? 'Starting values are samples. Edit them to match your problem.'
+                              : 'Restored your saved values. Edit or reset to samples.',
                         ),
+                        if (widget.onSave != null)
+                          const Text(
+                            'Use the bookmark button to save a local snapshot.',
+                          ),
                         const SizedBox(height: 12),
                         for (final v in model.variables) ...[
                           Text(

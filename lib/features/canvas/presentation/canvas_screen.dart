@@ -24,6 +24,9 @@ import 'package:swordnote/features/chemistry/pubchem_service.dart';
 import 'package:swordnote/features/math/desmos_graph_embed.dart';
 import 'package:swordnote/features/subscription/providers/subscription_providers.dart';
 import 'package:swordnote/features/study/presentation/study_cards_screen.dart';
+import 'package:swordnote/features/science_lab/formula_snapshot.dart';
+import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
+import 'package:swordnote/features/science_lab/visual_study_library_screen.dart';
 import 'package:swordnote/providers/biology_providers.dart';
 import 'package:swordnote/providers/canvas_providers.dart';
 import 'package:swordnote/providers/chemistry_providers.dart';
@@ -1253,6 +1256,64 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     }
   }
 
+  String? _currentVisualOwner() {
+    if (!mounted || !_loaded || _loadFailed)
+      throw StateError('Notebook is unavailable.');
+    final owner = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    if (_ownerUserId != null && _ownerUserId != owner) {
+      throw StateError('Notebook owner has changed.');
+    }
+    return owner;
+  }
+
+  Future<void> _saveFormulaSnapshot(FormulaSnapshot snapshot) async {
+    _currentVisualOwner();
+    if (!await _saveNote(force: true) || !mounted) {
+      throw StateError('Notebook could not be saved.');
+    }
+    final owner = _currentVisualOwner();
+    await ref
+        .read(canvasRepositoryProvider)
+        .saveFormulaPin(_noteId, owner, snapshot);
+  }
+
+  Future<void> _openVisualization() async {
+    if (!_loaded || _loadFailed) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TextVisualizationScreen(
+          initialText: _recognitionResult ?? '',
+          onSaveFormula: _saveFormulaSnapshot,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openVisualStudyLibrary() async {
+    if (!_loaded || _loadFailed) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => VisualStudyLibraryScreen(
+          noteTitle: _title,
+          initialText: _recognitionResult ?? '',
+          load: () async {
+            final owner = _currentVisualOwner();
+            return ref
+                .read(canvasRepositoryProvider)
+                .listFormulaPins(_noteId, owner);
+          },
+          save: _saveFormulaSnapshot,
+          remove: (id) async {
+            final owner = _currentVisualOwner();
+            await ref
+                .read(canvasRepositoryProvider)
+                .removeFormulaPin(_noteId, owner, id);
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> _openStudyCards() async {
     if (!_loaded || _loadFailed) return;
     await Navigator.of(context).push(
@@ -1862,14 +1923,16 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                           icon: const Icon(Icons.style_outlined),
                           onPressed: _openStudyCards,
                         ),
+                        IconButton(
+                          tooltip: 'Saved visualizations',
+                          icon: const Icon(Icons.bookmarks_outlined),
+                          onPressed: _openVisualStudyLibrary,
+                        ),
                         if ((_recognitionResult ?? '').trim().isNotEmpty)
                           IconButton(
                             tooltip: 'Visualize recognized text',
                             icon: const Icon(Icons.auto_graph),
-                            onPressed: () => Navigator.of(context).pushNamed(
-                              '/visualize',
-                              arguments: _recognitionResult,
-                            ),
+                            onPressed: _openVisualization,
                           ),
                         TextButton(
                           key: const ValueKey('study-tray-toggle'),
@@ -1908,11 +1971,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                   onMathOcr: _recognizeMathWithMathpix,
                                   onSolveEquation: _solveEquation,
                                   onAskAi: _askAiAboutNote,
-                                  onVisualize: () =>
-                                      Navigator.of(context).pushNamed(
-                                        '/visualize',
-                                        arguments: _recognitionResult ?? '',
-                                      ),
+                                  onVisualize: _openVisualization,
                                   canGenerateCad:
                                       canUseCad && _strokes.isNotEmpty,
                                   onGenerateCad: _sendSketchToCad,

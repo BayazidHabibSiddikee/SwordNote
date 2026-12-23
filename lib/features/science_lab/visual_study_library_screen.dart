@@ -1,0 +1,176 @@
+import 'package:flutter/material.dart';
+
+import 'formula_snapshot.dart';
+import 'formula_visualization_screen.dart';
+import 'text_visualization_screen.dart';
+
+class VisualStudyLibraryScreen extends StatefulWidget {
+  const VisualStudyLibraryScreen({
+    super.key,
+    required this.noteTitle,
+    required this.load,
+    required this.save,
+    required this.remove,
+    this.initialText = '',
+  });
+
+  final String noteTitle, initialText;
+  final Future<List<SavedFormulaPin>> Function() load;
+  final Future<void> Function(FormulaSnapshot) save;
+  final Future<void> Function(String) remove;
+
+  @override
+  State<VisualStudyLibraryScreen> createState() =>
+      _VisualStudyLibraryScreenState();
+}
+
+class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
+  late Future<List<SavedFormulaPin>> _pins = widget.load();
+  bool _removing = false;
+
+  void _reload() {
+    if (!mounted) return;
+    final next = widget.load();
+    setState(() {
+      _pins = next;
+    });
+  }
+
+  Future<void> _new() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TextVisualizationScreen(
+          initialText: widget.initialText,
+          onSaveFormula: widget.save,
+        ),
+      ),
+    );
+    _reload();
+  }
+
+  Future<void> _open(FormulaSnapshot snapshot) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FormulaVisualizationScreen(
+          model: snapshot.model,
+          source: snapshot.source,
+          initialSnapshot: snapshot,
+          onSave: widget.save,
+        ),
+      ),
+    );
+    _reload();
+  }
+
+  Future<void> _remove(String id) async {
+    if (_removing) return;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remove saved visualization?'),
+        content: const Text('Your original note and ink stay unchanged.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirm != true) return;
+    setState(() => _removing = true);
+    try {
+      await widget.remove(id);
+      _reload();
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Unable to remove visualization. Try again.'),
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => _removing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Saved visualizations')),
+    body: SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: FutureBuilder<List<SavedFormulaPin>>(
+            future: _pins,
+            builder: (context, result) => ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(
+                  widget.noteTitle,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Keep experiments with this note. Saved equations stay on this device; other science animations can be explored but not saved yet.',
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: _new,
+                  icon: const Icon(Icons.add),
+                  label: const Text('New visualization'),
+                ),
+                const SizedBox(height: 12),
+                if (result.connectionState != ConnectionState.done)
+                  const Center(child: CircularProgressIndicator())
+                else if (result.hasError)
+                  TextButton(
+                    onPressed: _reload,
+                    child: const Text(
+                      'Could not load saved visualizations. Retry',
+                    ),
+                  )
+                else if ((result.data ?? []).isEmpty)
+                  const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text(
+                        'No visualizations saved yet. Open a formula, adjust its values and save it here.',
+                      ),
+                    ),
+                  )
+                else
+                  for (final pin in result.data!) _pinTile(pin),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _pinTile(SavedFormulaPin pin) {
+    final snapshot = pin.snapshot;
+    return Card(
+      child: ListTile(
+        title: Text(snapshot?.model.equation ?? 'Unavailable saved formula'),
+        subtitle: Text(
+          snapshot == null
+              ? 'Unsupported or invalid saved data. You can remove this item.'
+              : '${snapshot.model.title}\n${snapshot.values.entries.map((v) => '${v.key} = ${v.value}').join(' · ')}\nGraph: ${snapshot.axis} · ${snapshot.domainMin}–${snapshot.domainMax}',
+        ),
+        isThreeLine: true,
+        onTap: snapshot == null ? null : () => _open(snapshot),
+        trailing: IconButton(
+          tooltip: 'Remove saved visualization',
+          onPressed: _removing ? null : () => _remove(pin.id),
+          icon: const Icon(Icons.delete_outline),
+        ),
+      ),
+    );
+  }
+}

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:swordnote/app.dart';
 import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
+import 'package:swordnote/features/science_lab/formula_snapshot.dart';
 import 'package:swordnote/providers/model_providers.dart';
 import 'package:swordnote/providers/canvas_providers.dart';
 import 'package:swordnote/providers/chemistry_providers.dart';
@@ -183,6 +184,87 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('49.05 N at 9.81 m/s²'), findsOneWidget);
     expect(repository.savedNote?.strokes, hasLength(1));
+  });
+
+  testWidgets('Notebook pins exact formula state, reopens it and retains ink', (tester) async {
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    Future<void> open([String? id]) async {
+      await tester.pumpWidget(ProviderScope(
+        key: ValueKey(id ?? 'new-note'),
+        overrides: [
+          modelServiceProvider.overrideWithValue(_FakeModelService(text: 'F = mg')),
+          canvasRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: MaterialApp(home: CanvasScreen(noteId: id)),
+      ));
+      await tester.pumpAndSettle();
+    }
+    await open();
+    await tester.dragFrom(const Offset(150, 300), const Offset(80, 30));
+    await tester.pump(const Duration(milliseconds: 901));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Visualize recognized text'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('visualize-submit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('visualize-submit')));
+    await tester.pumpAndSettle();
+    final mass = find.byKey(const ValueKey('formula-input-m'));
+    final gravity = find.byKey(const ValueKey('formula-input-g'));
+    await tester.scrollUntilVisible(mass, 180, scrollable: find.byType(Scrollable).first);
+    await tester.enterText(mass, '7.125');
+    await tester.scrollUntilVisible(gravity, 140, scrollable: find.byType(Scrollable).first);
+    await tester.enterText(gravity, '8');
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    expect(find.text('57 N'), findsOneWidget);
+    final dropdown = find.byType(DropdownButtonFormField<String>);
+    await tester.scrollUntilVisible(dropdown, 180, scrollable: find.byType(Scrollable).first);
+    await tester.tap(dropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gravity (m/s²)').last);
+    await tester.pumpAndSettle();
+    final range = find.byKey(const ValueKey('formula-domain'));
+    await tester.scrollUntilVisible(range, 150, scrollable: find.byType(Scrollable).first);
+    tester.widget<RangeSlider>(range).onChanged!(const RangeValues(5, 10));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Save visualization to notebook'));
+    await tester.pumpAndSettle();
+    expect(repository.savedPins, hasLength(1));
+    final saved = repository.savedPins.single.snapshot!;
+    expect(saved.values, {'m': 7.125, 'g': 8.0});
+    expect(saved.axis, 'g');
+    expect(saved.domainMin, 5);
+    expect(saved.domainMax, 10);
+    final stored = repository.savedNote!;
+    expect(stored.strokes, hasLength(1));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await open(stored.id);
+    await tester.tap(find.byTooltip('Saved visualizations'));
+    await tester.pumpAndSettle();
+    expect(find.text('F = mg'), findsOneWidget);
+    await tester.tap(find.text('F = mg'));
+    await tester.pumpAndSettle();
+    expect(find.text('57 N'), findsOneWidget);
+    await tester.scrollUntilVisible(range, 180, scrollable: find.byType(Scrollable).first);
+    expect(tester.widget<RangeSlider>(range).values, const RangeValues(5, 10));
+    expect(tester.widget<RangeSlider>(range).min, 1.62);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Remove saved visualization'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    expect(repository.savedPins, isEmpty);
+    expect(repository.savedNote?.strokes, hasLength(1));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Canvas grid can be hidden and shown', (tester) async {
@@ -1154,6 +1236,18 @@ class _FakeAiTutorService extends AiTutorService {
 
 class _FakeCanvasRepository extends CanvasRepository {
   CanvasNote? savedNote;
+  final savedPins = <SavedFormulaPin>[];
+  @override
+  Future<List<SavedFormulaPin>> listFormulaPins(String noteId, String? ownerId) async =>
+    savedNote?.id == noteId ? List.of(savedPins) : [];
+  @override
+  Future<void> saveFormulaPin(String noteId, String? ownerId, FormulaSnapshot snapshot) async {
+    if (savedNote?.id != noteId) throw StateError('Missing note');
+    savedPins.add(SavedFormulaPin(id: CanvasNote.createId(), payload: snapshot.encode(), createdAt: DateTime.now()));
+  }
+  @override
+  Future<void> removeFormulaPin(String noteId, String? ownerId, String pinId) async =>
+    savedPins.removeWhere((pin) => pin.id == pinId);
 
   @override
   Future<void> save(CanvasNote note) async => savedNote = note;

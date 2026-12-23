@@ -2,6 +2,7 @@ import 'package:path/path.dart' as path;
 import 'package:sqflite/sqflite.dart';
 
 import '../models/canvas_note.dart';
+import '../../science_lab/formula_snapshot.dart';
 
 class CanvasRepository {
   Future<Database>? _database;
@@ -12,7 +13,7 @@ class CanvasRepository {
     final databasePath = path.join(await getDatabasesPath(), 'swordnote.db');
     return openDatabase(
       databasePath,
-      version: 4,
+      version: 5,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE canvas_notes (
@@ -28,6 +29,7 @@ class CanvasRepository {
             updated_at INTEGER NOT NULL
           )
         ''');
+        await _createFormulaPins(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -45,16 +47,142 @@ class CanvasRepository {
             "ALTER TABLE canvas_notes ADD COLUMN flashcards_json TEXT NOT NULL DEFAULT '[]'",
           );
         }
+        if (oldVersion < 5) await _createFormulaPins(db);
       },
     );
   }
 
-  Future<void> save(CanvasNote note) async {
-    await (await database).insert(
-      'canvas_notes',
-      note.toRow(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
+  static Future<void> _createFormulaPins(Database db) async {
+    await db.execute('''CREATE TABLE IF NOT EXISTS note_formula_pins (
+      id TEXT PRIMARY KEY,
+      note_id TEXT NOT NULL,
+      owner_user_id TEXT,
+      payload TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    )''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS note_formula_pins_note ON note_formula_pins(note_id, created_at)',
     );
+  }
+
+  Future<List<SavedFormulaPin>> listFormulaPins(
+    String noteId,
+    String? ownerId,
+  ) async {
+    final rows = await (await database).rawQuery(
+      '''
+      SELECT p.id, p.payload, p.created_at FROM note_formula_pins p
+      JOIN canvas_notes n ON n.id = p.note_id
+      WHERE p.note_id = ? AND p.owner_user_id IS n.owner_user_id
+        AND (n.owner_user_id IS NULL OR n.owner_user_id = ?)
+      ORDER BY p.created_at DESC, p.id DESC
+      LIMIT 101
+    ''',
+      [noteId, ownerId],
+    );
+    return rows
+        .map(
+          (r) => SavedFormulaPin(
+            id: r['id'] as String,
+            payload: r['payload'] as String,
+            createdAt: DateTime.fromMillisecondsSinceEpoch(
+              r['created_at'] as int,
+            ),
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  Future<String?> _requireVisibleNote(
+    Transaction tx,
+    String noteId,
+    String? ownerId,
+  ) async {
+    final rows = await tx.query(
+      'canvas_notes',
+      columns: ['owner_user_id'],
+      where: 'id = ? AND (owner_user_id IS NULL OR owner_user_id = ?)',
+      whereArgs: [noteId, ownerId],
+      limit: 1,
+    );
+    if (rows.isEmpty)
+      throw StateError('Save or open a visible notebook first.');
+    return rows.single['owner_user_id'] as String?;
+  }
+
+  Future<void> saveFormulaPin(
+    String noteId,
+    String? ownerId,
+    FormulaSnapshot snapshot,
+  ) async {
+    // Check the serialized representation at the persistence boundary too.
+    final payload = FormulaSnapshot.decode(snapshot.encode()).encode();
+    await (await database).transaction((tx) async {
+      final noteOwner = await _requireVisibleNote(tx, noteId, ownerId);
+      final count =
+          Sqflite.firstIntValue(
+            await tx.rawQuery(
+              'SELECT COUNT(*) FROM note_formula_pins WHERE note_id = ? AND owner_user_id IS ?',
+              [noteId, noteOwner],
+            ),
+          ) ??
+          0;
+      if (count >= 100)
+        throw StateError(
+          'This notebook has 100 saved formulas. Remove one before adding another.',
+        );
+      await tx.insert('note_formula_pins', {
+        'id': CanvasNote.createId(),
+        'note_id': noteId,
+        'owner_user_id': noteOwner,
+        'payload': payload,
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      });
+    });
+  }
+
+  Future<void> removeFormulaPin(
+    String noteId,
+    String? ownerId,
+    String pinId,
+  ) async {
+    await (await database).transaction((tx) async {
+      final noteOwner = await _requireVisibleNote(tx, noteId, ownerId);
+      await tx.delete(
+        'note_formula_pins',
+        where: 'note_id = ? AND id = ? AND owner_user_id IS ?',
+        whereArgs: [noteId, pinId, noteOwner],
+      );
+    });
+  }
+
+  Future<void> save(CanvasNote note) async {
+    await (await database).transaction((tx) async {
+      // The existing sync flow may explicitly claim device drafts on sign-in.
+      // Claim only their local pins; never move pins between account owners.
+      if (note.ownerUserId != null) {
+        final drafts = await tx.query(
+          'canvas_notes',
+          columns: ['id'],
+          where: 'id = ? AND owner_user_id IS NULL',
+          whereArgs: [note.id],
+          limit: 1,
+        );
+        if (drafts.isNotEmpty) {
+          await tx.update(
+            'note_formula_pins',
+            {'owner_user_id': note.ownerUserId},
+            where: 'note_id = ? AND owner_user_id IS NULL',
+            whereArgs: [note.id],
+          );
+        }
+      }
+      await tx.insert(
+        'canvas_notes',
+        note.toRow(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    });
   }
 
   Future<CanvasNote?> getById(String id) async {
