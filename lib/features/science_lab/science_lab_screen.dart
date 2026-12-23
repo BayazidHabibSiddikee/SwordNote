@@ -3,11 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'science_models.dart';
+import 'visualization_request.dart';
 
 enum _Demo { projectile, pendulum, molecule, reaction }
 
 class ScienceLabScreen extends StatefulWidget {
-  const ScienceLabScreen({super.key});
+  const ScienceLabScreen({super.key, this.initialRequest});
+  final VisualizationRequest? initialRequest;
   @override
   State<ScienceLabScreen> createState() => _ScienceLabScreenState();
 }
@@ -19,6 +21,8 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
   double _speed = 16, _angle = 45, _length = 1, _amplitude = 15;
   int _molecule = 0;
   bool _running = false;
+  BalancedReaction? _customReaction;
+  String? _requestDescription;
   Projectile get _projectile => Projectile(speed: _speed, angleDegrees: _angle);
   Pendulum get _pendulum =>
       Pendulum(length: _length, amplitudeDegrees: _amplitude);
@@ -26,6 +30,26 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
   @override
   void initState() {
     super.initState();
+    final request = widget.initialRequest;
+    if (request != null) {
+      _demo = switch (request.kind) {
+        VisualizationKind.projectile => _Demo.projectile,
+        VisualizationKind.pendulum => _Demo.pendulum,
+        VisualizationKind.molecule => _Demo.molecule,
+        VisualizationKind.reaction => _Demo.reaction,
+      };
+      _requestDescription = request.description;
+      if (request.projectile != null) {
+        _speed = request.projectile!.speed;
+        _angle = request.projectile!.angleDegrees;
+      }
+      if (request.pendulum != null) {
+        _length = request.pendulum!.length;
+        _amplitude = request.pendulum!.amplitudeDegrees;
+      }
+      _molecule = request.moleculeIndex ?? 0;
+      _customReaction = request.reaction;
+    }
     _clock =
         AnimationController(vsync: this, duration: const Duration(seconds: 4))
           ..addStatusListener((status) {
@@ -48,6 +72,8 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
   void _select(_Demo demo) => setState(() {
     _reset();
     _demo = demo;
+    _requestDescription = null;
+    _customReaction = null;
   });
 
   void _toggle() {
@@ -88,7 +114,7 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          '$label: ${value.toStringAsFixed(unit == 'm' ? 1 : 0)} $unit',
+          '$label: ${value.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '')} $unit',
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         Slider(
@@ -117,19 +143,34 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
       _Demo.reaction => 'Conservation of atoms',
     };
     final description = switch (_demo) {
-      _Demo.projectile => 'Ideal motion on level ground, with constant gravity and no air resistance.',
-      _Demo.pendulum => 'Small-angle approximation, with no friction. Change the length to see the period change.',
-      _Demo.molecule => 'Rotate an idealized ball-and-stick model. Bond angles are approximate; atom sizes are schematic.',
-      _Demo.reaction => 'A schematic atom rearrangement, not a physical reaction mechanism or rate.',
+      _Demo.projectile =>
+        'Ideal motion on level ground, with constant gravity and no air resistance.',
+      _Demo.pendulum =>
+        'Small-angle approximation, with no friction. Change the length to see the period change.',
+      _Demo.molecule =>
+        'Rotate an idealized ball-and-stick model. Bond angles are approximate; atom sizes are schematic.',
+      _Demo.reaction =>
+        'A schematic atom rearrangement, not a physical reaction mechanism or rate.',
     };
     return Scaffold(
-      appBar: AppBar(title: const Text('Science Lab')),
+      appBar: AppBar(
+        title: const Text('Science Lab'),
+        actions: [
+          IconButton(
+            tooltip: 'Text to visualize',
+            icon: const Icon(Icons.edit_note),
+            onPressed: () => Navigator.of(context).pushNamed('/visualize'),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              'Learn by experimenting',
+              _requestDescription == null
+                  ? 'Learn by experimenting'
+                  : 'From your text',
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 4),
@@ -141,12 +182,16 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
                 ChoiceChip(
                   label: const Text('Physics'),
                   selected: !chemistry,
-                  onSelected: (_) => _select(_Demo.projectile),
+                  onSelected: (selected) {
+                    if (selected) _select(_Demo.projectile);
+                  },
                 ),
                 ChoiceChip(
                   label: const Text('Chemistry'),
                   selected: chemistry,
-                  onSelected: (_) => _select(_Demo.molecule),
+                  onSelected: (selected) {
+                    if (selected) _select(_Demo.molecule);
+                  },
                 ),
               ],
             ),
@@ -165,7 +210,9 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
                             _Demo.reaction => 'Reaction',
                           }),
                           selected: _demo == d,
-                          onSelected: (_) => _select(d),
+                          onSelected: (selected) {
+                            if (selected) _select(d);
+                          },
                         ),
                       )
                       .toList(),
@@ -179,7 +226,7 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
                   children: [
                     Text(title, style: Theme.of(context).textTheme.titleLarge),
                     const SizedBox(height: 6),
-                    Text(description),
+                    Text(_requestDescription ?? description),
                     const SizedBox(height: 12),
                     AspectRatio(
                       aspectRatio: 1.55,
@@ -199,12 +246,25 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
                                 _projectile,
                                 _pendulum,
                                 molecules[_molecule],
+                                _customReaction,
                               ),
                             ),
                           ),
                         ),
                       ),
                     ),
+                    if (_demo == _Demo.reaction)
+                      AnimatedBuilder(
+                        animation: _clock,
+                        builder: (_, _) => Text(
+                          _clock.value == 0
+                              ? 'Reactants'
+                              : _clock.value == 1
+                              ? 'Products'
+                              : 'Schematic atom rearrangement',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
                     const SizedBox(height: 12),
                     Wrap(
                       spacing: 8,
@@ -242,20 +302,18 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
                       _slider(
                         'Launch speed',
                         _speed,
-                        5,
-                        30,
+                        1,
+                        100,
                         (v) => _speed = v,
                         'm/s',
-                        divisions: 25,
                       ),
                       _slider(
                         'Launch angle',
                         _angle,
-                        15,
-                        75,
+                        1,
+                        89,
                         (v) => _angle = v,
                         '°',
-                        divisions: 12,
                       ),
                       _readout(
                         'Range',
@@ -273,20 +331,18 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
                       _slider(
                         'Length',
                         _length,
-                        .5,
-                        2,
+                        .1,
+                        10,
                         (v) => _length = v,
                         'm',
-                        divisions: 15,
                       ),
                       _slider(
                         'Amplitude',
                         _amplitude,
-                        5,
+                        1,
                         20,
                         (v) => _amplitude = v,
                         '°',
-                        divisions: 3,
                       ),
                       _readout(
                         'Period',
@@ -310,17 +366,30 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
                       ),
                       _readout('Shape', molecules[_molecule].geometry),
                       _readout('Bond angle', molecules[_molecule].angle),
-                      const Text('H: white  ·  O: red  ·  C: graphite'),
-                    ] else ...[
                       const Text(
-                        '2H₂ + O₂ → 2H₂O',
-                        style: TextStyle(
+                        'H: white  ·  O: red  ·  C: graphite  ·  N: blue',
+                      ),
+                    ] else ...[
+                      Text(
+                        _customReaction?.equation ?? '2H₂ + O₂ → 2H₂O',
+                        style: const TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      _readout('Hydrogen atoms', '4 → 4'),
-                      _readout('Oxygen atoms', '2 → 2'),
+                      if (_customReaction == null) ...[
+                        _readout('Hydrogen atoms', '4 → 4'),
+                        _readout('Oxygen atoms', '2 → 2'),
+                      ] else ...[
+                        for (final entry in _customReaction!.atomCounts.entries)
+                          _readout(
+                            '${entry.key} atoms',
+                            '${entry.value} → ${entry.value}',
+                          ),
+                        const Text(
+                          'Atoms are regrouped schematically; no reaction rate or mechanism is predicted.',
+                        ),
+                      ],
                     ],
                   ],
                 ),
@@ -359,12 +428,14 @@ class _LabPainter extends CustomPainter {
     this.projectile,
     this.pendulum,
     this.molecule,
+    this.customReaction,
   );
   final _Demo demo;
   final double t;
   final Projectile projectile;
   final Pendulum pendulum;
   final Molecule molecule;
+  final BalancedReaction? customReaction;
 
   static const ink = Color(0xFF7DD3FC);
   static const muted = Color(0xFF334155);
@@ -448,7 +519,8 @@ class _LabPainter extends CustomPainter {
       c.drawCircle(point(t), 8, Paint()..color = const Color(0xFFFBBF24));
     } else if (demo == _Demo.pendulum) {
       final pivot = Offset(s.width / 2, 18);
-      final arm = (s.height - 45) * pendulum.length / 2;
+      final arm =
+          (s.height - 45) * pendulum.length / math.max(pendulum.length, .4);
       final a = pendulum.angleAt(t * pendulum.period);
       final bob = pivot + Offset(arm * math.sin(a), arm * math.cos(a));
       c.drawLine(
@@ -497,10 +569,45 @@ class _LabPainter extends CustomPainter {
             (atom.element == ChemicalElement.hydrogen ? .055 : .085);
         _atom(c, points[i].p, r, atom.element);
       }
+    } else if (customReaction != null) {
+      final particles = customReaction!.particlesAt(t);
+      final radius =
+          math.min(s.width, s.height) * (particles.length > 16 ? .032 : .050);
+      for (final p in particles) {
+        final pos = Offset(p.x * s.width, p.y * s.height);
+        final color = switch (p.symbol) {
+          'H' => const Color(0xFFE2E8F0),
+          'O' => const Color(0xFFF87171),
+          'C' => const Color(0xFF94A3B8),
+          'N' => const Color(0xFF60A5FA),
+          _ => const Color(0xFFFBBF24),
+        };
+        c.drawCircle(pos, radius, Paint()..color = color);
+        c.drawCircle(
+          pos,
+          radius,
+          Paint()
+            ..color = Colors.white30
+            ..style = PaintingStyle.stroke,
+        );
+        final label = TextPainter(
+          text: TextSpan(
+            text: p.symbol,
+            style: TextStyle(
+              color: const Color(0xFF101C2D),
+              fontSize: radius * .85,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        label.paint(c, pos - Offset(label.width / 2, label.height / 2));
+        label.dispose();
+      }
     } else {
-      final points = reactionAt(t)
-          .map((p) => Offset(p.x * s.width, p.y * s.height))
-          .toList();
+      final points = reactionAt(
+        t,
+      ).map((p) => Offset(p.x * s.width, p.y * s.height)).toList();
       final bonds = t < .25
           ? [(0, 1), (2, 3), (4, 5)]
           : t > .75

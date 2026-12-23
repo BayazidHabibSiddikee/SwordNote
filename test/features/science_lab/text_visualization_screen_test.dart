@@ -1,0 +1,57 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
+
+void main() {
+  testWidgets('typed values produce a computed visual, not a preset', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const MaterialApp(home: TextVisualizationScreen()));
+    final field = find.byKey(const ValueKey('visualization-input'));
+    await tester.enterText(field, 'Projectile at 20 m/s at 30°');
+    await tester.tap(find.text('Visualize'));
+    await tester.pumpAndSettle();
+    expect(find.text('From your text'), findsOneWidget);
+    expect(find.text('Projectile motion'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('35.32 m'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('35.32 m'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets(
+    'recognition text is editable and invalid equations do not animate',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: TextVisualizationScreen(initialText: 'N2 + H2 -> NH3'),
+        ),
+      );
+      final field = find.byKey(const ValueKey('visualization-input'));
+      expect(find.text('N2 + H2 -> NH3'), findsOneWidget);
+      await tester.tap(find.text('Visualize'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Equation is not balanced'), findsOneWidget);
+      expect(find.text('From your text'), findsNothing);
+      await tester.enterText(field, 'N2 + 3H2 -> 2NH3');
+      await tester.tap(find.text('Visualize'));
+      await tester.pumpAndSettle();
+      expect(find.text('Conservation of atoms'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('N₂ + 3H₂ → 2NH₃'),
+        160,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('N₂ + 3H₂ → 2NH₃'), findsOneWidget);
+      expect(find.text('2 → 2'), findsOneWidget);
+      expect(find.text('6 → 6'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

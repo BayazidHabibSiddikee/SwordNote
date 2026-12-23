@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:swordnote/app.dart';
+import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
 import 'package:swordnote/providers/model_providers.dart';
 import 'package:swordnote/providers/canvas_providers.dart';
 import 'package:swordnote/providers/chemistry_providers.dart';
@@ -241,6 +242,40 @@ void main() {
     expect(find.text('Graph: y = x^2'), findsNothing);
     expect(find.byIcon(Icons.show_chart), findsNothing);
     expect(find.text('Generate CAD from this sketch'), findsNothing);
+  });
+
+  testWidgets('Recognized note text can open real offline visualization', (tester) async {
+    final model = _FakeModelService(text: 'Projectile at 20 m/s at 30°');
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        modelServiceProvider.overrideWithValue(model),
+        canvasRepositoryProvider.overrideWithValue(_FakeCanvasRepository()),
+      ],
+      child: MaterialApp(
+        home: const CanvasScreen(),
+        routes: {
+          '/visualize': (context) => TextVisualizationScreen(
+            initialText: ModalRoute.of(context)!.settings.arguments! as String),
+        },
+      ),
+    ));
+    await tester.pump();
+    await tester.drag(
+      find.descendant(of: find.byType(InteractiveViewer),
+        matching: find.byType(GestureDetector)).first, const Offset(80,40));
+    await tester.pump(const Duration(milliseconds: 901));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Visualize text'));
+    await tester.tap(find.text('Visualize text'));
+    await tester.pumpAndSettle();
+    expect(find.text('Projectile at 20 m/s at 30°'), findsWidgets);
+    await tester.tap(find.text('Visualize'));
+    await tester.pumpAndSettle();
+    expect(find.text('Projectile motion'), findsOneWidget);
   });
 
   testWidgets('Pro can recognize canvas ink with Mathpix', (tester) async {

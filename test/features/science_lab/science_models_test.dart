@@ -20,13 +20,27 @@ void main() {
     expect(p.angleAt(p.period), closeTo(p.angleAt(0), 1e-9));
   });
   test('molecule bond endpoints valid and formulas match atoms', () {
-    expect(molecules.map((m) => m.atoms.length), [3, 3, 5]);
+    expect(molecules.map((m) => m.atoms.length), [3, 3, 5, 4]);
     for (final m in molecules) {
       for (final b in m.bonds) {
         expect(b.a, inInclusiveRange(0, m.atoms.length - 1));
         expect(b.b, inInclusiveRange(0, m.atoms.length - 1));
         expect(b.a, isNot(b.b));
       }
+    }
+  });
+  test('visualized bond angles agree with the displayed geometry', () {
+    final expected = [104.5, 180.0, 109.5, 107.0];
+    for (var i = 0; i < molecules.length; i++) {
+      final m = molecules[i];
+      final a = m.atoms[1], b = m.atoms[2];
+      final dot = a.x * b.x + a.y * b.y + a.z * b.z;
+      final magnitude =
+          math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z) *
+          math.sqrt(b.x * b.x + b.y * b.y + b.z * b.z);
+      final degrees =
+          math.acos((dot / magnitude).clamp(-1.0, 1.0)) * 180 / math.pi;
+      expect(degrees, closeTo(expected[i], .2), reason: m.formula);
     }
   });
   test('reaction preserves 4 H and 2 O throughout animation', () {

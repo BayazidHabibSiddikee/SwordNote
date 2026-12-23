@@ -12,7 +12,14 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MaterialApp(home: ScienceLabScreen()));
     expect(find.text('Projectile motion'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('play-pause')),
+      160,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('play-pause')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('play-pause')));
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('Pause'), findsOneWidget);

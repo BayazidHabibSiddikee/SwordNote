@@ -138,6 +138,12 @@ class _ActionGrid extends StatelessWidget {
         route: '/canvas',
       ),
       _ActionTile(
+        icon: Icons.auto_graph,
+        title: 'Text to visualize',
+        subtitle: 'Turn STEM questions into working models',
+        route: '/visualize',
+      ),
+      _ActionTile(
         icon: Icons.biotech_outlined,
         title: 'Science Lab',
         subtitle: 'Interactive physics & chemistry animations',

@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'features/cad/presentation/cad_screen.dart';
 import 'features/science_lab/science_lab_screen.dart';
+import 'features/science_lab/text_visualization_screen.dart';
 import 'features/canvas/presentation/canvas_screen.dart';
 import 'features/canvas/presentation/notes_screen.dart';
 import 'features/auth/presentation/account_screen.dart';
@@ -44,6 +45,10 @@ class SwordNoteApp extends ConsumerWidget {
         '/': (_) => const OnboardingGate(),
         '/canvas': (_) => const CanvasScreen(),
         '/science-lab': (_) => const ScienceLabScreen(),
+        '/visualize': (context) {
+          final text = ModalRoute.of(context)?.settings.arguments;
+          return TextVisualizationScreen(initialText: text is String ? text : '');
+        },
         '/cad': (context) {
           final argument = ModalRoute.of(context)?.settings.arguments;
           return CadScreen(

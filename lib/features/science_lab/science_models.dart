@@ -93,6 +93,18 @@ const molecules = [
       (a: 0, b: 4, order: 1),
     ],
   ),
+  Molecule(
+    'NH₃',
+    'Trigonal pyramidal',
+    '107°',
+    [
+      (element: ChemicalElement.nitrogen, x: 0.0, y: 0.0, z: 0.0),
+      (element: ChemicalElement.hydrogen, x: 0.928, y: 0.372, z: 0.0),
+      (element: ChemicalElement.hydrogen, x: -0.464, y: 0.372, z: 0.804),
+      (element: ChemicalElement.hydrogen, x: -0.464, y: 0.372, z: -0.804),
+    ],
+    [(a: 0, b: 1, order: 1), (a: 0, b: 2, order: 1), (a: 0, b: 3, order: 1)],
+  ),
 ];
 
 typedef Particle = ({ChemicalElement element, double x, double y});

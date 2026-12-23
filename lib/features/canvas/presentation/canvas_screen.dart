@@ -1748,6 +1748,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                     onMathOcr: _recognizeMathWithMathpix,
                     onSolveEquation: _solveEquation,
                     onAskAi: _askAiAboutNote,
+                    onVisualize: () => Navigator.of(context).pushNamed(
+                      '/visualize', arguments: _recognitionResult ?? '',
+                    ),
                     canGenerateCad: canUseCad && _strokes.isNotEmpty,
                     onGenerateCad: _sendSketchToCad,
                   ),
@@ -2033,6 +2036,7 @@ class _ResultPanel extends StatelessWidget {
   final VoidCallback onMathOcr;
   final VoidCallback onSolveEquation;
   final VoidCallback onAskAi;
+  final VoidCallback onVisualize;
   final bool canGenerateCad;
   final VoidCallback onGenerateCad;
   const _ResultPanel({
@@ -2047,6 +2051,7 @@ class _ResultPanel extends StatelessWidget {
     this.onMathOcr = _noop,
     this.onSolveEquation = _noop,
     this.onAskAi = _noop,
+    this.onVisualize = _noop,
     this.canGenerateCad = false,
     this.onGenerateCad = _noop,
   });
@@ -2075,6 +2080,14 @@ class _ResultPanel extends StatelessWidget {
               style: const TextStyle(fontSize: 16, fontFamily: 'monospace'),
             ),
             const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: result!.trim().isEmpty ? null : onVisualize,
+                icon: const Icon(Icons.auto_graph),
+                label: const Text('Visualize text'),
+              ),
+            ),
             Align(
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(
