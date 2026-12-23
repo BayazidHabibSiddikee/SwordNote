@@ -56,3 +56,27 @@ Next implement actual export destination selection and import preview with
 strict size checking and confirmation; test canceled/failed/repeated import and
 export. Native handset file picker, Android database behavior, encrypted backups,
 PDF and sync remain separate tests. No APK/release/paid calls in this phase.
+
+## File workflow (stage 15b)
+
+Settings → Backup & restore. Prepare a saved snapshot and inspect all nine
+record counts, then explicitly approve the private-file warning before opening
+a system destination picker. Restore likewise reads a selected JSON file,
+checks size while streaming, validates structure and embedded images, shows
+counts, and requires an explicit restore-as-copies confirmation. Cancellation
+is not success; a failed operation can retry without modifying originals.
+Profile changes invalidate pending previews. After restore, the real notebook
+library, projects, and due-review providers refresh.
+
+The native Android and Darwin file picker implementations are pinned to
+2.4.1 and 2.7.1, with platform interface 4.5.0 (official pub.dev archive
+checksums). The top-level federated file picker was not adopted because its
+Linux D-Bus dependency would have required changing the already tested math
+parser dependency. Linux and Windows use the existing file_selector save
+dialog; Android/iOS/macOS use the direct native picker. macOS has user-selected
+read/write entitlement only. Web export is intentionally unavailable; no
+web database claim. The destination is selected by the student; no default
+cloud upload, file sharing, or arbitrary path write. File pickers and actual
+destination writes still need native handset/desktop acceptance; tests mock
+the OS picker, test real bounded file bytes, and use host SQLite in the
+repository integration tests.

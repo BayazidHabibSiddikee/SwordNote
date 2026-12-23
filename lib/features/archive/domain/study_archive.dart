@@ -15,7 +15,7 @@ typedef ArchiveRow = Map<String, Object?>;
 /// A non-executable, versioned snapshot. No account identifiers, filesystem
 /// paths, credentials or database metadata are part of the archive schema.
 class StudyArchive {
-  StudyArchive._(this._encoded, this.counts);
+  StudyArchive._(this._encoded, this.counts, this.byteLength);
 
   static const format = 'swordnote-study-archive';
   static const version = 1;
@@ -62,6 +62,7 @@ class StudyArchive {
 
   final String _encoded;
   final Map<String, int> counts;
+  final int byteLength;
   Uint8List get bytes => Uint8List.fromList(utf8.encode(_encoded));
 
   static Never _invalid([String reason = 'Invalid or unsupported archive.']) =>
@@ -198,6 +199,7 @@ class StudyArchive {
         Map.unmodifiable({
           for (final entry in rows.entries) entry.key: entry.value.length,
         }),
+        bytes.length,
       );
     } on FormatException {
       rethrow;

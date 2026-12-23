@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:swordnote/core/theme/theme.dart';
 import 'package:swordnote/features/auth/providers/auth_providers.dart';
 import 'package:swordnote/providers/model_providers.dart';
+import '../../archive/presentation/archive_screen.dart';
 
 class StudentSettingsScreen extends ConsumerStatefulWidget {
   const StudentSettingsScreen({super.key});
@@ -146,6 +147,19 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
                 const ListTile(
                   title: Text('Notes'),
                   subtitle: Text('Saved locally on this device.'),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  title: const Text('Backup & restore'),
+                  subtitle: const Text(
+                    'Keep a portable copy of your study work.',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ArchiveScreen(),
+                    ),
+                  ),
                 ),
                 const Divider(height: 1),
                 ListTile(

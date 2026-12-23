@@ -109,9 +109,12 @@ class StudyArchiveRepository {
       }
       return StudyArchive.capture(snapshot);
     });
-    await _verifyImages(archive.restoreRows(null)['canvas_notes']!);
+    await validate(archive);
     return archive;
   }
+
+  Future<void> validate(StudyArchive archive) =>
+      _verifyImages(archive.restoreRows(null)['canvas_notes']!);
 
   Future<void> restore(StudyArchive archive, String? ownerId) async {
     final rows = archive.restoreRows(ownerId);
