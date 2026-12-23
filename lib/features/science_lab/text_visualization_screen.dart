@@ -185,7 +185,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                         maxLines: 5,
                         maxLength: 512,
                         decoration: InputDecoration(
-                          hintText: 'Projectile at 20 m/s at 30 degrees',
+                          hintText: 'F = mg, c = n/V, or y = sin(x)',
                           labelText: 'One complete equation or question',
                           errorText: _error,
                           errorMaxLines: 5,
@@ -277,7 +277,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                 ),
               const SizedBox(height: 12),
               const Text(
-                'Supported physics formulas and explicit mathematical equations produce real editable models and plots. Unknown physical meanings remain unspecified. Motion, molecule geometry and balanced chemical equations are also supported.',
+                'Supported physics and chemistry formulas and explicit mathematical equations produce real editable models and plots. Unknown physical meanings remain unspecified. Motion, molecule geometry and balanced chemical equations are also supported.',
                 style: TextStyle(color: AppTheme.muted),
               ),
             ],

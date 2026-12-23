@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'science_models.dart';
 import 'visualization_request.dart';
+import 'stoichiometry_screen.dart';
 
 enum _Demo { projectile, pendulum, molecule, reaction }
 
@@ -376,6 +377,23 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
                         ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          _clock.stop();
+                          setState(() => _running = false);
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => StoichiometryScreen(
+                                reaction:
+                                    _customReaction ??
+                                    BalancedReaction.parse('2H2 + O2 -> 2H2O'),
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.calculate_outlined),
+                        label: const Text('Explore mole ratios'),
                       ),
                       if (_customReaction == null) ...[
                         _readout('Hydrogen atoms', '4 → 4'),

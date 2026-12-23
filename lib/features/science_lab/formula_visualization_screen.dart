@@ -219,9 +219,12 @@ class _FormulaVisualizationScreenState
               padding: const EdgeInsets.all(16),
               children: [
                 Text(
-                  model.scene == FormulaScene.generic
-                      ? 'MATHEMATICS / RELATIONSHIP'
-                      : 'PHYSICS / VALIDATED RELATIONSHIP',
+                  switch (model.scene) {
+                    FormulaScene.generic => 'MATHEMATICS / RELATIONSHIP',
+                    FormulaScene.concentration ||
+                    FormulaScene.amount => 'CHEMISTRY / VALIDATED RELATIONSHIP',
+                    _ => 'PHYSICS / VALIDATED RELATIONSHIP',
+                  },
                   style: const TextStyle(
                     color: AppTheme.accentText,
                     fontSize: 11,
@@ -378,6 +381,7 @@ class _FormulaVisualizationScreenState
                         ),
                         const SizedBox(height: 8),
                         DropdownButtonFormField<String>(
+                          isExpanded: true,
                           initialValue: _axis,
                           decoration: const InputDecoration(
                             labelText: 'Horizontal-axis variable',
@@ -388,6 +392,8 @@ class _FormulaVisualizationScreenState
                                 value: v.symbol,
                                 child: Text(
                                   '${v.label}${v.unit.isEmpty ? '' : ' (${v.unit})'}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                           ],
@@ -467,6 +473,21 @@ class _FormulaVisualizationScreenState
                               fontSize: 12,
                             ),
                           ),
+                          const SizedBox(height: 12),
+                          ExpansionTile(
+                            title: const Text('Computed value table'),
+                            subtitle: const Text(
+                              'Five evenly spaced domain samples',
+                            ),
+                            children: [
+                              for (var i = 0; i <= 4; i++)
+                                _tableRow(
+                                  axis,
+                                  _domain.start +
+                                      (_domain.end - _domain.start) * i / 4,
+                                ),
+                            ],
+                          ),
                         ],
                       ],
                     ),
@@ -476,6 +497,27 @@ class _FormulaVisualizationScreenState
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _tableRow(FormulaVariable axis, double x) {
+    final y = model.evaluate({..._values, _axis: x});
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      child: Row(
+        children: [
+          Expanded(child: Text('${axis.symbol} = ${_number(x)} ${axis.unit}')),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              y == null
+                  ? 'Undefined'
+                  : '${model.output} = ${_number(y)} ${model.unit}',
+              textAlign: TextAlign.end,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -490,6 +532,11 @@ class _FormulaVisualizationScreenState
     FormulaScene.density => 'Mass in a volume',
     FormulaScene.speed => 'Distance and elapsed time',
     FormulaScene.elastic => 'Restoring force',
+    FormulaScene.pressure => 'Force spread over area',
+    FormulaScene.wave => 'Wavelength and frequency',
+    FormulaScene.frequency => 'Period and frequency',
+    FormulaScene.concentration => 'Solute per solution volume (schematic)',
+    FormulaScene.amount => 'Mass, molar mass and amount',
     FormulaScene.generic => 'Mathematical relationship',
   };
 }
@@ -722,6 +769,119 @@ class _FormulaScenePainter extends CustomPainter {
           Offset(cx - 44, box.bottom + 9),
         );
         _label(canvas, label, const Offset(12, 9), color: AppTheme.accentText);
+      case FormulaScene.pressure:
+        final width = 42 + 80 * (values['A']! / 5);
+        final contact = Rect.fromCenter(
+          center: Offset(cx, cy + 12),
+          width: width,
+          height: 32,
+        );
+        canvas.drawRect(contact, block);
+        canvas.drawLine(
+          Offset(12, contact.bottom + 2),
+          Offset(s.width - 12, contact.bottom + 2),
+          line,
+        );
+        if (values['F']! > 0)
+          arrow(Offset(cx, 14), Offset(cx, contact.top - 2));
+        _label(
+          canvas,
+          'F = ${_number(values['F']!)} N',
+          const Offset(10, 10),
+          color: AppTheme.accentText,
+        );
+        _label(
+          canvas,
+          'A = ${_number(values['A']!)} m²',
+          Offset(cx - 44, contact.bottom + 12),
+        );
+        _label(
+          canvas,
+          label,
+          Offset(12, s.height - 25),
+          color: AppTheme.accentText,
+        );
+      case FormulaScene.wave:
+      case FormulaScene.frequency:
+        final graph = Path();
+        final left = 14.0, width = s.width - 28;
+        // Two cycles for illustration: relative horizontal span represents λ or T.
+        for (var i = 0; i <= 120; i++) {
+          final x = left + width * i / 120;
+          final y = cy + math.sin(4 * math.pi * i / 120) * s.height * .19;
+          if (i == 0) {
+            graph.moveTo(x, y);
+          } else {
+            graph.lineTo(x, y);
+          }
+        }
+        canvas.drawPath(graph, line);
+        final y = s.height - 28;
+        arrow(Offset(left, y), Offset(left + width / 2, y));
+        final caption = model.scene == FormulaScene.wave
+            ? 'λ = ${_number(values['L']!)} m'
+            : 'T = ${_number(values['T']!)} s';
+        _label(canvas, caption, Offset(left, y - 18));
+        _label(canvas, label, const Offset(12, 10), color: AppTheme.accentText);
+      case FormulaScene.concentration:
+        final vessel = Rect.fromCenter(
+          center: Offset(cx, cy),
+          width: 104,
+          height: 82,
+        );
+        canvas.drawRect(vessel, line);
+        canvas.drawRect(
+          Rect.fromLTRB(
+            vessel.left + 2,
+            vessel.top + 16,
+            vessel.right - 2,
+            vessel.bottom - 2,
+          ),
+          block,
+        );
+        final dots = (16 * result / (result + 2)).round();
+        for (var i = 0; i < dots; i++) {
+          canvas.drawCircle(
+            Offset(
+              vessel.left + 13 + (i % 4) * 25,
+              vessel.top + 24 + (i ~/ 4) * 15,
+            ),
+            3.5,
+            Paint()..color = AppTheme.accentText,
+          );
+        }
+        _label(
+          canvas,
+          'V = ${_number(values['V']!)} L',
+          Offset(cx - 39, vessel.bottom + 8),
+        );
+        _label(canvas, label, const Offset(12, 10), color: AppTheme.accentText);
+      case FormulaScene.amount:
+        final balance = Rect.fromCenter(
+          center: Offset(cx, cy + 12),
+          width: 100,
+          height: 40,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(balance, const Radius.circular(8)),
+          block,
+        );
+        canvas.drawLine(
+          Offset(cx - 63, balance.top - 3),
+          Offset(cx + 63, balance.top - 3),
+          line,
+        );
+        _label(
+          canvas,
+          label,
+          Offset(cx - 39, balance.top + 12),
+          color: AppTheme.accentText,
+        );
+        _label(
+          canvas,
+          'M = ${_number(values['M']!)} g/mol',
+          const Offset(12, 10),
+        );
       case FormulaScene.generic:
         break;
     }

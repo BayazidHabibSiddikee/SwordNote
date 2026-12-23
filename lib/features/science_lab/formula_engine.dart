@@ -12,6 +12,11 @@ enum FormulaScene {
   density,
   speed,
   elastic,
+  pressure,
+  wave,
+  frequency,
+  concentration,
+  amount,
   generic,
 }
 
@@ -171,6 +176,10 @@ class FormulaParser {
     'y = x²',
     'y = 1/x',
     'z = 2*x + a',
+    'P = F/A',
+    'v = fλ',
+    'c = n/V',
+    'n = m/M',
   ];
   static const _mass = FormulaVariable('m', 'Mass', 'kg', 5, .1, 20);
   static const _gravity = FormulaVariable(
@@ -366,6 +375,93 @@ class FormulaParser {
             const FormulaVariable('x', 'Displacement', 'm', .2, 0, 2),
           ],
           rhs: 'k*x',
+        ),
+        (
+          forms: {'P=F/A', 'p=F/A'},
+          equation: 'P = F/A',
+          output: 'P',
+          title: 'Average contact pressure',
+          unit: 'Pa',
+          info:
+              'Normal force spread uniformly over a positive contact area. Pressure is force per unit area, not a structural safety rating.',
+          scene: FormulaScene.pressure,
+          variables: [
+            const FormulaVariable('F', 'Normal force', 'N', 20, 0, 200),
+            const FormulaVariable('A', 'Contact area', 'm²', .5, .01, 5),
+          ],
+          rhs: 'F/A',
+        ),
+        (
+          forms: {'v=fλ', 'v=λf', 'v=flambda', 'v=lambdaf', 'v=fL'},
+          equation: 'v = fλ',
+          output: 'v',
+          title: 'Wave speed',
+          unit: 'm/s',
+          info:
+              'For a periodic traveling wave, speed equals frequency times wavelength. The diagram is a schematic spatial wave, not wave propagation over time.',
+          scene: FormulaScene.wave,
+          variables: [
+            const FormulaVariable('f', 'Frequency', 'Hz', 5, .1, 100),
+            const FormulaVariable('L', 'Wavelength λ', 'm', 2, .01, 10),
+          ],
+          rhs: 'f*L',
+        ),
+        (
+          forms: {'f=1/T'},
+          equation: 'f = 1/T',
+          output: 'f',
+          title: 'Frequency and period',
+          unit: 'Hz',
+          info:
+              'Period is the positive duration of one cycle. Frequency is cycles per second.',
+          scene: FormulaScene.frequency,
+          variables: [const FormulaVariable('T', 'Period', 's', .5, .01, 10)],
+          rhs: '1/T',
+        ),
+        (
+          forms: {'c=n/V', 'C=n/V'},
+          equation: 'c = n/V',
+          output: 'c',
+          title: 'Molar concentration',
+          unit: 'mol/L',
+          info:
+              'Amount of solute in moles divided by total solution volume in liters. This is analytical concentration, not activity or chemical equilibrium.',
+          scene: FormulaScene.concentration,
+          variables: [
+            const FormulaVariable('n', 'Solute amount', 'mol', .5, 0, 5),
+            const FormulaVariable('V', 'Solution volume', 'L', .25, .01, 5),
+          ],
+          rhs: 'n/V',
+        ),
+        (
+          forms: {'n=m/M'},
+          equation: 'n = m/M',
+          output: 'n',
+          title: 'Amount of substance',
+          unit: 'mol',
+          info:
+              'Mass in grams divided by the positive molar mass in grams per mole. Enter a molar mass from your textbook; no element identification is inferred.',
+          scene: FormulaScene.amount,
+          variables: [
+            const FormulaVariable('m', 'Mass', 'g', 18, 0, 500),
+            const FormulaVariable('M', 'Molar mass', 'g/mol', 18, 1, 500),
+          ],
+          rhs: 'm/M',
+        ),
+        (
+          forms: {'m=nM', 'm=Mn'},
+          equation: 'm = nM',
+          output: 'm',
+          title: 'Mass from moles',
+          unit: 'g',
+          info:
+              'Amount in moles times molar mass in grams per mole. Use a known molar mass; this example does not identify a substance.',
+          scene: FormulaScene.amount,
+          variables: [
+            const FormulaVariable('n', 'Amount', 'mol', 2, 0, 10),
+            const FormulaVariable('M', 'Molar mass', 'g/mol', 18, 1, 500),
+          ],
+          rhs: 'n*M',
         ),
       ];
 
