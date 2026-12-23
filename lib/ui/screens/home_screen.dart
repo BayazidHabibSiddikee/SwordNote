@@ -138,6 +138,12 @@ class _ActionGrid extends StatelessWidget {
         route: '/canvas',
       ),
       _ActionTile(
+        icon: Icons.biotech_outlined,
+        title: 'Science Lab',
+        subtitle: 'Interactive physics & chemistry animations',
+        route: '/science-lab',
+      ),
+      _ActionTile(
         icon: Icons.architecture,
         title: 'CAD Sketch',
         subtitle: 'Multi-view → CadQuery',

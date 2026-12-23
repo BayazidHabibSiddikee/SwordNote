@@ -10,6 +10,7 @@ STEM smart notebook for students and educators. Write on an infinite canvas and 
 - **Chemistry and biology** — recognized molecule names look up PubChem structures; 2D diagrams can be saved with a note, Pro users can view 3D conformers, and bundled biology diagrams can be placed on the canvas.
 - **AI study help** — ask questions or generate flashcards from recognized note text and relevant saved notes. Free accounts have five monthly queries; Pro accounts have unlimited access.
 - **CAD generation** — Pro users can send selected canvas regions and additional views to the authenticated FastAPI service for CadQuery generation and STEP export.
+- **Offline Science Lab** — animate ideal projectile motion, a small-angle pendulum, rotating molecular geometry (H₂O, CO₂, CH₄), and balanced water-formation atom rearrangement. Adjust parameters, pause, scrub and reset. The reaction illustration is not a kinetic or mechanistic simulation.
 - **Contextual tools** — graphing, chemistry, biology, AI, and CAD actions appear when the canvas has relevant content.
 
 ## Tech stack

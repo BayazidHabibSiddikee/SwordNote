@@ -3,7 +3,9 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import 'features/cad/presentation/cad_screen.dart';
+import 'features/science_lab/science_lab_screen.dart';
 import 'features/canvas/presentation/canvas_screen.dart';
 import 'features/canvas/presentation/notes_screen.dart';
 import 'features/auth/presentation/account_screen.dart';
@@ -41,6 +43,7 @@ class SwordNoteApp extends ConsumerWidget {
       routes: {
         '/': (_) => const OnboardingGate(),
         '/canvas': (_) => const CanvasScreen(),
+        '/science-lab': (_) => const ScienceLabScreen(),
         '/cad': (context) {
           final argument = ModalRoute.of(context)?.settings.arguments;
           return CadScreen(

@@ -139,6 +139,11 @@ void main() {
     expect(find.text('Math Solver'), findsOneWidget);
     expect(find.text('Chemistry'), findsOneWidget);
     expect(find.text('CAD Sketch'), findsOneWidget);
+    expect(find.text('Science Lab'), findsOneWidget);
+    await tester.ensureVisible(find.text('Science Lab'));
+    await tester.tap(find.text('Science Lab'));
+    await tester.pumpAndSettle();
+    expect(find.text('Projectile motion'), findsOneWidget);
   });
 
   testWidgets('Canvas exposes six brush choices and updates selection', (
