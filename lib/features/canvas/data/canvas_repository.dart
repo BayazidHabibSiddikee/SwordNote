@@ -2,6 +2,7 @@ import 'package:path/path.dart' as path;
 import 'package:sqflite/sqflite.dart';
 
 import '../models/canvas_note.dart';
+import '../models/study_content.dart';
 import '../../science_lab/formula_snapshot.dart';
 
 class CanvasRepository {
@@ -13,7 +14,7 @@ class CanvasRepository {
     final databasePath = path.join(await getDatabasesPath(), 'swordnote.db');
     return openDatabase(
       databasePath,
-      version: 5,
+      version: 6,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE canvas_notes (
@@ -30,6 +31,7 @@ class CanvasRepository {
           )
         ''');
         await _createFormulaPins(db);
+        await _createStudyContent(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -48,6 +50,7 @@ class CanvasRepository {
           );
         }
         if (oldVersion < 5) await _createFormulaPins(db);
+        if (oldVersion < 6) await _createStudyContent(db);
       },
     );
   }
@@ -156,6 +159,58 @@ class CanvasRepository {
     });
   }
 
+  static Future<void> _createStudyContent(Database db) async {
+    await db.execute('''CREATE TABLE IF NOT EXISTS note_study_content (
+      note_id TEXT NOT NULL,
+      owner_scope TEXT NOT NULL,
+      payload TEXT NOT NULL,
+      PRIMARY KEY(note_id, owner_scope)
+    )''');
+  }
+
+  static String _ownerScope(String? owner) =>
+      owner == null ? 'guest' : 'account:$owner';
+
+  static const _joinStudyContent = '''
+    SELECT n.*, s.payload AS study_payload
+    FROM canvas_notes n
+    LEFT JOIN note_study_content s ON s.note_id = n.id
+      AND s.owner_scope = CASE WHEN n.owner_user_id IS NULL THEN 'guest'
+        ELSE 'account:' || n.owner_user_id END
+  ''';
+
+  Future<void> saveStudyContent(
+    String noteId,
+    String? ownerId,
+    StudyContent study,
+  ) async {
+    final payload = study.encode();
+    if (StudyContent.decode(payload).unavailable)
+      throw const FormatException('Invalid study content.');
+    await (await database).transaction((tx) async {
+      final noteOwner = await _requireVisibleNote(tx, noteId, ownerId);
+      final scope = _ownerScope(noteOwner);
+      final existing = await tx.query(
+        'note_study_content',
+        columns: ['payload'],
+        where: 'note_id = ? AND owner_scope = ?',
+        whereArgs: [noteId, scope],
+        limit: 1,
+      );
+      if (existing.isNotEmpty &&
+          StudyContent.decode(existing.single['payload']).unavailable) {
+        throw StateError(
+          'Existing study data is unavailable; it has not been overwritten.',
+        );
+      }
+      await tx.insert('note_study_content', {
+        'note_id': noteId,
+        'owner_scope': scope,
+        'payload': payload,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    });
+  }
+
   Future<void> save(CanvasNote note) async {
     await (await database).transaction((tx) async {
       // The existing sync flow may explicitly claim device drafts on sign-in.
@@ -175,6 +230,13 @@ class CanvasRepository {
             where: 'note_id = ? AND owner_user_id IS NULL',
             whereArgs: [note.id],
           );
+          await tx.update(
+            'note_study_content',
+            {'owner_scope': _ownerScope(note.ownerUserId)},
+            where: "note_id = ? AND owner_scope = 'guest'",
+            whereArgs: [note.id],
+            conflictAlgorithm: ConflictAlgorithm.ignore,
+          );
         }
       }
       await tx.insert(
@@ -186,29 +248,24 @@ class CanvasRepository {
   }
 
   Future<CanvasNote?> getById(String id) async {
-    final rows = await (await database).query(
-      'canvas_notes',
-      where: 'id = ?',
-      whereArgs: [id],
-      limit: 1,
+    final rows = await (await database).rawQuery(
+      '$_joinStudyContent WHERE n.id = ? LIMIT 1',
+      [id],
     );
     return rows.isEmpty ? null : CanvasNote.fromRow(rows.single);
   }
 
   Future<List<CanvasNote>> listNotes() async {
-    final rows = await (await database).query(
-      'canvas_notes',
-      orderBy: 'updated_at DESC',
+    final rows = await (await database).rawQuery(
+      '$_joinStudyContent ORDER BY n.updated_at DESC',
     );
     return rows.map(CanvasNote.fromRow).toList(growable: false);
   }
 
   Future<List<CanvasNote>> listNotesForUser(String userId) async {
-    final rows = await (await database).query(
-      'canvas_notes',
-      where: 'owner_user_id = ?',
-      whereArgs: [userId],
-      orderBy: 'updated_at DESC',
+    final rows = await (await database).rawQuery(
+      '$_joinStudyContent WHERE n.owner_user_id = ? ORDER BY n.updated_at DESC',
+      [userId],
     );
     return rows.map(CanvasNote.fromRow).toList(growable: false);
   }

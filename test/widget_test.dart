@@ -21,6 +21,8 @@ import 'package:swordnote/features/onboarding/data/onboarding_repository.dart';
 import 'package:swordnote/features/onboarding/providers/onboarding_providers.dart';
 import 'package:swordnote/features/canvas/data/canvas_repository.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
+import 'package:swordnote/features/canvas/models/study_content.dart';
+import 'package:swordnote/features/canvas/domain/note_library.dart';
 import 'package:swordnote/services/api/mathpix_service.dart';
 import 'package:swordnote/services/api/math_solver_service.dart';
 import 'package:swordnote/services/api/ai_tutor_service.dart';
@@ -265,6 +267,76 @@ void main() {
     expect(repository.savedPins, isEmpty);
     expect(repository.savedNote?.strokes, hasLength(1));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Mixed note saves typed sections and explicit subjects without overwriting ink', (tester) async {
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    Future<void> open([String? id]) async {
+      await tester.pumpWidget(ProviderScope(
+        key: ValueKey(id ?? 'new-study-note'),
+        overrides: [
+          modelServiceProvider.overrideWithValue(_FakeModelService(text: 'F = mg')),
+          canvasRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: MaterialApp(home: CanvasScreen(noteId: id)),
+      ));
+      await tester.pumpAndSettle();
+    }
+    await open();
+    await tester.dragFrom(const Offset(150, 300), const Offset(80, 30));
+    await tester.pump(const Duration(milliseconds: 901));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const ValueKey('open-study-content')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('open-study-content')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Physics'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+    final add=find.byKey(const ValueKey('add-study-section'));
+    await tester.scrollUntilVisible(add,180,scrollable:find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    final title=find.byKey(const ValueKey('study-section-title-0'));
+    final text=find.byKey(const ValueKey('study-section-text-0'));
+    await tester.scrollUntilVisible(title,160,scrollable:find.byType(Scrollable).first);
+    await tester.enterText(title,'History of measurement');
+    await tester.scrollUntilVisible(text,140,scrollable:find.byType(Scrollable).first);
+    await tester.enterText(text,'F=mg');
+    tester.testTextInput.hide();
+    await tester.pump(const Duration(milliseconds:1900));
+    await tester.pumpAndSettle();
+    final base=repository.savedNote!;
+    final saved=(await repository.getById(base.id))!;
+    expect(saved.strokes,hasLength(1));
+    expect(saved.recognizedText,'F = mg');
+    expect(saved.studyContent.sections.single.title,'History of measurement');
+    expect(saved.studyContent.sections.single.text,'F=mg');
+    expect(saved.studyContent.subjects,['Physics','History']);
+    expect(filterNotes([saved],query:'measurement',subjectLabel:'History'),[saved]);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await open(base.id);
+    await tester.ensureVisible(find.byKey(const ValueKey('open-study-content')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('open-study-content')));
+    await tester.pumpAndSettle();
+    expect(find.text('Physics'),findsOneWidget);
+    expect(find.text('History'),findsOneWidget);
+    await tester.scrollUntilVisible(text,180,scrollable:find.byType(Scrollable).first);
+    expect(tester.widget<TextField>(text).controller!.text,'F=mg');
+    await tester.scrollUntilVisible(find.text('Visualize typed text'),160,scrollable:find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Visualize typed text'));
+    await tester.pumpAndSettle();
+    expect(find.text('Validated input'),findsOneWidget);
+    expect(tester.takeException(),isNull);
   });
 
   testWidgets('Canvas grid can be hidden and shown', (tester) async {
@@ -735,6 +807,8 @@ void main() {
 
     expect(find.byIcon(Icons.show_chart), findsOneWidget);
     expect(find.text('Generate CAD from this sketch'), findsOneWidget);
+    await tester.ensureVisible(find.text('Recognize equation with Pro'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Recognize equation with Pro'));
     await tester.pumpAndSettle();
     expect(mathpix.calls, 1);
@@ -1237,6 +1311,16 @@ class _FakeAiTutorService extends AiTutorService {
 class _FakeCanvasRepository extends CanvasRepository {
   CanvasNote? savedNote;
   final savedPins = <SavedFormulaPin>[];
+  final savedStudy = <String,StudyContent>{};
+  CanvasNote _hydrate(CanvasNote note) => CanvasNote.fromRow({
+    ...note.toRow(),
+    if(savedStudy.containsKey(note.id)) 'study_payload':savedStudy[note.id]!.encode(),
+  });
+  @override
+  Future<void> saveStudyContent(String noteId,String? ownerId,StudyContent study) async {
+    if(savedNote?.id!=noteId) throw StateError('Missing note');
+    savedStudy[noteId]=study;
+  }
   @override
   Future<List<SavedFormulaPin>> listFormulaPins(String noteId, String? ownerId) async =>
     savedNote?.id == noteId ? List.of(savedPins) : [];
@@ -1254,7 +1338,7 @@ class _FakeCanvasRepository extends CanvasRepository {
 
   @override
   Future<CanvasNote?> getById(String id) async =>
-      savedNote?.id == id ? savedNote : null;
+      savedNote?.id == id ? _hydrate(savedNote!) : null;
 
   @override
   Future<void> updateRecognizedText(String noteId, String text) async {}
@@ -1264,7 +1348,7 @@ class _FakeCanvasRepository extends CanvasRepository {
 
   @override
   Future<List<CanvasNote>> listNotes() async =>
-      savedNote == null ? const [] : [savedNote!];
+      savedNote == null ? const [] : [_hydrate(savedNote!)];
 }
 
 

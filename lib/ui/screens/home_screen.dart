@@ -164,7 +164,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              '${noteSubject(latest).label} · Saved locally',
+                              '${noteSubjectLabels(latest).join(' · ')} · Saved locally',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(color: AppTheme.muted),
                             ),
                             const SizedBox(height: 8),
@@ -247,7 +249,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   subtitle: Text(
-                                    '${noteSubject(note).label} · Saved locally',
+                                    '${noteSubjectLabels(note).join(' · ')} · Saved locally',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                   trailing: const Icon(Icons.chevron_right),
                                   onTap: () => _open(note),

@@ -20,6 +20,8 @@ import 'package:swordnote/features/biology/biology_feature.dart';
 import 'package:swordnote/features/canvas/domain/note_library.dart';
 import 'package:swordnote/features/canvas/domain/stroke_spatial_index.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
+import 'package:swordnote/features/canvas/models/study_content.dart';
+import 'package:swordnote/features/canvas/presentation/study_content_screen.dart';
 import 'package:swordnote/features/chemistry/pubchem_service.dart';
 import 'package:swordnote/features/math/desmos_graph_embed.dart';
 import 'package:swordnote/features/subscription/providers/subscription_providers.dart';
@@ -338,6 +340,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   late String _noteId;
   String _title = 'Untitled';
   String? _ownerUserId;
+  StudyContent _studyContent = const StudyContent.empty();
   DateTime _createdAt = DateTime.now();
   bool _loaded = false;
   bool _loadFailed = false;
@@ -408,6 +411,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
             ? null
             : note.recognizedText;
         _ownerUserId = note.ownerUserId;
+        _studyContent = note.studyContent;
         _createdAt = note.createdAt;
         _strokes
           ..clear()
@@ -1314,6 +1318,43 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     );
   }
 
+  Future<void> _openStudyContent() async {
+    if (!_loaded || _loadFailed) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StudyContentScreen(
+          noteTitle: _title,
+          initial: _studyContent,
+          onSave: (content) async {
+            _currentVisualOwner();
+            if (!await _saveNote(force: true) || !mounted) {
+              throw StateError('Notebook could not be saved.');
+            }
+            final owner = _currentVisualOwner();
+            await ref
+                .read(canvasRepositoryProvider)
+                .saveStudyContent(_noteId, owner, content);
+            if (mounted) {
+              setState(() => _studyContent = content);
+              ref.invalidate(savedNotesProvider);
+            }
+          },
+          onVisualize: (text) async {
+            if (!mounted) return;
+            await Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => TextVisualizationScreen(
+                  initialText: text,
+                  onSaveFormula: _saveFormulaSnapshot,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> _openStudyCards() async {
     if (!_loaded || _loadFailed) return;
     await Navigator.of(context).push(
@@ -1956,6 +1997,18 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                         child: SingleChildScrollView(
                           child: Column(
                             children: [
+                              ListTile(
+                                key: const ValueKey('open-study-content'),
+                                leading: const Icon(Icons.edit_note),
+                                title: const Text('Typed notes & subjects'),
+                                subtitle: Text(
+                                  _studyContent.unavailable
+                                      ? 'Saved study content unavailable'
+                                      : '${_studyContent.sections.length} sections · ${_studyContent.subjects.length} subjects',
+                                ),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: _openStudyContent,
+                              ),
                               if (_recognitionResult != null ||
                                   _plotSpots != null ||
                                   (canUseCad && _strokes.isNotEmpty))

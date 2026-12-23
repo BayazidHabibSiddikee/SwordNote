@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'study_content.dart';
 
 enum BrushType { pen, pencil, marker, watercolor, airbrush, eraser }
 
@@ -53,7 +54,8 @@ class CanvasStroke {
     points: (json['points'] as List<dynamic>)
         .map((point) => CanvasPoint.fromJson(point as Map<String, dynamic>))
         .toList(growable: false),
-    pressures: (json['pressures'] as List<dynamic>?)
+    pressures:
+        (json['pressures'] as List<dynamic>?)
             ?.map((pressure) => (pressure as num).toDouble())
             .toList(growable: false) ??
         const [],
@@ -130,6 +132,8 @@ class CanvasNote {
   final List<CanvasDiagram> diagrams;
   final List<CanvasFlashcard> flashcards;
   final String recognizedText;
+  // Local-only typed content. Intentionally excluded from cloud state and base row writes.
+  final StudyContent studyContent;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -141,6 +145,7 @@ class CanvasNote {
     this.diagrams = const [],
     this.flashcards = const [],
     this.recognizedText = '',
+    this.studyContent = const StudyContent.empty(),
     required this.createdAt,
     required this.updatedAt,
   });
@@ -240,6 +245,7 @@ class CanvasNote {
           .map((card) => CanvasFlashcard.fromJson(card as Map<String, dynamic>))
           .toList(growable: false),
       recognizedText: row['recognized_text'] as String? ?? '',
+      studyContent: StudyContent.decode(row['study_payload']),
       createdAt: DateTime.fromMillisecondsSinceEpoch(row['created_at'] as int),
       updatedAt: DateTime.fromMillisecondsSinceEpoch(row['updated_at'] as int),
     );

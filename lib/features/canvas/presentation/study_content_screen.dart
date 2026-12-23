@@ -1,0 +1,427 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:swordnote/features/canvas/models/study_content.dart';
+
+class StudyContentScreen extends StatefulWidget {
+  const StudyContentScreen({
+    super.key,
+    required this.noteTitle,
+    required this.initial,
+    required this.onSave,
+    required this.onVisualize,
+  });
+
+  final String noteTitle;
+  final StudyContent initial;
+  final Future<void> Function(StudyContent) onSave;
+  final Future<void> Function(String) onVisualize;
+
+  @override
+  State<StudyContentScreen> createState() => _StudyContentScreenState();
+}
+
+class _DraftSection {
+  _DraftSection(StudySection section)
+    : title = TextEditingController(text: section.title),
+      text = TextEditingController(text: section.text);
+  final TextEditingController title, text;
+  void dispose() {
+    title.dispose();
+    text.dispose();
+  }
+}
+
+class _StudyContentScreenState extends State<StudyContentScreen>
+    with WidgetsBindingObserver {
+  static const suggestions = [
+    'Mathematics',
+    'Physics',
+    'Chemistry',
+    'Biology',
+    'Engineering',
+    'Computing',
+    'History',
+    'Languages',
+    'Economics',
+    'Art',
+  ];
+  late final List<_DraftSection> _drafts;
+  late final List<String> _subjects;
+  final _tag = TextEditingController();
+  final _deleted = <_DraftSection>[];
+  Timer? _idle;
+  Future<bool>? _inFlight;
+  int _revision = 0, _savedRevision = 0;
+  bool _saving = false, _leaving = false;
+  String? _error, _tagError;
+  bool get _dirty => _savedRevision != _revision;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _drafts = widget.initial.sections.map(_DraftSection.new).toList();
+    _subjects = List.of(widget.initial.subjects);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _idle?.cancel();
+    for (final section in [..._drafts, ..._deleted]) {
+      section.dispose();
+    }
+    _tag.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      if (_dirty) unawaited(_save());
+    }
+  }
+
+  void _changed() {
+    if (!mounted || widget.initial.unavailable) return;
+    setState(() {
+      _revision++;
+      _error = null;
+    });
+    _idle?.cancel();
+    _idle = Timer(const Duration(milliseconds: 1800), () {
+      if (mounted && _dirty) unawaited(_save());
+    });
+  }
+
+  Future<bool> _save() {
+    if (widget.initial.unavailable) return Future.value(false);
+    if (_inFlight != null) return _inFlight!;
+    if (!_dirty) return Future.value(true);
+    _idle?.cancel();
+    return _inFlight = Future<bool>.microtask(_drain);
+  }
+
+  Future<bool> _drain() async {
+    if (!mounted) {
+      _inFlight = null;
+      return false;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      do {
+        final revision = _revision;
+        final snapshot = StudyContent.create([
+          for (final s in _drafts)
+            StudySection(title: s.title.text, text: s.text.text),
+        ], _subjects);
+        await widget.onSave(snapshot);
+        if (!mounted) return true;
+        setState(() {
+          _savedRevision = revision;
+        });
+      } while (_dirty);
+      return true;
+    } on FormatException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+      return false;
+    } catch (_) {
+      if (mounted)
+        setState(
+          () => _error =
+              'Could not save study text. Your edits are retained; retry.',
+        );
+      return false;
+    } finally {
+      _inFlight = null;
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  void _addSubject(String raw) {
+    final label = raw.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (label.isEmpty ||
+        label.length > StudyContent.maxSubjectLength ||
+        _subjects.length >= StudyContent.maxSubjects) {
+      setState(() => _tagError = 'Enter 1–32 characters; up to 12 subjects.');
+      return;
+    }
+    if (_subjects.any((s) => s.toLowerCase() == label.toLowerCase())) {
+      setState(() => _tagError = 'This subject is already selected.');
+      return;
+    }
+    _subjects.add(label);
+    _tag.clear();
+    setState(() => _tagError = null);
+    _changed();
+  }
+
+  void _removeSubject(String label) {
+    _subjects.remove(label);
+    _changed();
+  }
+
+  Future<void> _removeSection(_DraftSection section) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remove this typed section?'),
+        content: const Text(
+          'Your handwriting and other sections stay unchanged.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    _drafts.remove(section);
+    _deleted.add(section);
+    _changed();
+  }
+
+  Future<void> _visualize(_DraftSection section) async {
+    final selection = section.text.selection;
+    final text =
+        selection.isValid &&
+            !selection.isCollapsed &&
+            selection.start >= 0 &&
+            selection.end <= section.text.text.length
+        ? selection.textInside(section.text.text)
+        : section.text.text;
+    if (text.trim().isEmpty) return;
+    if (!await _save() || !mounted) return;
+    FocusScope.of(context).unfocus();
+    await widget.onVisualize(text);
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_dirty && !_saving,
+    onPopInvokedWithResult: (didPop, _) async {
+      if (didPop || _leaving) return;
+      _leaving = true;
+      try {
+        if (await _save() && mounted && !_dirty) Navigator.of(context).pop();
+      } finally {
+        _leaving = false;
+      }
+    },
+    child: Scaffold(
+      appBar: AppBar(
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Typed notes & subjects'),
+            Text(
+              _saving
+                  ? 'Saving…'
+                  : _error != null
+                  ? 'Save failed'
+                  : _dirty
+                  ? 'Unsaved changes'
+                  : 'Local study text',
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Save study content',
+            onPressed: _saving || !_dirty ? null : () => _save(),
+            icon: const Icon(Icons.save_outlined),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(
+                  widget.noteTitle,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Typed sections are separate from recognized ink. Text and subjects stay on this device.',
+                ),
+                if (widget.initial.unavailable)
+                  const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text(
+                        'Saved study content cannot be read safely. It has not been overwritten.',
+                      ),
+                    ),
+                  )
+                else ...[
+                  if (_error != null)
+                    Card(
+                      child: ListTile(
+                        title: Text(_error!),
+                        trailing: TextButton(
+                          onPressed: _saving ? null : () => _save(),
+                          child: const Text('Retry'),
+                        ),
+                      ),
+                    ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Subjects and connections',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const Text('Choose more than one subject, or add your own.'),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      for (final subject in _subjects)
+                        InputChip(
+                          label: Text(subject),
+                          onDeleted: () => _removeSubject(subject),
+                        ),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      for (final subject in suggestions.where(
+                        (s) => !_subjects.any(
+                          (x) => x.toLowerCase() == s.toLowerCase(),
+                        ),
+                      ))
+                        ActionChip(
+                          label: Text(subject),
+                          onPressed: () => _addSubject(subject),
+                        ),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          key: const ValueKey('custom-subject'),
+                          controller: _tag,
+                          maxLength: StudyContent.maxSubjectLength,
+                          decoration: InputDecoration(
+                            labelText: 'Custom subject',
+                            counterText: '',
+                            errorText: _tagError,
+                          ),
+                          onSubmitted: _addSubject,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Add subject',
+                        icon: const Icon(Icons.add_circle_outline),
+                        onPressed: () => _addSubject(_tag.text),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Your typed study sections',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  if (_drafts.isEmpty)
+                    const Text(
+                      'Add a section for a definition, lecture summary, problem or project idea.',
+                    ),
+                  for (var i = 0; i < _drafts.length; i++)
+                    _section(_drafts[i], i),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    key: const ValueKey('add-study-section'),
+                    onPressed: _drafts.length >= StudyContent.maxSections
+                        ? null
+                        : () {
+                            _drafts.add(
+                              _DraftSection(
+                                const StudySection(title: '', text: ''),
+                              ),
+                            );
+                            _changed();
+                          },
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add typed section'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _section(_DraftSection draft, int index) => Card(
+    key: ObjectKey(draft),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Section ${index + 1}',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Remove typed section ${index + 1}',
+                onPressed: () => _removeSection(draft),
+                icon: const Icon(Icons.delete_outline),
+              ),
+            ],
+          ),
+          TextField(
+            key: ValueKey('study-section-title-$index'),
+            controller: draft.title,
+            maxLength: StudyContent.maxTitle,
+            decoration: const InputDecoration(labelText: 'Section title'),
+            onChanged: (_) => _changed(),
+          ),
+          TextField(
+            key: ValueKey('study-section-text-$index'),
+            controller: draft.text,
+            maxLength: StudyContent.maxSectionText,
+            minLines: 5,
+            maxLines: 12,
+            decoration: const InputDecoration(
+              labelText: 'Study text',
+              hintText: 'Explain what you learned or write an equation.',
+            ),
+            onChanged: (_) => _changed(),
+          ),
+          OutlinedButton.icon(
+            onPressed: draft.text.text.trim().isEmpty || _saving
+                ? null
+                : () => _visualize(draft),
+            icon: const Icon(Icons.auto_graph),
+            label: const Text('Visualize typed text'),
+          ),
+        ],
+      ),
+    ),
+  );
+}

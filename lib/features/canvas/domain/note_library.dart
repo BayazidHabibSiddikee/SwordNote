@@ -13,7 +13,9 @@ enum NoteSubject {
 
 /// Inference is only a UI filter; it never writes labels into existing notes.
 NoteSubject noteSubject(CanvasNote note) {
-  final text = '${note.title}\n${note.recognizedText}'.toLowerCase();
+  final text =
+      '${note.title}\n${note.recognizedText}\n${note.studyContent.searchableText}'
+          .toLowerCase();
   final subjects = <NoteSubject>[
     if (RegExp(
           r'\b(physics|projectile|pendulum|kinetic energy|gravity|force|velocity|ohm|voltage|circuit|acceleration)\b',
@@ -36,6 +38,11 @@ NoteSubject noteSubject(CanvasNote note) {
   ];
   return subjects.length == 1 ? subjects.single : NoteSubject.general;
 }
+
+List<String> noteSubjectLabels(CanvasNote note) =>
+    note.studyContent.subjects.isEmpty
+    ? [noteSubject(note).label]
+    : note.studyContent.subjects;
 
 String normalizeNoteSearch(String input) {
   var value = input.toLowerCase().trim();
@@ -62,15 +69,21 @@ List<CanvasNote> filterNotes(
   List<CanvasNote> notes, {
   String query = '',
   NoteSubject? subject,
+  String? subjectLabel,
 }) {
   final terms = normalizeNoteSearch(
     query,
   ).split(' ').where((t) => t.isNotEmpty);
   return sortedNotes(
     notes.where((note) {
-      if (subject != null && noteSubject(note) != subject) return false;
+      final label = subjectLabel ?? subject?.label;
+      if (label != null &&
+          !noteSubjectLabels(
+            note,
+          ).any((s) => s.toLowerCase() == label.toLowerCase()))
+        return false;
       final text = normalizeNoteSearch(
-        '${note.title} ${note.recognizedText} ${noteSubject(note).label}',
+        '${note.title} ${note.recognizedText} ${note.studyContent.searchableText} ${noteSubjectLabels(note).join(' ')}',
       );
       final compact = text.replaceAll(" ", "");
       return terms.every(

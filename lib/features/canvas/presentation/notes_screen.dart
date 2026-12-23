@@ -23,7 +23,7 @@ class NotesScreen extends ConsumerStatefulWidget {
 class _NotesScreenState extends ConsumerState<NotesScreen> {
   bool _syncing = false;
   final _search = TextEditingController();
-  NoteSubject? _subject;
+  String? _subject;
   @override
   void dispose() {
     _search.dispose();
@@ -101,13 +101,18 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
               ),
             ),
             data: (items) {
-              final subjects = items.map(noteSubject).toSet().toList()
-                ..sort((a, b) => a.index.compareTo(b.index));
+              final subjectMap = <String, String>{
+                for (final item in items)
+                  for (final label in noteSubjectLabels(item))
+                    label.toLowerCase(): label,
+              };
+              final subjects = subjectMap.values.toList()
+                ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
               final active = subjects.contains(_subject) ? _subject : null;
               final visible = filterNotes(
                 items,
                 query: _search.text,
-                subject: active,
+                subjectLabel: active,
               );
               return Column(
                 children: [
@@ -144,7 +149,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                       onChanged: (_) => setState(() {}),
                       decoration: const InputDecoration(
                         prefixIcon: Icon(Icons.search),
-                        hintText: 'Search notes and recognized text',
+                        hintText: 'Search notes, text, subjects',
                       ),
                     ),
                   ),
@@ -161,7 +166,7 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                         for (final subject in subjects) ...[
                           const SizedBox(width: 8),
                           ChoiceChip(
-                            label: Text(subject.label),
+                            label: Text(subject),
                             selected: active == subject,
                             onSelected: (selected) => setState(
                               () => _subject = selected ? subject : null,
@@ -244,7 +249,9 @@ class _NoteTile extends ConsumerWidget {
         ),
         title: Text(note.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: Text(
-          '${noteSubject(note).label} · ${_dateLabel(note.updatedAt, context)} · Saved locally',
+          '${noteSubjectLabels(note).join(' · ')} · ${_dateLabel(note.updatedAt, context)} · Saved locally',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
         ),
         trailing: const Icon(Icons.chevron_right),
         onTap: () async {
