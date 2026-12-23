@@ -285,7 +285,8 @@ class CanvasScreen extends ConsumerStatefulWidget {
   ConsumerState<CanvasScreen> createState() => _CanvasScreenState();
 }
 
-class _CanvasScreenState extends ConsumerState<CanvasScreen> {
+class _CanvasScreenState extends ConsumerState<CanvasScreen>
+    with WidgetsBindingObserver {
   static const double _boardSize = 100000;
   final TransformationController _transformController =
       TransformationController();
@@ -339,6 +340,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   bool _dirty = false;
   int _editRevision = 0;
   bool _saving = false;
+  bool _leaving = false;
+  Future<bool>? _saveInFlight;
+  Timer? _idleSaveTimer;
   bool _isAddingMolecule = false;
   String? _saveError;
   Timer? _saveTimer;
@@ -355,7 +359,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _saveTimer?.cancel();
+    _idleSaveTimer?.cancel();
     _recognitionTimer?.cancel();
     _transformController.dispose();
     for (final image in _diagramImages.values) {
@@ -367,6 +373,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _noteId = widget.noteId ?? CanvasNote.createId();
     if (widget.noteId == null) {
       _ownerUserId = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
@@ -446,54 +453,80 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     }
   }
 
-  Future<bool> _saveNote({bool force = false}) async {
-    if (!_loaded || _loadFailed || (!_dirty && !force)) return !_dirty;
-    if (_saving) return false;
-    final savedRevision = _editRevision;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      if (_dirty && _loaded && !_loadFailed) unawaited(_saveNote());
+    }
+  }
+
+  /// A single in-flight drain writes complete snapshots in revision order.
+  /// Recognition is part of the same snapshot, never a separate row write.
+  Future<bool> _saveNote({bool force = false}) {
+    if (!_loaded || _loadFailed) return Future.value(false);
+    if (_saveInFlight != null) return _saveInFlight!;
+    if (!_dirty && !force) return Future.value(true);
+    _idleSaveTimer?.cancel();
+    return _saveInFlight = Future<bool>.microtask(_drainSaves);
+  }
+
+  Future<bool> _drainSaves() async {
+    if (!mounted) {
+      _saveInFlight = null;
+      return false;
+    }
     setState(() => _saving = true);
     try {
-      final now = DateTime.now();
-      final note = CanvasNote(
-        id: _noteId,
-        ownerUserId: _ownerUserId,
-        title: _title,
-        strokes: _strokes
-            .map(
-              (stroke) => CanvasStroke(
-                points: List.generate(
-                  stroke.points.length,
-                  (index) => CanvasPoint(
-                    x: stroke.points[index].dx,
-                    y: stroke.points[index].dy,
-                    timestamp: stroke.timestamps[index],
+      final repository = ref.read(canvasRepositoryProvider);
+      do {
+        final savedRevision = _editRevision;
+        final now = DateTime.now();
+        final note = CanvasNote(
+          id: _noteId,
+          ownerUserId: _ownerUserId,
+          title: _title,
+          strokes: _strokes
+              .map(
+                (stroke) => CanvasStroke(
+                  points: List.generate(
+                    stroke.points.length,
+                    (index) => CanvasPoint(
+                      x: stroke.points[index].dx,
+                      y: stroke.points[index].dy,
+                      timestamp: stroke.timestamps[index],
+                    ),
                   ),
+                  pressures: stroke.pressures,
+                  colorValue: stroke.color.value,
+                  width: stroke.strokeWidth,
+                  brushType: stroke.brushType,
+                  opacity: stroke.opacity,
                 ),
-                pressures: stroke.pressures,
-                colorValue: stroke.color.value,
-                width: stroke.strokeWidth,
-                brushType: stroke.brushType,
-                opacity: stroke.opacity,
-              ),
-            )
-            .toList(growable: false),
-        diagrams: List<CanvasDiagram>.of(_diagrams, growable: false),
-        flashcards: List<CanvasFlashcard>.of(_flashcards, growable: false),
-        recognizedText: _recognitionResult ?? '',
-        createdAt: _createdAt,
-        updatedAt: now,
-      );
-      await ref.read(canvasRepositoryProvider).save(note);
-      if (!mounted) return true;
-      setState(() {
-        _dirty = _editRevision != savedRevision;
-        _saveError = null;
-      });
-      ref.invalidate(savedNotesProvider);
+              )
+              .toList(growable: false),
+          diagrams: List<CanvasDiagram>.of(_diagrams, growable: false),
+          flashcards: List<CanvasFlashcard>.of(_flashcards, growable: false),
+          recognizedText: _recognitionResult ?? '',
+          createdAt: _createdAt,
+          updatedAt: now,
+        );
+        await repository.save(note);
+        if (!mounted) return true;
+        setState(() {
+          _dirty = _editRevision != savedRevision;
+          _saveError = null;
+        });
+        ref.invalidate(savedNotesProvider);
+      } while (_dirty);
       return true;
     } catch (error) {
       if (mounted) setState(() => _saveError = 'Save failed: $error');
       return false;
     } finally {
+      _saveInFlight = null;
       if (mounted) setState(() => _saving = false);
     }
   }
@@ -647,6 +680,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _dirty = true;
       _saveError = null;
     });
+    _idleSaveTimer?.cancel();
+    _idleSaveTimer = Timer(const Duration(milliseconds: 1800), () {
+      if (mounted && _dirty) unawaited(_saveNote());
+    });
   }
 
   void _checkpointStrokeHistory() {
@@ -677,7 +714,6 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _biologyTopic = null;
       _biologyError = null;
     });
-    unawaited(_clearStoredRecognition());
     _markDirty();
     if (_strokes.isNotEmpty) {
       _scheduleRecognition();
@@ -812,7 +848,6 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
         ..clear()
         ..add(DateTime.now().millisecondsSinceEpoch);
     });
-    unawaited(_clearStoredRecognition());
   }
 
   void _onPanUpdate(DragUpdateDetails details) {
@@ -885,7 +920,6 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _currentPressures.clear();
       _currentTimestamps.clear();
     });
-    unawaited(_clearStoredRecognition());
     _markDirty();
     _scheduleRecognition();
   }
@@ -931,7 +965,6 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     final didErase = _eraserChanged;
     _eraserChanged = false;
     if (!didErase) return;
-    unawaited(_clearStoredRecognition());
     _markDirty();
     if (_strokes.isNotEmpty) {
       _scheduleRecognition();
@@ -1040,7 +1073,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _biologyTopic = biologyTopic;
       _biologyError = null;
     });
-    unawaited(_persistRecognizedText(result.text));
+    _markDirty();
 
     if (compoundName != null) {
       try {
@@ -1424,18 +1457,6 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     question.dispose();
   }
 
-  Future<void> _persistRecognizedText(String text) async {
-    try {
-      await ref
-          .read(canvasRepositoryProvider)
-          .updateRecognizedText(_noteId, text);
-    } on Object {
-      // A first-time note has no database row until its first save.
-    }
-  }
-
-  Future<void> _clearStoredRecognition() => _persistRecognizedText('');
-
   void _sendSketchToCad() {
     if (_strokes.isEmpty) return;
     setState(() {
@@ -1561,9 +1582,14 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     return PopScope<Object?>(
       canPop: !_dirty || _loadFailed,
       onPopInvokedWithResult: (didPop, result) async {
-        if (didPop || !_dirty) return;
-        final saved = await _saveNote(force: true);
-        if (saved && mounted) Navigator.of(context).pop();
+        if (didPop || !_dirty || _leaving) return;
+        _leaving = true;
+        try {
+          final saved = await _saveNote(force: true);
+          if (saved && mounted && !_dirty) Navigator.of(context).pop();
+        } finally {
+          _leaving = false;
+        }
       },
       child: Scaffold(
         appBar: AppBar(

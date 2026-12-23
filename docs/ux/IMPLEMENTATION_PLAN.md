@@ -108,3 +108,21 @@ the intended weight and kinetic-energy interaction with labeled sample inputs.
 The prototype was checked in Chromium (5 kg × 9.81 = 49.05 N; changing mass to
 10 kg gives 98.10 N; 2 kg at 3 m/s gives 9 J and at 4 m/s gives 16 J).
 These are design examples, not an integrated app feature yet.
+
+
+## Study-first continuation (owner clarification, 2026-12-23)
+
+Do not build additional APKs or rush a release. The development package exists
+but physical device acceptance and all release work are deferred. Continue
+from the verified source branches and prioritize learning quality and durability.
+
+| Order | Branch | Scope | Acceptance gate |
+|---|---|---|---|
+| 07 | `ui/07-notebook-reliability` | Serialize local saves, persist recognized text with its ink, debounce idle edits and flush on background/exit | Slow writes cannot lose newer revisions; failure retains dirty state; regressions and lifecycle widget tests |
+| 08 | `ui/08-study-cards` | Offline manual flashcards and active-recall sessions using actual notes, no AI required | Create/edit/review/reopen; hidden answers until reveal; no cloud calls |
+| 09 | `ui/09-visual-study-library` | Save and reopen validated visualization inputs/parameters in study context | Same formula and values restored; no fake simulations or note loss |
+| 10 | `ui/10-stem-coverage` | Extend independently verified math, physics and chemistry models based on common learning needs | Reference results, units, domain errors, animation truthfulness; compact/tablet review |
+
+Each checkpoint is source-only and tested locally. The earlier device build does
+not establish live handset handwriting quality. Preserve existing notes, and
+avoid automatic external model requests or billing.

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -25,6 +26,118 @@ import 'package:swordnote/services/api/ai_tutor_service.dart';
 import 'package:swordnote/ui/screens/canvas_screen.dart';
 
 void main() {
+  testWidgets('Idle autosave persists recognized text with ink', (tester) async {
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        modelServiceProvider.overrideWithValue(_FakeModelService(text: 'F = mg')),
+        canvasRepositoryProvider.overrideWithValue(repository),
+      ],
+      child: const MaterialApp(home: CanvasScreen()),
+    ));
+    await tester.pump();
+    await tester.dragFrom(const Offset(160, 300), const Offset(80, 30));
+    await tester.pump(const Duration(milliseconds: 901));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1900));
+    await tester.pumpAndSettle();
+    expect(repository.savedNote?.strokes, hasLength(1));
+    expect(repository.savedNote?.recognizedText, 'F = mg');
+  });
+
+  testWidgets('Slow note write drains newer revision before leaving', (tester) async {
+    final repository = _SlowCanvasRepository();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        modelServiceProvider.overrideWithValue(_FakeModelService(text: 'F = mg')),
+        canvasRepositoryProvider.overrideWithValue(repository),
+      ],
+      child: MaterialApp(home: Builder(builder: (context) => Scaffold(
+        body: TextButton(onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => const CanvasScreen()),
+        ), child: const Text('Open note')),
+      ))),
+    ));
+    await tester.tap(find.text('Open note'));
+    await tester.pumpAndSettle();
+    await tester.dragFrom(const Offset(160, 300), const Offset(80, 30));
+    await tester.tap(find.byTooltip('Save note'));
+    await tester.pump();
+    expect(repository.writes, hasLength(1));
+    await tester.dragFrom(const Offset(160, 340), const Offset(80, 30));
+    await tester.pump(const Duration(milliseconds: 901));
+    await tester.pump();
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(find.byType(CanvasScreen), findsOneWidget);
+    expect(repository.writes, hasLength(1));
+    repository.first.complete();
+    await tester.pumpAndSettle();
+    expect(repository.writes.length, greaterThanOrEqualTo(2));
+    expect(repository.savedNote?.strokes, hasLength(2));
+    expect(repository.savedNote?.recognizedText, 'F = mg');
+    expect(find.text('Open note'), findsOneWidget);
+  });
+
+  testWidgets('Background flush saves before idle deadline', (tester) async {
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        modelServiceProvider.overrideWithValue(_FakeModelService()),
+        canvasRepositoryProvider.overrideWithValue(repository),
+      ],
+      child: const MaterialApp(home: CanvasScreen()),
+    ));
+    await tester.pump();
+    await tester.dragFrom(const Offset(150, 300), const Offset(70, 20));
+    expect(repository.savedNote, isNull);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(repository.savedNote?.strokes, hasLength(1));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  });
+
+  testWidgets('Failed save remains dirty and retry preserves all ink', (tester) async {
+    final repository = _FailOnceCanvasRepository();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        modelServiceProvider.overrideWithValue(_FakeModelService(text: 'F = mg')),
+        canvasRepositoryProvider.overrideWithValue(repository),
+      ],
+      child: const MaterialApp(home: CanvasScreen()),
+    ));
+    await tester.pump();
+    await tester.dragFrom(const Offset(150, 300), const Offset(70, 20));
+    await tester.tap(find.byTooltip('Save note'));
+    await tester.pump();
+    expect(find.textContaining('Save failed'), findsOneWidget);
+    expect(repository.savedNote, isNull);
+    await tester.dragFrom(const Offset(150, 340), const Offset(70, 20));
+    await tester.pump(const Duration(milliseconds: 901));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Save note'));
+    await tester.pumpAndSettle();
+    expect(repository.savedNote?.strokes, hasLength(2));
+    expect(repository.savedNote?.recognizedText, 'F = mg');
+    expect(find.textContaining('Save failed'), findsNothing);
+  });
+
   testWidgets('Canvas grid can be hidden and shown', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -1013,6 +1126,30 @@ class _FakeCanvasRepository extends CanvasRepository {
       savedNote == null ? const [] : [savedNote!];
 }
 
+
+class _FailOnceCanvasRepository extends _FakeCanvasRepository {
+  bool failed = false;
+  @override
+  Future<void> save(CanvasNote note) async {
+    if (!failed) {
+      failed = true;
+      throw StateError('simulated storage failure');
+    }
+    await super.save(note);
+  }
+}
+
+class _SlowCanvasRepository extends _FakeCanvasRepository {
+  final first = Completer<void>();
+  final writes = <CanvasNote>[];
+
+  @override
+  Future<void> save(CanvasNote note) async {
+    writes.add(note);
+    if (writes.length == 1) await first.future;
+    await super.save(note);
+  }
+}
 
 class _ListCanvasRepository extends CanvasRepository {
   _ListCanvasRepository(this.notes);
