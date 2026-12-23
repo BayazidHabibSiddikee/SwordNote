@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:path/path.dart' as path;
 import 'package:sqflite/sqflite.dart';
 
@@ -5,6 +7,7 @@ import '../models/canvas_note.dart';
 import '../../archive/data/study_archive_repository.dart';
 import '../models/study_content.dart';
 import '../../study/domain/revision_planner.dart';
+import '../../study/domain/recall_excerpt.dart';
 import '../../projects/domain/study_projects.dart';
 import '../../sources/domain/study_source.dart';
 import '../../sources/data/pdf_bookshelf_repository.dart';
@@ -327,6 +330,53 @@ class CanvasRepository {
           ),
         )
         .toList(growable: false);
+  }
+
+  /// Append only the requested card to the current saved deck, never
+  /// replacing other notebook fields or review history.
+  Future<({List<CanvasFlashcard> cards, bool added})> appendExcerptCard(
+    String noteId,
+    String? ownerId,
+    CanvasFlashcard card,
+  ) async {
+    RecallExcerpt.validateCard(card);
+    return (await database).transaction((tx) async {
+      await _requireVisibleNote(tx, noteId, ownerId);
+      final rows = await tx.query(
+        'canvas_notes',
+        columns: ['flashcards_json'],
+        where: 'id = ?',
+        whereArgs: [noteId],
+        limit: 1,
+      );
+      final raw = jsonDecode(rows.single['flashcards_json'] as String);
+      if (raw is! List) throw const FormatException('Saved cards are invalid.');
+      final cards = <CanvasFlashcard>[];
+      for (final item in raw) {
+        if (item is! Map<String, dynamic> ||
+            item.length != 2 ||
+            item['front'] is! String ||
+            item['back'] is! String) {
+          throw const FormatException('Saved cards are invalid.');
+        }
+        cards.add(CanvasFlashcard.fromJson(item));
+      }
+      if (cards.any((c) => c.front == card.front && c.back == card.back)) {
+        return (cards: List<CanvasFlashcard>.unmodifiable(cards), added: false);
+      }
+      if (cards.length >= RecallExcerpt.maxCards) {
+        throw const FormatException('This notebook already has 500 cards.');
+      }
+      cards.add(card);
+      final count = await tx.update(
+        'canvas_notes',
+        {'flashcards_json': jsonEncode(cards.map((c) => c.toJson()).toList())},
+        where: 'id = ?',
+        whereArgs: [noteId],
+      );
+      if (count != 1) throw StateError('Notebook is unavailable.');
+      return (cards: List<CanvasFlashcard>.unmodifiable(cards), added: true);
+    });
   }
 
   Future<ReviewProgress> recordCardReview(

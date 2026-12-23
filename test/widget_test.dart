@@ -468,7 +468,51 @@ void main() {
     final rendered = find.byKey(const ValueKey('export-preview-text'));
     await tester.ensureVisible(rendered);
     expect(tester.widget<SelectableText>(rendered).data, contains('Concentration gradient decreases.'));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    final field = find.byKey(const ValueKey('study-section-text-0'));
+    await tester.scrollUntilVisible(field, 150, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    final controller = tester.widget<TextField>(field).controller!;
+    const selected = 'Conserved total solute: 100.0 mmol';
+    final start = controller.text.indexOf(selected);
+    controller.selection = TextSelection(baseOffset: start, extentOffset: start + selected.length);
+    final recall = find.byKey(const ValueKey('recall-typed-section-0'));
+    await tester.scrollUntilVisible(recall, 150, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(recall);
+    await tester.pumpAndSettle();
+    await tester.tap(recall);
+    await tester.pumpAndSettle();
+    final answer = find.byKey(const ValueKey('excerpt-answer'));
+    await tester.ensureVisible(answer);
+    expect(tester.widget<SelectableText>(answer).data, selected);
+    final question = find.byKey(const ValueKey('excerpt-question'));
+    await tester.ensureVisible(question);
+    await tester.enterText(question, 'How much total solute is conserved?');
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    final saveCard = find.byKey(const ValueKey('save-excerpt-card'));
+    await tester.ensureVisible(saveCard);
+    await tester.tap(saveCard);
+    await tester.pumpAndSettle();
+    expect(repository.savedNote!.flashcards.single.back, selected);
+    expect(repository.savedStudy.values.single.sections.single.text, section.text);
     expect(repository.savedNote!.strokes.length, 1);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Study cards'));
+    await tester.pumpAndSettle();
+    expect(find.text('How much total solute is conserved?'), findsOneWidget);
+    await tester.tap(find.text('Start recall practice'));
+    await tester.pumpAndSettle();
+    expect(find.text(selected), findsNothing);
+    await tester.tap(find.text('Reveal answer'));
+    await tester.pumpAndSettle();
+    expect(find.text(selected), findsOneWidget);
+    await tester.tap(find.text('I recalled it'));
+    await tester.pumpAndSettle();
+    expect(repository.savedReviews.values.single.progress!.attempts, 1);
     expect(tester.takeException(), isNull);
   });
 
@@ -1625,6 +1669,15 @@ class _FakeCanvasRepository extends CanvasRepository {
     final source=savedSources.singleWhere((s)=>s.id==sourceId&&s.noteId==noteId);
     final annotation=SourceAnnotation.create(source,id:CanvasNote.createId(),start:start,end:end,comment:comment);
     savedAnnotations.add(annotation);return annotation;
+  }
+  @override
+  Future<({List<CanvasFlashcard> cards,bool added})> appendExcerptCard(String noteId,String? ownerId,CanvasFlashcard card) async {
+    if(savedNote?.id!=noteId)throw StateError('Missing note');
+    final cards=List<CanvasFlashcard>.of(savedNote!.flashcards);
+    if(cards.any((c)=>c.front==card.front&&c.back==card.back))return (cards:cards,added:false);
+    cards.add(card);
+    savedNote=CanvasNote.fromRow({...savedNote!.toRow(),'flashcards_json':jsonEncode(cards.map((c)=>c.toJson()).toList())});
+    return (cards:cards,added:true);
   }
   @override
   Future<List<ReviewRecord>> listCardReviews(String? ownerId) async => savedReviews.values.toList();

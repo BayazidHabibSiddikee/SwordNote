@@ -23,6 +23,7 @@ import 'package:swordnote/features/canvas/models/canvas_note.dart';
 import 'package:swordnote/features/canvas/models/study_content.dart';
 import 'package:swordnote/features/canvas/presentation/study_content_screen.dart';
 import 'package:swordnote/features/study/export/notebook_text_export_screen.dart';
+import 'package:swordnote/features/study/presentation/recall_excerpt_screen.dart';
 import 'package:swordnote/features/projects/presentation/connected_notes_screen.dart';
 import 'package:swordnote/features/sources/presentation/reading_sources_screen.dart';
 import 'package:swordnote/features/sources/presentation/pdf_bookshelf_screen.dart';
@@ -358,6 +359,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   bool _saving = false;
   bool _leaving = false;
   Future<bool>? _saveInFlight;
+  Future<void>? _cardAppendInFlight;
   Timer? _idleSaveTimer;
   bool _isAddingMolecule = false;
   String? _saveError;
@@ -490,6 +492,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   /// Recognition is part of the same snapshot, never a separate row write.
   Future<bool> _saveNote({bool force = false}) {
     if (!_loaded || _loadFailed) return Future.value(false);
+    final append = _cardAppendInFlight;
+    if (append != null) return append.then((_) => _saveNote(force: force));
     if (_saveInFlight != null) return _saveInFlight!;
     if (!_dirty && !force) return Future.value(true);
     _idleSaveTimer?.cancel();
@@ -1508,6 +1512,34 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     );
   }
 
+  Future<bool> _appendRecallCard(String? owner, CanvasFlashcard card) async {
+    if (_currentVisualOwner() != owner ||
+        !await _saveNote() ||
+        !mounted ||
+        _currentVisualOwner() != owner) {
+      throw StateError('Notebook could not be saved or profile changed.');
+    }
+    // Suspend base-row autosaves until the appended deck is reflected in
+    // memory, so delayed recognition cannot overwrite the new card.
+    final settle = Completer<void>();
+    _cardAppendInFlight = settle.future;
+    try {
+      final result = await ref.read(canvasRepositoryProvider)
+          .appendExcerptCard(_noteId, owner, card);
+      if (mounted) {
+        setState(() => _flashcards
+          ..clear()
+          ..addAll(result.cards));
+        ref.invalidate(savedNotesProvider);
+        ref.invalidate(revisionOverviewProvider);
+      }
+      return result.added;
+    } finally {
+      _cardAppendInFlight = null;
+      settle.complete();
+    }
+  }
+
   Future<void> _openStudyContent() async {
     if (!_loaded || _loadFailed) return;
     final openingOwner = _currentVisualOwner();
@@ -1530,6 +1562,26 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
             if (mounted) {
               setState(() => _studyContent = content);
               ref.invalidate(savedNotesProvider);
+            }
+          },
+          onRecall: (title, excerpt) async {
+            if (!mounted || _currentVisualOwner() != openingOwner) {
+              throw StateError('Notebook profile changed.');
+            }
+            final auth = ref.read(authUserProvider).asData;
+            if (auth == null || auth.value?.id != openingOwner) {
+              throw StateError('Notebook profile unavailable.');
+            }
+            final status = await Navigator.of(context).push<String>(
+              MaterialPageRoute(builder: (_) => RecallExcerptScreen(
+                excerpt: excerpt,
+                sectionTitle: title,
+                owner: openingOwner,
+                onSave: (card) => _appendRecallCard(openingOwner, card),
+              )),
+            );
+            if (mounted && status != null && _currentVisualOwner() == openingOwner) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(status)));
             }
           },
           onExport: (content) async {

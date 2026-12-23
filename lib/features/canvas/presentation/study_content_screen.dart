@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:swordnote/features/canvas/models/study_content.dart';
 
+import '../../study/domain/recall_excerpt.dart';
+
 class StudyContentScreen extends StatefulWidget {
   const StudyContentScreen({
     super.key,
@@ -11,6 +13,7 @@ class StudyContentScreen extends StatefulWidget {
     required this.onSave,
     required this.onVisualize,
     this.onExport,
+    this.onRecall,
   });
 
   final String noteTitle;
@@ -18,6 +21,7 @@ class StudyContentScreen extends StatefulWidget {
   final Future<void> Function(StudyContent) onSave;
   final Future<void> Function(String) onVisualize;
   final Future<void> Function(StudyContent)? onExport;
+  final Future<void> Function(String, RecallExcerpt)? onRecall;
 
   @override
   State<StudyContentScreen> createState() => _StudyContentScreenState();
@@ -55,7 +59,10 @@ class _StudyContentScreenState extends State<StudyContentScreen>
   Timer? _idle;
   Future<bool>? _inFlight;
   int _revision = 0, _savedRevision = 0;
-  bool _saving = false, _leaving = false, _exporting = false;
+  bool _saving = false,
+      _leaving = false,
+      _exporting = false,
+      _recalling = false;
   String? _error, _tagError;
   bool get _dirty => _savedRevision != _revision;
 
@@ -209,6 +216,46 @@ class _StudyContentScreenState extends State<StudyContentScreen>
     if (!await _save() || !mounted) return;
     FocusScope.of(context).unfocus();
     await widget.onVisualize(text);
+  }
+
+  Future<void> _recall(_DraftSection section) async {
+    if (_recalling || widget.onRecall == null) return;
+    final source = section.text.text;
+    final selection = section.text.selection;
+    final title = section.title.text;
+    try {
+      final excerpt = RecallExcerpt.fromSelection(
+        source,
+        selection.start,
+        selection.end,
+      );
+      setState(() => _recalling = true);
+      if (!await _save() || !mounted || _dirty) return;
+      if (!_drafts.contains(section) ||
+          source != section.text.text ||
+          title != section.title.text) {
+        throw const FormatException(
+          'The section changed. Select the passage again.',
+        );
+      }
+      FocusScope.of(context).unfocus();
+      await widget.onRecall!(title, excerpt);
+    } on FormatException catch (error) {
+      if (mounted)
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Cannot prepare recall card. Return to the notebook and retry.',
+            ),
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => _recalling = false);
+    }
   }
 
   Future<void> _export() async {
@@ -462,6 +509,19 @@ class _StudyContentScreenState extends State<StudyContentScreen>
             icon: const Icon(Icons.auto_graph),
             label: const Text('Visualize typed text'),
           ),
+          if (widget.onRecall != null) ...[
+            OutlinedButton.icon(
+              key: ValueKey('recall-typed-section-$index'),
+              onPressed: draft.text.text.trim().isEmpty || _saving || _recalling
+                  ? null
+                  : () => _recall(draft),
+              icon: const Icon(Icons.psychology_outlined),
+              label: const Text('Create recall card'),
+            ),
+            const Text(
+              'Select a passage first, or use the whole section if it is short.',
+            ),
+          ],
         ],
       ),
     ),
