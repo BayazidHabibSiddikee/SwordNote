@@ -1,4 +1,3 @@
-import 'package:swordnote/features/canvas/domain/note_library.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -18,6 +17,7 @@ import 'package:swordnote/core/theme/theme.dart';
 import 'package:swordnote/features/ai/data/note_context_retriever.dart';
 import 'package:swordnote/features/auth/providers/auth_providers.dart';
 import 'package:swordnote/features/biology/biology_feature.dart';
+import 'package:swordnote/features/canvas/domain/note_library.dart';
 import 'package:swordnote/features/canvas/domain/stroke_spatial_index.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
 import 'package:swordnote/features/chemistry/pubchem_service.dart';
@@ -53,6 +53,21 @@ class PenStroke {
   });
 }
 
+/// Display-only adaptation of bright ink on light paper. The saved stroke
+/// retains its original color (including alpha and brush settings).
+Color readableInkOnLightPaper(Color original) {
+  const paper = Color(0xFFF6F8FC);
+  const navy = Color(0xFF1F3552);
+  final paperLuminance = paper.computeLuminance();
+  Color candidate = original.withValues(alpha: 1);
+  for (var i = 0; i <= 20; i++) {
+    final ratio = (paperLuminance + .05) / (candidate.computeLuminance() + .05);
+    if (ratio >= 4.5) return candidate.withValues(alpha: original.a);
+    candidate = Color.lerp(original.withValues(alpha: 1), navy, (i + 1) / 21)!;
+  }
+  return navy.withValues(alpha: original.a);
+}
+
 // ─── Custom painter ──────────────────────────────────────────────────────────
 
 class StrokePainter extends CustomPainter {
@@ -67,6 +82,7 @@ class StrokePainter extends CustomPainter {
   final Map<String, ui.Image> diagramImages;
   final Color backgroundColor;
   final bool drawGrid;
+  final bool adaptInkForLightPaper;
   final Rect? selectionRect;
   final StrokeSpatialIndex<PenStroke>? spatialIndex;
   final int paintRevision;
@@ -79,6 +95,7 @@ class StrokePainter extends CustomPainter {
     this.diagramImages = const {},
     this.backgroundColor = AppTheme.canvasBackground,
     this.drawGrid = true,
+    this.adaptInkForLightPaper = false,
     this.selectionRect,
     this.spatialIndex,
     this.paintRevision = 0,
@@ -92,7 +109,9 @@ class StrokePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.drawColor(backgroundColor, BlendMode.src);
     final gridPaint = Paint()
-      ..color = AppTheme.canvasGrid
+      ..color = adaptInkForLightPaper
+          ? const Color(0xFFC4D1E2)
+          : AppTheme.canvasGrid
       ..style = PaintingStyle.fill;
     const gridSpacing = 32.0;
     final clip = canvas.getLocalClipBounds();
@@ -110,6 +129,7 @@ class StrokePainter extends CustomPainter {
       }
     }
 
+    final contrastCache = <int, Color>{};
     void draw(
       List<Offset> pts,
       List<double> pressures,
@@ -118,6 +138,11 @@ class StrokePainter extends CustomPainter {
       BrushType brushType,
       double opacity,
     ) {
+      if (adaptInkForLightPaper)
+        c = contrastCache.putIfAbsent(
+          c.toARGB32(),
+          () => readableInkOnLightPaper(c),
+        );
       final brushOpacity = switch (brushType) {
         BrushType.pen => 1.0,
         BrushType.pencil => 0.72,
@@ -214,6 +239,7 @@ class StrokePainter extends CustomPainter {
       currentOpacity != old.currentOpacity ||
       backgroundColor != old.backgroundColor ||
       drawGrid != old.drawGrid ||
+      adaptInkForLightPaper != old.adaptInkForLightPaper ||
       selectionRect != old.selectionRect ||
       !identical(diagrams, old.diagrams) ||
       !identical(diagramImages, old.diagramImages);
@@ -284,6 +310,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   double _opacity = 1;
   double _pointerPressure = 1;
   bool _showGrid = true;
+  bool _lightPaper = false;
+  bool _studyTrayExpanded = true;
   BrushType _brushType = BrushType.pen;
   ToolMode _mode = ToolMode.pen;
   String? _recognitionResult;
@@ -355,7 +383,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     try {
       final note = await ref.read(canvasRepositoryProvider).getById(_noteId);
       if (!mounted) return;
-      if (note == null || !noteVisibleTo(note, ref.read(supabaseClientProvider)?.auth.currentUser?.id)) {
+      if (note == null ||
+          !noteVisibleTo(
+            note,
+            ref.read(supabaseClientProvider)?.auth.currentUser?.id,
+          )) {
         setState(() => _loadFailed = true);
         return;
       }
@@ -1134,8 +1166,12 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     try {
       final capture = ref.read(mathInkImageCaptureProvider);
       final image = await (capture?.call() ?? _captureInkPng());
-      final smiles = await ref.read(mathpixServiceProvider).recognizeMoleculeImage(image);
-      final compound = await ref.read(pubChemServiceProvider).lookupSmiles(smiles);
+      final smiles = await ref
+          .read(mathpixServiceProvider)
+          .recognizeMoleculeImage(image);
+      final compound = await ref
+          .read(pubChemServiceProvider)
+          .lookupSmiles(smiles);
       if (!mounted) return;
       setState(() {
         _compound = compound;
@@ -1145,7 +1181,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _chemistryStatus = 'Molecule recognition failed. Check your connection and backend setup.');
+      setState(
+        () => _chemistryStatus =
+            'Molecule recognition failed. Check your connection and backend setup.',
+      );
     } finally {
       if (mounted) setState(() => _isMoleculeOcrBusy = false);
     }
@@ -1158,7 +1197,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     }
     setState(() => _isSolvingEquation = true);
     try {
-      final solution = await ref.read(mathSolverServiceProvider).solve(equation);
+      final solution = await ref
+          .read(mathSolverServiceProvider)
+          .solve(equation);
       if (!mounted) return;
       setState(() => _equationSolution = solution);
     } catch (error) {
@@ -1166,13 +1207,13 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       final message = error is DioException
           ? error.response?.data is Map<String, dynamic>
                 ? (error.response!.data as Map<String, dynamic>)['detail']
-                      ?.toString() ??
-                    'The equation could not be solved.'
+                          ?.toString() ??
+                      'The equation could not be solved.'
                 : 'Could not connect to the equation solver.'
           : error.toString();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
     } finally {
       if (mounted) setState(() => _isSolvingEquation = false);
     }
@@ -1537,6 +1578,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                       (_saving
                           ? 'Saving…'
                           : (_dirty ? 'Unsaved changes' : 'Saved')),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.labelSmall,
                 ),
               ],
@@ -1550,9 +1593,6 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                   ? () => _saveNote(force: true)
                   : null,
             ),
-            _modeBtn(Icons.draw, ToolMode.pen),
-            _modeBtn(Icons.format_clear, ToolMode.eraser),
-            _modeBtn(Icons.open_with, ToolMode.pan),
             const SizedBox(width: 8),
             IconButton(
               icon: _isAnalyzing
@@ -1596,6 +1636,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
               brushType: _brushType,
               opacity: _opacity,
               showGrid: _showGrid,
+              lightPaper: _lightPaper,
+              panAction: _modeBtn(Icons.open_with, ToolMode.pan),
+              onTogglePaper: () => setState(() => _lightPaper = !_lightPaper),
               onToggleGrid: () => setState(() => _showGrid = !_showGrid),
               canUndo: _undoHistory.isNotEmpty && _loaded && !_loadFailed,
               canRedo: _redoHistory.isNotEmpty && _loaded && !_loadFailed,
@@ -1678,6 +1721,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                                 currentBrushType: _brushType,
                                 currentOpacity: _activeOpacity,
                                 drawGrid: _showGrid,
+                                backgroundColor: _lightPaper
+                                    ? const Color(0xFFF6F8FC)
+                                    : AppTheme.canvasBackground,
+                                adaptInkForLightPaper: _lightPaper,
                               ),
                             ),
                           ),
@@ -1731,59 +1778,122 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                 _cadSelectionRect == null &&
                 (_recognitionResult != null ||
                     _plotSpots != null ||
-                    (canUseCad && _strokes.isNotEmpty)))
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height * 0.36,
+                    (canUseCad && _strokes.isNotEmpty) ||
+                    _compound != null ||
+                    _chemistryStatus != null ||
+                    _biologyTopic != null ||
+                    _biologyError != null))
+              Material(
+                color: AppTheme.surfaceVariant,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
                 ),
-                child: SingleChildScrollView(
-                  child: _ResultPanel(
-                    result: _recognitionResult,
-                    expression: _plotExpression,
-                    spots: _plotSpots,
-                    mathOcrResult: _mathOcrResult,
-                    mathOcrBusy: _isMathOcrBusy,
-                    equationSolution: _equationSolution,
-                    solvingEquation: _isSolvingEquation,
-                    canUseMathOcr: canUseCad,
-                    onMathOcr: _recognizeMathWithMathpix,
-                    onSolveEquation: _solveEquation,
-                    onAskAi: _askAiAboutNote,
-                    onVisualize: () => Navigator.of(context).pushNamed(
-                      '/visualize', arguments: _recognitionResult ?? '',
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Text(
+                            'Study tools',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                        if ((_recognitionResult ?? '').trim().isNotEmpty)
+                          IconButton(
+                            tooltip: 'Visualize recognized text',
+                            icon: const Icon(Icons.auto_graph),
+                            onPressed: () => Navigator.of(context).pushNamed(
+                              '/visualize',
+                              arguments: _recognitionResult,
+                            ),
+                          ),
+                        TextButton(
+                          key: const ValueKey('study-tray-toggle'),
+                          onPressed: () => setState(
+                            () => _studyTrayExpanded = !_studyTrayExpanded,
+                          ),
+                          child: Text(
+                            _studyTrayExpanded ? 'Collapse' : 'Expand',
+                          ),
+                        ),
+                      ],
                     ),
-                    canGenerateCad: canUseCad && _strokes.isNotEmpty,
-                    onGenerateCad: _sendSketchToCad,
-                  ),
-                ),
-              ),
-            if (!_isSelectingCadRegion &&
-                _cadSelectionRect == null &&
-                (_compound != null || _chemistryStatus != null))
-              _MoleculePanel(
-                compound: _compound,
-                status: _chemistryStatus,
-                canView3d: ref.watch(subscriptionStatusProvider).isPro,
-                isAddingStructure: _isAddingMolecule,
-                onAddStructure: _compound == null
-                    ? null
-                    : () => _insertMoleculeStructure(_compound!),
-              ),
-            if (!_isSelectingCadRegion &&
-                _cadSelectionRect == null &&
-                _biologyTopic != null)
-              _BiologyPanel(
-                topic: _biologyTopic!,
-                onAdd: () => _insertBiologyDiagram(_biologyTopic!),
-              ),
-            if (!_isSelectingCadRegion &&
-                _cadSelectionRect == null &&
-                _biologyError != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
-                  _biologyError!,
-                  style: const TextStyle(color: Colors.orangeAccent),
+                    if (_studyTrayExpanded)
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: math.min(
+                            260,
+                            MediaQuery.sizeOf(context).height * .30,
+                          ),
+                        ),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            children: [
+                              if (_recognitionResult != null ||
+                                  _plotSpots != null ||
+                                  (canUseCad && _strokes.isNotEmpty))
+                                _ResultPanel(
+                                  result: _recognitionResult,
+                                  expression: _plotExpression,
+                                  spots: _plotSpots,
+                                  mathOcrResult: _mathOcrResult,
+                                  mathOcrBusy: _isMathOcrBusy,
+                                  equationSolution: _equationSolution,
+                                  solvingEquation: _isSolvingEquation,
+                                  canUseMathOcr: canUseCad,
+                                  onMathOcr: _recognizeMathWithMathpix,
+                                  onSolveEquation: _solveEquation,
+                                  onAskAi: _askAiAboutNote,
+                                  onVisualize: () =>
+                                      Navigator.of(context).pushNamed(
+                                        '/visualize',
+                                        arguments: _recognitionResult ?? '',
+                                      ),
+                                  canGenerateCad:
+                                      canUseCad && _strokes.isNotEmpty,
+                                  onGenerateCad: _sendSketchToCad,
+                                ),
+                              if (_compound != null || _chemistryStatus != null)
+                                _MoleculePanel(
+                                  compound: _compound,
+                                  status: _chemistryStatus,
+                                  canView3d: ref
+                                      .watch(subscriptionStatusProvider)
+                                      .isPro,
+                                  isAddingStructure: _isAddingMolecule,
+                                  onAddStructure: _compound == null
+                                      ? null
+                                      : () => _insertMoleculeStructure(
+                                          _compound!,
+                                        ),
+                                ),
+
+                              if (_biologyTopic != null)
+                                _BiologyPanel(
+                                  topic: _biologyTopic!,
+                                  onAdd: () =>
+                                      _insertBiologyDiagram(_biologyTopic!),
+                                ),
+
+                              if (_biologyError != null)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                  ),
+                                  child: Text(
+                                    _biologyError!,
+                                    style: const TextStyle(
+                                      color: Colors.orangeAccent,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             const SizedBox(height: 8),
@@ -1820,6 +1930,9 @@ class _StyleBar extends StatelessWidget {
   final BrushType brushType;
   final double opacity;
   final bool showGrid;
+  final bool lightPaper;
+  final Widget panAction;
+  final VoidCallback onTogglePaper;
   final VoidCallback onToggleGrid;
   final bool canUndo;
   final bool canRedo;
@@ -1836,6 +1949,9 @@ class _StyleBar extends StatelessWidget {
     required this.brushType,
     required this.opacity,
     required this.showGrid,
+    required this.lightPaper,
+    required this.panAction,
+    required this.onTogglePaper,
     required this.onToggleGrid,
     required this.canUndo,
     required this.canRedo,
@@ -1900,10 +2016,20 @@ class _StyleBar extends StatelessWidget {
                   tooltip: 'Redo stroke edit',
                   onPressed: canRedo ? onRedo : null,
                 ),
+                panAction,
                 IconButton(
                   icon: Icon(showGrid ? Icons.grid_4x4 : Icons.grid_off),
                   tooltip: showGrid ? 'Hide canvas grid' : 'Show canvas grid',
                   onPressed: onToggleGrid,
+                ),
+                IconButton(
+                  icon: Icon(
+                    lightPaper
+                        ? Icons.dark_mode_outlined
+                        : Icons.light_mode_outlined,
+                  ),
+                  tooltip: lightPaper ? 'Dark paper' : 'Light paper',
+                  onPressed: onTogglePaper,
                 ),
                 const Text('Color:', style: TextStyle(fontSize: 13)),
                 const SizedBox(width: 8),
@@ -2006,17 +2132,23 @@ class _Dot extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GestureDetector(
     onTap: onTap,
-    child: Container(
-      width: 28,
-      height: 28,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: sel
-              ? Theme.of(context).colorScheme.primary
-              : Colors.transparent,
-          width: 2,
+    child: SizedBox(
+      width: 48,
+      height: 48,
+      child: Center(
+        child: Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: sel
+                  ? Theme.of(context).colorScheme.primary
+                  : Colors.transparent,
+              width: 2,
+            ),
+          ),
         ),
       ),
     ),
@@ -2262,137 +2394,149 @@ class _MoleculePanelState extends ConsumerState<_MoleculePanel> {
       ),
       child: SingleChildScrollView(
         child: Container(
-      width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1E293B),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF334155)),
-      ),
-      child: value == null
-          ? Row(
-              children: [
-                if (widget.status?.startsWith('Looking up') ?? false) ...[
-                  const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                  const SizedBox(width: 12),
-                ] else ...[
-                  const Icon(Icons.science_outlined, color: Color(0xFF34D399)),
-                  const SizedBox(width: 12),
-                ],
-                Expanded(
-                  child: Text(widget.status ?? 'Compound lookup unavailable.'),
-                ),
-              ],
-            )
-          : FutureBuilder<String?>(
-              future: _sdfFuture,
-              builder: (context, snapshot) {
-                final sdf = snapshot.data;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+          width: double.infinity,
+          margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1E293B),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF334155)),
+          ),
+          child: value == null
+              ? Row(
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            value.title,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                        Text(
-                          'PubChem · CID ${value.cid}',
-                          style: const TextStyle(
-                            color: Colors.white54,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
+                    if (widget.status?.startsWith('Looking up') ?? false) ...[
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      const SizedBox(width: 12),
+                    ] else ...[
+                      const Icon(
+                        Icons.science_outlined,
+                        color: Color(0xFF34D399),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: Text(
+                        widget.status ?? 'Compound lookup unavailable.',
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      height: 150,
-                      width: double.infinity,
-                      child: snapshot.connectionState == ConnectionState.waiting
-                          ? const Center(child: CircularProgressIndicator())
-                          : sdf == null
-                          ? Center(
-                              child: Image.network(
-                                value.structureImage.toString(),
-                                fit: BoxFit.contain,
-                                errorBuilder: (_, __, ___) => const Icon(
-                                  Icons.science_outlined,
-                                  size: 48,
+                  ],
+                )
+              : FutureBuilder<String?>(
+                  future: _sdfFuture,
+                  builder: (context, snapshot) {
+                    final sdf = snapshot.data;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                value.title,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
-                            )
-                          : _Molecule3DView(sdf: sdf),
-                    ),
-                    if (sdf != null)
-                      const Text(
-                        'Drag to rotate · pinch to zoom',
-                        style: TextStyle(color: Colors.white54, fontSize: 11),
-                      ),
-                    if (!widget.canView3d)
-                      const Row(
-                        children: [
-                          Icon(
-                            Icons.lock_outline,
-                            size: 14,
-                            color: Colors.white54,
-                          ),
-                          SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              '3D molecular models are a Pro feature.',
-                              style: TextStyle(
+                            ),
+                            Text(
+                              'PubChem · CID ${value.cid}',
+                              style: const TextStyle(
                                 color: Colors.white54,
                                 fontSize: 11,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                    if (value.molecularFormula.isNotEmpty)
-                      Text('Formula: ${value.molecularFormula}'),
-                    if (value.iupacName.isNotEmpty)
-                      Text(
-                        value.iupacName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12,
+                          ],
                         ),
-                      ),
-                    if (widget.onAddStructure != null)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          onPressed: widget.isAddingStructure
-                              ? null
-                              : widget.onAddStructure,
-                          icon: widget.isAddingStructure
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          height: 150,
+                          width: double.infinity,
+                          child:
+                              snapshot.connectionState ==
+                                  ConnectionState.waiting
+                              ? const Center(child: CircularProgressIndicator())
+                              : sdf == null
+                              ? Center(
+                                  child: Image.network(
+                                    value.structureImage.toString(),
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (_, __, ___) => const Icon(
+                                      Icons.science_outlined,
+                                      size: 48,
+                                    ),
                                   ),
                                 )
-                              : const Icon(Icons.add_to_photos_outlined),
-                          label: const Text('Add 2D structure to canvas'),
+                              : _Molecule3DView(sdf: sdf),
                         ),
-                      ),
-                  ],
-                );
-              },
-            ),
+                        if (sdf != null)
+                          const Text(
+                            'Drag to rotate · pinch to zoom',
+                            style: TextStyle(
+                              color: Colors.white54,
+                              fontSize: 11,
+                            ),
+                          ),
+                        if (!widget.canView3d)
+                          const Row(
+                            children: [
+                              Icon(
+                                Icons.lock_outline,
+                                size: 14,
+                                color: Colors.white54,
+                              ),
+                              SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  '3D molecular models are a Pro feature.',
+                                  style: TextStyle(
+                                    color: Colors.white54,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        if (value.molecularFormula.isNotEmpty)
+                          Text('Formula: ${value.molecularFormula}'),
+                        if (value.iupacName.isNotEmpty)
+                          Text(
+                            value.iupacName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                            ),
+                          ),
+                        if (widget.onAddStructure != null)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton.icon(
+                              onPressed: widget.isAddingStructure
+                                  ? null
+                                  : widget.onAddStructure,
+                              icon: widget.isAddingStructure
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(Icons.add_to_photos_outlined),
+                              label: const Text('Add 2D structure to canvas'),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
         ),
       ),
     );

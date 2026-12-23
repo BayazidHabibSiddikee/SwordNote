@@ -377,6 +377,49 @@ void main() {
     expect(find.text('Projectile motion'), findsOneWidget);
   });
 
+  testWidgets('Canvas retains ink and gains writing space when study tools collapse', (tester) async {
+    final model=_FakeModelService(text:'F = mg');
+    final repository=_FakeCanvasRepository();
+    tester.view.physicalSize=const Size(360,760);
+    tester.view.devicePixelRatio=1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:const MaterialApp(home:CanvasScreen())));
+    await tester.pump();
+    await tester.drag(find.descendant(of:find.byType(InteractiveViewer),matching:find.byType(GestureDetector)).first,const Offset(100,30));
+    await tester.pump(const Duration(milliseconds:901));
+    await tester.pump();
+    final before=tester.getSize(find.byType(InteractiveViewer)).height;
+    await tester.tap(find.byKey(const ValueKey('study-tray-toggle')));
+    await tester.pumpAndSettle();
+    final after=tester.getSize(find.byType(InteractiveViewer)).height;
+    expect(after,greaterThan(before));
+    expect(find.text('Expand'),findsOneWidget);
+    await tester.ensureVisible(find.byTooltip('Light paper'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Light paper'));
+    await tester.pumpAndSettle();
+    final painter=tester.widgetList<CustomPaint>(find.byType(CustomPaint)).map((p)=>p.painter).whereType<StrokePainter>().first;
+    expect(painter.adaptInkForLightPaper,isTrue);
+    await tester.tap(find.byTooltip('Save note'));
+    await tester.pumpAndSettle();
+    expect(repository.savedNote?.strokes.length,1);
+    expect(repository.savedNote?.strokes.single.colorValue,const Color(0xFF38BDF8).value);
+    expect(tester.takeException(),isNull);
+  });
+
+  test('Light paper display adapts bright ink without changing alpha', () {
+    const paper=Color(0xFFF6F8FC);
+    for(final color in [Colors.white,const Color(0xFF38BDF8),const Color(0xFFFBBF24)]) {
+      final adapted=readableInkOnLightPaper(color);
+      expect((paper.computeLuminance()+.05)/(adapted.computeLuminance()+.05),greaterThanOrEqualTo(4.5));
+      expect(adapted.a,color.a);
+    }
+  });
+
   testWidgets('Pro can recognize canvas ink with Mathpix', (tester) async {
     final model = _FakeModelService();
     final mathpix = _FakeMathpixService();
@@ -432,6 +475,8 @@ void main() {
     ]);
     expect(find.text('Mathpix LaTeX:'), findsOneWidget);
     expect(find.text('y = x^2'), findsWidgets);
+    await tester.ensureVisible(find.text('Solve equation with Pro'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Solve equation with Pro'));
     await tester.pumpAndSettle();
     expect(solver.calls, 1);
@@ -728,6 +773,8 @@ void main() {
     expect(find.text('3D molecular models are a Pro feature.'), findsOneWidget);
     expect(find.text('Add 2D structure to canvas'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Add 2D structure to canvas'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Add 2D structure to canvas'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
