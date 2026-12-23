@@ -4,6 +4,7 @@ import 'package:swordnote/core/theme/theme.dart';
 import 'formula_engine.dart';
 import 'formula_change.dart';
 import 'formula_change_screen.dart';
+import 'formula_comparison_screen.dart';
 import 'formula_snapshot.dart';
 
 String _number(double n) {
@@ -457,6 +458,27 @@ class _FormulaVisualizationScreenState
                                 },
                           icon: const Icon(Icons.trending_up),
                           label: const Text('Explore change and slope'),
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          key: const ValueKey('compare-formula-curves'),
+                          onPressed: _errors.isNotEmpty
+                              ? null
+                              : () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => FormulaComparisonScreen(
+                                        model: model,
+                                        axis: _axis,
+                                        values: Map.of(_values),
+                                        domainMin: _domain.start,
+                                        domainMax: _domain.end,
+                                      ),
+                                    ),
+                                  );
+                                },
+                          icon: const Icon(Icons.show_chart),
+                          label: const Text('Compare curves'),
                         ),
                         const SizedBox(height: 12),
                         if (plot == null)
