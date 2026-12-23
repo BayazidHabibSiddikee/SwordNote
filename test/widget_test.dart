@@ -434,6 +434,23 @@ void main() {
     await tester.tap(find.byTooltip('Saved visualizations'));
     await tester.pumpAndSettle();
     expect(find.text('Diffusion experiment'), findsOneWidget);
+    await tester.tap(find.text('Create study report'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('report-reflection')), 'Concentration gradient decreases.');
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    final addReport = find.byKey(const ValueKey('save-study-report'));
+    await tester.ensureVisible(addReport);
+    await tester.tap(addReport);
+    await tester.pumpAndSettle();
+    final section = repository.savedStudy.values.single.sections.single;
+    expect(section.title, 'Diffusion study');
+    expect(section.text, contains('Conserved total solute: 100.0 mmol'));
+    expect(section.text, endsWith('Concentration gradient decreases.'));
+    expect(repository.savedNote!.strokes.length, 1);
+    expect(repository.savedPins.length, 1);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 
@@ -1610,6 +1627,14 @@ class _FakeCanvasRepository extends CanvasRepository {
   Future<void> saveStudyContent(String noteId,String? ownerId,StudyContent study) async {
     if(savedNote?.id!=noteId) throw StateError('Missing note');
     savedStudy[noteId]=study;
+  }
+  @override
+  Future<StudyContent> appendStudySection(String noteId,String? ownerId,StudySection section) async {
+    final current = savedStudy[noteId] ?? const StudyContent.empty();
+    if (current.sections.any((s) => s.title == section.title && s.text == section.text)) return current;
+    final updated = StudyContent.create([...current.sections, section], current.subjects);
+    await saveStudyContent(noteId, ownerId, updated);
+    return updated;
   }
   @override
   Future<List<SavedFormulaPin>> listFormulaPins(String noteId, String? ownerId) async =>

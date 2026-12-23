@@ -1361,6 +1361,20 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
           saveVector: _saveVectorSnapshot,
           saveChemistry: _saveChemistrySnapshot,
           saveExperiment: _saveExperimentSnapshot,
+          onAddReport: (section) async {
+            final owner = _currentVisualOwner();
+            if (!await _saveNote(force: true) ||
+                !mounted ||
+                _currentVisualOwner() != owner) {
+              throw StateError('Notebook could not be saved or profile changed.');
+            }
+            final updated = await ref.read(canvasRepositoryProvider)
+                .appendStudySection(_noteId, owner, section);
+            if (mounted && _currentVisualOwner() == owner) {
+              setState(() => _studyContent = updated);
+              ref.invalidate(savedNotesProvider);
+            }
+          },
           remove: (id) async {
             final owner = _currentVisualOwner();
             await ref

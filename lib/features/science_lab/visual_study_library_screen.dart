@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import 'formula_snapshot.dart';
+import '../canvas/models/study_content.dart';
+import 'study_report.dart';
+import 'study_report_screen.dart';
 import 'formula_visualization_screen.dart';
 import 'text_visualization_screen.dart';
 import 'vector_snapshot.dart';
@@ -25,6 +28,7 @@ class VisualStudyLibraryScreen extends StatefulWidget {
     this.saveVector,
     this.saveChemistry,
     this.saveExperiment,
+    this.onAddReport,
   });
 
   final String noteTitle, initialText;
@@ -34,6 +38,7 @@ class VisualStudyLibraryScreen extends StatefulWidget {
   final Future<void> Function(ChemistrySnapshot)? saveChemistry;
   final Future<void> Function(ExperimentSnapshot)? saveExperiment;
   final Future<void> Function(String) remove;
+  final Future<void> Function(StudySection)? onAddReport;
 
   @override
   State<VisualStudyLibraryScreen> createState() =>
@@ -187,7 +192,7 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Keep experiments with this note. Saved equations, vector and chemistry studies stay on this device. Other science animations can be explored but not saved yet.',
+                  'Keep experiments with this note. Saved equations, vector, chemistry, diffusion and data studies stay on this device. Other science animations can be explored but not saved yet.',
                 ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
@@ -225,6 +230,43 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   );
 
   Widget _pinTile(SavedFormulaPin pin) {
+    final tile = _visualTile(pin);
+    final report = widget.onAddReport == null ? null : StudyReport.fromPin(pin);
+    if (report == null) return tile;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        tile,
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: TextButton.icon(
+            key: ValueKey('study-report-${pin.id}'),
+            onPressed: () async {
+              final added = await Navigator.of(context).push<bool>(
+                MaterialPageRoute(
+                  builder: (_) => StudyReportScreen(
+                    report: report,
+                    onSave: widget.onAddReport!,
+                  ),
+                ),
+              );
+              if (mounted && added == true) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Report added to typed study sections.'),
+                  ),
+                );
+              }
+            },
+            icon: const Icon(Icons.description_outlined),
+            label: const Text('Create study report'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _visualTile(SavedFormulaPin pin) {
     final snapshot = pin.snapshot;
     final vector = pin.vectorSnapshot;
     final chemistry = pin.chemistrySnapshot;

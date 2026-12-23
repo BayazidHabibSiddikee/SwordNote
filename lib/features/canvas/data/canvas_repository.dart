@@ -259,6 +259,44 @@ class CanvasRepository {
     });
   }
 
+  /// Atomically append to the latest notebook text rather than overwriting
+  /// another edit with a stale report-screen snapshot. Exact retry is safe.
+  Future<StudyContent> appendStudySection(
+    String noteId,
+    String? ownerId,
+    StudySection section,
+  ) async => (await database).transaction((tx) async {
+    final noteOwner = await _requireVisibleNote(tx, noteId, ownerId);
+    final scope = _ownerScope(noteOwner);
+    final existing = await tx.query(
+      'note_study_content',
+      columns: ['payload'],
+      where: 'note_id = ? AND owner_scope = ?',
+      whereArgs: [noteId, scope],
+      limit: 1,
+    );
+    final current = StudyContent.decode(existing.firstOrNull?['payload']);
+    if (current.unavailable) {
+      throw StateError('Existing study data is unavailable; it has not been overwritten.');
+    }
+    if (current.sections.any(
+      (s) => s.title == section.title && s.text == section.text,
+    )) return current;
+    final updated = StudyContent.create([
+      ...current.sections,
+      section,
+    ], current.subjects);
+    final payload = updated.encode();
+    if (StudyContent.decode(payload).unavailable)
+      throw const FormatException('Invalid study content.');
+    await tx.insert('note_study_content', {
+      'note_id': noteId,
+      'owner_scope': scope,
+      'payload': payload,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    return updated;
+  });
+
   static Future<void> _createCardReviews(Database db) async {
     await db.execute('''CREATE TABLE IF NOT EXISTS note_card_reviews (
       note_id TEXT NOT NULL,

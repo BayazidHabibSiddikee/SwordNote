@@ -1,0 +1,148 @@
+import '../canvas/models/study_content.dart';
+import '../study/data_analysis/data_study.dart';
+import 'atomic_weight_reference.dart';
+import 'concentration_study.dart';
+import 'formula_snapshot.dart';
+
+/// A static, reproducible reading of a validated saved visualization.
+class StudyReport {
+  const StudyReport._(this.title, this.evidence);
+  final String title, evidence;
+  static const maxReflection = 1500;
+
+  static String _n(double? value) =>
+      value == null ? 'undefined' : value.toString();
+
+  static StudyReport? fromPin(SavedFormulaPin pin) {
+    final experiment = pin.experimentSnapshot;
+    final chemistry = pin.chemistrySnapshot;
+    final vector = pin.vectorSnapshot;
+    final formula = pin.snapshot;
+    String title, source;
+    final lines = <String>[];
+    if (experiment != null && experiment.isDiffusion) {
+      title = 'Diffusion study';
+      source = experiment.source;
+      final d = experiment.diffusion!;
+      final step = experiment.step!;
+      final state = d.at(step);
+      lines.addAll([
+        'Saved inputs: left ${_n(d.left)}, right ${_n(d.right)} mmol/L',
+        'Exchange fraction per step: ${_n(d.exchange)}',
+        'Model step: $step',
+        'Computed left: ${_n(state.left)} mmol/L',
+        'Computed right: ${_n(state.right)} mmol/L',
+        'Conserved total solute: ${_n(d.totalMmol)} mmol',
+        'Equilibrium target: ${_n(d.equilibrium)} mmol/L',
+        'Assumptions: two fixed one-litre compartments; discrete ideal exchange. Steps are not physical time or laboratory measurements.',
+      ]);
+    } else if (experiment != null) {
+      title = 'Data analysis study';
+      source = experiment.source;
+      final d = DataStudy.parse(experiment.pairs!);
+      lines.addAll([
+        'Saved axes: X = ${experiment.xLabel!.isEmpty ? '(unlabelled)' : experiment.xLabel}; Y = ${experiment.yLabel!.isEmpty ? '(unlabelled)' : experiment.yLabel}',
+        'Saved pairs: ${experiment.pairs}',
+        'Observations: ${d.points.length}',
+        'Mean X: ${_n(d.meanX)}; mean Y: ${_n(d.meanY)}',
+        'Fit display: ${experiment.showFit! ? 'on' : 'off'}',
+      ]);
+      final fit = d.fit;
+      if (fit == null) {
+        lines.add('Linear fit undefined: all X values are identical.');
+      } else {
+        lines.addAll([
+          'Computed least-squares slope: ${_n(fit.slope)}',
+          'Intercept: ${_n(fit.intercept)}',
+          'R²: ${_n(fit.rSquared)}',
+        ]);
+      }
+      lines.add(
+        'Assumptions: supplied pairs only; units and measurement accuracy are not inferred. Fit is descriptive, not causal or predictive.',
+      );
+    } else if (chemistry != null) {
+      title = chemistry.isDilution ? 'Dilution study' : 'Composition study';
+      source = chemistry.source;
+      final c = chemistry.composition;
+      final grams = chemistry.amountUnit == AmountUnit.grams;
+      lines.addAll([
+        'Formula: ${c.formula}',
+        'Atom counts: ${c.counts.entries.map((e) => '${e.key}: ${e.value}').join(', ')}',
+        'Reference molar mass: ${_n(c.molarMass)} g/mol',
+        'Saved amount: ${_n(chemistry.amount)} ${grams ? 'g' : 'mol'}',
+      ]);
+      if (chemistry.isDilution) {
+        final r = chemistry.concentration!;
+        lines.addAll([
+          'Initial solution volume: ${_n(r.initialLitres)} L',
+          'Final solution volume: ${_n(r.finalLitres)} L',
+          'Solute amount: ${_n(r.moles)} mol',
+          'Initial concentration: ${_n(r.initialMolarity)} mol/L',
+          'Final concentration: ${_n(r.finalMolarity)} mol/L',
+          'Dilution factor: ${_n(r.dilutionFactor)}',
+          'Assumptions: ideal conserved solute; no solubility, activity, reaction or laboratory procedure model.',
+        ]);
+      } else {
+        lines.add(
+          'Converted amount: ${_n(chemistry.convertedAmount)} ${grams ? 'mol' : 'g'}',
+        );
+        lines.add(
+          'Assumptions: standard atomic weights for normal materials; isotope-specific mass is not inferred.',
+        );
+      }
+      lines.add('Reference: $atomicWeightEdition — $atomicWeightSource');
+    } else if (vector != null) {
+      title = 'Vector study';
+      source = vector.source;
+      final v = vector.model;
+      lines.addAll([
+        'Saved A = (${_n(v.a.x)}, ${_n(v.a.y)})',
+        'Saved B = (${_n(v.b.x)}, ${_n(v.b.y)})',
+        'Computed A+B = (${_n(v.sumX)}, ${_n(v.sumY)})',
+        'Magnitude: ${_n(v.sumMagnitude)}',
+        'Dot product: ${_n(v.dot)}',
+        'Cross product Z: ${_n(v.crossZ)}',
+        'Angle between: ${_n(v.angleBetweenDegrees)} degrees',
+        'Assumptions: Cartesian 2D components; no physical quantity or units inferred.',
+      ]);
+    } else if (formula != null) {
+      title = 'Formula study';
+      source = formula.source;
+      final m = formula.model;
+      lines.addAll([
+        'Equation: ${m.equation}',
+        for (final v in m.variables)
+          'Saved ${v.symbol} = ${_n(formula.values[v.symbol])} ${v.unit}'
+              .trimRight(),
+        'Computed ${m.output}: ${_n(m.evaluate(formula.values))} ${m.unit}'
+            .trimRight(),
+        'Graph axis: ${formula.axis}; range ${_n(formula.domainMin)} to ${_n(formula.domainMax)}',
+        'Model: ${m.description}',
+        'Assumptions: evaluated using saved model inputs; a computed example, not a physical measurement.',
+      ]);
+    } else {
+      return null;
+    }
+    return StudyReport._(
+      title,
+      [
+        'From saved visualization (${pin.createdAt.toUtc().toIso8601String()})',
+        'Original input: $source',
+        '',
+        ...lines,
+      ].join('\n'),
+    );
+  }
+
+  StudySection section(String reflection) {
+    if (reflection.length > maxReflection) {
+      throw const FormatException('Your reflection is too long.');
+    }
+    final text =
+        '$evidence\n\nStudent reflection:\n${reflection.trim().isEmpty ? '(Not yet recorded)' : reflection.trim()}';
+    if (text.length > StudyContent.maxSectionText) {
+      throw const FormatException('Report exceeds the study section limit.');
+    }
+    return StudySection(title: title, text: text);
+  }
+}
