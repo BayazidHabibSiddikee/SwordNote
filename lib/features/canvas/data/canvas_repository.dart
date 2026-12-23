@@ -733,46 +733,57 @@ class CanvasRepository {
     });
   }
 
-  Future<void> save(CanvasNote note) async {
+  Future<void> save(CanvasNote note, {bool claimGuest = false}) async {
     await (await database).transaction((tx) async {
-      // The existing sync flow may explicitly claim device drafts on sign-in.
-      // Claim only their local pins; never move pins between account owners.
-      if (note.ownerUserId != null) {
-        final drafts = await tx.query(
-          'canvas_notes',
-          columns: ['id'],
-          where: 'id = ? AND owner_user_id IS NULL',
+      final existing = await tx.query(
+        'canvas_notes',
+        columns: ['owner_user_id'],
+        where: 'id = ?',
+        whereArgs: [note.id],
+        limit: 1,
+      );
+      final previousOwner = existing.isEmpty
+          ? null
+          : existing.single['owner_user_id'] as String?;
+      final claiming =
+          existing.isNotEmpty &&
+          previousOwner == null &&
+          note.ownerUserId != null &&
+          claimGuest;
+      if (existing.isNotEmpty &&
+          previousOwner != note.ownerUserId &&
+          !claiming) {
+        throw StateError('Notebook belongs to another profile; original kept.');
+      }
+      // Guest drafts can be claimed only by an explicit sync action. No
+      // account-to-account reassignment, sign-out downgrade or ID collision.
+      if (claiming) {
+        await tx.update(
+          'note_formula_pins',
+          {'owner_user_id': note.ownerUserId},
+          where: 'note_id = ? AND owner_user_id IS NULL',
           whereArgs: [note.id],
-          limit: 1,
         );
-        if (drafts.isNotEmpty) {
-          await tx.update(
-            'note_formula_pins',
-            {'owner_user_id': note.ownerUserId},
-            where: 'note_id = ? AND owner_user_id IS NULL',
-            whereArgs: [note.id],
-          );
-          await tx.update(
-            'note_study_content',
-            {'owner_scope': _ownerScope(note.ownerUserId)},
-            where: "note_id = ? AND owner_scope = 'guest'",
-            whereArgs: [note.id],
-            conflictAlgorithm: ConflictAlgorithm.ignore,
-          );
-          await tx.update(
-            'note_card_reviews',
-            {'owner_scope': _ownerScope(note.ownerUserId)},
-            where: "note_id = ? AND owner_scope = 'guest'",
-            whereArgs: [note.id],
-            conflictAlgorithm: ConflictAlgorithm.ignore,
-          );
-          await tx.update(
-            'note_reading_sources',
-            {'owner_scope': _ownerScope(note.ownerUserId)},
-            where: "note_id = ? AND owner_scope = 'guest'",
-            whereArgs: [note.id],
-          );
-        }
+        await tx.update(
+          'note_study_content',
+          {'owner_scope': _ownerScope(note.ownerUserId)},
+          where: "note_id = ? AND owner_scope = 'guest'",
+          whereArgs: [note.id],
+          conflictAlgorithm: ConflictAlgorithm.abort,
+        );
+        await tx.update(
+          'note_card_reviews',
+          {'owner_scope': _ownerScope(note.ownerUserId)},
+          where: "note_id = ? AND owner_scope = 'guest'",
+          whereArgs: [note.id],
+          conflictAlgorithm: ConflictAlgorithm.abort,
+        );
+        await tx.update(
+          'note_reading_sources',
+          {'owner_scope': _ownerScope(note.ownerUserId)},
+          where: "note_id = ? AND owner_scope = 'guest'",
+          whereArgs: [note.id],
+        );
       }
       await tx.insert(
         'canvas_notes',
@@ -782,17 +793,18 @@ class CanvasRepository {
     });
   }
 
-  Future<CanvasNote?> getById(String id) async {
+  Future<CanvasNote?> getById(String id, {String? ownerId}) async {
     final rows = await (await database).rawQuery(
-      '$_joinStudyContent WHERE n.id = ? LIMIT 1',
-      [id],
+      '$_joinStudyContent WHERE n.id = ? AND (n.owner_user_id IS NULL OR n.owner_user_id = ?) LIMIT 1',
+      [id, ownerId],
     );
     return rows.isEmpty ? null : CanvasNote.fromRow(rows.single);
   }
 
-  Future<List<CanvasNote>> listNotes() async {
+  Future<List<CanvasNote>> listNotes({String? ownerId}) async {
     final rows = await (await database).rawQuery(
-      '$_joinStudyContent ORDER BY n.updated_at DESC',
+      '$_joinStudyContent WHERE (n.owner_user_id IS NULL OR n.owner_user_id = ?) ORDER BY n.updated_at DESC',
+      [ownerId],
     );
     return rows.map(CanvasNote.fromRow).toList(growable: false);
   }
@@ -805,12 +817,16 @@ class CanvasRepository {
     return rows.map(CanvasNote.fromRow).toList(growable: false);
   }
 
-  Future<void> updateRecognizedText(String noteId, String text) async {
+  Future<void> updateRecognizedText(
+    String noteId,
+    String text, {
+    String? ownerId,
+  }) async {
     await (await database).update(
       'canvas_notes',
       {'recognized_text': text},
-      where: 'id = ?',
-      whereArgs: [noteId],
+      where: 'id = ? AND (owner_user_id IS NULL OR owner_user_id = ?)',
+      whereArgs: [noteId, ownerId],
     );
   }
 }

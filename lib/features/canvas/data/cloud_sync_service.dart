@@ -102,28 +102,47 @@ class CloudSyncService {
       throw const CloudSyncNotConfiguredException();
     }
 
-    final allLocal = await localRepository.listNotes();
+    void requireSameAccount() {
+      if (supabase.auth.currentUser?.id != userId) {
+        throw StateError(
+          'Account changed during sync. Stop and sign in again.',
+        );
+      }
+    }
+
+    final allLocal = await localRepository.listNotes(ownerId: userId);
+    requireSameAccount();
     final owned = <CanvasNote>[];
     for (final note in allLocal) {
       if (note.ownerUserId == userId) {
         owned.add(note);
       } else if (note.ownerUserId == null) {
         final claimed = _withOwner(note, userId);
-        await localRepository.save(claimed);
+        requireSameAccount();
+        await localRepository.save(claimed, claimGuest: true);
         owned.add(claimed);
       }
     }
 
+    requireSameAccount();
     final cloudRows = await _getAllRows(supabase, userId);
+    requireSameAccount();
     final cloudNotes = cloudRows
         .map((row) => CanvasNote.fromCloudRow(row))
         .toList(growable: false);
+    if (cloudNotes.any((note) => note.ownerUserId != userId)) {
+      throw StateError('Unexpected cloud notebook owner.');
+    }
     final plan = CloudSyncPlan.resolve(owned, cloudNotes);
 
     for (final note in plan.toDownload) {
+      requireSameAccount();
+      if (note.ownerUserId != userId)
+        throw StateError('Unexpected cloud notebook owner.');
       await localRepository.save(note);
     }
     if (plan.toUpload.isNotEmpty) {
+      requireSameAccount();
       await supabase
           .from('canvas_states')
           .upsert(
@@ -145,6 +164,8 @@ class CloudSyncService {
     final rows = <Map<String, dynamic>>[];
     var offset = 0;
     while (true) {
+      if (supabase.auth.currentUser?.id != userId)
+        throw StateError('Account changed during sync.');
       final page = await supabase
           .from('canvas_states')
           .select('user_id,note_id,title,state_json,created_at,updated_at')

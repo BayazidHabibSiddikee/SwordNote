@@ -22,6 +22,7 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
   double _speed = 16, _angle = 45, _length = 1, _amplitude = 15;
   int _molecule = 0;
   bool _running = false;
+  bool _reducedMotion = false;
   BalancedReaction? _customReaction;
   String? _requestDescription;
   Projectile get _projectile => Projectile(speed: _speed, angleDegrees: _angle);
@@ -64,6 +65,17 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
           });
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    if (reduced && !_reducedMotion) {
+      _clock.stop();
+      _running = false;
+    }
+    _reducedMotion = reduced;
+  }
+
   void _reset() {
     _clock.stop();
     _clock.value = 0;
@@ -78,6 +90,7 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
   });
 
   void _toggle() {
+    if (_reducedMotion) return;
     setState(() {
       if (_running) {
         _clock.stop();
@@ -232,7 +245,7 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
                     AspectRatio(
                       aspectRatio: 1.55,
                       child: Semantics(
-                        label: '$title animation',
+                        label: '$title visual model',
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             color: const Color(0xFF101C2D),
@@ -273,7 +286,7 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
                       children: [
                         FilledButton.icon(
                           key: const ValueKey('play-pause'),
-                          onPressed: _toggle,
+                          onPressed: _reducedMotion ? null : _toggle,
                           icon: Icon(_running ? Icons.pause : Icons.play_arrow),
                           label: Text(_running ? 'Pause' : 'Play'),
                         ),
@@ -284,6 +297,26 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
                         ),
                       ],
                     ),
+                    if (_reducedMotion) ...[
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Reduced motion is on. Inspect the model manually.',
+                      ),
+                      Text('Phase: ${(_clock.value * 100).round()}%'),
+                      Slider(
+                        key: const ValueKey('manual-science-phase'),
+                        value: _clock.value,
+                        divisions: 100,
+                        label: '${(_clock.value * 100).round()}%',
+                        semanticFormatterCallback: (value) =>
+                            '${(value * 100).round()} percent of model progression',
+                        onChanged: (value) => setState(() {
+                          _clock.stop();
+                          _clock.value = value;
+                          _running = false;
+                        }),
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     AnimatedBuilder(
                       animation: _clock,

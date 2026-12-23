@@ -15,7 +15,7 @@ class ReviewRepository extends CanvasRepository {
   final Map<String, ReviewRecord> records = {};
   bool fail = false;
   @override
-  Future<List<CanvasNote>> listNotes() async => notes;
+  Future<List<CanvasNote>> listNotes({String? ownerId}) async => notes;
   @override
   Future<List<ReviewRecord>> listCardReviews(String? ownerId) async =>
       records.values.toList();

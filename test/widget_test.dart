@@ -1463,20 +1463,20 @@ class _FakeCanvasRepository extends CanvasRepository {
     savedPins.removeWhere((pin) => pin.id == pinId);
 
   @override
-  Future<void> save(CanvasNote note) async => savedNote = note;
+  Future<void> save(CanvasNote note, {bool claimGuest = false}) async => savedNote = note;
 
   @override
-  Future<CanvasNote?> getById(String id) async =>
+  Future<CanvasNote?> getById(String id, {String? ownerId}) async =>
       savedNote?.id == id ? _hydrate(savedNote!) : null;
 
   @override
-  Future<void> updateRecognizedText(String noteId, String text) async {}
+  Future<void> updateRecognizedText(String noteId, String text, {String? ownerId}) async {}
 
   @override
   Future<List<CanvasNote>> listNotesForUser(String userId) async => const [];
 
   @override
-  Future<List<CanvasNote>> listNotes() async =>
+  Future<List<CanvasNote>> listNotes({String? ownerId}) async =>
       savedNote == null ? const [] : [_hydrate(savedNote!)];
 }
 
@@ -1484,7 +1484,7 @@ class _FakeCanvasRepository extends CanvasRepository {
 class _FailOnceCanvasRepository extends _FakeCanvasRepository {
   bool failed = false;
   @override
-  Future<void> save(CanvasNote note) async {
+  Future<void> save(CanvasNote note, {bool claimGuest = false}) async {
     if (!failed) {
       failed = true;
       throw StateError('simulated storage failure');
@@ -1498,7 +1498,7 @@ class _SlowCanvasRepository extends _FakeCanvasRepository {
   final writes = <CanvasNote>[];
 
   @override
-  Future<void> save(CanvasNote note) async {
+  Future<void> save(CanvasNote note, {bool claimGuest = false}) async {
     writes.add(note);
     if (writes.length == 1) await first.future;
     await super.save(note);
@@ -1523,14 +1523,14 @@ class _ListCanvasRepository extends CanvasRepository {
           relation:link.relation,outgoing:link.source==id),
   ];
   @override
-  Future<List<CanvasNote>> listNotes() async => List.of(notes);
+  Future<List<CanvasNote>> listNotes({String? ownerId}) async => List.of(notes);
   @override
-  Future<CanvasNote?> getById(String id) async {
+  Future<CanvasNote?> getById(String id, {String? ownerId}) async {
     lastOpened=id;
     return notes.where((note)=>note.id==id).firstOrNull;
   }
   @override
-  Future<void> save(CanvasNote note) async {
+  Future<void> save(CanvasNote note, {bool claimGuest = false}) async {
     notes.removeWhere((n)=>n.id==note.id);
     notes.add(note);
   }

@@ -72,4 +72,47 @@ void main() {
     expect(find.text('2H₂ + O₂ → 2H₂O'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('reduced-motion chemistry model remains manually explorable', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            disableAnimations: true,
+            textScaler: TextScaler.linear(1.2),
+          ),
+          child: child!,
+        ),
+        home: const ScienceLabScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Chemistry'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reaction'));
+    await tester.pumpAndSettle();
+    final manual = find.byKey(const ValueKey('manual-science-phase'));
+    await tester.scrollUntilVisible(
+      manual,
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    final play = tester.widget<FilledButton>(
+      find.byKey(const ValueKey('play-pause')),
+    );
+    expect(play.onPressed, isNull);
+    tester.widget<Slider>(manual).onChanged!(1);
+    await tester.pumpAndSettle();
+    expect(find.text('Products'), findsOneWidget);
+    expect(tester.widget<Slider>(manual).value, 1);
+    await tester.pump(const Duration(seconds: 10));
+    expect(tester.widget<Slider>(manual).value, 1);
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -21,6 +21,6 @@ for line in sys.stdin:
         call = json.loads(line)
         cursor = db.execute(call['sql'], call.get('args', []))
         print(json.dumps({'rows': [dict(row) for row in cursor.fetchall()],
-                          'id': cursor.lastrowid}), flush=True)
+                          'id': cursor.lastrowid, 'changed': cursor.rowcount}), flush=True)
     except Exception as error:
         print(json.dumps({'error': str(error)}), flush=True)

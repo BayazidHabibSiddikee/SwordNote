@@ -48,12 +48,66 @@ class HostDatabase implements Database, Transaction {
     String? nullColumnHack,
     ConflictAlgorithm? conflictAlgorithm,
   }) async {
-    final conflict = conflictAlgorithm == ConflictAlgorithm.abort
-        ? ' OR ABORT'
-        : '';
+    final conflict = _conflict(conflictAlgorithm);
     final sql =
         'INSERT$conflict INTO $table (${values.keys.join(",")}) VALUES (${List.filled(values.length, "?").join(",")})';
     return (await executeCommand(sql, values.values.toList()))['id'] as int;
+  }
+
+  String _conflict(ConflictAlgorithm? algorithm) =>
+      algorithm == null ? '' : ' OR ${algorithm.name.toUpperCase()}';
+
+  @override
+  Future<List<Map<String, Object?>>> query(
+    String table, {
+    bool? distinct,
+    List<String>? columns,
+    String? where,
+    List<Object?>? whereArgs,
+    String? groupBy,
+    String? having,
+    String? orderBy,
+    int? limit,
+    int? offset,
+  }) {
+    final sql =
+        'SELECT ${distinct == true ? "DISTINCT " : ""}${columns?.join(",") ?? "*"} FROM $table'
+        '${where == null ? "" : " WHERE $where"}'
+        '${groupBy == null ? "" : " GROUP BY $groupBy"}'
+        '${having == null ? "" : " HAVING $having"}'
+        '${orderBy == null ? "" : " ORDER BY $orderBy"}'
+        '${limit == null ? "" : " LIMIT $limit"}'
+        '${offset == null ? "" : " OFFSET $offset"}';
+    return rawQuery(sql, whereArgs);
+  }
+
+  @override
+  Future<int> update(
+    String table,
+    Map<String, Object?> values, {
+    String? where,
+    List<Object?>? whereArgs,
+    ConflictAlgorithm? conflictAlgorithm,
+  }) async {
+    final sql =
+        'UPDATE${_conflict(conflictAlgorithm)} $table SET '
+        '${values.keys.map((key) => "$key = ?").join(",")}'
+        '${where == null ? "" : " WHERE $where"}';
+    final result = await executeCommand(sql, [...values.values, ...?whereArgs]);
+    return result['changed'] as int;
+  }
+
+  @override
+  Future<int> delete(
+    String table, {
+    String? where,
+    List<Object?>? whereArgs,
+  }) async {
+    final result = await executeCommand(
+      'DELETE FROM $table${where == null ? "" : " WHERE $where"}',
+      whereArgs ?? [],
+    );
+    return result['changed'] as int;
   }
 
   @override

@@ -381,13 +381,20 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     super.dispose();
   }
 
+  String? _activeOwner() {
+    final auth = ref.read(authUserProvider);
+    if (auth.asData != null) return auth.asData!.value?.id;
+    if (auth.hasError) return null;
+    return ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _noteId = widget.noteId ?? CanvasNote.createId();
     if (widget.noteId == null) {
-      _ownerUserId = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+      _ownerUserId = _activeOwner();
       _loaded = true;
     } else {
       _loadNote();
@@ -399,13 +406,12 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
 
   Future<void> _loadNote() async {
     try {
-      final note = await ref.read(canvasRepositoryProvider).getById(_noteId);
+      final owner = _activeOwner();
+      final note = await ref
+          .read(canvasRepositoryProvider)
+          .getById(_noteId, ownerId: owner);
       if (!mounted) return;
-      if (note == null ||
-          !noteVisibleTo(
-            note,
-            ref.read(supabaseClientProvider)?.auth.currentUser?.id,
-          )) {
+      if (note == null || !noteVisibleTo(note, _activeOwner())) {
         setState(() => _loadFailed = true);
         return;
       }
@@ -1267,7 +1273,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   String? _currentVisualOwner() {
     if (!mounted || !_loaded || _loadFailed)
       throw StateError('Notebook is unavailable.');
-    final owner = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    final owner = _activeOwner();
     if (_ownerUserId != null && _ownerUserId != owner) {
       throw StateError('Notebook owner has changed.');
     }
@@ -1578,16 +1584,17 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                         flashcards = [];
                       });
                       try {
-                        final userId = ref
-                            .read(supabaseClientProvider)
-                            ?.auth
-                            .currentUser
-                            ?.id;
+                        final userId = _currentVisualOwner();
                         final savedNotes = userId == null
                             ? const <CanvasNote>[]
                             : await ref
                                   .read(canvasRepositoryProvider)
                                   .listNotesForUser(userId);
+                        if (_currentVisualOwner() != userId) {
+                          throw StateError(
+                            'Profile changed. Reopen the AI study tool.',
+                          );
+                        }
                         final contextText = const NoteContextRetriever().build(
                           question: question.text.trim(),
                           currentNoteId: _noteId,
@@ -1625,16 +1632,17 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                         flashcards = [];
                       });
                       try {
-                        final userId = ref
-                            .read(supabaseClientProvider)
-                            ?.auth
-                            .currentUser
-                            ?.id;
+                        final userId = _currentVisualOwner();
                         final savedNotes = userId == null
                             ? const <CanvasNote>[]
                             : await ref
                                   .read(canvasRepositoryProvider)
                                   .listNotesForUser(userId);
+                        if (_currentVisualOwner() != userId) {
+                          throw StateError(
+                            'Profile changed. Reopen the AI study tool.',
+                          );
+                        }
                         final contextText = const NoteContextRetriever().build(
                           question:
                               'study flashcards $_title ${_recognitionResult ?? ''}',
@@ -1822,22 +1830,61 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     );
   }
 
+  Widget _guardedExit(Widget child) => PopScope<Object?>(
+    canPop: !_dirty || _loadFailed,
+    onPopInvokedWithResult: (didPop, result) async {
+      if (didPop || !_dirty || _leaving) return;
+      _leaving = true;
+      try {
+        final saved = await _saveNote(force: true);
+        if (saved && mounted && !_dirty) Navigator.of(context).pop();
+      } finally {
+        _leaving = false;
+      }
+    },
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
     final canUseCad = ref.watch(subscriptionStatusProvider).isPro;
-    return PopScope<Object?>(
-      canPop: !_dirty || _loadFailed,
-      onPopInvokedWithResult: (didPop, result) async {
-        if (didPop || !_dirty || _leaving) return;
-        _leaving = true;
-        try {
-          final saved = await _saveNote(force: true);
-          if (saved && mounted && !_dirty) Navigator.of(context).pop();
-        } finally {
-          _leaving = false;
-        }
-      },
-      child: Scaffold(
+    final auth = ref.watch(authUserProvider);
+    if (_ownerUserId != null && auth.asData?.value?.id != _ownerUserId) {
+      return _guardedExit(
+        Scaffold(
+          appBar: AppBar(title: const Text('Notebook unavailable')),
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'This notebook belongs to a different profile. Sign back in to view it.',
+                  ),
+                  if (_dirty) ...[
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Unsaved edits are still held for the original notebook. Save before leaving.',
+                    ),
+                    if (_saveError != null)
+                      const Text(
+                        'Save could not complete. Retry to protect your work.',
+                      ),
+                    FilledButton(
+                      onPressed: _saving ? null : () => _saveNote(force: true),
+                      child: Text(_saving ? 'Saving…' : 'Retry save'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return _guardedExit(
+      Scaffold(
         appBar: AppBar(
           title: GestureDetector(
             onTap: _renameNote,

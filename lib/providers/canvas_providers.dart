@@ -13,7 +13,9 @@ final savedNotesProvider = FutureProvider.autoDispose<List<CanvasNote>>((
   ref,
 ) async {
   final owner = ref.watch(authUserProvider).asData?.value?.id;
-  final notes = await ref.watch(canvasRepositoryProvider).listNotes();
+  final notes = await ref
+      .watch(canvasRepositoryProvider)
+      .listNotes(ownerId: owner);
   return sortedNotes(
     notes.where((note) => noteVisibleTo(note, owner)).toList(),
   );
