@@ -6,6 +6,8 @@ import 'recognized_candidates.dart';
 import 'formula_engine.dart';
 import 'formula_visualization_screen.dart';
 import 'formula_snapshot.dart';
+import 'chemical_composition.dart';
+import 'chemical_composition_screen.dart';
 
 class TextVisualizationScreen extends StatefulWidget {
   const TextVisualizationScreen({
@@ -27,6 +29,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   final _parser = VisualizationParser();
   final _formulaParser = FormulaParser();
   FormulaModel? _formula;
+  ChemicalComposition? _composition;
   String? _error;
   VisualizationRequest? _request;
 
@@ -47,9 +50,19 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _validate() {
     _request = null;
     _formula = null;
+    _composition = null;
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
+      return;
+    }
+    if (ChemicalComposition.looksLikeRequest(_text.text)) {
+      try {
+        _composition = ChemicalComposition.parseRequest(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
       return;
     }
     if (!RegExp(r'→|->|=>').hasMatch(_text.text) &&
@@ -81,6 +94,16 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _visualize() {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
+    final composition = _composition;
+    if (composition != null) {
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ChemicalCompositionScreen(composition: composition),
+        ),
+      );
+      return;
+    }
     final formula = _formula;
     if (formula != null) {
       FocusScope.of(context).unfocus();
@@ -185,14 +208,16 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                         maxLines: 5,
                         maxLength: 512,
                         decoration: InputDecoration(
-                          hintText: 'F = mg, c = n/V, or y = sin(x)',
+                          hintText: 'F = mg, y = sin(x), or molar mass of H2O',
                           labelText: 'One complete equation or question',
                           errorText: _error,
                           errorMaxLines: 5,
                         ),
                         onChanged: (_) => setState(_validate),
                       ),
-                      if (_request != null || _formula != null) ...[
+                      if (_request != null ||
+                          _formula != null ||
+                          _composition != null) ...[
                         const SizedBox(height: 8),
                         Container(
                           decoration: BoxDecoration(
@@ -221,10 +246,17 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ],
                               ),
                               const SizedBox(height: 5),
-                              Text(_formula?.equation ?? _summary(_request!)),
+                              Text(
+                                _composition != null
+                                    ? 'Composition of ${_composition!.formula}'
+                                    : _formula?.equation ?? _summary(_request!),
+                              ),
                               const SizedBox(height: 3),
                               Text(
-                                _formula?.description ?? _request!.description,
+                                _composition != null
+                                    ? 'Local formula-unit atom counts, estimated molar mass and mass percentages.'
+                                    : _formula?.description ??
+                                          _request!.description,
                                 style: const TextStyle(
                                   color: AppTheme.muted,
                                   fontSize: 12,
@@ -237,13 +269,18 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                       const SizedBox(height: 12),
                       FilledButton.icon(
                         key: const ValueKey('visualize-submit'),
-                        onPressed: _request != null || _formula != null
+                        onPressed:
+                            _request != null ||
+                                _formula != null ||
+                                _composition != null
                             ? _visualize
                             : null,
                         icon: const Icon(Icons.play_circle_outline),
                         label: const Text('Visualize'),
                       ),
-                      if (_request == null && _formula == null)
+                      if (_request == null &&
+                          _formula == null &&
+                          _composition == null)
                         const Padding(
                           padding: EdgeInsets.only(top: 8),
                           child: Text(
@@ -265,6 +302,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
               ),
               const SizedBox(height: 8),
               for (final example in [
+                'Molar mass of Ca(OH)2',
+                'Composition of NaCl',
                 ...FormulaParser.examples,
                 ...VisualizationParser.examples,
               ])
@@ -277,7 +316,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                 ),
               const SizedBox(height: 12),
               const Text(
-                'Supported physics and chemistry formulas and explicit mathematical equations produce real editable models and plots. Unknown physical meanings remain unspecified. Motion, molecule geometry and balanced chemical equations are also supported.',
+                'Supported physics and chemistry formulas and explicit mathematical equations produce real editable models and plots. Unknown physical meanings remain unspecified. Motion, molecule geometry, formula composition and balanced chemical equations are also supported.',
                 style: TextStyle(color: AppTheme.muted),
               ),
             ],
