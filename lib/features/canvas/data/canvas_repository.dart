@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/canvas_note.dart';
 import '../models/study_content.dart';
+import '../../study/domain/revision_planner.dart';
 import '../../science_lab/formula_snapshot.dart';
 
 class CanvasRepository {
@@ -14,7 +15,7 @@ class CanvasRepository {
     final databasePath = path.join(await getDatabasesPath(), 'swordnote.db');
     return openDatabase(
       databasePath,
-      version: 6,
+      version: 7,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE canvas_notes (
@@ -32,6 +33,7 @@ class CanvasRepository {
         ''');
         await _createFormulaPins(db);
         await _createStudyContent(db);
+        await _createCardReviews(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -51,6 +53,7 @@ class CanvasRepository {
         }
         if (oldVersion < 5) await _createFormulaPins(db);
         if (oldVersion < 6) await _createStudyContent(db);
+        if (oldVersion < 7) await _createCardReviews(db);
       },
     );
   }
@@ -211,6 +214,86 @@ class CanvasRepository {
     });
   }
 
+  static Future<void> _createCardReviews(Database db) async {
+    await db.execute('''CREATE TABLE IF NOT EXISTS note_card_reviews (
+      note_id TEXT NOT NULL,
+      owner_scope TEXT NOT NULL,
+      card_key TEXT NOT NULL,
+      payload TEXT NOT NULL,
+      PRIMARY KEY(note_id, owner_scope, card_key)
+    )''');
+  }
+
+  Future<List<ReviewRecord>> listCardReviews(String? ownerId) async {
+    final rows = await (await database).rawQuery(
+      '''
+      SELECT r.note_id, r.card_key, r.payload
+      FROM note_card_reviews r JOIN canvas_notes n ON n.id=r.note_id
+      WHERE r.owner_scope=CASE WHEN n.owner_user_id IS NULL THEN 'guest'
+        ELSE 'account:' || n.owner_user_id END
+      AND (n.owner_user_id IS NULL OR n.owner_user_id = ?)
+    ''',
+      [ownerId],
+    );
+    return rows
+        .map(
+          (r) => ReviewRecord(
+            noteId: r['note_id'] as String,
+            cardKey: r['card_key'] as String,
+            progress: ReviewProgress.decode(r['payload']),
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  Future<ReviewProgress> recordCardReview(
+    String noteId,
+    String? ownerId,
+    CanvasFlashcard card,
+    RecallRating rating,
+    DateTime at,
+  ) async {
+    return (await database).transaction((tx) async {
+      final owner = await _requireVisibleNote(tx, noteId, ownerId);
+      final scope = _ownerScope(owner);
+      final rows = await tx.query(
+        'canvas_notes',
+        where: 'id = ?',
+        whereArgs: [noteId],
+        limit: 1,
+      );
+      final note = CanvasNote.fromRow(rows.single);
+      final key = reviewCardKey(card);
+      if (!note.flashcards.any((c) => reviewCardKey(c) == key)) {
+        throw StateError(
+          'This study card no longer exists in the saved notebook.',
+        );
+      }
+      final existing = await tx.query(
+        'note_card_reviews',
+        columns: ['payload'],
+        where: 'note_id = ? AND owner_scope = ? AND card_key = ?',
+        whereArgs: [noteId, scope, key],
+        limit: 1,
+      );
+      final current = existing.isEmpty
+          ? const ReviewProgress.newCard()
+          : ReviewProgress.decode(existing.single['payload']);
+      if (current == null)
+        throw StateError(
+          'Saved review history is unavailable; it has not been overwritten.',
+        );
+      final next = current.rate(rating, at);
+      await tx.insert('note_card_reviews', {
+        'note_id': noteId,
+        'owner_scope': scope,
+        'card_key': key,
+        'payload': next.encode(),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      return next;
+    });
+  }
+
   Future<void> save(CanvasNote note) async {
     await (await database).transaction((tx) async {
       // The existing sync flow may explicitly claim device drafts on sign-in.
@@ -232,6 +315,13 @@ class CanvasRepository {
           );
           await tx.update(
             'note_study_content',
+            {'owner_scope': _ownerScope(note.ownerUserId)},
+            where: "note_id = ? AND owner_scope = 'guest'",
+            whereArgs: [note.id],
+            conflictAlgorithm: ConflictAlgorithm.ignore,
+          );
+          await tx.update(
+            'note_card_reviews',
             {'owner_scope': _ownerScope(note.ownerUserId)},
             where: "note_id = ? AND owner_scope = 'guest'",
             whereArgs: [note.id],

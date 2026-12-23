@@ -22,6 +22,7 @@ import 'package:swordnote/features/onboarding/providers/onboarding_providers.dar
 import 'package:swordnote/features/canvas/data/canvas_repository.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
 import 'package:swordnote/features/canvas/models/study_content.dart';
+import 'package:swordnote/features/study/domain/revision_planner.dart';
 import 'package:swordnote/features/canvas/domain/note_library.dart';
 import 'package:swordnote/services/api/mathpix_service.dart';
 import 'package:swordnote/services/api/math_solver_service.dart';
@@ -185,6 +186,10 @@ void main() {
     await tester.tap(find.text('Reveal answer'));
     await tester.pumpAndSettle();
     expect(find.text('49.05 N at 9.81 m/s²'), findsOneWidget);
+    await tester.tap(find.text('I recalled it'));
+    await tester.pumpAndSettle();
+    expect(repository.savedReviews.values.single.progress!.attempts, 1);
+    expect(repository.savedReviews.values.single.noteId, saved.id);
     expect(repository.savedNote?.strokes, hasLength(1));
   });
 
@@ -1312,6 +1317,18 @@ class _FakeCanvasRepository extends CanvasRepository {
   CanvasNote? savedNote;
   final savedPins = <SavedFormulaPin>[];
   final savedStudy = <String,StudyContent>{};
+  final savedReviews = <String,ReviewRecord>{};
+  @override
+  Future<List<ReviewRecord>> listCardReviews(String? ownerId) async => savedReviews.values.toList();
+  @override
+  Future<ReviewProgress> recordCardReview(String noteId,String? ownerId,CanvasFlashcard card,RecallRating rating,DateTime at) async {
+    if (savedNote?.id != noteId) throw StateError('Missing note');
+    final entry=ReviewCard(noteId:noteId,noteTitle:'',card:card);
+    final current=savedReviews[entry.identity]?.progress??const ReviewProgress.newCard();
+    final next=current.rate(rating,at);
+    savedReviews[entry.identity]=ReviewRecord(noteId:noteId,cardKey:entry.key,progress:next);
+    return next;
+  }
   CanvasNote _hydrate(CanvasNote note) => CanvasNote.fromRow({
     ...note.toRow(),
     if(savedStudy.containsKey(note.id)) 'study_payload':savedStudy[note.id]!.encode(),

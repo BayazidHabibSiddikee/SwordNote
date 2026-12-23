@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
+import '../domain/revision_planner.dart';
 
 /// A note's existing local flashcards form the deck. No network or AI is used.
 class StudyCardsScreen extends StatefulWidget {
@@ -9,12 +10,14 @@ class StudyCardsScreen extends StatefulWidget {
     required this.cards,
     required this.onSave,
     this.recognizedText = '',
+    this.onReview,
   });
 
   final String noteTitle;
   final List<CanvasFlashcard> cards;
   final String recognizedText;
   final Future<bool> Function(List<CanvasFlashcard>) onSave;
+  final Future<void> Function(CanvasFlashcard, RecallRating)? onReview;
 
   @override
   State<StudyCardsScreen> createState() => _StudyCardsScreenState();
@@ -129,12 +132,16 @@ class _StudyCardsScreenState extends State<StudyCardsScreen> {
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
-                  onPressed: _cards.isEmpty || _saving
+                  onPressed: _cards.isEmpty || _saving || _saveFailed
                       ? null
                       : () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
                             builder: (_) => StudyReviewScreen(
                               cards: List.unmodifiable(_cards),
+                              onRate: widget.onReview == null
+                                  ? null
+                                  : (entry, rating) =>
+                                        widget.onReview!(entry.card, rating),
                             ),
                           ),
                         ),
@@ -273,22 +280,59 @@ class _CardEditorState extends State<_CardEditor> {
 
 /// Recall practice is session-based; it never claims long-term mastery.
 class StudyReviewScreen extends StatefulWidget {
-  const StudyReviewScreen({super.key, required this.cards});
+  const StudyReviewScreen({
+    super.key,
+    this.cards = const [],
+    this.entries,
+    this.onRate,
+  });
   final List<CanvasFlashcard> cards;
+  final List<ReviewCard>? entries;
+  final Future<void> Function(ReviewCard, RecallRating)? onRate;
   @override
   State<StudyReviewScreen> createState() => _StudyReviewScreenState();
 }
 
 class _StudyReviewScreenState extends State<StudyReviewScreen> {
-  late List<CanvasFlashcard> _round = List.of(widget.cards);
-  final List<CanvasFlashcard> _again = [];
+  late List<ReviewCard> _round = List.of(
+    widget.entries ??
+        widget.cards.map(
+          (card) => ReviewCard(noteId: '', noteTitle: '', card: card),
+        ),
+  );
+  final List<ReviewCard> _again = [];
   int _index = 0;
   int _known = 0;
   bool _revealed = false;
+  bool _savingRating = false;
+  String? _ratingError;
 
-  void _score(bool known) {
-    if (!_revealed || _index >= _round.length) return;
+  Future<void> _score(bool known) async {
+    if (!_revealed || _index >= _round.length || _savingRating) return;
+    final entry = _round[_index];
+    if (widget.onRate != null) {
+      setState(() {
+        _savingRating = true;
+        _ratingError = null;
+      });
+      try {
+        await widget.onRate!(
+          entry,
+          known ? RecallRating.recalled : RecallRating.again,
+        );
+      } catch (_) {
+        if (mounted)
+          setState(() {
+            _savingRating = false;
+            _ratingError =
+                'Rating was not saved. Your card is unchanged; retry.';
+          });
+        return;
+      }
+      if (!mounted) return;
+    }
     setState(() {
+      _savingRating = false;
       if (known) {
         _known++;
       } else {
@@ -302,89 +346,98 @@ class _StudyReviewScreenState extends State<StudyReviewScreen> {
   @override
   Widget build(BuildContext context) {
     final finished = _index >= _round.length;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Recall practice')),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 680),
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                Text(
-                  finished
-                      ? 'Round complete'
-                      : 'Card ${_index + 1} of ${_round.length}',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 12),
-                LinearProgressIndicator(
-                  value: _round.isEmpty ? 1 : _index / _round.length,
-                ),
-                const SizedBox(height: 20),
-                if (finished) ...[
-                  Text('Recalled: $_known · Practice again: ${_again.length}'),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'These are your self-ratings for this round, not a saved mastery score.',
+    return PopScope(
+      canPop: !_savingRating,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Recall practice')),
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  Text(
+                    finished
+                        ? 'Round complete'
+                        : 'Card ${_index + 1} of ${_round.length}',
+                    style: Theme.of(context).textTheme.headlineSmall,
                   ),
-                  const SizedBox(height: 16),
-                  if (_again.isNotEmpty)
-                    FilledButton(
-                      onPressed: () => setState(() {
-                        _round = List.of(_again);
-                        _again.clear();
-                        _index = _known = 0;
-                        _revealed = false;
-                      }),
-                      child: const Text('Review missed cards'),
-                    ),
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Back to deck'),
+                  const SizedBox(height: 12),
+                  LinearProgressIndicator(
+                    value: _round.isEmpty ? 1 : _index / _round.length,
                   ),
-                ] else ...[
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('QUESTION'),
-                          const SizedBox(height: 12),
-                          SelectableText(
-                            _round[_index].front,
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          if (_revealed) ...[
-                            const Divider(height: 32),
-                            const Text('ANSWER'),
-                            const SizedBox(height: 8),
-                            SelectableText(_round[_index].back),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  if (!_revealed)
-                    FilledButton(
-                      onPressed: () => setState(() => _revealed = true),
-                      child: const Text('Reveal answer'),
-                    )
-                  else ...[
-                    OutlinedButton(
-                      onPressed: () => _score(false),
-                      child: const Text('Practice again'),
+                  const SizedBox(height: 20),
+                  if (finished) ...[
+                    Text(
+                      'Recalled: $_known · Practice again: ${_again.length}',
                     ),
                     const SizedBox(height: 8),
-                    FilledButton(
-                      onPressed: () => _score(true),
-                      child: const Text('I recalled it'),
+                    Text(
+                      widget.onRate == null
+                          ? 'These are your self-ratings for this round, not a saved mastery score.'
+                          : 'Ratings and next review times saved locally. These are self-ratings, not mastery scores.',
                     ),
+                    const SizedBox(height: 16),
+                    if (_again.isNotEmpty)
+                      FilledButton(
+                        onPressed: () => setState(() {
+                          _round = List.of(_again);
+                          _again.clear();
+                          _index = _known = 0;
+                          _revealed = false;
+                        }),
+                        child: const Text('Review missed cards'),
+                      ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Back to deck'),
+                    ),
+                  ] else ...[
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('QUESTION'),
+                            const SizedBox(height: 12),
+                            SelectableText(
+                              _round[_index].card.front,
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                            if (_revealed) ...[
+                              const Divider(height: 32),
+                              const Text('ANSWER'),
+                              const SizedBox(height: 8),
+                              SelectableText(_round[_index].card.back),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    if (_savingRating) const LinearProgressIndicator(),
+                    if (_ratingError != null) Text(_ratingError!),
+                    if (!_revealed)
+                      FilledButton(
+                        onPressed: () => setState(() => _revealed = true),
+                        child: const Text('Reveal answer'),
+                      )
+                    else ...[
+                      OutlinedButton(
+                        onPressed: _savingRating ? null : () => _score(false),
+                        child: const Text('Practice again'),
+                      ),
+                      const SizedBox(height: 8),
+                      FilledButton(
+                        onPressed: _savingRating ? null : () => _score(true),
+                        child: const Text('I recalled it'),
+                      ),
+                    ],
                   ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

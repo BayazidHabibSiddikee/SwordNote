@@ -6,6 +6,8 @@ import 'package:swordnote/features/canvas/models/canvas_note.dart';
 import 'package:swordnote/features/canvas/presentation/canvas_screen.dart';
 import 'package:swordnote/providers/canvas_providers.dart';
 import 'package:swordnote/providers/model_providers.dart';
+import 'package:swordnote/providers/revision_providers.dart';
+import 'package:swordnote/features/study/presentation/revision_planner_screen.dart';
 
 /// Home reads the actual local note repository. No demo notes are seeded.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -14,12 +16,27 @@ class HomeScreen extends ConsumerStatefulWidget {
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends ConsumerState<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen>
+    with WidgetsBindingObserver {
   bool _modelReady = false;
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _checkModel();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (mounted && state == AppLifecycleState.resumed) {
+      ref.invalidate(revisionOverviewProvider);
+    }
   }
 
   Future<void> _checkModel() async {
@@ -49,6 +66,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final notes = ref.watch(savedNotesProvider);
+    final review = ref.watch(revisionOverviewProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('SwordNote'),
@@ -206,6 +224,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ],
                           );
                   },
+                ),
+                const SizedBox(height: 12),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.psychology_outlined),
+                    title: const Text('Revision planner'),
+                    subtitle: review.when(
+                      loading: () =>
+                          const Text('Checking your local study cards…'),
+                      error: (_, __) => const Text(
+                        'Review schedule unavailable. Open to retry.',
+                      ),
+                      data: (data) => Text(
+                        data.items.isEmpty
+                            ? 'No study cards yet'
+                            : '${data.due.length} due now · ${data.upcoming.length} scheduled later',
+                      ),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const RevisionPlannerScreen(),
+                        ),
+                      );
+                      if (mounted) ref.invalidate(revisionOverviewProvider);
+                    },
+                  ),
                 ),
                 const SizedBox(height: 24),
                 Row(

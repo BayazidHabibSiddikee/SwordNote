@@ -26,6 +26,7 @@ import 'package:swordnote/features/chemistry/pubchem_service.dart';
 import 'package:swordnote/features/math/desmos_graph_embed.dart';
 import 'package:swordnote/features/subscription/providers/subscription_providers.dart';
 import 'package:swordnote/features/study/presentation/study_cards_screen.dart';
+import 'package:swordnote/providers/revision_providers.dart';
 import 'package:swordnote/features/science_lab/formula_snapshot.dart';
 import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
 import 'package:swordnote/features/science_lab/visual_study_library_screen.dart';
@@ -1363,6 +1364,19 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
           noteTitle: _title,
           cards: List.unmodifiable(_flashcards),
           recognizedText: _recognitionResult ?? '',
+          onReview: (card, rating) async {
+            final owner = _currentVisualOwner();
+            await ref
+                .read(canvasRepositoryProvider)
+                .recordCardReview(
+                  _noteId,
+                  owner,
+                  card,
+                  rating,
+                  ref.read(reviewClockProvider)(),
+                );
+            if (mounted) ref.invalidate(revisionOverviewProvider);
+          },
           onSave: (cards) async {
             if (!mounted) return false;
             setState(() {
