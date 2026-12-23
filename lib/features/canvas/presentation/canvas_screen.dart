@@ -33,6 +33,7 @@ import 'package:swordnote/features/study/presentation/study_cards_screen.dart';
 import 'package:swordnote/providers/revision_providers.dart';
 import 'package:swordnote/features/science_lab/formula_snapshot.dart';
 import 'package:swordnote/features/science_lab/vector_snapshot.dart';
+import 'package:swordnote/features/science_lab/chemistry_snapshot.dart';
 import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
 import 'package:swordnote/features/science_lab/visual_study_library_screen.dart';
 import 'package:swordnote/providers/biology_providers.dart';
@@ -1303,6 +1304,18 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         .saveVectorPin(_noteId, owner, snapshot);
   }
 
+  Future<void> _saveChemistrySnapshot(ChemistrySnapshot snapshot) async {
+    final owner = _currentVisualOwner();
+    if (!await _saveNote(force: true) ||
+        !mounted ||
+        _currentVisualOwner() != owner) {
+      throw StateError('Notebook could not be saved or profile changed.');
+    }
+    await ref
+        .read(canvasRepositoryProvider)
+        .saveChemistryPin(_noteId, owner, snapshot);
+  }
+
   Future<void> _openVisualization() async {
     if (!_loaded || _loadFailed) return;
     await Navigator.of(context).push(
@@ -1311,6 +1324,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
           initialText: _recognitionResult ?? '',
           onSaveFormula: _saveFormulaSnapshot,
           onSaveVector: _saveVectorSnapshot,
+          onSaveChemistry: _saveChemistrySnapshot,
         ),
       ),
     );
@@ -1331,6 +1345,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
           },
           save: _saveFormulaSnapshot,
           saveVector: _saveVectorSnapshot,
+          saveChemistry: _saveChemistrySnapshot,
           remove: (id) async {
             final owner = _currentVisualOwner();
             await ref
@@ -1492,6 +1507,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                   initialText: text,
                   onSaveFormula: _saveFormulaSnapshot,
                   onSaveVector: _saveVectorSnapshot,
+                  onSaveChemistry: _saveChemistrySnapshot,
                 ),
               ),
             );

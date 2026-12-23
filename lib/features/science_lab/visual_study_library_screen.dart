@@ -6,6 +6,10 @@ import 'text_visualization_screen.dart';
 import 'vector_snapshot.dart';
 import 'vector_study.dart';
 import 'vector_study_screen.dart';
+import 'chemistry_snapshot.dart';
+import 'chemical_composition_screen.dart';
+import 'concentration_study.dart';
+import 'concentration_study_screen.dart';
 
 class VisualStudyLibraryScreen extends StatefulWidget {
   const VisualStudyLibraryScreen({
@@ -16,12 +20,14 @@ class VisualStudyLibraryScreen extends StatefulWidget {
     required this.remove,
     this.initialText = '',
     this.saveVector,
+    this.saveChemistry,
   });
 
   final String noteTitle, initialText;
   final Future<List<SavedFormulaPin>> Function() load;
   final Future<void> Function(FormulaSnapshot) save;
   final Future<void> Function(VectorSnapshot)? saveVector;
+  final Future<void> Function(ChemistrySnapshot)? saveChemistry;
   final Future<void> Function(String) remove;
 
   @override
@@ -48,6 +54,7 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
           initialText: widget.initialText,
           onSaveFormula: widget.save,
           onSaveVector: widget.saveVector,
+          onSaveChemistry: widget.saveChemistry,
         ),
       ),
     );
@@ -76,6 +83,25 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
           source: snapshot.source,
           onSave: widget.saveVector,
         ),
+      ),
+    );
+    _reload();
+  }
+
+  Future<void> _openChemistry(ChemistrySnapshot snapshot) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => snapshot.isDilution
+            ? ConcentrationStudyScreen(
+                study: ConcentrationStudy(snapshot.composition),
+                initialSnapshot: snapshot,
+                onSave: widget.saveChemistry,
+              )
+            : ChemicalCompositionScreen(
+                composition: snapshot.composition,
+                initialSnapshot: snapshot,
+                onSave: widget.saveChemistry,
+              ),
       ),
     );
     _reload();
@@ -135,7 +161,7 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Keep experiments with this note. Saved equations and vector studies stay on this device. Other science animations can be explored but not saved yet.',
+                  'Keep experiments with this note. Saved equations, vector and chemistry studies stay on this device. Other science animations can be explored but not saved yet.',
                 ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
@@ -158,7 +184,7 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                     child: Padding(
                       padding: EdgeInsets.all(16),
                       child: Text(
-                        'No visualizations saved yet. Open a formula or vector study, adjust its values and save it here.',
+                        'No visualizations saved yet. Open a formula, vector or chemistry study, adjust its values and save it here.',
                       ),
                     ),
                   )
@@ -175,6 +201,28 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Widget _pinTile(SavedFormulaPin pin) {
     final snapshot = pin.snapshot;
     final vector = pin.vectorSnapshot;
+    final chemistry = pin.chemistrySnapshot;
+    if (chemistry != null) {
+      final unit = chemistry.amountUnit == AmountUnit.grams ? 'g' : 'mol';
+      return Card(
+        child: ListTile(
+          title: Text(
+            chemistry.isDilution
+                ? 'Dilution · ${chemistry.composition.formula}'
+                : 'Composition · ${chemistry.composition.formula}',
+          ),
+          subtitle: Text(
+            '${chemistry.source}\nAmount: ${chemistry.amount} $unit',
+          ),
+          onTap: () => _openChemistry(chemistry),
+          trailing: IconButton(
+            tooltip: 'Remove saved visualization',
+            onPressed: _removing ? null : () => _remove(pin.id),
+            icon: const Icon(Icons.delete_outline),
+          ),
+        ),
+      );
+    }
     if (vector != null) {
       final v = vector.model;
       return Card(

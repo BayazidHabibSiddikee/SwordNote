@@ -8,6 +8,7 @@ import '../../canvas/models/study_content.dart';
 import '../../projects/domain/study_projects.dart';
 import '../../science_lab/formula_snapshot.dart';
 import '../../science_lab/vector_snapshot.dart';
+import '../../science_lab/chemistry_snapshot.dart';
 import '../../sources/domain/study_source.dart';
 import '../../study/domain/revision_planner.dart';
 
@@ -243,6 +244,10 @@ class StudyArchive {
       _time(r['created_at']);
       final payload = _string(r['payload'], FormulaSnapshot.maxPayloadLength);
       final decoded = jsonDecode(payload);
+      if (decoded is Map<String, dynamic> && decoded['kind'] == 'chemistry') {
+        ChemistrySnapshot.decode(payload);
+        continue;
+      }
       if (decoded is Map<String, dynamic> && decoded['kind'] == 'vector2d') {
         VectorSnapshot.decode(payload);
         continue;

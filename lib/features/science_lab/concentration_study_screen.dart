@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import 'atomic_weight_reference.dart';
 import 'concentration_study.dart';
+import 'chemistry_snapshot.dart';
+import 'chemistry_save_action.dart';
 
 String _number(double v) {
   if (v == 0) return '0';
@@ -14,7 +16,16 @@ String _number(double v) {
 }
 
 class ConcentrationStudyScreen extends StatefulWidget {
-  const ConcentrationStudyScreen({super.key, required this.study});
+  const ConcentrationStudyScreen({
+    super.key,
+    required this.study,
+    this.source,
+    this.initialSnapshot,
+    this.onSave,
+  });
+  final String? source;
+  final ChemistrySnapshot? initialSnapshot;
+  final Future<void> Function(ChemistrySnapshot)? onSave;
   final ConcentrationStudy study;
   @override
   State<ConcentrationStudyScreen> createState() =>
@@ -22,12 +33,25 @@ class ConcentrationStudyScreen extends StatefulWidget {
 }
 
 class _ConcentrationStudyScreenState extends State<ConcentrationStudyScreen> {
-  final _amount = TextEditingController(text: '1');
-  final _before = TextEditingController(text: '1');
-  final _after = TextEditingController(text: '2');
-  AmountUnit _amountUnit = AmountUnit.moles;
-  SolutionVolumeUnit _beforeUnit = SolutionVolumeUnit.litres;
-  SolutionVolumeUnit _afterUnit = SolutionVolumeUnit.litres;
+  late final TextEditingController _amount, _before, _after;
+  late AmountUnit _amountUnit;
+  late SolutionVolumeUnit _beforeUnit, _afterUnit;
+
+  @override
+  void initState() {
+    super.initState();
+    final snapshot = widget.initialSnapshot;
+    _amount = TextEditingController(text: snapshot?.amount.toString() ?? '1');
+    _before = TextEditingController(
+      text: snapshot?.initialVolume.toString() ?? '1',
+    );
+    _after = TextEditingController(
+      text: snapshot?.finalVolume.toString() ?? '2',
+    );
+    _amountUnit = snapshot?.amountUnit ?? AmountUnit.moles;
+    _beforeUnit = snapshot?.initialUnit ?? SolutionVolumeUnit.litres;
+    _afterUnit = snapshot?.finalUnit ?? SolutionVolumeUnit.litres;
+  }
 
   @override
   void dispose() {
@@ -41,6 +65,7 @@ class _ConcentrationStudyScreenState extends State<ConcentrationStudyScreen> {
   Widget build(BuildContext context) {
     ConcentrationResult? result;
     String? issue;
+    ChemistrySnapshot? pin;
     try {
       final a = ConcentrationStudy.parseNumber(_amount.text);
       final b = ConcentrationStudy.parseNumber(_before.text);
@@ -57,6 +82,18 @@ class _ConcentrationStudyScreenState extends State<ConcentrationStudyScreen> {
         finalVolume: c,
         finalUnit: _afterUnit,
       );
+      final source = widget.source ?? widget.initialSnapshot?.source;
+      if (source != null && widget.onSave != null) {
+        pin = ChemistrySnapshot.dilution(
+          source: source,
+          amount: a,
+          amountUnit: _amountUnit,
+          initialVolume: b,
+          initialUnit: _beforeUnit,
+          finalVolume: c,
+          finalUnit: _afterUnit,
+        );
+      }
     } on FormatException catch (e) {
       issue = e.message;
     }
@@ -127,6 +164,8 @@ class _ConcentrationStudyScreenState extends State<ConcentrationStudyScreen> {
                   (u) => _afterUnit = u,
                 ),
                 const SizedBox(height: 12),
+                if (widget.onSave != null)
+                  ChemistrySaveAction(snapshot: pin, onSave: widget.onSave!),
                 if (r == null)
                   Text(
                     issue!,
@@ -247,7 +286,7 @@ class _ConcentrationStudyScreenState extends State<ConcentrationStudyScreen> {
                 Text(atomicWeightEdition),
                 const SelectableText(atomicWeightSource),
                 const Text(
-                  'Formula and reference mass are not proof of a substance dissolving at these values. Notebook input is unchanged; this worksheet is not a saved experiment yet.',
+                  'Formula and reference mass are not proof of a substance dissolving at these values. Notebook input is unchanged. Saving creates a separate study experiment.',
                 ),
               ],
             ),

@@ -9,6 +9,7 @@ import 'package:swordnote/app.dart';
 import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
 import 'package:swordnote/features/science_lab/formula_snapshot.dart';
 import 'package:swordnote/features/science_lab/vector_snapshot.dart';
+import 'package:swordnote/features/science_lab/chemistry_snapshot.dart';
 import 'package:swordnote/providers/model_providers.dart';
 import 'package:swordnote/providers/canvas_providers.dart';
 import 'package:swordnote/providers/chemistry_providers.dart';
@@ -349,6 +350,48 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.savedPins, isEmpty);
     expect(repository.savedNote!.strokes.length, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Recognized chemistry note saves worksheet alongside unchanged ink', (tester) async {
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        modelServiceProvider.overrideWithValue(_FakeModelService(text: 'Dilution of NaCl')),
+        canvasRepositoryProvider.overrideWithValue(repository),
+      ],
+      child: const MaterialApp(home: CanvasScreen()),
+    ));
+    await tester.pumpAndSettle();
+    await tester.dragFrom(const Offset(150, 300), const Offset(80, 30));
+    await tester.pump(const Duration(milliseconds: 901));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Visualize recognized text'));
+    await tester.pumpAndSettle();
+    final submit = find.byKey(const ValueKey('visualize-submit'));
+    await tester.ensureVisible(submit);
+    await tester.pumpAndSettle();
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    final save = find.byKey(const ValueKey('save-chemistry-study'));
+    await tester.scrollUntilVisible(save, 150, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(repository.savedPins.single.chemistrySnapshot!.source, 'Dilution of NaCl');
+    expect(repository.savedPins.single.chemistrySnapshot!.concentration!.finalMolarity, 0.5);
+    expect(repository.savedNote!.strokes.length, 1);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Saved visualizations'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dilution · NaCl'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1536,6 +1579,11 @@ class _FakeCanvasRepository extends CanvasRepository {
   }
   @override
   Future<void> saveVectorPin(String noteId, String? ownerId, VectorSnapshot snapshot) async {
+    if (savedNote?.id != noteId) throw StateError('Missing note');
+    savedPins.add(SavedFormulaPin(id: CanvasNote.createId(), payload: snapshot.encode(), createdAt: DateTime.now()));
+  }
+  @override
+  Future<void> saveChemistryPin(String noteId, String? ownerId, ChemistrySnapshot snapshot) async {
     if (savedNote?.id != noteId) throw StateError('Missing note');
     savedPins.add(SavedFormulaPin(id: CanvasNote.createId(), payload: snapshot.encode(), createdAt: DateTime.now()));
   }

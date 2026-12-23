@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+
 import 'atomic_weight_reference.dart';
 import 'chemical_composition.dart';
+import 'concentration_study.dart';
+import 'chemistry_snapshot.dart';
+import 'chemistry_save_action.dart';
 
 String _number(double value) {
   if (value == 0) return '0';
@@ -12,7 +16,16 @@ String _number(double value) {
 enum _Conversion { gramsToMoles, molesToGrams }
 
 class ChemicalCompositionScreen extends StatefulWidget {
-  const ChemicalCompositionScreen({super.key, required this.composition});
+  const ChemicalCompositionScreen({
+    super.key,
+    required this.composition,
+    this.source,
+    this.initialSnapshot,
+    this.onSave,
+  });
+  final String? source;
+  final ChemistrySnapshot? initialSnapshot;
+  final Future<void> Function(ChemistrySnapshot)? onSave;
   final ChemicalComposition composition;
   @override
   State<ChemicalCompositionScreen> createState() =>
@@ -20,8 +33,18 @@ class ChemicalCompositionScreen extends StatefulWidget {
 }
 
 class _ChemicalCompositionScreenState extends State<ChemicalCompositionScreen> {
-  final _quantity = TextEditingController(text: '1');
-  _Conversion _conversion = _Conversion.gramsToMoles;
+  late final TextEditingController _quantity;
+  late _Conversion _conversion;
+  @override
+  void initState() {
+    super.initState();
+    final snapshot = widget.initialSnapshot;
+    _quantity = TextEditingController(text: snapshot?.amount.toString() ?? '1');
+    _conversion = snapshot?.amountUnit == AmountUnit.moles
+        ? _Conversion.molesToGrams
+        : _Conversion.gramsToMoles;
+  }
+
   @override
   void dispose() {
     _quantity.dispose();
@@ -33,12 +56,31 @@ class _ChemicalCompositionScreenState extends State<ChemicalCompositionScreen> {
     final c = widget.composition;
     final colors = Theme.of(context).colorScheme;
     final grams = _conversion == _Conversion.gramsToMoles;
-    final input = double.tryParse(_quantity.text.trim());
-    final result = input == null
+    final input = ConcentrationStudy.parseNumber(_quantity.text);
+    final converted = input == null
         ? null
         : grams
         ? c.gramsToMoles(input)
         : c.molesToGrams(input);
+    final result = input != null && input != 0 && converted == 0
+        ? null
+        : converted;
+    ChemistrySnapshot? pin;
+    final source = widget.source ?? widget.initialSnapshot?.source;
+    if (source != null &&
+        widget.onSave != null &&
+        input != null &&
+        result != null) {
+      try {
+        pin = ChemistrySnapshot.composition(
+          source: source,
+          amount: input,
+          amountUnit: grams ? AmountUnit.grams : AmountUnit.moles,
+        );
+      } on FormatException {
+        // Keep the save button disabled if input cannot be represented.
+      }
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Chemical composition')),
       body: Center(
@@ -189,6 +231,8 @@ class _ChemicalCompositionScreenState extends State<ChemicalCompositionScreen> {
                   ),
                 ),
               ),
+              if (widget.onSave != null)
+                ChemistrySaveAction(snapshot: pin, onSave: widget.onSave!),
               const SizedBox(height: 10),
               Text(
                 atomicWeightEdition,
