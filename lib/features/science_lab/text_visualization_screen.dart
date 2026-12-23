@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:swordnote/core/theme/theme.dart';
 
+import '../biology/diffusion_study.dart';
+import '../biology/diffusion_study_screen.dart';
 import 'science_lab_screen.dart';
 import 'visualization_request.dart';
 import 'recognized_candidates.dart';
@@ -43,6 +45,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   ChemicalComposition? _composition;
   VectorStudy? _vector;
   ConcentrationStudy? _concentration;
+  DiffusionStudy? _diffusion;
   String? _error;
   VisualizationRequest? _request;
 
@@ -66,9 +69,19 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _composition = null;
     _vector = null;
     _concentration = null;
+    _diffusion = null;
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
+      return;
+    }
+    if (DiffusionStudy.looksLikeRequest(_text.text)) {
+      try {
+        _diffusion = DiffusionStudy.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
       return;
     }
     if (ConcentrationStudy.looksLikeRequest(_text.text)) {
@@ -126,6 +139,16 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _visualize() {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
+    final diffusion = _diffusion;
+    if (diffusion != null) {
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => DiffusionStudyScreen(initial: diffusion),
+        ),
+      );
+      return;
+    }
     final concentration = _concentration;
     if (concentration != null) {
       FocusScope.of(context).unfocus();
@@ -283,7 +306,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           _formula != null ||
                           _composition != null ||
                           _vector != null ||
-                          _concentration != null) ...[
+                          _concentration != null ||
+                          _diffusion != null) ...[
                         const SizedBox(height: 8),
                         Container(
                           decoration: BoxDecoration(
@@ -313,7 +337,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                               ),
                               const SizedBox(height: 5),
                               Text(
-                                _concentration != null
+                                _diffusion != null
+                                    ? 'Two-compartment diffusion'
+                                    : _concentration != null
                                     ? 'Concentration of ${_concentration!.composition.formula}'
                                     : _vector != null
                                     ? 'Two Cartesian vectors'
@@ -323,7 +349,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                _concentration != null
+                                _diffusion != null
+                                    ? 'Local solute exchange with conservation and equilibrium.'
+                                    : _concentration != null
                                     ? 'Local concentration, volume and dilution calculations.'
                                     : _vector != null
                                     ? 'Local vector addition, magnitude, products and angles.'
@@ -348,7 +376,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 _formula != null ||
                                 _composition != null ||
                                 _vector != null ||
-                                _concentration != null
+                                _concentration != null ||
+                                _diffusion != null
                             ? _visualize
                             : null,
                         icon: const Icon(Icons.play_circle_outline),
@@ -358,7 +387,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           _formula == null &&
                           _composition == null &&
                           _vector == null &&
-                          _concentration == null)
+                          _concentration == null &&
+                          _diffusion == null)
                         const Padding(
                           padding: EdgeInsets.only(top: 8),
                           child: Text(
@@ -380,6 +410,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
               ),
               const SizedBox(height: 8),
               for (final example in [
+                DiffusionStudy.example,
                 'Concentration of NaCl',
                 'Vectors (3, 4) + (-1, 2)',
                 'Molar mass of Ca(OH)2',
@@ -396,7 +427,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                 ),
               const SizedBox(height: 12),
               const Text(
-                'Supported physics and chemistry formulas and explicit mathematical equations produce real editable models and plots. Unknown physical meanings remain unspecified. Vector addition, motion, molecule geometry, formula composition and balanced chemical equations are also supported.',
+                'Supported physics and chemistry formulas and explicit mathematical equations produce real editable models and plots. Unknown physical meanings remain unspecified. Vector addition, motion, molecule geometry, formula composition, balanced reactions and a two-compartment diffusion model are also supported.',
                 style: TextStyle(color: AppTheme.muted),
               ),
             ],
