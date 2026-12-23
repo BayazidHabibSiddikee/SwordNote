@@ -372,6 +372,8 @@ void main() {
     await tester.tap(find.text('Visualize text'));
     await tester.pumpAndSettle();
     expect(find.text('Projectile at 20 m/s at 30°'), findsWidgets);
+    await tester.ensureVisible(find.text('Visualize'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Visualize'));
     await tester.pumpAndSettle();
     expect(find.text('Projectile motion'), findsOneWidget);

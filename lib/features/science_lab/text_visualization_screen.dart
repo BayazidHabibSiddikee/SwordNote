@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:swordnote/core/theme/theme.dart';
 import 'science_lab_screen.dart';
 import 'visualization_request.dart';
+import 'recognized_candidates.dart';
 
 class TextVisualizationScreen extends StatefulWidget {
   const TextVisualizationScreen({super.key, this.initialText = ''});
@@ -13,16 +15,17 @@ class TextVisualizationScreen extends StatefulWidget {
 
 class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   late final TextEditingController _text;
+  late final List<RecognizedCandidate> _candidates;
+  final _parser = VisualizationParser();
   String? _error;
+  VisualizationRequest? _request;
 
   @override
   void initState() {
     super.initState();
     _text = TextEditingController(text: widget.initialText);
-    if (widget.initialText.length > 512) {
-      _error =
-          'Choose one complete problem under 512 characters; the note has not been truncated.';
-    }
+    _candidates = recognizedCandidates(widget.initialText);
+    _validate();
   }
 
   @override
@@ -31,17 +34,43 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     super.dispose();
   }
 
-  void _visualize() {
-    final result = VisualizationParser().parse(_text.text);
-    if (result.request == null) {
-      setState(() => _error = result.error);
+  void _validate() {
+    if (_text.text.trim().isEmpty) {
+      _request = null;
+      _error = null;
       return;
     }
-    setState(() => _error = null);
+    final result = _parser.parse(_text.text);
+    _request = result.request;
+    _error = result.error;
+    if (_text.text.length > 512) {
+      _error =
+          'Choose one complete problem under 512 characters; the note has not been truncated.';
+    }
+  }
+
+  void _choose(String exactText) {
+    setState(() {
+      _text.value = TextEditingValue(
+        text: exactText,
+        selection: TextSelection.collapsed(offset: exactText.length),
+      );
+      _validate();
+    });
+  }
+
+  void _visualize() {
+    // Recheck instead of relying on a stale, previously valid parse.
+    _validate();
+    final request = _request;
+    if (request == null) {
+      setState(() {});
+      return;
+    }
     FocusScope.of(context).unfocus();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ScienceLabScreen(initialRequest: result.request),
+        builder: (_) => ScienceLabScreen(initialRequest: request),
       ),
     );
   }
@@ -50,64 +79,182 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Text to visualize')),
     body: SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(
-            'From words to working models',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Enter a supported science problem or balanced equation. SwordNote checks the values locally before drawing it. No paid AI or internet required.',
-          ),
-          const SizedBox(height: 20),
-          TextField(
-            key: const ValueKey('visualization-input'),
-            controller: _text,
-            maxLength: 512,
-            minLines: 3,
-            maxLines: 5,
-            decoration: InputDecoration(
-              labelText: 'Your science question',
-              hintText: 'Projectile at 20 m/s at 30 degrees',
-              border: const OutlineInputBorder(),
-              errorText: _error,
-              errorMaxLines: 4,
-            ),
-            onChanged: (_) {
-              if (_error != null) setState(() => _error = null);
-            },
-          ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: _visualize,
-            icon: const Icon(Icons.play_circle_outline),
-            label: const Text('Visualize'),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'Try a supported example',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          for (final example in VisualizationParser.examples)
-            Card(
-              child: ListTile(
-                title: Text(example),
-                trailing: const Icon(Icons.arrow_upward),
-                onTap: () => setState(() {
-                  _text.text = example;
-                  _error = null;
-                }),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              const Text(
+                'UNDERSTAND, NOT MEMORIZE',
+                style: TextStyle(
+                  color: AppTheme.accentText,
+                  letterSpacing: 1.3,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-          const SizedBox(height: 12),
-          const Text(
-            'The current engine covers ideal projectile and pendulum motion, four known molecular geometries, and bounded balanced atom rearrangements. Unsupported problems stay visibly unsupported; there is no guessed simulation.',
+              const SizedBox(height: 8),
+              Text(
+                'Make a problem visible.',
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Type, paste, or review recognized text before creating a local model.',
+              ),
+              if (_candidates.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Text(
+                  'From your notebook',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Select one exact recognized line, then review it. Your original ink is unchanged.',
+                ),
+                const SizedBox(height: 8),
+                for (final candidate in _candidates)
+                  Card(
+                    child: ListTile(
+                      key: ValueKey('recognized-line-${candidate.lineNumber}'),
+                      title: Text(
+                        candidate.text,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text('Line ${candidate.lineNumber}'),
+                      trailing: const Icon(Icons.arrow_forward),
+                      onTap: () => _choose(candidate.text),
+                    ),
+                  ),
+              ],
+              const SizedBox(height: 16),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'YOUR STEM QUESTION',
+                        style: TextStyle(
+                          color: AppTheme.muted,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        key: const ValueKey('visualization-input'),
+                        controller: _text,
+                        minLines: 3,
+                        maxLines: 5,
+                        maxLength: 512,
+                        decoration: InputDecoration(
+                          hintText: 'Projectile at 20 m/s at 30 degrees',
+                          labelText: 'One complete equation or question',
+                          errorText: _error,
+                          errorMaxLines: 5,
+                        ),
+                        onChanged: (_) => setState(_validate),
+                      ),
+                      if (_request != null) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: AppTheme.elevated,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Row(
+                                children: [
+                                  Icon(
+                                    Icons.check_circle_outline,
+                                    color: AppTheme.success,
+                                    size: 20,
+                                  ),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'Validated input',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      color: AppTheme.success,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 5),
+                              Text(_summary(_request!)),
+                              const SizedBox(height: 3),
+                              Text(
+                                _request!.description,
+                                style: const TextStyle(
+                                  color: AppTheme.muted,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        key: const ValueKey('visualize-submit'),
+                        onPressed: _request != null ? _visualize : null,
+                        icon: const Icon(Icons.play_circle_outline),
+                        label: const Text('Visualize'),
+                      ),
+                      if (_request == null)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8),
+                          child: Text(
+                            'Enter one supported problem to enable visualization.',
+                            style: TextStyle(
+                              color: AppTheme.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Try a supported example',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
+              for (final example in VisualizationParser.examples)
+                Card(
+                  child: ListTile(
+                    title: Text(example),
+                    trailing: const Icon(Icons.arrow_upward),
+                    onTap: () => _choose(example),
+                  ),
+                ),
+              const SizedBox(height: 12),
+              const Text(
+                'The current interpreter validates supported motion, molecules and balanced chemical equations. Other formulas and graph expressions are being added; unrecognized input never produces an invented scientific scene.',
+                style: TextStyle(color: AppTheme.muted),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     ),
   );
+
+  String _summary(VisualizationRequest request) => switch (request.kind) {
+    VisualizationKind.projectile =>
+      'Projectile · ${request.projectile!.speed.toStringAsFixed(2)} m/s · ${request.projectile!.angleDegrees.toStringAsFixed(2)}°',
+    VisualizationKind.pendulum =>
+      'Pendulum · ${request.pendulum!.length.toStringAsFixed(2)} m · ${request.pendulum!.amplitudeDegrees.toStringAsFixed(2)}°',
+    VisualizationKind.molecule => 'Known molecular geometry',
+    VisualizationKind.reaction => request.reaction!.equation,
+  };
 }

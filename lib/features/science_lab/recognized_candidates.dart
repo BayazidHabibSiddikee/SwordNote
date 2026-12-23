@@ -1,0 +1,24 @@
+import 'visualization_request.dart';
+
+/// Preserve a complete line as recognized. This is a selection aid, not a
+/// semantic parser or correction; the student must review the chosen text.
+class RecognizedCandidate {
+  const RecognizedCandidate(this.lineNumber, this.text);
+  final int lineNumber;
+  final String text;
+}
+
+List<RecognizedCandidate> recognizedCandidates(String noteText) {
+  final result = <RecognizedCandidate>[];
+  final seen = <String>{};
+  final lines = noteText.split(RegExp(r'\r?\n'));
+  for (var i = 0; i < lines.length && result.length < 20; i++) {
+    final line = lines[i].trim();
+    if (line.isEmpty || line.length > 512 || !seen.add(line)) continue;
+    final looksLikeEquation = RegExp(r'[=→]|->|=>').hasMatch(line);
+    final science = VisualizationParser().parse(line).request != null;
+    if (looksLikeEquation || science)
+      result.add(RecognizedCandidate(i + 1, line));
+  }
+  return List.unmodifiable(result);
+}

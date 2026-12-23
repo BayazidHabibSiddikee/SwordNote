@@ -13,6 +13,9 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: TextVisualizationScreen()));
     final field = find.byKey(const ValueKey('visualization-input'));
     await tester.enterText(field, 'Projectile at 20 m/s at 30°');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Visualize'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Visualize'));
     await tester.pumpAndSettle();
     expect(find.text('From your text'), findsOneWidget);
@@ -34,12 +37,22 @@ void main() {
         ),
       );
       final field = find.byKey(const ValueKey('visualization-input'));
-      expect(find.text('N2 + H2 -> NH3'), findsOneWidget);
-      await tester.tap(find.text('Visualize'));
+      expect(find.text('N2 + H2 -> NH3'), findsWidgets);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.byKey(const ValueKey('visualize-submit')),
+            )
+            .onPressed,
+        isNull,
+      );
       await tester.pumpAndSettle();
       expect(find.textContaining('Equation is not balanced'), findsOneWidget);
       expect(find.text('From your text'), findsNothing);
       await tester.enterText(field, 'N2 + 3H2 -> 2NH3');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Visualize'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Visualize'));
       await tester.pumpAndSettle();
       expect(find.text('Conservation of atoms'), findsOneWidget);
@@ -54,4 +67,28 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('multiline recognition lets student choose the exact equation', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: TextVisualizationScreen(
+          initialText: 'Notes\nF = mg\nN2 + 3H2 -> 2NH3',
+        ),
+      ),
+    );
+    expect(find.byKey(const ValueKey('recognized-line-2')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('recognized-line-3')));
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(
+      find.byKey(const ValueKey('visualization-input')),
+    );
+    expect(field.controller!.text, 'N2 + 3H2 -> 2NH3');
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('visualize-submit')))
+          .onPressed,
+      isNotNull,
+    );
+  });
 }
