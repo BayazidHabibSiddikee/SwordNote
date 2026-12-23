@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:swordnote/core/theme/theme.dart';
+import 'package:swordnote/features/canvas/domain/note_library.dart';
+import 'package:swordnote/features/canvas/models/canvas_note.dart';
+import 'package:swordnote/features/canvas/presentation/canvas_screen.dart';
+import 'package:swordnote/providers/canvas_providers.dart';
 import 'package:swordnote/providers/model_providers.dart';
 
-/// Home screen — quick actions + recent notes
+/// Home reads the actual local note repository. No demo notes are seeded.
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
-
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _modelReady = false;
-
   @override
   void initState() {
     super.initState();
@@ -20,184 +23,290 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _checkModel() async {
-    final service = ref.read(modelServiceProvider);
-    final ready = await service.isModelReady();
-    if (mounted) setState(() => _modelReady = ready);
+    try {
+      final ready = await ref.read(modelServiceProvider).isModelReady();
+      if (mounted) setState(() => _modelReady = ready);
+    } catch (_) {
+      if (mounted) setState(() => _modelReady = false);
+    }
+  }
+
+  Future<void> _open(CanvasNote note) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => CanvasScreen(noteId: note.id)),
+    );
+    if (mounted) ref.invalidate(savedNotesProvider);
+  }
+
+  Future<void> _route(String route) async {
+    await Navigator.of(context).pushNamed(route);
+    if (mounted) {
+      ref.invalidate(savedNotesProvider);
+      _checkModel();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final notes = ref.watch(savedNotesProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('SwordNote'),
         actions: [
-          IconButton(
-            icon: Icon(
-              Icons.settings_outlined,
-              color: _modelReady ? Colors.green : Colors.orange,
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Chip(
+              label: Text(_modelReady ? 'Offline ink ready' : 'Local notes'),
+              avatar: Icon(
+                _modelReady
+                    ? Icons.check_circle_outline
+                    : Icons.sd_storage_outlined,
+                size: 16,
+                color: AppTheme.success,
+              ),
             ),
-            tooltip: _modelReady
-                ? 'Offline handwriting model ready'
-                : 'Model downloads when you analyze handwriting',
-            onPressed: () => Navigator.of(context).pushNamed('/settings'),
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _StatusCard(ready: _modelReady),
-            const SizedBox(height: 24),
-            const Text(
-              'Quick Actions',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 8),
-            _ActionGrid(),
-            const SizedBox(height: 24),
-            const _Footer(),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StatusCard extends StatelessWidget {
-  final bool ready;
-  const _StatusCard({required this.ready});
-
-  @override
-  Widget build(BuildContext context) {
-    final color = ready ? Colors.green : Colors.orange;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.circle, size: 12, color: color),
-          const SizedBox(width: 12),
-          Expanded(
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  ready
-                      ? 'Offline handwriting recognition ready'
-                      : 'Handwriting model downloads on first analysis',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
                 const Text(
-                  'Google ML Kit Digital Ink · English',
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                  'YOUR STUDY SPACE',
+                  style: TextStyle(
+                    color: AppTheme.accentText,
+                    letterSpacing: 1.4,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'What are you learning?',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Write, understand, and see STEM in motion.',
+                  style: TextStyle(color: AppTheme.muted),
+                ),
+                const SizedBox(height: 20),
+                notes.when(
+                  loading: () => const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(20),
+                      child: LinearProgressIndicator(),
+                    ),
+                  ),
+                  error: (_, _) => Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Text('Could not load your local notes.'),
+                          TextButton(
+                            onPressed: () => ref.invalidate(savedNotesProvider),
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  data: (items) {
+                    final latest = sortedNotes(items).firstOrNull;
+                    if (latest == null)
+                      return Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Your first notebook',
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
+                              const SizedBox(height: 6),
+                              const Text(
+                                'Start a note without signing in. It will be saved on this device.',
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    return Card(
+                      color: const Color(0xFF132C44),
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'CONTINUE NOTE',
+                              style: TextStyle(
+                                color: AppTheme.accentText,
+                                fontSize: 11,
+                                letterSpacing: 1.2,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              latest.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '${noteSubject(latest).label} · Saved locally',
+                              style: const TextStyle(color: AppTheme.muted),
+                            ),
+                            const SizedBox(height: 8),
+                            TextButton(
+                              onPressed: () => _open(latest),
+                              child: const Text('Open notebook'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
+                LayoutBuilder(
+                  builder: (context, c) {
+                    final a = FilledButton.icon(
+                      onPressed: () => _route('/canvas'),
+                      icon: const Icon(Icons.add),
+                      label: const Text('New Note'),
+                    );
+                    final b = OutlinedButton.icon(
+                      onPressed: () => _route('/visualize'),
+                      icon: const Icon(Icons.auto_graph),
+                      label: const Text('Text to visualize'),
+                    );
+                    return c.maxWidth < 335
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [a, const SizedBox(height: 8), b],
+                          )
+                        : Row(
+                            children: [
+                              Expanded(child: a),
+                              const SizedBox(width: 10),
+                              Expanded(child: b),
+                            ],
+                          );
+                  },
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Recent notes',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => _route('/notes'),
+                      child: const Text('Saved Notes'),
+                    ),
+                  ],
+                ),
+                notes.maybeWhen(
+                  data: (items) => items.isEmpty
+                      ? const Padding(
+                          padding: EdgeInsets.only(bottom: 12),
+                          child: Text(
+                            'Your saved notes will appear here.',
+                            style: TextStyle(color: AppTheme.muted),
+                          ),
+                        )
+                      : Column(
+                          children: [
+                            for (final note in sortedNotes(items).take(3))
+                              Card(
+                                child: ListTile(
+                                  leading: CircleAvatar(
+                                    backgroundColor: AppTheme.elevated,
+                                    foregroundColor: AppTheme.accentText,
+                                    child: const Icon(
+                                      Icons.description_outlined,
+                                    ),
+                                  ),
+                                  title: Text(
+                                    note.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  subtitle: Text(
+                                    '${noteSubject(note).label} · Saved locally',
+                                  ),
+                                  trailing: const Icon(Icons.chevron_right),
+                                  onTap: () => _open(note),
+                                ),
+                              ),
+                          ],
+                        ),
+                  orElse: () => const SizedBox.shrink(),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  'Study tools',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
+                for (final action in [
+                  (
+                    icon: Icons.calculate_outlined,
+                    title: 'Math Solver',
+                    subtitle: 'Explore equations',
+                    route: '/canvas',
+                  ),
+                  (
+                    icon: Icons.science_outlined,
+                    title: 'Chemistry',
+                    subtitle: 'Recognize molecule names',
+                    route: '/canvas',
+                  ),
+                  (
+                    icon: Icons.biotech_outlined,
+                    title: 'Science Lab',
+                    subtitle: 'Interactive physics and chemistry',
+                    route: '/science-lab',
+                  ),
+                  (
+                    icon: Icons.architecture,
+                    title: 'CAD Sketch',
+                    subtitle: 'Sketch workbench',
+                    route: '/cad',
+                  ),
+                ])
+                  Card(
+                    child: ListTile(
+                      leading: Icon(action.icon, color: AppTheme.accentText),
+                      title: Text(action.title),
+                      subtitle: Text(action.subtitle),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => _route(action.route),
+                    ),
+                  ),
+                const SizedBox(height: 16),
+                TextButton(
+                  onPressed: () => _route('/settings'),
+                  child: const Text('Handwriting setup and settings'),
                 ),
               ],
             ),
           ),
-          if (!ready) const Icon(Icons.download_outlined, color: Colors.orange),
-        ],
-      ),
-    );
-  }
-}
-
-class _ActionGrid extends StatelessWidget {
-  const _ActionGrid();
-
-  @override
-  Widget build(BuildContext context) {
-    final actions = [
-      _ActionTile(
-        icon: Icons.edit_note,
-        title: 'New Note',
-        subtitle: 'Infinite canvas',
-        route: '/canvas',
-      ),
-      _ActionTile(
-        icon: Icons.folder_open_outlined,
-        title: 'Saved Notes',
-        subtitle: 'Open recent canvases',
-        route: '/notes',
-      ),
-      _ActionTile(
-        icon: Icons.calculate,
-        title: 'Math Solver',
-        subtitle: 'Handwritten → graph',
-        route: '/canvas',
-      ),
-      _ActionTile(
-        icon: Icons.science_outlined,
-        title: 'Chemistry',
-        subtitle: 'Molecule → 3D model',
-        route: '/canvas',
-      ),
-      _ActionTile(
-        icon: Icons.auto_graph,
-        title: 'Text to visualize',
-        subtitle: 'Turn STEM questions into working models',
-        route: '/visualize',
-      ),
-      _ActionTile(
-        icon: Icons.biotech_outlined,
-        title: 'Science Lab',
-        subtitle: 'Interactive physics & chemistry animations',
-        route: '/science-lab',
-      ),
-      _ActionTile(
-        icon: Icons.architecture,
-        title: 'CAD Sketch',
-        subtitle: 'Multi-view → CadQuery',
-        route: '/cad',
-      ),
-    ];
-    return ListView.separated(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: actions.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
-      itemBuilder: (context, i) => actions[i],
-    );
-  }
-}
-
-class _ActionTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String route;
-  const _ActionTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.route,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => Navigator.pushNamed(context, route),
-    );
-  }
-}
-
-class _Footer extends StatelessWidget {
-  const _Footer();
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Text(
-        'SwordNote v1.0 · Handwriting-first STEM notebook',
-        style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+        ),
       ),
     );
   }

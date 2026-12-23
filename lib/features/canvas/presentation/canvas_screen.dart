@@ -1,3 +1,4 @@
+import 'package:swordnote/features/canvas/domain/note_library.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -354,7 +355,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     try {
       final note = await ref.read(canvasRepositoryProvider).getById(_noteId);
       if (!mounted) return;
-      if (note == null) {
+      if (note == null || !noteVisibleTo(note, ref.read(supabaseClientProvider)?.auth.currentUser?.id)) {
         setState(() => _loadFailed = true);
         return;
       }

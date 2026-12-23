@@ -210,6 +210,42 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Home and note library use actual records, search, and reopen the correct note', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio=1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final older=CanvasNote(id:'chem',title:'Molecular bonds',strokes:const [],
+      recognizedText:'CO2',createdAt:DateTime.utc(2026,12,20),updatedAt:DateTime.utc(2026,12,21));
+    final latest=CanvasNote(id:'weight',title:'Weight and force',strokes:const [],
+      recognizedText:'F = mg',createdAt:DateTime.utc(2026,12,20),updatedAt:DateTime.utc(2026,12,23));
+    final repository=_ListCanvasRepository([older,latest]);
+    await tester.pumpWidget(ProviderScope(
+      overrides:[
+        onboardingRepositoryProvider.overrideWithValue(_FakeOnboardingRepository(completed:true)),
+        canvasRepositoryProvider.overrideWithValue(repository),
+      ],
+      child:const SwordNoteApp(),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('CONTINUE NOTE'),findsOneWidget);
+    expect(find.text('Weight and force'),findsWidgets);
+    expect(find.text('Projectile motion'),findsNothing);
+    await tester.tap(find.widgetWithText(NavigationDestination,'Notes'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('note-search')),'CO2');
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    expect(find.text('Molecular bonds'),findsOneWidget);
+    expect(find.text('Weight and force'),findsNothing);
+    await tester.tap(find.text('Molecular bonds'));
+    await tester.pumpAndSettle();
+    expect(repository.lastOpened,'chem');
+    expect(find.text('Molecular bonds'),findsOneWidget);
+    expect(find.text('CO2'),findsOneWidget);
+    expect(tester.takeException(),isNull);
+  });
+
   testWidgets('Canvas exposes six brush choices and updates selection', (
     tester,
   ) async {
@@ -895,4 +931,23 @@ class _FakeCanvasRepository extends CanvasRepository {
   @override
   Future<List<CanvasNote>> listNotes() async =>
       savedNote == null ? const [] : [savedNote!];
+}
+
+
+class _ListCanvasRepository extends CanvasRepository {
+  _ListCanvasRepository(this.notes);
+  final List<CanvasNote> notes;
+  String? lastOpened;
+  @override
+  Future<List<CanvasNote>> listNotes() async => List.of(notes);
+  @override
+  Future<CanvasNote?> getById(String id) async {
+    lastOpened=id;
+    return notes.where((note)=>note.id==id).firstOrNull;
+  }
+  @override
+  Future<void> save(CanvasNote note) async {
+    notes.removeWhere((n)=>n.id==note.id);
+    notes.add(note);
+  }
 }

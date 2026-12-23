@@ -102,3 +102,9 @@ relationship graph. Ambiguous symbols require clarification; generic supported
 pure math can use a 2D plot; unknown or dimensionally invalid formulas must be
 reported rather than inventing a scene. Each formula family needs independent
 numerical reference and rendering tests.
+
+Reference supplement: [Formula-Examples.html](Formula-Examples.html) demonstrates
+the intended weight and kinetic-energy interaction with labeled sample inputs.
+The prototype was checked in Chromium (5 kg × 9.81 = 49.05 N; changing mass to
+10 kg gives 98.10 N; 2 kg at 3 m/s gives 9 J and at 4 m/s gives 16 J).
+These are design examples, not an integrated app feature yet.

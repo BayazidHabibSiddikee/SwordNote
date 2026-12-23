@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +10,7 @@ import 'package:swordnote/features/subscription/providers/subscription_providers
 import 'package:swordnote/providers/canvas_providers.dart';
 
 import '../models/canvas_note.dart';
+import '../domain/note_library.dart';
 import 'canvas_screen.dart';
 
 class NotesScreen extends ConsumerStatefulWidget {
@@ -20,6 +22,13 @@ class NotesScreen extends ConsumerStatefulWidget {
 
 class _NotesScreenState extends ConsumerState<NotesScreen> {
   bool _syncing = false;
+  final _search = TextEditingController();
+  NoteSubject? _subject;
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   Future<void> _sync() async {
     if (_syncing) return;
@@ -74,18 +83,144 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
             ),
         ],
       ),
-      body: notes.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) =>
-            Center(child: Text('Could not load notes: $error')),
-        data: (items) => items.isEmpty
-            ? const Center(child: Text('Your saved notes will appear here.'))
-            : ListView.separated(
-                padding: const EdgeInsets.all(12),
-                itemCount: items.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
-                itemBuilder: (context, index) => _NoteTile(note: items[index]),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: notes.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (_, _) => Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Could not load your local notes.'),
+                  TextButton(
+                    onPressed: () => ref.invalidate(savedNotesProvider),
+                    child: const Text('Retry'),
+                  ),
+                ],
               ),
+            ),
+            data: (items) {
+              final subjects = items.map(noteSubject).toSet().toList()
+                ..sort((a, b) => a.index.compareTo(b.index));
+              final active = subjects.contains(_subject) ? _subject : null;
+              final visible = filterNotes(
+                items,
+                query: _search.text,
+                subject: active,
+              );
+              return Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${items.length} saved locally',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                        FilledButton.icon(
+                          onPressed: () async {
+                            await Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const CanvasScreen(),
+                              ),
+                            );
+                            if (mounted) ref.invalidate(savedNotesProvider);
+                          },
+                          icon: const Icon(Icons.add),
+                          label: const Text('New'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: TextField(
+                      key: const ValueKey('note-search'),
+                      controller: _search,
+                      onChanged: (_) => setState(() {}),
+                      decoration: const InputDecoration(
+                        prefixIcon: Icon(Icons.search),
+                        hintText: 'Search notes and recognized text',
+                      ),
+                    ),
+                  ),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      children: [
+                        ChoiceChip(
+                          label: const Text('All'),
+                          selected: active == null,
+                          onSelected: (_) => setState(() => _subject = null),
+                        ),
+                        for (final subject in subjects) ...[
+                          const SizedBox(width: 8),
+                          ChoiceChip(
+                            label: Text(subject.label),
+                            selected: active == subject,
+                            onSelected: (selected) => setState(
+                              () => _subject = selected ? subject : null,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: visible.isEmpty
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    items.isEmpty
+                                        ? Icons.note_add_outlined
+                                        : Icons.search_off,
+                                    size: 44,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    items.isEmpty
+                                        ? 'Your saved notes will appear here.'
+                                        : 'No matching notes',
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  if (items.isNotEmpty)
+                                    TextButton(
+                                      onPressed: () => setState(() {
+                                        _subject = null;
+                                        _search.clear();
+                                      }),
+                                      child: const Text('Clear filters'),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          )
+                        : ListView.separated(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                            itemCount: visible.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 8),
+                            itemBuilder: (context, index) =>
+                                _NoteTile(note: visible[index]),
+                          ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }
@@ -109,8 +244,7 @@ class _NoteTile extends ConsumerWidget {
         ),
         title: Text(note.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: Text(
-          '${_dateLabel(note.updatedAt, context)} · ${note.strokes.length} strokes · '
-          '${note.diagrams.length} diagrams',
+          '${noteSubject(note).label} · ${_dateLabel(note.updatedAt, context)} · Saved locally',
         ),
         trailing: const Icon(Icons.chevron_right),
         onTap: () async {
@@ -119,7 +253,7 @@ class _NoteTile extends ConsumerWidget {
               builder: (_) => CanvasScreen(noteId: note.id),
             ),
           );
-          ref.invalidate(savedNotesProvider);
+          if (context.mounted) ref.invalidate(savedNotesProvider);
         },
       ),
     );
@@ -138,10 +272,20 @@ class _NoteTile extends ConsumerWidget {
   Widget _diagramPreview(CanvasDiagram diagram) {
     final imageBase64 = diagram.imageBase64;
     if (imageBase64 == null) {
-      return Image.asset(diagram.assetPath, fit: BoxFit.cover);
+      return Image.asset(
+        diagram.assetPath,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined),
+      );
+    }
+    late final List<int> decoded;
+    try {
+      decoded = base64Decode(imageBase64);
+    } on FormatException {
+      return const Icon(Icons.broken_image_outlined);
     }
     return Image.memory(
-      base64Decode(imageBase64),
+      Uint8List.fromList(decoded),
       fit: BoxFit.cover,
       errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined),
     );
