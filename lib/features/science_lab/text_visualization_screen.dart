@@ -19,6 +19,7 @@ import 'vector_snapshot.dart';
 import 'concentration_study.dart';
 import 'concentration_study_screen.dart';
 import 'chemistry_snapshot.dart';
+import 'experiment_snapshot.dart';
 
 class TextVisualizationScreen extends StatefulWidget {
   const TextVisualizationScreen({
@@ -27,11 +28,13 @@ class TextVisualizationScreen extends StatefulWidget {
     this.onSaveFormula,
     this.onSaveVector,
     this.onSaveChemistry,
+    this.onSaveExperiment,
   });
   final String initialText;
   final Future<void> Function(FormulaSnapshot)? onSaveFormula;
   final Future<void> Function(VectorSnapshot)? onSaveVector;
   final Future<void> Function(ChemistrySnapshot)? onSaveChemistry;
+  final Future<void> Function(ExperimentSnapshot)? onSaveExperiment;
 
   @override
   State<TextVisualizationScreen> createState() =>
@@ -162,17 +165,23 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       FocusScope.of(context).unfocus();
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => DataStudyScreen(source: source),
+          builder: (_) =>
+              DataStudyScreen(source: source, onSave: widget.onSaveExperiment),
         ),
       );
       return;
     }
     final diffusion = _diffusion;
     if (diffusion != null) {
+      final source = _text.text;
       FocusScope.of(context).unfocus();
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => DiffusionStudyScreen(initial: diffusion),
+          builder: (_) => DiffusionStudyScreen(
+            initial: diffusion,
+            source: source,
+            onSave: widget.onSaveExperiment,
+          ),
         ),
       );
       return;

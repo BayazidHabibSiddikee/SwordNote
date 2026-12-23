@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'formula_engine.dart';
 import 'vector_snapshot.dart';
 import 'chemistry_snapshot.dart';
+import 'experiment_snapshot.dart';
 
 /// Versioned, bounded data; no source code or renderer is serialized.
 class FormulaSnapshot {
@@ -146,6 +147,14 @@ class SavedFormulaPin {
   });
   final String id, payload;
   final DateTime createdAt;
+
+  ExperimentSnapshot? get experimentSnapshot {
+    try {
+      return ExperimentSnapshot.decode(payload);
+    } on FormatException {
+      return null;
+    }
+  }
 
   ChemistrySnapshot? get chemistrySnapshot {
     try {

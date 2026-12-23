@@ -163,15 +163,20 @@ class StudySearch {
           final pins = await repository.listFormulaPins(note.id, owner);
           if (!current()) return null;
           for (final pin in pins) {
+            final experiment = pin.experimentSnapshot;
             final source =
                 pin.snapshot?.source ??
                 pin.vectorSnapshot?.source ??
-                pin.chemistrySnapshot?.source;
+                pin.chemistrySnapshot?.source ??
+                experiment?.source;
             if (source == null) {
               unavailable++;
               continue;
             }
-            add(StudyMatchKind.visual, 'Saved study', source);
+            final searchable = experiment == null || experiment.isDiffusion
+                ? source
+                : '$source\n${experiment.xLabel} · ${experiment.yLabel}\n${experiment.pairs}';
+            add(StudyMatchKind.visual, 'Saved study', searchable);
           }
         } catch (_) {
           if (!current()) return null;

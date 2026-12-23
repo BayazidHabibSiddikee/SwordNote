@@ -1,0 +1,141 @@
+import 'dart:convert';
+
+import '../biology/diffusion_study.dart';
+import '../study/data_analysis/data_study.dart';
+
+/// Source and exact learner inputs only. No recorded outputs or executable code.
+class ExperimentSnapshot {
+  const ExperimentSnapshot._({
+    required this.source,
+    this.diffusion,
+    this.step,
+    this.pairs,
+    this.xLabel,
+    this.yLabel,
+    this.showFit,
+  });
+
+  static const maxPayloadLength = 12000;
+  final String source;
+  final DiffusionStudy? diffusion;
+  final int? step;
+  final String? pairs, xLabel, yLabel;
+  final bool? showFit;
+  bool get isDiffusion => diffusion != null;
+
+  factory ExperimentSnapshot.diffusion({
+    required String source,
+    required DiffusionStudy study,
+    required int step,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, diffusion: study, step: step).encode(),
+  );
+
+  factory ExperimentSnapshot.data({
+    required String source,
+    required String pairs,
+    required String xLabel,
+    required String yLabel,
+    required bool showFit,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(
+      source: source,
+      pairs: pairs,
+      xLabel: xLabel,
+      yLabel: yLabel,
+      showFit: showFit,
+    ).encode(),
+  );
+
+  String encode() => jsonEncode({
+    'version': 1,
+    'kind': 'experiment',
+    'worksheet': isDiffusion ? 'diffusion' : 'data',
+    'source': source,
+    if (isDiffusion) ...{
+      'left': diffusion!.left.toString(),
+      'right': diffusion!.right.toString(),
+      'exchange': diffusion!.exchange.toString(),
+      'step': step,
+    } else ...{
+      'pairs': pairs,
+      'xLabel': xLabel,
+      'yLabel': yLabel,
+      'showFit': showFit,
+    },
+  });
+
+  static ExperimentSnapshot decode(String payload) {
+    Never invalid() =>
+        throw const FormatException('Unsupported or invalid saved experiment.');
+    if (payload.length > maxPayloadLength) invalid();
+    final data = jsonDecode(payload);
+    if (data is! Map<String, dynamic> ||
+        data['version'] is! int ||
+        data['version'] != 1 ||
+        data['kind'] != 'experiment')
+      invalid();
+    final worksheet = data['worksheet'];
+    if (worksheet != 'diffusion' && worksheet != 'data') invalid();
+    final common = {
+      'version',
+      'kind',
+      'worksheet',
+      'source',
+      if (worksheet == 'diffusion') ...{
+        'left',
+        'right',
+        'exchange',
+        'step',
+      } else ...{
+        'pairs',
+        'xLabel',
+        'yLabel',
+        'showFit',
+      },
+    };
+    if (common.length != data.length || !data.keys.every(common.contains))
+      invalid();
+    final source = data['source'];
+    if (source is! String || source.length > 512) invalid();
+    if (worksheet == 'diffusion') {
+      DiffusionStudy.parse(source);
+      double number(String key) {
+        final raw = data[key];
+        if (raw is! String || raw.length > 32) invalid();
+        final v = double.tryParse(raw);
+        if (v == null || !v.isFinite || v.toString() != raw) invalid();
+        return v;
+      }
+
+      final step = data['step'];
+      if (step is! int || step < 0 || step > DiffusionStudy.maxStep) invalid();
+      return ExperimentSnapshot._(
+        source: source,
+        step: step,
+        diffusion: DiffusionStudy(
+          left: number('left'),
+          right: number('right'),
+          exchange: number('exchange'),
+        ),
+      );
+    }
+    DataStudy.parse(source);
+    final pairs = data['pairs'];
+    final x = data['xLabel'], y = data['yLabel'];
+    final fit = data['showFit'];
+    bool label(Object? value) =>
+        value is String &&
+        value.length <= 160 &&
+        !RegExp(r'[\x00-\x1f\x7f]').hasMatch(value);
+    if (pairs is! String || !label(x) || !label(y) || fit is! bool) invalid();
+    DataStudy.parse(pairs);
+    return ExperimentSnapshot._(
+      source: source,
+      pairs: pairs,
+      xLabel: x as String,
+      yLabel: y as String,
+      showFit: fit,
+    );
+  }
+}

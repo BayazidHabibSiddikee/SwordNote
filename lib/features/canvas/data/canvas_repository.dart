@@ -11,6 +11,7 @@ import '../../sources/data/pdf_bookshelf_repository.dart';
 import '../../science_lab/formula_snapshot.dart';
 import 'package:swordnote/features/science_lab/vector_snapshot.dart';
 import 'package:swordnote/features/science_lab/chemistry_snapshot.dart';
+import '../../science_lab/experiment_snapshot.dart';
 
 class CanvasRepository {
   Future<Database>? _database;
@@ -156,6 +157,13 @@ class CanvasRepository {
     ChemistrySnapshot snapshot,
   ) async {
     final payload = ChemistrySnapshot.decode(snapshot.encode()).encode();
+    await _saveVisualPin(noteId, ownerId, payload);
+  }
+
+  Future<void> saveExperimentPin(
+    String noteId, String? ownerId, ExperimentSnapshot snapshot,
+  ) async {
+    final payload = ExperimentSnapshot.decode(snapshot.encode()).encode();
     await _saveVisualPin(noteId, ownerId, payload);
   }
 

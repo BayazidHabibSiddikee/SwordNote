@@ -4,10 +4,21 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'diffusion_study.dart';
+import '../science_lab/experiment_snapshot.dart';
+import '../science_lab/experiment_save_action.dart';
 
 class DiffusionStudyScreen extends StatefulWidget {
-  const DiffusionStudyScreen({super.key, required this.initial});
+  const DiffusionStudyScreen({
+    super.key,
+    required this.initial,
+    this.source,
+    this.initialStep = 0,
+    this.onSave,
+  });
   final DiffusionStudy initial;
+  final String? source;
+  final int initialStep;
+  final Future<void> Function(ExperimentSnapshot)? onSave;
 
   @override
   State<DiffusionStudyScreen> createState() => _DiffusionStudyScreenState();
@@ -15,7 +26,7 @@ class DiffusionStudyScreen extends StatefulWidget {
 
 class _DiffusionStudyScreenState extends State<DiffusionStudyScreen> {
   late DiffusionStudy _study = widget.initial;
-  int _step = 0;
+  late int _step = widget.initialStep;
   Timer? _play;
 
   void _stop() {
@@ -84,6 +95,18 @@ class _DiffusionStudyScreenState extends State<DiffusionStudyScreen> {
                 const Text(
                   'Two one-litre compartments exchange a solute through an ideal permeable boundary. No active transport, reactions, or volume changes. Steps are model iterations, not seconds.',
                 ),
+                if (widget.onSave != null && widget.source != null)
+                  ExperimentSaveAction(
+                    snapshot: ExperimentSnapshot.diffusion(
+                      source: widget.source!,
+                      study: _study,
+                      step: _step,
+                    ),
+                    onSave: (snapshot) async {
+                      setState(_stop);
+                      await widget.onSave!(snapshot);
+                    },
+                  ),
                 const SizedBox(height: 16),
                 Card(
                   child: Padding(
@@ -207,7 +230,10 @@ class _DiffusionStudyScreenState extends State<DiffusionStudyScreen> {
                   'Each step: L′ = L − f(L − R), R′ = R + f(L − R). Total solute is conserved; the gradient shrinks by 1 − 2f. With f = 0 the concentrations remain unchanged. This is an illustrative compartment model, not measured membrane kinetics.',
                 ),
                 const SizedBox(height: 8),
-                const Text('This experiment is not saved to the notebook yet.'),
+                if (widget.onSave == null || widget.source == null)
+                  const Text(
+                    'This experiment is temporary. Open from a notebook to save it.',
+                  ),
               ],
             ),
           ),

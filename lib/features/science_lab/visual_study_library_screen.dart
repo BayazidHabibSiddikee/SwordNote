@@ -7,6 +7,9 @@ import 'vector_snapshot.dart';
 import 'vector_study.dart';
 import 'vector_study_screen.dart';
 import 'chemistry_snapshot.dart';
+import 'experiment_snapshot.dart';
+import '../biology/diffusion_study_screen.dart';
+import '../study/data_analysis/data_study_screen.dart';
 import 'chemical_composition_screen.dart';
 import 'concentration_study.dart';
 import 'concentration_study_screen.dart';
@@ -21,6 +24,7 @@ class VisualStudyLibraryScreen extends StatefulWidget {
     this.initialText = '',
     this.saveVector,
     this.saveChemistry,
+    this.saveExperiment,
   });
 
   final String noteTitle, initialText;
@@ -28,6 +32,7 @@ class VisualStudyLibraryScreen extends StatefulWidget {
   final Future<void> Function(FormulaSnapshot) save;
   final Future<void> Function(VectorSnapshot)? saveVector;
   final Future<void> Function(ChemistrySnapshot)? saveChemistry;
+  final Future<void> Function(ExperimentSnapshot)? saveExperiment;
   final Future<void> Function(String) remove;
 
   @override
@@ -55,6 +60,7 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
           onSaveFormula: widget.save,
           onSaveVector: widget.saveVector,
           onSaveChemistry: widget.saveChemistry,
+          onSaveExperiment: widget.saveExperiment,
         ),
       ),
     );
@@ -101,6 +107,26 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                 composition: snapshot.composition,
                 initialSnapshot: snapshot,
                 onSave: widget.saveChemistry,
+              ),
+      ),
+    );
+    _reload();
+  }
+
+  Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => snapshot.isDiffusion
+            ? DiffusionStudyScreen(
+                initial: snapshot.diffusion!,
+                source: snapshot.source,
+                initialStep: snapshot.step!,
+                onSave: widget.saveExperiment,
+              )
+            : DataStudyScreen(
+                source: snapshot.source,
+                initialSnapshot: snapshot,
+                onSave: widget.saveExperiment,
               ),
       ),
     );
@@ -184,7 +210,7 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                     child: Padding(
                       padding: EdgeInsets.all(16),
                       child: Text(
-                        'No visualizations saved yet. Open a formula, vector or chemistry study, adjust its values and save it here.',
+                        'No visualizations saved yet. Open a formula, vector, chemistry or experiment study, adjust its values and save it here.',
                       ),
                     ),
                   )
@@ -202,6 +228,31 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
     final snapshot = pin.snapshot;
     final vector = pin.vectorSnapshot;
     final chemistry = pin.chemistrySnapshot;
+    final experiment = pin.experimentSnapshot;
+    if (experiment != null) {
+      return Card(
+        child: ListTile(
+          title: Text(
+            experiment.isDiffusion
+                ? 'Diffusion experiment'
+                : 'Data analysis experiment',
+          ),
+          subtitle: Text(
+            experiment.isDiffusion
+                ? '${experiment.source}\nStep ${experiment.step} · exchange ${experiment.diffusion!.exchange * 100}%'
+                : '${experiment.xLabel} / ${experiment.yLabel}\n${experiment.source}',
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+          ),
+          onTap: () => _openExperiment(experiment),
+          trailing: IconButton(
+            tooltip: 'Remove saved visualization',
+            onPressed: _removing ? null : () => _remove(pin.id),
+            icon: const Icon(Icons.delete_outline),
+          ),
+        ),
+      );
+    }
     if (chemistry != null) {
       final unit = chemistry.amountUnit == AmountUnit.grams ? 'g' : 'mol';
       return Card(

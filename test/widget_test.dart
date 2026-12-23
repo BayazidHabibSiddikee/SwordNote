@@ -10,6 +10,7 @@ import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
 import 'package:swordnote/features/science_lab/formula_snapshot.dart';
 import 'package:swordnote/features/science_lab/vector_snapshot.dart';
 import 'package:swordnote/features/science_lab/chemistry_snapshot.dart';
+import 'package:swordnote/features/science_lab/experiment_snapshot.dart';
 import 'package:swordnote/providers/model_providers.dart';
 import 'package:swordnote/providers/canvas_providers.dart';
 import 'package:swordnote/providers/chemistry_providers.dart';
@@ -392,6 +393,47 @@ void main() {
     await tester.tap(find.byTooltip('Saved visualizations'));
     await tester.pumpAndSettle();
     expect(find.text('Dilution · NaCl'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Recognized diffusion saves experiment alongside unchanged ink', (tester) async {
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        modelServiceProvider.overrideWithValue(_FakeModelService(text: 'Diffusion: left 80, right 20 mmol/L')),
+        canvasRepositoryProvider.overrideWithValue(repository),
+      ],
+      child: const MaterialApp(home: CanvasScreen()),
+    ));
+    await tester.pumpAndSettle();
+    await tester.dragFrom(const Offset(150, 300), const Offset(80, 30));
+    await tester.pump(const Duration(milliseconds: 901));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Visualize recognized text'));
+    await tester.pumpAndSettle();
+    final submit = find.byKey(const ValueKey('visualize-submit'));
+    await tester.ensureVisible(submit);
+    await tester.pumpAndSettle();
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    final save = find.byKey(const ValueKey('save-experiment-study'));
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(repository.savedPins.single.experimentSnapshot!.diffusion!.left, 80);
+    expect(repository.savedNote!.strokes.length, 1);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Saved visualizations'));
+    await tester.pumpAndSettle();
+    expect(find.text('Diffusion experiment'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1584,6 +1626,11 @@ class _FakeCanvasRepository extends CanvasRepository {
   }
   @override
   Future<void> saveChemistryPin(String noteId, String? ownerId, ChemistrySnapshot snapshot) async {
+    if (savedNote?.id != noteId) throw StateError('Missing note');
+    savedPins.add(SavedFormulaPin(id: CanvasNote.createId(), payload: snapshot.encode(), createdAt: DateTime.now()));
+  }
+  @override
+  Future<void> saveExperimentPin(String noteId, String? ownerId, ExperimentSnapshot snapshot) async {
     if (savedNote?.id != noteId) throw StateError('Missing note');
     savedPins.add(SavedFormulaPin(id: CanvasNote.createId(), payload: snapshot.encode(), createdAt: DateTime.now()));
   }

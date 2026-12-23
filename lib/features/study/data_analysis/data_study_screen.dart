@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'data_study.dart';
+import '../../science_lab/experiment_snapshot.dart';
+import '../../science_lab/experiment_save_action.dart';
 
 String _number(double value) {
   if (value == 0) return '0';
@@ -14,17 +16,30 @@ String _number(double value) {
 }
 
 class DataStudyScreen extends StatefulWidget {
-  const DataStudyScreen({super.key, required this.source});
+  const DataStudyScreen({
+    super.key,
+    required this.source,
+    this.initialSnapshot,
+    this.onSave,
+  });
   final String source;
+  final ExperimentSnapshot? initialSnapshot;
+  final Future<void> Function(ExperimentSnapshot)? onSave;
   @override
   State<DataStudyScreen> createState() => _DataStudyScreenState();
 }
 
 class _DataStudyScreenState extends State<DataStudyScreen> {
-  late final _pairs = TextEditingController(text: widget.source);
-  final _x = TextEditingController(text: 'x');
-  final _y = TextEditingController(text: 'y');
-  bool _showFit = true;
+  late final _pairs = TextEditingController(
+    text: widget.initialSnapshot?.pairs ?? widget.source,
+  );
+  late final _x = TextEditingController(
+    text: widget.initialSnapshot?.xLabel ?? 'x',
+  );
+  late final _y = TextEditingController(
+    text: widget.initialSnapshot?.yLabel ?? 'y',
+  );
+  late bool _showFit = widget.initialSnapshot?.showFit ?? true;
 
   @override
   void dispose() {
@@ -45,6 +60,22 @@ class _DataStudyScreenState extends State<DataStudyScreen> {
     }
     final x = _x.text.trim().isEmpty ? 'x' : _x.text.trim();
     final y = _y.text.trim().isEmpty ? 'y' : _y.text.trim();
+    ExperimentSnapshot? pin;
+    String? saveIssue;
+    if (study != null && widget.onSave != null) {
+      try {
+        pin = ExperimentSnapshot.data(
+          source: widget.source,
+          pairs: _pairs.text,
+          xLabel: _x.text,
+          yLabel: _y.text,
+          showFit: _showFit,
+        );
+      } on FormatException {
+        saveIssue =
+            'Use bounded labels without control characters to save this study.';
+      }
+    }
     final fit = study?.fit;
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
@@ -107,6 +138,10 @@ class _DataStudyScreenState extends State<DataStudyScreen> {
                   icon: const Icon(Icons.refresh),
                   label: const Text('Reset to original data'),
                 ),
+                if (widget.onSave != null) ...[
+                  ExperimentSaveAction(snapshot: pin, onSave: widget.onSave!),
+                  if (saveIssue != null) Text(saveIssue),
+                ],
                 if (study != null) ...[
                   const SizedBox(height: 12),
                   SwitchListTile(
@@ -198,8 +233,10 @@ class _DataStudyScreenState extends State<DataStudyScreen> {
                       ),
                     ),
                 ],
-                const Text(
-                  'Changes are a temporary workspace; the source note is not altered or saved by this screen.',
+                Text(
+                  widget.onSave == null
+                      ? 'Changes are temporary. Open from a notebook to save the experiment.'
+                      : 'Save current values as a new experiment. Your source note stays unchanged.',
                 ),
               ],
             ),
