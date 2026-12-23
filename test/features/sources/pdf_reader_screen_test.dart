@@ -29,6 +29,17 @@ class FakePdfSession implements PdfStudySession {
   }
 
   @override
+  Future<PdfStudyText> readText(int number) async {
+    final page = await readPage(number);
+    return PdfStudyText(
+      number,
+      page.source,
+      page.source == null ? PdfTextStatus.noText : PdfTextStatus.available,
+      page.textIssue,
+    );
+  }
+
+  @override
   Future<PdfStudyPage> readPage(int number) async {
     if (number == 3)
       return const PdfStudyPage(

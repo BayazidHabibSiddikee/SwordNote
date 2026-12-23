@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../data/pdf_source_importer.dart';
+import '../data/pdf_text_search.dart';
+import 'pdf_search_screen.dart';
 
 /// Temporary page workspace. Only the explicitly selected extracted page
 /// becomes a normal immutable notebook source after the caller confirms.
@@ -21,6 +23,7 @@ class PdfStudyReaderScreen extends StatefulWidget {
 class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
   late final TextEditingController _jump;
   PdfStudyPage? _page;
+  PdfSearchHit? _hit;
   int _requested = 1;
   bool _busy = true;
   String? _error;
@@ -37,12 +40,13 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
     super.dispose();
   }
 
-  Future<void> _read(int number) async {
+  Future<void> _read(int number, {PdfSearchHit? hit}) async {
     if (number < 1 || number > widget.session.pageCount) return;
     setState(() {
       _busy = true;
       _requested = number;
       _page = null;
+      _hit = null;
       _error = null;
       _jump.text = '$number';
     });
@@ -50,7 +54,18 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
       final page = await widget.session.readPage(number);
       if (!mounted) return;
       if (page.number != number) throw StateError('Page identity mismatch.');
-      setState(() => _page = page);
+      setState(() {
+        _page = page;
+        if (hit != null &&
+            page.source?.digest == hit.digest &&
+            hit.page == number &&
+            hit.line > 0 &&
+            hit.line <= page.source!.body.split('\n').length) {
+          _hit = hit;
+        } else if (hit != null) {
+          _error = 'The extracted text changed. Check the page before citing.';
+        }
+      });
       if (widget.onPageRead != null &&
           (page.source != null || page.preview != null)) {
         try {
@@ -71,6 +86,16 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _openSearch() async {
+    if (_busy) return;
+    final hit = await Navigator.of(context).push<PdfSearchHit>(
+      MaterialPageRoute(
+        builder: (_) => PdfSearchScreen(session: widget.session),
+      ),
+    );
+    if (mounted && hit != null) await _read(hit.page, hit: hit);
   }
 
   void _go() {
@@ -94,7 +119,16 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
     return PopScope(
       canPop: !_busy,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Read PDF page')),
+        appBar: AppBar(
+          title: const Text('Read PDF page'),
+          actions: [
+            IconButton(
+              tooltip: 'Search all PDF pages',
+              onPressed: _busy ? null : _openSearch,
+              icon: const Icon(Icons.search),
+            ),
+          ],
+        ),
         body: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
@@ -173,6 +207,24 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                     ),
                 ],
                 if (page != null) ...[
+                  if (_hit != null && source != null)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Search match · extracted line ${_hit!.line}'),
+                            SelectableText(
+                              source.body.split('\n')[_hit!.line - 1],
+                            ),
+                            const Text(
+                              'Use this page as source to save and cite this line.',
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 12),
                   Text(
                     'Rendered page preview',

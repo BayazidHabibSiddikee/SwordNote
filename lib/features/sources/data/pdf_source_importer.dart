@@ -24,12 +24,23 @@ class PdfStudyPage {
   final String? textIssue, previewIssue;
 }
 
+enum PdfTextStatus { available, noText, failed }
+
+class PdfStudyText {
+  const PdfStudyText(this.number, this.source, this.status, [this.issue]);
+  final int number;
+  final StudySourceDraft? source;
+  final PdfTextStatus status;
+  final String? issue;
+}
+
 abstract class PdfStudySession {
   String get filename;
   String get pdfDigest;
   int get pageCount;
   SavedPdfInput copyForBookshelf();
   Future<PdfStudyPage> readPage(int number);
+  Future<PdfStudyText> readText(int number);
   Future<void> close();
 }
 
@@ -137,37 +148,75 @@ class _PdfiumStudySession implements PdfStudySession {
   int get pageCount => _document.pages.length;
   bool _closed = false, _busy = false;
   Completer<void>? _idle;
-  @override
-  Future<PdfStudyPage> readPage(int number) async {
+  Future<PdfStudyText> _extract(int number) async {
+    try {
+      final raw = await _document.pages[number - 1].loadText();
+      final extracted = raw?.fullText;
+      if (extracted == null || extracted.trim().isEmpty) {
+        return PdfStudyText(
+          number,
+          null,
+          PdfTextStatus.noText,
+          'No extractable page text. This page may be blank or scanned; OCR is not available.',
+        );
+      }
+      return PdfStudyText(
+        number,
+        StudySourceDraft.fromPdfPage(
+          filename: filename,
+          page: number,
+          pageCount: pageCount,
+          pdfDigest: pdfDigest,
+          extractedText: extracted,
+        ),
+        PdfTextStatus.available,
+      );
+    } on FormatException catch (error) {
+      return PdfStudyText(number, null, PdfTextStatus.failed, error.message);
+    } catch (_) {
+      return PdfStudyText(
+        number,
+        null,
+        PdfTextStatus.failed,
+        'Text extraction failed for this page.',
+      );
+    }
+  }
+
+  void _begin(int number) {
     if (_closed || _busy) throw StateError('PDF is closed or busy.');
     if (number < 1 || number > pageCount)
       throw const FormatException('Choose a valid physical page.');
     _busy = true;
     _idle = Completer<void>();
+  }
+
+  void _end() {
+    _busy = false;
+    _idle?.complete();
+    _idle = null;
+  }
+
+  @override
+  Future<PdfStudyText> readText(int number) async {
+    _begin(number);
+    try {
+      return await _extract(number);
+    } finally {
+      _end();
+    }
+  }
+
+  @override
+  Future<PdfStudyPage> readPage(int number) async {
+    _begin(number);
     try {
       final page = _document.pages[number - 1];
-      StudySourceDraft? source;
-      String? textIssue, previewIssue;
+      final text = await _extract(number);
+      final source = text.source;
+      final textIssue = text.issue;
+      String? previewIssue;
       Uint8List? preview;
-      try {
-        final raw = await page.loadText();
-        final extracted = raw?.fullText;
-        if (extracted == null || extracted.trim().isEmpty) {
-          textIssue = 'No extractable page text. This page may be blank or scanned; OCR is not available.';
-        } else {
-          source = StudySourceDraft.fromPdfPage(
-            filename: filename,
-            page: number,
-            pageCount: pageCount,
-            pdfDigest: pdfDigest,
-            extractedText: extracted,
-          );
-        }
-      } on FormatException catch (error) {
-        textIssue = error.message;
-      } catch (_) {
-        textIssue = 'Text extraction failed for this page.';
-      }
       try {
         final scale = 1000 / math.max(page.width, page.height);
         if (!scale.isFinite ||
@@ -211,9 +260,7 @@ class _PdfiumStudySession implements PdfStudySession {
         previewIssue: previewIssue,
       );
     } finally {
-      _busy = false;
-      _idle?.complete();
-      _idle = null;
+      _end();
     }
   }
 
