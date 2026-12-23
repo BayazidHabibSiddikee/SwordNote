@@ -13,12 +13,17 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    buildFeatures {
+        resValues = true
+    }
+
     defaultConfig {
         applicationId = "com.swordnote.swordnote"
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        resValue("string", "app_name", "SwordNote")
 
         // Native build config — mirrors CupCake's pattern
         externalNativeBuild {
@@ -49,12 +54,15 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = signingConfigs.getByName("debug")
+            // Do not sign a production-identity APK with a disposable debug key.
+            // A stable release signing setup is a separate, owner-approved gate.
+            signingConfig = null
         }
         debug {
             isMinifyEnabled = false
             isDebuggable = true
             applicationIdSuffix = ".debug"
+            resValue("string", "app_name", "SwordNote Dev")
             versionNameSuffix = "-debug"
             ndk {
                 abiFilters.add("arm64-v8a")
@@ -76,6 +84,9 @@ android {
 
     packagingOptions {
         jniLibs {
+            // Transitive AARs can contain libraries for other ABIs. Keep the
+            // ARM64-only Flutter engine and packaged native plugins consistent.
+            excludes.addAll(listOf("lib/armeabi-v7a/**", "lib/x86/**", "lib/x86_64/**"))
             pickFirsts.add("lib/swordnote_jni.so")
         }
     }
