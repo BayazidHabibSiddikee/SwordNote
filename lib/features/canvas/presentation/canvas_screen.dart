@@ -23,6 +23,7 @@ import 'package:swordnote/features/canvas/models/canvas_note.dart';
 import 'package:swordnote/features/chemistry/pubchem_service.dart';
 import 'package:swordnote/features/math/desmos_graph_embed.dart';
 import 'package:swordnote/features/subscription/providers/subscription_providers.dart';
+import 'package:swordnote/features/study/presentation/study_cards_screen.dart';
 import 'package:swordnote/providers/biology_providers.dart';
 import 'package:swordnote/providers/canvas_providers.dart';
 import 'package:swordnote/providers/chemistry_providers.dart';
@@ -1252,6 +1253,29 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     }
   }
 
+  Future<void> _openStudyCards() async {
+    if (!_loaded || _loadFailed) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StudyCardsScreen(
+          noteTitle: _title,
+          cards: List.unmodifiable(_flashcards),
+          recognizedText: _recognitionResult ?? '',
+          onSave: (cards) async {
+            if (!mounted) return false;
+            setState(() {
+              _flashcards
+                ..clear()
+                ..addAll(cards);
+            });
+            _markDirty();
+            return _saveNote(force: true);
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> _askAiAboutNote() async {
     final question = TextEditingController();
     var busy = false;
@@ -1416,7 +1440,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                               title: _title,
                             );
                         if (dialogContext.mounted && mounted) {
-                          final savedCards = result.flashcards
+                          final newCards = result.flashcards
                               .map(
                                 (card) => CanvasFlashcard(
                                   front: card.front,
@@ -1424,6 +1448,18 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                 ),
                               )
                               .toList(growable: false);
+                          final savedCards = List<CanvasFlashcard>.of(
+                            _flashcards,
+                          );
+                          for (final card in newCards) {
+                            if (!savedCards.any(
+                              (existing) =>
+                                  existing.front == card.front &&
+                                  existing.back == card.back,
+                            )) {
+                              savedCards.add(card);
+                            }
+                          }
                           setState(() {
                             _flashcards
                               ..clear()
@@ -1802,13 +1838,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
             ),
             if (!_isSelectingCadRegion &&
                 _cadSelectionRect == null &&
-                (_recognitionResult != null ||
-                    _plotSpots != null ||
-                    (canUseCad && _strokes.isNotEmpty) ||
-                    _compound != null ||
-                    _chemistryStatus != null ||
-                    _biologyTopic != null ||
-                    _biologyError != null))
+                _loaded &&
+                !_loadFailed)
               Material(
                 color: AppTheme.surfaceVariant,
                 shape: const RoundedRectangleBorder(
@@ -1825,6 +1856,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                             'Study tools',
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
+                        ),
+                        IconButton(
+                          tooltip: 'Study cards',
+                          icon: const Icon(Icons.style_outlined),
+                          onPressed: _openStudyCards,
                         ),
                         if ((_recognitionResult ?? '').trim().isNotEmpty)
                           IconButton(

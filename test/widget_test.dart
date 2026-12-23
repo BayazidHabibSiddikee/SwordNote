@@ -138,6 +138,53 @@ void main() {
     expect(find.textContaining('Save failed'), findsNothing);
   });
 
+  testWidgets('Student makes and reopens a saved offline card with original ink', (tester) async {
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    Future<void> open([String? id]) async {
+      await tester.pumpWidget(ProviderScope(
+        key: ValueKey(id ?? 'new'),
+        overrides: [
+          modelServiceProvider.overrideWithValue(_FakeModelService(text: 'F = mg')),
+          canvasRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: MaterialApp(home: CanvasScreen(noteId: id)),
+      ));
+      await tester.pumpAndSettle();
+    }
+    await open();
+    await tester.dragFrom(const Offset(150, 300), const Offset(80, 30));
+    await tester.pump(const Duration(milliseconds: 901));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Study cards'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New study card'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('study-card-question')), 'Weight of 5 kg?');
+    await tester.enterText(find.byKey(const ValueKey('study-card-answer')), '49.05 N at 9.81 m/s²');
+    await tester.tap(find.text('Save card'));
+    await tester.pumpAndSettle();
+    final saved=repository.savedNote!;
+    expect(saved.strokes, hasLength(1));
+    expect(saved.flashcards.single.back, '49.05 N at 9.81 m/s²');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await open(saved.id);
+    await tester.tap(find.byTooltip('Study cards'));
+    await tester.pumpAndSettle();
+    expect(find.text('Weight of 5 kg?'), findsOneWidget);
+    await tester.tap(find.text('Start recall practice'));
+    await tester.pumpAndSettle();
+    expect(find.text('49.05 N at 9.81 m/s²'), findsNothing);
+    await tester.tap(find.text('Reveal answer'));
+    await tester.pumpAndSettle();
+    expect(find.text('49.05 N at 9.81 m/s²'), findsOneWidget);
+    expect(repository.savedNote?.strokes, hasLength(1));
+  });
+
   testWidgets('Canvas grid can be hidden and shown', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
