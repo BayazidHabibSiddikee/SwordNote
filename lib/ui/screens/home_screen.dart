@@ -8,6 +8,7 @@ import 'package:swordnote/providers/canvas_providers.dart';
 import 'package:swordnote/providers/model_providers.dart';
 import 'package:swordnote/providers/revision_providers.dart';
 import 'package:swordnote/features/study/presentation/revision_planner_screen.dart';
+import 'package:swordnote/features/projects/presentation/study_projects_screen.dart';
 
 /// Home reads the actual local note repository. No demo notes are seeded.
 class HomeScreen extends ConsumerStatefulWidget {
@@ -250,6 +251,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         ),
                       );
                       if (mounted) ref.invalidate(revisionOverviewProvider);
+                    },
+                  ),
+                ),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.folder_open),
+                    title: const Text('Study projects'),
+                    subtitle: const Text('Group notebooks across subjects'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const StudyProjectsScreen(),
+                        ),
+                      );
+                      if (mounted) ref.invalidate(savedNotesProvider);
                     },
                   ),
                 ),

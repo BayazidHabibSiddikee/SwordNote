@@ -23,6 +23,7 @@ import 'package:swordnote/features/canvas/data/canvas_repository.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
 import 'package:swordnote/features/canvas/models/study_content.dart';
 import 'package:swordnote/features/study/domain/revision_planner.dart';
+import 'package:swordnote/features/projects/domain/study_projects.dart';
 import 'package:swordnote/features/canvas/domain/note_library.dart';
 import 'package:swordnote/services/api/mathpix_service.dart';
 import 'package:swordnote/services/api/math_solver_service.dart';
@@ -341,6 +342,47 @@ void main() {
     await tester.tap(find.text('Visualize typed text'));
     await tester.pumpAndSettle();
     expect(find.text('Validated input'),findsOneWidget);
+    expect(tester.takeException(),isNull);
+  });
+
+  testWidgets('Notebook connects to another note and opens its backlink', (tester) async {
+    final now = DateTime(2026);
+    final repository = _ListCanvasRepository([
+      CanvasNote(id:'a',title:'Vectors',strokes:const [],createdAt:now,updatedAt:now),
+      CanvasNote(id:'b',title:'Forces',strokes:const [],createdAt:now,updatedAt:now),
+    ]);
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(_FakeModelService()),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:const MaterialApp(home:CanvasScreen(noteId:'a'))));
+    await tester.pumpAndSettle();
+    final button=find.byKey(const ValueKey('open-connected-notes'));
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Connect a notebook'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Forces'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Applies to'));
+    await tester.pumpAndSettle();
+    expect(find.text('Outgoing links'),findsOneWidget);
+    await tester.tap(find.text('Forces'));
+    await tester.pumpAndSettle();
+    expect(repository.lastOpened,'b');
+    expect(find.text('Forces'),findsOneWidget);
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text('Backlinks'),findsOneWidget);
+    expect(find.text('Application of'),findsOneWidget);
+    expect(repository.notes.map((n)=>n.id).toSet(),{'a','b'});
     expect(tester.takeException(),isNull);
   });
 
@@ -1397,6 +1439,19 @@ class _ListCanvasRepository extends CanvasRepository {
   _ListCanvasRepository(this.notes);
   final List<CanvasNote> notes;
   String? lastOpened;
+  final links=<({String source,String target,StudyRelation relation})>[];
+  @override
+  Future<void> addStudyConnection(String source,String target,String? ownerId,StudyRelation relation) async {
+    links.add((source:source,target:target,relation:relation));
+  }
+  @override
+  Future<List<StudyConnection>> listStudyConnections(String id,String? ownerId) async => [
+    for(final link in links)
+      if(link.source==id||link.target==id)
+        StudyConnection(id:'link',otherNoteId:link.source==id?link.target:link.source,
+          otherTitle:notes.firstWhere((n)=>n.id==(link.source==id?link.target:link.source)).title,
+          relation:link.relation,outgoing:link.source==id),
+  ];
   @override
   Future<List<CanvasNote>> listNotes() async => List.of(notes);
   @override

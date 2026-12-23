@@ -22,6 +22,7 @@ import 'package:swordnote/features/canvas/domain/stroke_spatial_index.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
 import 'package:swordnote/features/canvas/models/study_content.dart';
 import 'package:swordnote/features/canvas/presentation/study_content_screen.dart';
+import 'package:swordnote/features/projects/presentation/connected_notes_screen.dart';
 import 'package:swordnote/features/chemistry/pubchem_service.dart';
 import 'package:swordnote/features/math/desmos_graph_embed.dart';
 import 'package:swordnote/features/subscription/providers/subscription_providers.dart';
@@ -1319,6 +1320,27 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     );
   }
 
+  Future<void> _openConnections() async {
+    if (!_loaded || _loadFailed) return;
+    if (!await _saveNote(force: true) || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ConnectedNotesScreen(
+          noteId: _noteId,
+          noteTitle: _title,
+          onOpen: (id) async {
+            if (!mounted) return;
+            _currentVisualOwner();
+            await Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => CanvasScreen(noteId: id)),
+            );
+            if (mounted) ref.invalidate(savedNotesProvider);
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> _openStudyContent() async {
     if (!_loaded || _loadFailed) return;
     await Navigator.of(context).push(
@@ -2022,6 +2044,16 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                 ),
                                 trailing: const Icon(Icons.chevron_right),
                                 onTap: _openStudyContent,
+                              ),
+                              ListTile(
+                                key: const ValueKey('open-connected-notes'),
+                                leading: const Icon(Icons.link),
+                                title: const Text('Connected notes'),
+                                subtitle: const Text(
+                                  'Connect concepts across notebooks',
+                                ),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: _openConnections,
                               ),
                               if (_recognitionResult != null ||
                                   _plotSpots != null ||

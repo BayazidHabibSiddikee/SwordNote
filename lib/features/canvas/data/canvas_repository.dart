@@ -4,6 +4,7 @@ import 'package:sqflite/sqflite.dart';
 import '../models/canvas_note.dart';
 import '../models/study_content.dart';
 import '../../study/domain/revision_planner.dart';
+import '../../projects/domain/study_projects.dart';
 import '../../science_lab/formula_snapshot.dart';
 
 class CanvasRepository {
@@ -15,7 +16,7 @@ class CanvasRepository {
     final databasePath = path.join(await getDatabasesPath(), 'swordnote.db');
     return openDatabase(
       databasePath,
-      version: 7,
+      version: 8,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE canvas_notes (
@@ -34,6 +35,7 @@ class CanvasRepository {
         await _createFormulaPins(db);
         await _createStudyContent(db);
         await _createCardReviews(db);
+        await _createProjects(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -54,6 +56,7 @@ class CanvasRepository {
         if (oldVersion < 5) await _createFormulaPins(db);
         if (oldVersion < 6) await _createStudyContent(db);
         if (oldVersion < 7) await _createCardReviews(db);
+        if (oldVersion < 8) await _createProjects(db);
       },
     );
   }
@@ -291,6 +294,222 @@ class CanvasRepository {
         'payload': next.encode(),
       }, conflictAlgorithm: ConflictAlgorithm.replace);
       return next;
+    });
+  }
+
+  static Future<void> _createProjects(Database db) async {
+    await db.execute('''CREATE TABLE IF NOT EXISTS study_projects (
+      id TEXT PRIMARY KEY, owner_scope TEXT NOT NULL, title TEXT NOT NULL
+    )''');
+    await db.execute('''CREATE TABLE IF NOT EXISTS study_project_notes (
+      project_id TEXT NOT NULL, note_id TEXT NOT NULL,
+      PRIMARY KEY(project_id,note_id)
+    )''');
+    await db.execute('''CREATE TABLE IF NOT EXISTS study_note_links (
+      id TEXT PRIMARY KEY, owner_scope TEXT NOT NULL,
+      source_id TEXT NOT NULL, target_id TEXT NOT NULL, relation TEXT NOT NULL,
+      UNIQUE(owner_scope,source_id,target_id,relation),
+      CHECK (source_id <> target_id)
+    )''');
+  }
+
+  Future<List<StudyProject>> listStudyProjects(String? ownerId) async {
+    final scope = _ownerScope(ownerId);
+    return (await database).transaction((tx) async {
+      final projects = await tx.query(
+        'study_projects',
+        where: 'owner_scope = ?',
+        whereArgs: [scope],
+        orderBy: 'title COLLATE NOCASE,id',
+      );
+      final members = await tx.rawQuery(
+        '''
+        SELECT m.project_id,m.note_id FROM study_project_notes m
+        JOIN study_projects p ON p.id=m.project_id
+        JOIN canvas_notes n ON n.id=m.note_id
+        WHERE p.owner_scope=? AND (n.owner_user_id IS NULL OR n.owner_user_id=?)
+      ''',
+        [scope, ownerId],
+      );
+      final byProject = <String, List<String>>{};
+      for (final member in members) {
+        (byProject[member['project_id'] as String] ??= []).add(
+          member['note_id'] as String,
+        );
+      }
+      return projects
+          .map(
+            (row) => StudyProject(
+              id: row['id'] as String,
+              title: row['title'] as String,
+              noteIds: byProject[row['id'] as String] ?? const [],
+            ),
+          )
+          .toList(growable: false);
+    });
+  }
+
+  Future<void> _requireProject(
+    Transaction tx,
+    String id,
+    String? ownerId,
+  ) async {
+    final rows = await tx.query(
+      'study_projects',
+      columns: ['id'],
+      where: 'id = ? AND owner_scope = ?',
+      whereArgs: [id, _ownerScope(ownerId)],
+      limit: 1,
+    );
+    if (rows.isEmpty) throw StateError('Project unavailable in this profile.');
+  }
+
+  Future<void> createStudyProject(String? ownerId, String title) async {
+    final validated = StudyProject.validateTitle(title);
+    await (await database).insert('study_projects', {
+      'id': CanvasNote.createId(),
+      'owner_scope': _ownerScope(ownerId),
+      'title': validated,
+    });
+  }
+
+  Future<void> renameStudyProject(
+    String id,
+    String? ownerId,
+    String title,
+  ) async {
+    final validated = StudyProject.validateTitle(title);
+    await (await database).transaction((tx) async {
+      await _requireProject(tx, id, ownerId);
+      await tx.update(
+        'study_projects',
+        {'title': validated},
+        where: 'id = ? AND owner_scope = ?',
+        whereArgs: [id, _ownerScope(ownerId)],
+      );
+    });
+  }
+
+  Future<void> deleteStudyProject(String id, String? ownerId) async {
+    await (await database).transaction((tx) async {
+      await _requireProject(tx, id, ownerId);
+      await tx.delete(
+        'study_project_notes',
+        where: 'project_id = ?',
+        whereArgs: [id],
+      );
+      await tx.delete(
+        'study_projects',
+        where: 'id = ? AND owner_scope = ?',
+        whereArgs: [id, _ownerScope(ownerId)],
+      );
+    });
+  }
+
+  Future<void> addStudyProjectNote(
+    String id,
+    String? ownerId,
+    String noteId,
+  ) async {
+    await (await database).transaction((tx) async {
+      await _requireProject(tx, id, ownerId);
+      await _requireVisibleNote(tx, noteId, ownerId);
+      await tx.insert('study_project_notes', {
+        'project_id': id,
+        'note_id': noteId,
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    });
+  }
+
+  Future<void> removeStudyProjectNote(
+    String id,
+    String? ownerId,
+    String noteId,
+  ) async {
+    await (await database).transaction((tx) async {
+      await _requireProject(tx, id, ownerId);
+      await tx.delete(
+        'study_project_notes',
+        where: 'project_id = ? AND note_id = ?',
+        whereArgs: [id, noteId],
+      );
+    });
+  }
+
+  Future<List<StudyConnection>> listStudyConnections(
+    String noteId,
+    String? ownerId,
+  ) async {
+    final rows = await (await database).rawQuery(
+      '''
+      SELECT l.id,l.source_id,l.target_id,l.relation,s.title AS source_title,t.title AS target_title
+      FROM study_note_links l
+      JOIN canvas_notes s ON s.id=l.source_id
+      JOIN canvas_notes t ON t.id=l.target_id
+      WHERE l.owner_scope=? AND (l.source_id=? OR l.target_id=?)
+        AND (s.owner_user_id IS NULL OR s.owner_user_id=?)
+        AND (t.owner_user_id IS NULL OR t.owner_user_id=?)
+      ORDER BY l.source_id,l.target_id,l.relation
+    ''',
+      [_ownerScope(ownerId), noteId, noteId, ownerId, ownerId],
+    );
+    return [
+      for (final row in rows)
+        if (StudyRelation.values.any((r) => r.name == row['relation']))
+          StudyConnection(
+            id: row['id'] as String,
+            otherNoteId:
+                (row['source_id'] == noteId
+                        ? row['target_id']
+                        : row['source_id'])
+                    as String,
+            otherTitle:
+                (row['source_id'] == noteId
+                        ? row['target_title']
+                        : row['source_title'])
+                    as String,
+            relation: StudyRelation.values.firstWhere(
+              (r) => r.name == row['relation'],
+            ),
+            outgoing: row['source_id'] == noteId,
+          ),
+    ];
+  }
+
+  Future<void> addStudyConnection(
+    String source,
+    String target,
+    String? ownerId,
+    StudyRelation relation,
+  ) async {
+    if (source == target)
+      throw const FormatException('A notebook cannot link to itself.');
+    await (await database).transaction((tx) async {
+      await _requireVisibleNote(tx, source, ownerId);
+      await _requireVisibleNote(tx, target, ownerId);
+      await tx.insert('study_note_links', {
+        'id': CanvasNote.createId(),
+        'owner_scope': _ownerScope(ownerId),
+        'source_id': source,
+        'target_id': target,
+        'relation': relation.name,
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    });
+  }
+
+  Future<void> removeStudyConnection(
+    String noteId,
+    String linkId,
+    String? ownerId,
+  ) async {
+    await (await database).transaction((tx) async {
+      await _requireVisibleNote(tx, noteId, ownerId);
+      await tx.delete(
+        'study_note_links',
+        where:
+            'id = ? AND owner_scope = ? AND (source_id = ? OR target_id = ?)',
+        whereArgs: [linkId, _ownerScope(ownerId), noteId, noteId],
+      );
     });
   }
 
