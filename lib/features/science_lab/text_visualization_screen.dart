@@ -20,6 +20,8 @@ import 'concentration_study.dart';
 import 'concentration_study_screen.dart';
 import 'chemistry_snapshot.dart';
 import 'experiment_snapshot.dart';
+import 'spring_oscillator.dart';
+import 'spring_oscillator_screen.dart';
 
 class TextVisualizationScreen extends StatefulWidget {
   const TextVisualizationScreen({
@@ -52,6 +54,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   ConcentrationStudy? _concentration;
   DiffusionStudy? _diffusion;
   DataStudy? _data;
+  SpringOscillator? _spring;
   String? _error;
   VisualizationRequest? _request;
 
@@ -77,9 +80,19 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _concentration = null;
     _diffusion = null;
     _data = null;
+    _spring = null;
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
+      return;
+    }
+    if (SpringOscillator.looksLikeRequest(_text.text)) {
+      try {
+        _spring = SpringOscillator.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
       return;
     }
     if (DataStudy.looksLikeRequest(_text.text)) {
@@ -160,6 +173,16 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _visualize() {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
+    final spring = _spring;
+    if (spring != null) {
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => SpringOscillatorScreen(initial: spring),
+        ),
+      );
+      return;
+    }
     if (_data != null) {
       final source = _text.text;
       FocusScope.of(context).unfocus();
@@ -345,7 +368,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           _vector != null ||
                           _concentration != null ||
                           _diffusion != null ||
-                          _data != null) ...[
+                          _data != null ||
+                          _spring != null) ...[
                         const SizedBox(height: 8),
                         Container(
                           decoration: BoxDecoration(
@@ -375,7 +399,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                               ),
                               const SizedBox(height: 5),
                               Text(
-                                _data != null
+                                _spring != null
+                                    ? 'Ideal spring oscillator'
+                                    : _data != null
                                     ? '${_data!.points.length} paired observations'
                                     : _diffusion != null
                                     ? 'Two-compartment diffusion'
@@ -389,7 +415,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                _data != null
+                                _spring != null
+                                    ? 'Computed motion and energy exchange.'
+                                    : _data != null
                                     ? 'Local scatter plot, means and least-squares fit.'
                                     : _diffusion != null
                                     ? 'Local solute exchange with conservation and equilibrium.'
@@ -420,7 +448,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 _vector != null ||
                                 _concentration != null ||
                                 _diffusion != null ||
-                                _data != null
+                                _data != null ||
+                                _spring != null
                             ? _visualize
                             : null,
                         icon: const Icon(Icons.play_circle_outline),
@@ -432,7 +461,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           _vector == null &&
                           _concentration == null &&
                           _diffusion == null &&
-                          _data == null)
+                          _data == null &&
+                          _spring == null)
                         const Padding(
                           padding: EdgeInsets.only(top: 8),
                           child: Text(
@@ -454,6 +484,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
               ),
               const SizedBox(height: 8),
               for (final example in [
+                SpringOscillator.example,
                 DataStudy.example,
                 DiffusionStudy.example,
                 'Concentration of NaCl',
@@ -472,7 +503,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                 ),
               const SizedBox(height: 12),
               const Text(
-                'Supported physics and chemistry formulas and explicit mathematical equations produce real editable models and plots. Unknown physical meanings remain unspecified. Vector addition, motion, molecule geometry, formula composition, balanced reactions a two-compartment diffusion model and paired-observation data analysis are also supported.',
+                'Supported physics and chemistry formulas and explicit mathematical equations produce real editable models and plots. Unknown physical meanings remain unspecified. Vector addition, motion, molecule geometry, formula composition, balanced reactions, spring oscillation, a two-compartment diffusion model and paired-observation data analysis are also supported.',
                 style: TextStyle(color: AppTheme.muted),
               ),
             ],
