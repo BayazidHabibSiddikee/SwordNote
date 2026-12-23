@@ -1,0 +1,337 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import 'atomic_weight_reference.dart';
+import 'concentration_study.dart';
+
+String _number(double v) {
+  if (v == 0) return '0';
+  if (v.abs() < .001 || v.abs() >= 1e6) return v.toStringAsExponential(4);
+  return double.parse(v.toStringAsPrecision(6))
+      .toString()
+      .replaceFirst(RegExp(r'\.0$'), '');
+}
+
+class ConcentrationStudyScreen extends StatefulWidget {
+  const ConcentrationStudyScreen({super.key, required this.study});
+  final ConcentrationStudy study;
+  @override
+  State<ConcentrationStudyScreen> createState() =>
+      _ConcentrationStudyScreenState();
+}
+
+class _ConcentrationStudyScreenState extends State<ConcentrationStudyScreen> {
+  final _amount = TextEditingController(text: '1');
+  final _before = TextEditingController(text: '1');
+  final _after = TextEditingController(text: '2');
+  AmountUnit _amountUnit = AmountUnit.moles;
+  SolutionVolumeUnit _beforeUnit = SolutionVolumeUnit.litres;
+  SolutionVolumeUnit _afterUnit = SolutionVolumeUnit.litres;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _before.dispose();
+    _after.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ConcentrationResult? result;
+    String? issue;
+    try {
+      final a = ConcentrationStudy.parseNumber(_amount.text);
+      final b = ConcentrationStudy.parseNumber(_before.text);
+      final c = ConcentrationStudy.parseNumber(_after.text);
+      if (a == null || b == null || c == null)
+        throw const FormatException(
+          'Enter three valid finite numeric quantities.',
+        );
+      result = widget.study.calculate(
+        amount: a,
+        amountUnit: _amountUnit,
+        initialVolume: b,
+        initialUnit: _beforeUnit,
+        finalVolume: c,
+        finalUnit: _afterUnit,
+      );
+    } on FormatException catch (e) {
+      issue = e.message;
+    }
+    final r = result;
+    final formula = widget.study.composition;
+    final colors = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Concentration & dilution')),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(
+                  formula.formula,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                Text(
+                  'Estimated molar mass ≈ ${_number(formula.molarMass)} g/mol',
+                ),
+                const Text(
+                  'Theoretical homogeneous solution: solute amount remains constant as total solution volume changes. No solubility, reactions, pH, or experimental procedure is predicted.',
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Editable example values. Changing a unit reinterprets the entered number; it does not convert the field.',
+                ),
+                _field('Solute amount', 'concentration-amount', _amount),
+                DropdownButtonFormField<AmountUnit>(
+                  key: const ValueKey('concentration-amount-unit'),
+                  initialValue: _amountUnit,
+                  decoration: const InputDecoration(labelText: 'Amount unit'),
+                  items: const [
+                    DropdownMenuItem(
+                      value: AmountUnit.moles,
+                      child: Text('mol'),
+                    ),
+                    DropdownMenuItem(value: AmountUnit.grams, child: Text('g')),
+                  ],
+                  onChanged: (u) {
+                    if (u != null) setState(() => _amountUnit = u);
+                  },
+                ),
+                const SizedBox(height: 12),
+                _field(
+                  'Initial total solution volume',
+                  'concentration-before',
+                  _before,
+                ),
+                _volumeUnit(
+                  'Initial volume unit',
+                  'concentration-before-unit',
+                  _beforeUnit,
+                  (u) => _beforeUnit = u,
+                ),
+                const SizedBox(height: 12),
+                _field(
+                  'Final total solution volume',
+                  'concentration-after',
+                  _after,
+                ),
+                _volumeUnit(
+                  'Final volume unit',
+                  'concentration-after-unit',
+                  _afterUnit,
+                  (u) => _afterUnit = u,
+                ),
+                const SizedBox(height: 12),
+                if (r == null)
+                  Text(
+                    issue!,
+                    key: const ValueKey('concentration-invalid'),
+                    style: TextStyle(color: colors.error),
+                  )
+                else ...[
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Conserved solute',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          Text(
+                            'n ≈ ${_number(r.moles)} mol · m ≈ ${_number(r.grams)} g',
+                            key: const ValueKey('concentration-solute'),
+                          ),
+                          Text(
+                            'Initial V = ${_number(r.initialLitres)} L · Final V = ${_number(r.finalLitres)} L',
+                          ),
+                          Text(
+                            'Dilution factor: ${_number(r.dilutionFactor)}×',
+                            key: const ValueKey('concentration-factor'),
+                          ),
+                          const Text('c = n / V;  c₁V₁ = c₂V₂'),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'Molar concentration',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          Text(
+                            'Initial ≈ ${_number(r.initialMolarity)} mol/L',
+                            key: const ValueKey('concentration-initial'),
+                          ),
+                          if (r.moles > 0)
+                            const LinearProgressIndicator(
+                              value: 1,
+                              semanticsLabel:
+                                  'Initial concentration relative to itself',
+                            ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Final ≈ ${_number(r.finalMolarity)} mol/L',
+                            key: const ValueKey('concentration-final'),
+                          ),
+                          if (r.moles > 0)
+                            LinearProgressIndicator(
+                              value: (1 / r.dilutionFactor)
+                                  .clamp(0, 1)
+                                  .toDouble(),
+                              semanticsLabel:
+                                  'Final concentration relative to initial',
+                            ),
+                          if (r.moles == 0)
+                            const Text(
+                              'Both concentrations are zero; relative bars are undefined.',
+                            ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Mass concentration: ${_number(r.initialMassConcentration)} → ${_number(r.finalMassConcentration)} g/L',
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'Concentration vs total volume',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          if (r.initialLitres == r.finalLitres)
+                            const Text(
+                              'The volumes are equal: one point, no dilution interval.',
+                            )
+                          else ...[
+                            Text(
+                              'Horizontal domain: ${_number(r.initialLitres)}–${_number(r.finalLitres)} L; vertical scale: 0–${_number(r.initialMolarity == 0 ? 1 : r.initialMolarity)} mol/L.',
+                            ),
+                            Semantics(
+                              label:
+                                  'Ideal concentration curve from ${_number(r.initialMolarity)} to ${_number(r.finalMolarity)} mol per litre.',
+                              child: SizedBox(
+                                height: 200,
+                                child: CustomPaint(
+                                  key: const ValueKey('concentration-curve'),
+                                  painter: _ConcentrationPainter(r, colors),
+                                ),
+                              ),
+                            ),
+                            const Text(
+                              'Inverse relationship c(V) = n/V; sampled display, not a reaction simulation.',
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Text(atomicWeightEdition),
+                const SelectableText(atomicWeightSource),
+                const Text(
+                  'Formula and reference mass are not proof of a substance dissolving at these values. Notebook input is unchanged; this worksheet is not a saved experiment yet.',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _field(String label, String key, TextEditingController controller) =>
+      TextField(
+        key: ValueKey(key),
+        controller: controller,
+        maxLength: 32,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: InputDecoration(labelText: label, counterText: ''),
+        onChanged: (_) => setState(() {}),
+      );
+
+  Widget _volumeUnit(
+    String label,
+    String key,
+    SolutionVolumeUnit value,
+    void Function(SolutionVolumeUnit) update,
+  ) => DropdownButtonFormField<SolutionVolumeUnit>(
+    key: ValueKey(key),
+    initialValue: value,
+    decoration: InputDecoration(labelText: label),
+    items: const [
+      DropdownMenuItem(value: SolutionVolumeUnit.litres, child: Text('L')),
+      DropdownMenuItem(
+        value: SolutionVolumeUnit.millilitres,
+        child: Text('mL'),
+      ),
+    ],
+    onChanged: (u) {
+      if (u != null) setState(() => update(u));
+    },
+  );
+}
+
+class _ConcentrationPainter extends CustomPainter {
+  _ConcentrationPainter(this.r, this.colors);
+  final ConcentrationResult r;
+  final ColorScheme colors;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Rect.fromLTRB(12, 12, size.width - 12, size.height - 12);
+    if (rect.width <= 0 || rect.height <= 0) return;
+    final axis = Paint()
+      ..color = colors.outline
+      ..strokeWidth = 1;
+    canvas.drawLine(rect.bottomLeft, rect.bottomRight, axis);
+    canvas.drawLine(rect.bottomLeft, rect.topLeft, axis);
+    final scale = r.initialMolarity == 0 ? 1.0 : r.initialMolarity;
+    Offset point(double t) => Offset(
+      rect.left + rect.width * t,
+      rect.bottom - rect.height * (r.molarityAtFraction(t) / scale),
+    );
+    final path = Path()..moveTo(point(0).dx, point(0).dy);
+    for (var i = 1; i <= 128; i++) {
+      // Sample logarithmically in volume, but keep the horizontal axis
+      // linear; this resolves the steep region at large dilution factors.
+      final volume = r.initialLitres * math.pow(r.dilutionFactor, i / 128);
+      final fraction =
+          ((volume - r.initialLitres) / (r.finalLitres - r.initialLitres))
+              .clamp(0.0, 1.0)
+              .toDouble();
+      final p = point(i == 128 ? 1 : fraction);
+      path.lineTo(p.dx, p.dy);
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = colors.primary
+        ..strokeWidth = 2.5
+        ..style = PaintingStyle.stroke,
+    );
+    final dots = Paint()..color = colors.tertiary;
+    canvas.drawCircle(point(0), 4, dots);
+    canvas.drawCircle(point(1), 4, dots);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ConcentrationPainter oldDelegate) =>
+      oldDelegate.r != r || oldDelegate.colors != colors;
+}

@@ -12,6 +12,8 @@ import 'chemical_composition_screen.dart';
 import 'vector_study.dart';
 import 'vector_study_screen.dart';
 import 'vector_snapshot.dart';
+import 'concentration_study.dart';
+import 'concentration_study_screen.dart';
 
 class TextVisualizationScreen extends StatefulWidget {
   const TextVisualizationScreen({
@@ -37,6 +39,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   FormulaModel? _formula;
   ChemicalComposition? _composition;
   VectorStudy? _vector;
+  ConcentrationStudy? _concentration;
   String? _error;
   VisualizationRequest? _request;
 
@@ -59,9 +62,19 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _formula = null;
     _composition = null;
     _vector = null;
+    _concentration = null;
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
+      return;
+    }
+    if (ConcentrationStudy.looksLikeRequest(_text.text)) {
+      try {
+        _concentration = ConcentrationStudy.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
       return;
     }
     if (VectorStudy.looksLikeRequest(_text.text)) {
@@ -110,6 +123,16 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _visualize() {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
+    final concentration = _concentration;
+    if (concentration != null) {
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ConcentrationStudyScreen(study: concentration),
+        ),
+      );
+      return;
+    }
     final vector = _vector;
     if (vector != null) {
       FocusScope.of(context).unfocus();
@@ -248,7 +271,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                       if (_request != null ||
                           _formula != null ||
                           _composition != null ||
-                          _vector != null) ...[
+                          _vector != null ||
+                          _concentration != null) ...[
                         const SizedBox(height: 8),
                         Container(
                           decoration: BoxDecoration(
@@ -278,7 +302,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                               ),
                               const SizedBox(height: 5),
                               Text(
-                                _vector != null
+                                _concentration != null
+                                    ? 'Concentration of ${_concentration!.composition.formula}'
+                                    : _vector != null
                                     ? 'Two Cartesian vectors'
                                     : _composition != null
                                     ? 'Composition of ${_composition!.formula}'
@@ -286,7 +312,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                _vector != null
+                                _concentration != null
+                                    ? 'Local concentration, volume and dilution calculations.'
+                                    : _vector != null
                                     ? 'Local vector addition, magnitude, products and angles.'
                                     : _composition != null
                                     ? 'Local formula-unit atom counts, estimated molar mass and mass percentages.'
@@ -308,7 +336,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _request != null ||
                                 _formula != null ||
                                 _composition != null ||
-                                _vector != null
+                                _vector != null ||
+                                _concentration != null
                             ? _visualize
                             : null,
                         icon: const Icon(Icons.play_circle_outline),
@@ -317,7 +346,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                       if (_request == null &&
                           _formula == null &&
                           _composition == null &&
-                          _vector == null)
+                          _vector == null &&
+                          _concentration == null)
                         const Padding(
                           padding: EdgeInsets.only(top: 8),
                           child: Text(
@@ -339,6 +369,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
               ),
               const SizedBox(height: 8),
               for (final example in [
+                'Concentration of NaCl',
                 'Vectors (3, 4) + (-1, 2)',
                 'Molar mass of Ca(OH)2',
                 'Composition of NaCl',
