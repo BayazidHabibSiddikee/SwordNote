@@ -5,6 +5,7 @@ import '../models/canvas_note.dart';
 import '../models/study_content.dart';
 import '../../study/domain/revision_planner.dart';
 import '../../projects/domain/study_projects.dart';
+import '../../sources/domain/study_source.dart';
 import '../../science_lab/formula_snapshot.dart';
 
 class CanvasRepository {
@@ -16,7 +17,7 @@ class CanvasRepository {
     final databasePath = path.join(await getDatabasesPath(), 'swordnote.db');
     return openDatabase(
       databasePath,
-      version: 8,
+      version: 9,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE canvas_notes (
@@ -36,6 +37,7 @@ class CanvasRepository {
         await _createStudyContent(db);
         await _createCardReviews(db);
         await _createProjects(db);
+        await _createReadingSources(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -57,6 +59,7 @@ class CanvasRepository {
         if (oldVersion < 6) await _createStudyContent(db);
         if (oldVersion < 7) await _createCardReviews(db);
         if (oldVersion < 8) await _createProjects(db);
+        if (oldVersion < 9) await _createReadingSources(db);
       },
     );
   }
@@ -513,6 +516,220 @@ class CanvasRepository {
     });
   }
 
+  static Future<void> _createReadingSources(Database db) async {
+    await db.execute('''CREATE TABLE IF NOT EXISTS note_reading_sources (
+      id TEXT PRIMARY KEY, note_id TEXT NOT NULL, owner_scope TEXT NOT NULL,
+      title TEXT NOT NULL, origin TEXT NOT NULL, body TEXT NOT NULL,
+      digest TEXT NOT NULL, created_at INTEGER NOT NULL
+    )''');
+    await db.execute('''CREATE TABLE IF NOT EXISTS note_source_annotations (
+      id TEXT PRIMARY KEY, source_id TEXT NOT NULL,
+      digest TEXT NOT NULL, start_line INTEGER NOT NULL, end_line INTEGER NOT NULL,
+      quote TEXT NOT NULL, comment TEXT NOT NULL, created_at INTEGER NOT NULL
+    )''');
+  }
+
+  Future<List<StudySource>> listReadingSources(
+    String noteId,
+    String? ownerId,
+  ) async {
+    final rows = await (await database).rawQuery(
+      '''
+      SELECT s.* FROM note_reading_sources s JOIN canvas_notes n ON n.id=s.note_id
+      WHERE s.note_id=? AND s.owner_scope=CASE WHEN n.owner_user_id IS NULL THEN 'guest'
+       ELSE 'account:' || n.owner_user_id END
+      AND (n.owner_user_id IS NULL OR n.owner_user_id=?)
+      ORDER BY s.created_at DESC,s.id DESC
+    ''',
+      [noteId, ownerId],
+    );
+    return rows.map(StudySource.fromRow).toList(growable: false);
+  }
+
+  Future<StudySource> _requireReadingSource(
+    Transaction tx,
+    String noteId,
+    String sourceId,
+    String? ownerId,
+  ) async {
+    final noteOwner = await _requireVisibleNote(tx, noteId, ownerId);
+    final rows = await tx.query(
+      'note_reading_sources',
+      where: 'id = ? AND note_id = ? AND owner_scope = ?',
+      whereArgs: [sourceId, noteId, _ownerScope(noteOwner)],
+      limit: 1,
+    );
+    if (rows.isEmpty)
+      throw StateError('Source not available for this notebook.');
+    return StudySource.fromRow(rows.single);
+  }
+
+  Future<StudySource> addReadingSource(
+    String noteId,
+    String? ownerId,
+    StudySourceDraft draft,
+  ) async {
+    final verified = StudySourceDraft.create(
+      title: draft.title,
+      origin: draft.origin,
+      body: draft.body,
+    );
+    return (await database).transaction((tx) async {
+      final noteOwner = await _requireVisibleNote(tx, noteId, ownerId);
+      final scope = _ownerScope(noteOwner);
+      final matching = await tx.query(
+        'note_reading_sources',
+        where:
+            'note_id = ? AND owner_scope = ? AND digest = ? AND title = ? AND origin = ?',
+        whereArgs: [
+          noteId,
+          scope,
+          verified.digest,
+          verified.title,
+          verified.origin,
+        ],
+        limit: 1,
+      );
+      if (matching.isNotEmpty) return StudySource.fromRow(matching.single);
+      final count =
+          Sqflite.firstIntValue(
+            await tx.rawQuery(
+              'SELECT COUNT(*) FROM note_reading_sources WHERE note_id = ? AND owner_scope = ?',
+              [noteId, scope],
+            ),
+          ) ??
+          0;
+      if (count >= 12)
+        throw StateError(
+          'This notebook has 12 sources. Remove one before adding another.',
+        );
+      final id = CanvasNote.createId();
+      await tx.insert('note_reading_sources', {
+        'id': id,
+        'note_id': noteId,
+        'owner_scope': scope,
+        'title': verified.title,
+        'origin': verified.origin,
+        'body': verified.body,
+        'digest': verified.digest,
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      });
+      return StudySource(id: id, noteId: noteId, draft: verified);
+    });
+  }
+
+  Future<List<SourceAnnotation>> listSourceAnnotations(
+    String noteId,
+    String sourceId,
+    String? ownerId,
+  ) async {
+    return (await database).transaction((tx) async {
+      final source = await _requireReadingSource(tx, noteId, sourceId, ownerId);
+      final rows = await tx.query(
+        'note_source_annotations',
+        where: 'source_id = ?',
+        whereArgs: [sourceId],
+        orderBy: 'start_line,created_at',
+      );
+      return rows
+          .map((row) => SourceAnnotation.fromRow(row, source))
+          .toList(growable: false);
+    });
+  }
+
+  Future<SourceAnnotation> saveSourceAnnotation(
+    String noteId,
+    String sourceId,
+    String? ownerId,
+    int start,
+    int end,
+    String comment,
+  ) async {
+    return (await database).transaction((tx) async {
+      final source = await _requireReadingSource(tx, noteId, sourceId, ownerId);
+      final annotation = SourceAnnotation.create(
+        source,
+        id: CanvasNote.createId(),
+        start: start,
+        end: end,
+        comment: comment,
+      );
+      final matching = await tx.query(
+        'note_source_annotations',
+        where:
+            'source_id = ? AND start_line = ? AND end_line = ? AND comment = ?',
+        whereArgs: [sourceId, start, end, comment],
+        limit: 1,
+      );
+      if (matching.isNotEmpty)
+        return SourceAnnotation.fromRow(matching.single, source);
+      final count =
+          Sqflite.firstIntValue(
+            await tx.rawQuery(
+              'SELECT COUNT(*) FROM note_source_annotations WHERE source_id = ?',
+              [sourceId],
+            ),
+          ) ??
+          0;
+      if (count >= 100)
+        throw StateError('This source already contains 100 annotations.');
+      await tx.insert('note_source_annotations', {
+        'id': annotation.id,
+        'source_id': sourceId,
+        'digest': annotation.digest,
+        'start_line': start,
+        'end_line': end,
+        'quote': annotation.quote,
+        'comment': comment,
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      });
+      return annotation;
+    });
+  }
+
+  Future<void> removeSourceAnnotation(
+    String noteId,
+    String sourceId,
+    String annotationId,
+    String? ownerId,
+  ) async {
+    await (await database).transaction((tx) async {
+      await _requireReadingSource(tx, noteId, sourceId, ownerId);
+      await tx.delete(
+        'note_source_annotations',
+        where: 'id = ? AND source_id = ?',
+        whereArgs: [annotationId, sourceId],
+      );
+    });
+  }
+
+  Future<void> removeReadingSource(
+    String noteId,
+    String sourceId,
+    String? ownerId,
+  ) async {
+    await (await database).transaction((tx) async {
+      await _requireReadingSource(tx, noteId, sourceId, ownerId);
+      final count =
+          Sqflite.firstIntValue(
+            await tx.rawQuery(
+              'SELECT COUNT(*) FROM note_source_annotations WHERE source_id = ?',
+              [sourceId],
+            ),
+          ) ??
+          0;
+      if (count > 0)
+        throw StateError(
+          'Remove this source’s annotations before removing the original.',
+        );
+      await tx.delete(
+        'note_reading_sources',
+        where: 'id = ? AND note_id = ?',
+        whereArgs: [sourceId, noteId],
+      );
+    });
+  }
+
   Future<void> save(CanvasNote note) async {
     await (await database).transaction((tx) async {
       // The existing sync flow may explicitly claim device drafts on sign-in.
@@ -545,6 +762,12 @@ class CanvasRepository {
             where: "note_id = ? AND owner_scope = 'guest'",
             whereArgs: [note.id],
             conflictAlgorithm: ConflictAlgorithm.ignore,
+          );
+          await tx.update(
+            'note_reading_sources',
+            {'owner_scope': _ownerScope(note.ownerUserId)},
+            where: "note_id = ? AND owner_scope = 'guest'",
+            whereArgs: [note.id],
           );
         }
       }

@@ -24,6 +24,7 @@ import 'package:swordnote/features/canvas/models/canvas_note.dart';
 import 'package:swordnote/features/canvas/models/study_content.dart';
 import 'package:swordnote/features/study/domain/revision_planner.dart';
 import 'package:swordnote/features/projects/domain/study_projects.dart';
+import 'package:swordnote/features/sources/domain/study_source.dart';
 import 'package:swordnote/features/canvas/domain/note_library.dart';
 import 'package:swordnote/services/api/mathpix_service.dart';
 import 'package:swordnote/services/api/math_solver_service.dart';
@@ -383,6 +384,57 @@ void main() {
     expect(find.text('Backlinks'),findsOneWidget);
     expect(find.text('Application of'),findsOneWidget);
     expect(repository.notes.map((n)=>n.id).toSet(),{'a','b'});
+    expect(tester.takeException(),isNull);
+  });
+
+  testWidgets('Notebook saves real source and exact citation into typed sections', (tester) async {
+    final repository=_FakeCanvasRepository();
+    tester.view.physicalSize=const Size(390,844);
+    tester.view.devicePixelRatio=1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(_FakeModelService(text:'F = mg')),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:const MaterialApp(home:CanvasScreen())));
+    await tester.pumpAndSettle();
+    await tester.dragFrom(const Offset(150,300),const Offset(80,30));
+    await tester.pump(const Duration(milliseconds:901));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const ValueKey('open-reading-sources')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('open-reading-sources')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Paste source text'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('source-title')),'Physics lecture');
+    await tester.enterText(find.byKey(const ValueKey('source-body')),'Chapter 1\nF = mg\nEnd');
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save source'));
+    await tester.pumpAndSettle();
+    final source=repository.savedSources.single;
+    await tester.tap(find.text('Physics lecture'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('source-line-2')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('annotation-comment')),'Study the weight formula');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save annotation'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Annotations (1)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add citation to typed notes'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add citation to typed notes'));
+    await tester.pumpAndSettle();
+    final saved=repository.savedStudy[source.noteId]!;
+    expect(saved.sections,hasLength(1));
+    expect(saved.sections.single.text,contains('Line 2'));
+    expect(saved.sections.single.text,contains(source.draft.digest));
+    expect(saved.sections.single.text,contains('F = mg'));
+    expect(repository.savedNote?.strokes,hasLength(1));
+    expect(repository.savedNote?.recognizedText,'F = mg');
     expect(tester.takeException(),isNull);
   });
 
@@ -1360,6 +1412,24 @@ class _FakeCanvasRepository extends CanvasRepository {
   final savedPins = <SavedFormulaPin>[];
   final savedStudy = <String,StudyContent>{};
   final savedReviews = <String,ReviewRecord>{};
+  final savedSources=<StudySource>[];
+  final savedAnnotations=<SourceAnnotation>[];
+  @override
+  Future<List<StudySource>> listReadingSources(String noteId,String? ownerId) async=>savedSources.where((s)=>s.noteId==noteId).toList();
+  @override
+  Future<StudySource> addReadingSource(String noteId,String? ownerId,StudySourceDraft draft) async {
+    if(savedNote?.id!=noteId)throw StateError('Missing note');
+    final source=StudySource(id:CanvasNote.createId(),noteId:noteId,draft:draft);
+    savedSources.add(source);return source;
+  }
+  @override
+  Future<List<SourceAnnotation>> listSourceAnnotations(String noteId,String sourceId,String? ownerId) async=>savedAnnotations.where((a)=>a.sourceId==sourceId).toList();
+  @override
+  Future<SourceAnnotation> saveSourceAnnotation(String noteId,String sourceId,String? ownerId,int start,int end,String comment) async {
+    final source=savedSources.singleWhere((s)=>s.id==sourceId&&s.noteId==noteId);
+    final annotation=SourceAnnotation.create(source,id:CanvasNote.createId(),start:start,end:end,comment:comment);
+    savedAnnotations.add(annotation);return annotation;
+  }
   @override
   Future<List<ReviewRecord>> listCardReviews(String? ownerId) async => savedReviews.values.toList();
   @override

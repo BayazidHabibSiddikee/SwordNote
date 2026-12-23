@@ -23,6 +23,8 @@ import 'package:swordnote/features/canvas/models/canvas_note.dart';
 import 'package:swordnote/features/canvas/models/study_content.dart';
 import 'package:swordnote/features/canvas/presentation/study_content_screen.dart';
 import 'package:swordnote/features/projects/presentation/connected_notes_screen.dart';
+import 'package:swordnote/features/sources/presentation/reading_sources_screen.dart';
+import 'package:swordnote/features/sources/domain/study_source.dart';
 import 'package:swordnote/features/chemistry/pubchem_service.dart';
 import 'package:swordnote/features/math/desmos_graph_embed.dart';
 import 'package:swordnote/features/subscription/providers/subscription_providers.dart';
@@ -1320,6 +1322,76 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     );
   }
 
+  Future<void> _openReadingSources() async {
+    if (!_loaded || _loadFailed) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ReadingSourcesScreen(
+          noteTitle: _title,
+          load: () async => ref
+              .read(canvasRepositoryProvider)
+              .listReadingSources(_noteId, _currentVisualOwner()),
+          onAdd: (draft) async {
+            _currentVisualOwner();
+            if (!await _saveNote(force: true) || !mounted)
+              throw StateError('Notebook could not be saved.');
+            return ref
+                .read(canvasRepositoryProvider)
+                .addReadingSource(_noteId, _currentVisualOwner(), draft);
+          },
+          loadAnnotations: (id) async => ref
+              .read(canvasRepositoryProvider)
+              .listSourceAnnotations(_noteId, id, _currentVisualOwner()),
+          onAnnotate: (id, start, end, comment) async => ref
+              .read(canvasRepositoryProvider)
+              .saveSourceAnnotation(
+                _noteId,
+                id,
+                _currentVisualOwner(),
+                start,
+                end,
+                comment,
+              ),
+          onRemoveAnnotation: (id, annotation) async => ref
+              .read(canvasRepositoryProvider)
+              .removeSourceAnnotation(
+                _noteId,
+                id,
+                annotation,
+                _currentVisualOwner(),
+              ),
+          onRemoveSource: (id) async => ref
+              .read(canvasRepositoryProvider)
+              .removeReadingSource(_noteId, id, _currentVisualOwner()),
+          onAddToStudy: (source, annotation) async {
+            _currentVisualOwner();
+            if (_studyContent.unavailable)
+              throw StateError('Study content unavailable.');
+            final text = annotation.studyText(source);
+            if (_studyContent.sections.any((s) => s.text == text)) return;
+            final name = 'Citation: ${source.draft.title}';
+            final title = name.length <= StudyContent.maxTitle
+                ? name
+                : name.substring(0, StudyContent.maxTitle);
+            final updated = StudyContent.create([
+              ..._studyContent.sections,
+              StudySection(title: title, text: text),
+            ], _studyContent.subjects);
+            if (!await _saveNote(force: true) || !mounted)
+              throw StateError('Notebook could not be saved.');
+            await ref
+                .read(canvasRepositoryProvider)
+                .saveStudyContent(_noteId, _currentVisualOwner(), updated);
+            if (mounted) {
+              setState(() => _studyContent = updated);
+              ref.invalidate(savedNotesProvider);
+            }
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> _openConnections() async {
     if (!_loaded || _loadFailed) return;
     if (!await _saveNote(force: true) || !mounted) return;
@@ -2044,6 +2116,16 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                 ),
                                 trailing: const Icon(Icons.chevron_right),
                                 onTap: _openStudyContent,
+                              ),
+                              ListTile(
+                                key: const ValueKey('open-reading-sources'),
+                                leading: const Icon(Icons.menu_book_outlined),
+                                title: const Text('Reading sources'),
+                                subtitle: const Text(
+                                  'Original text and line citations',
+                                ),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: _openReadingSources,
                               ),
                               ListTile(
                                 key: const ValueKey('open-connected-notes'),
