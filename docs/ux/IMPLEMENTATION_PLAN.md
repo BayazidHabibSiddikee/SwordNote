@@ -1,0 +1,75 @@
+# SwordNote UI-first implementation plan
+
+**Status:** development only. Do not produce a final app, publish a release, or
+merge unverified branches. The approved working direction is a real, reliable,
+offline-first learning notebook. The design prototype is an interaction and
+layout reference, not production Flutter code and not proof of feature support.
+
+## Inputs and design evidence
+
+- Tested baseline: `text-visualization-dev`, commit
+  `f3a0255b6151c4a8b4c33625175cb833bfd7ac7f` (67 Flutter tests, 33 mocked backend
+  tests, no analyzer errors). Text interpretation and physics/chemistry models
+  are real limited-domain functionality; no arbitrary AI-generated visualization.
+- Editable reference: [SwordNote-UX-Prototype.html](SwordNote-UX-Prototype.html).
+  Nine screens, navigation, note search/empty state, note-to-visualizer handoff,
+  sample projectile controls, 360 px layout, 390 px layout and desktop review
+  were exercised in Chromium without JavaScript errors.
+- Open the HTML offline in a browser. It deliberately uses sample notes and
+  mockup controls; never copy sample notes into the shipped database. The graph
+  screen and redesigned shell are proposals. A PDF screen deck was provided
+  to the owner. Figma's Starter editing-call limit prevented authoring the
+  native editable file; do not require an upgrade.
+
+## UX contract
+
+- Home, Notes, Visualize and Settings are primary tabs; editors and visualization
+  results are focused routes that preserve navigation and note state.
+- Let users start offline without signing in. Local data and a truthful model
+  readiness message precede optional account/Pro features. No paid request,
+  billing change, or required server credential is introduced.
+- Theme: dark study space (#0B1220), surface (#111D2F), elevated surface
+  (#19283C), border (#2A3B52), cyan action (#38BDF8), text (#F3F7FA),
+  secondary text (#A6B7CA); light paper (#F6F8FC) only after safe canvas
+  color and contrast handling. Use a legible platform font offline rather than
+  depending on runtime font fetches. 16/24 dp spacing, 12–20 dp radii, 48 dp touch
+  targets, accessible contrast, responsive 360/390 dp and large screens.
+- Preserve note save semantics, recognized text, ownership, existing account
+  checks, undo/redo, local SQLite and all existing free features. No destructive
+  database migration or forced export. No fabricated content or unsupported
+  physics/chemistry outputs.
+- Motion is helpful only: pause/reset, scrub where appropriate; honor reduced
+  motion; never imply chemistry kinetics or mechanism using an atom-count schematic.
+
+## Sequential branches
+
+Each next branch starts from the *verified commit* of the preceding branch.
+Keep main unchanged. A branch is not complete until its new functional tests
+and all existing regressions pass. Do not create a PR that triggers Actions
+while the user is keeping costs zero; use local tests. Record exact commit and
+unverified device-specific requirements.
+
+| Order | Branch | Scope | Acceptance gate |
+|---|---|---|---|
+| 00 | `ui/00-design-plan` | Design, interaction contract and test plan only | Nine design screens reviewed; 360/390 dp and desktop mock navigation tested |
+| 01 | `ui/01-navigation-foundation` | Theme tokens; app shell and navigation; honest onboarding/local mode; preserve existing routes | Launch offline, tabs work at 360×760 and tablet, back behavior does not discard notes, Flutter full test suite and analyzer pass |
+| 02 | `ui/02-notebook-library` | Home recent notes and continue action from actual SQLite; searchable note library, filters, loading/empty/error states | Create/read/reopen real records, search and empty states; no demo notes; database schema and existing note ownership preserved |
+| 03 | `ui/03-canvas-workspace` | Focused canvas toolbar, readable paper and drawing contrast, collapsible recognized-text tray, safe save and undo | Stroke/eraser/undo/redo/zoom and persistence tests; compact canvas visible while tray and keyboard open; actual stylus/touch test pending |
+| 04 | `ui/04-text-visualization` | Design-matched composer and validated typed/recognized input; controls, rejection, and editable parameters | No server; 67 existing tests plus focus/keyboard/error/overflow tests; one supported problem and one rejected input work end to end |
+| 05 | `ui/05-visualization-workbench` | Reliable local explicit-function graphing with domain gaps, physics results, balanced chemistry, consistent controls | Numeric sample reference values, discontinuities, domain validation, atom conservation, correct labels and play/pause/reset/scrub; no guessed outputs |
+| 06 | `ui/06-device-stability` | Build a development APK only after earlier branches pass; physical ARM64 tests and offline performance | Clean tester install under debug package, first ink model download over Wi-Fi, airplane-mode note reopen/recognition/graph, compact layout, no crashes/data loss; verified signature/hash/version. No stable release key or public release without a later user decision. |
+
+## Verification checklist
+
+For each branch, run pinned Flutter dependencies (`flutter pub get --offline
+--enforce-lockfile` when cached), analyzer, and `flutter test --no-pub`.
+Distinguish widget simulation from on-device tests. For graphing, do not simply
+connect all sampled finite points across undefined intervals: segment or clip
+curves defensibly, expose the domain, and reject invalid syntax or unsupported
+functions. For reaction animation, validate counts before rendering and never
+claim numerical reaction rates or feasibility. For the UI, inspect compact
+and tablet true layouts, not only screenshot mockups.
+
+For final readiness (not requested now), require stable signing, physical phone
+smoke, optional backend authorization and security verification, and explicit
+owner release decision.
