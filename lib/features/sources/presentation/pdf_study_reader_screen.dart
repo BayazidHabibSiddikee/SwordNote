@@ -5,7 +5,14 @@ import '../data/pdf_source_importer.dart';
 /// Temporary page workspace. Only the explicitly selected extracted page
 /// becomes a normal immutable notebook source after the caller confirms.
 class PdfStudyReaderScreen extends StatefulWidget {
-  const PdfStudyReaderScreen({super.key, required this.session});
+  const PdfStudyReaderScreen({
+    super.key,
+    required this.session,
+    this.initialPage = 1,
+    this.onPageRead,
+  });
+  final int initialPage;
+  final Future<void> Function(int)? onPageRead;
   final PdfStudySession session;
   @override
   State<PdfStudyReaderScreen> createState() => _PdfStudyReaderScreenState();
@@ -20,8 +27,8 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
   @override
   void initState() {
     super.initState();
-    _jump = TextEditingController(text: '1');
-    _read(1);
+    _jump = TextEditingController(text: '${widget.initialPage}');
+    _read(widget.initialPage);
   }
 
   @override
@@ -44,6 +51,18 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
       if (!mounted) return;
       if (page.number != number) throw StateError('Page identity mismatch.');
       setState(() => _page = page);
+      if (widget.onPageRead != null &&
+          (page.source != null || page.preview != null)) {
+        try {
+          await widget.onPageRead!(number);
+        } catch (_) {
+          if (mounted)
+            setState(
+              () => _error =
+                  'Page opened, but reading position could not be saved.',
+            );
+        }
+      }
     } catch (_) {
       if (mounted)
         setState(

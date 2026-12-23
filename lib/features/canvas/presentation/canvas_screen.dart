@@ -24,6 +24,7 @@ import 'package:swordnote/features/canvas/models/study_content.dart';
 import 'package:swordnote/features/canvas/presentation/study_content_screen.dart';
 import 'package:swordnote/features/projects/presentation/connected_notes_screen.dart';
 import 'package:swordnote/features/sources/presentation/reading_sources_screen.dart';
+import 'package:swordnote/features/sources/presentation/pdf_bookshelf_screen.dart';
 import 'package:swordnote/features/sources/domain/study_source.dart';
 import 'package:swordnote/features/chemistry/pubchem_service.dart';
 import 'package:swordnote/features/math/desmos_graph_embed.dart';
@@ -1233,8 +1234,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     } catch (_) {
       if (!mounted) return;
       setState(
-        () => _chemistryStatus =
-            'Molecule recognition failed. Check your connection and backend setup.',
+        () => _chemistryStatus = 'Molecule recognition failed. Check your connection and backend setup.',
       );
     } finally {
       if (mounted) setState(() => _isMoleculeOcrBusy = false);
@@ -1262,9 +1262,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                       'The equation could not be solved.'
                 : 'Could not connect to the equation solver.'
           : error.toString();
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
     } finally {
       if (mounted) setState(() => _isSolvingEquation = false);
     }
@@ -1334,6 +1333,36 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       MaterialPageRoute<void>(
         builder: (_) => ReadingSourcesScreen(
           noteTitle: _title,
+          bookshelf: PdfBookshelfActions(
+            load: () async {
+              if (!await _saveNote(force: true) || !mounted)
+                throw StateError('Notebook could not be saved.');
+              return ref
+                  .read(canvasRepositoryProvider)
+                  .pdfBookshelf
+                  .list(_noteId, _currentVisualOwner());
+            },
+            save: (draft) async {
+              if (!await _saveNote(force: true) || !mounted)
+                throw StateError('Notebook could not be saved.');
+              return ref
+                  .read(canvasRepositoryProvider)
+                  .pdfBookshelf
+                  .save(_noteId, _currentVisualOwner(), draft);
+            },
+            read: (id) async => ref
+                .read(canvasRepositoryProvider)
+                .pdfBookshelf
+                .read(_noteId, _currentVisualOwner(), id),
+            position: (id, page) async => ref
+                .read(canvasRepositoryProvider)
+                .pdfBookshelf
+                .position(_noteId, _currentVisualOwner(), id, page),
+            remove: (id) async => ref
+                .read(canvasRepositoryProvider)
+                .pdfBookshelf
+                .remove(_noteId, _currentVisualOwner(), id),
+          ),
           load: () async => ref
               .read(canvasRepositoryProvider)
               .listReadingSources(_noteId, _currentVisualOwner()),
@@ -1688,8 +1717,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                           if (!await _saveNote(force: true) &&
                               dialogContext.mounted) {
                             refresh(
-                              () => error =
-                                  'Cards were created, but the note could not be saved.',
+                              () => error = 'Cards were created, but the note could not be saved.',
                             );
                           }
                         }

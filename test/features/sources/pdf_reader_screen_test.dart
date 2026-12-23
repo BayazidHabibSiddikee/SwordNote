@@ -7,7 +7,15 @@ import 'package:swordnote/features/sources/presentation/reading_sources_screen.d
 
 import 'pdf_fixture.dart';
 
+import 'package:swordnote/features/sources/domain/saved_pdf.dart';
+
 class FakePdfSession implements PdfStudySession {
+  @override
+  SavedPdfInput copyForBookshelf() => SavedPdfInput(
+    filename: filename,
+    pageCount: pageCount,
+    bytes: realStudyPdf(),
+  );
   @override
   String get filename => 'lecture.pdf';
   @override

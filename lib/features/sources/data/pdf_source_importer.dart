@@ -8,6 +8,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../domain/study_source.dart';
+import '../domain/saved_pdf.dart';
 
 class PdfStudyPage {
   const PdfStudyPage({
@@ -27,6 +28,7 @@ abstract class PdfStudySession {
   String get filename;
   String get pdfDigest;
   int get pageCount;
+  SavedPdfInput copyForBookshelf();
   Future<PdfStudyPage> readPage(int number);
   Future<void> close();
 }
@@ -98,7 +100,7 @@ Future<PdfStudySession> openStudyPdfBytes({
     if (document.pages.isEmpty || document.pages.length > maxPdfPages) {
       throw const FormatException('Choose a PDF with 1–300 physical pages.');
     }
-    return _PdfiumStudySession(document, name, digest);
+    return _PdfiumStudySession(document, name, digest, input);
   } on FormatException {
     await document?.dispose();
     rethrow;
@@ -111,7 +113,23 @@ Future<PdfStudySession> openStudyPdfBytes({
 }
 
 class _PdfiumStudySession implements PdfStudySession {
-  _PdfiumStudySession(this._document, this.filename, this.pdfDigest);
+  _PdfiumStudySession(
+    this._document,
+    this.filename,
+    this.pdfDigest,
+    this._original,
+  );
+  final Uint8List _original;
+  @override
+  SavedPdfInput copyForBookshelf() {
+    if (_closed) throw StateError('PDF closed.');
+    return SavedPdfInput(
+      filename: filename,
+      pageCount: pageCount,
+      bytes: _original,
+    );
+  }
+
   final PdfDocument _document;
   @override
   final String filename, pdfDigest;

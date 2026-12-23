@@ -142,7 +142,7 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
         ),
         content: Text(
           mode == _Mode.exporting
-              ? 'This plain JSON file contains your saved handwriting, notes, study sources and progress. It is not encrypted. Choose a location you trust.'
+              ? 'This plain JSON file contains your saved handwriting, notes, study sources and progress. Saved PDF copies and reading positions are excluded. It is not encrypted. Choose a location you trust.'
               : 'All records will be copied into the active profile with new identities. Existing notes will not be replaced. A signed-in account may sync copied base notes later.',
         ),
         actions: [
@@ -260,7 +260,7 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
                       ),
                       const SizedBox(height: 8),
                       const Text(
-                        'Save all edits first. This captures currently saved, visible notebooks and projects only. The file contains private study content and is not encrypted.',
+                        'Save all edits first. This captures currently saved, visible notebooks and projects only. PDF bookshelf copies and reading positions are excluded; keep original PDFs separately. The file contains private study content and is not encrypted.',
                       ),
                       const SizedBox(height: 12),
                       FilledButton.icon(

@@ -5,6 +5,7 @@ import '../domain/study_source.dart';
 import '../data/text_source_importer.dart';
 import '../data/pdf_source_importer.dart';
 import 'pdf_study_reader_screen.dart';
+import 'pdf_bookshelf_screen.dart';
 
 class ReadingSourcesScreen extends StatefulWidget {
   const ReadingSourcesScreen({
@@ -19,6 +20,7 @@ class ReadingSourcesScreen extends StatefulWidget {
     required this.onAddToStudy,
     this.importText = pickLocalStudyText,
     this.importPdf = pickLocalStudyPdf,
+    this.bookshelf,
   });
   final String noteTitle;
   final Future<List<StudySource>> Function() load;
@@ -30,6 +32,7 @@ class ReadingSourcesScreen extends StatefulWidget {
   final Future<void> Function(StudySource, SourceAnnotation) onAddToStudy;
   final Future<StudySourceDraft?> Function() importText;
   final Future<PdfStudySession?> Function() importPdf;
+  final PdfBookshelfActions? bookshelf;
   @override
   State<ReadingSourcesScreen> createState() => _ReadingSourcesScreenState();
 }
@@ -47,7 +50,11 @@ class _ReadingSourcesScreenState extends State<ReadingSourcesScreen> {
     });
   }
 
-  Future<void> _add({bool file = false, bool pdf = false}) async {
+  Future<void> _add({
+    bool file = false,
+    bool pdf = false,
+    bool shelf = false,
+  }) async {
     if (_busy || _pending != null) return;
     setState(() {
       _busy = true;
@@ -55,7 +62,16 @@ class _ReadingSourcesScreenState extends State<ReadingSourcesScreen> {
     });
     try {
       StudySourceDraft? draft;
-      if (pdf) {
+      if (shelf) {
+        draft = await Navigator.of(context).push<StudySourceDraft>(
+          MaterialPageRoute(
+            builder: (_) => PdfBookshelfScreen(
+              actions: widget.bookshelf!,
+              pick: widget.importPdf,
+            ),
+          ),
+        );
+      } else if (pdf) {
         final session = await widget.importPdf();
         if (session == null) return;
         try {
@@ -79,7 +95,7 @@ class _ReadingSourcesScreenState extends State<ReadingSourcesScreen> {
       if (!mounted || draft == null) return;
       final selected = draft;
       // Text is read only by explicit selection. Confirm persistence separately.
-      if (file || pdf) {
+      if (file || pdf || shelf) {
         final confirmed = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
@@ -263,6 +279,16 @@ class _ReadingSourcesScreenState extends State<ReadingSourcesScreen> {
                   icon: const Icon(Icons.picture_as_pdf_outlined),
                   label: const Text('Read PDF and cite a page'),
                 ),
+                if (widget.bookshelf != null)
+                  OutlinedButton.icon(
+                    key: const ValueKey('open-pdf-bookshelf'),
+                    onPressed: _busy || _pending != null
+                        ? null
+                        : () => _add(shelf: true),
+                    icon: const Icon(Icons.library_books_outlined),
+                    label: const Text('PDF bookshelf'),
+                  ),
+
                 if (_pending != null)
                   Card(
                     child: Padding(

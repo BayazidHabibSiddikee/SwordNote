@@ -7,6 +7,7 @@ import '../models/study_content.dart';
 import '../../study/domain/revision_planner.dart';
 import '../../projects/domain/study_projects.dart';
 import '../../sources/domain/study_source.dart';
+import '../../sources/data/pdf_bookshelf_repository.dart';
 import '../../science_lab/formula_snapshot.dart';
 
 class CanvasRepository {
@@ -15,12 +16,13 @@ class CanvasRepository {
   Future<Database> get database => _database ??= _openDatabase();
 
   StudyArchiveRepository get archive => StudyArchiveRepository(database);
+  PdfBookshelfRepository get pdfBookshelf => PdfBookshelfRepository(database);
 
   Future<Database> _openDatabase() async {
     final databasePath = path.join(await getDatabasesPath(), 'swordnote.db');
     return openDatabase(
       databasePath,
-      version: 9,
+      version: 10,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE canvas_notes (
@@ -41,6 +43,7 @@ class CanvasRepository {
         await _createCardReviews(db);
         await _createProjects(db);
         await _createReadingSources(db);
+        await PdfBookshelfRepository.createTables(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -63,6 +66,7 @@ class CanvasRepository {
         if (oldVersion < 7) await _createCardReviews(db);
         if (oldVersion < 8) await _createProjects(db);
         if (oldVersion < 9) await _createReadingSources(db);
+        if (oldVersion < 10) await PdfBookshelfRepository.createTables(db);
       },
     );
   }
@@ -582,8 +586,7 @@ class CanvasRepository {
       final scope = _ownerScope(noteOwner);
       final matching = await tx.query(
         'note_reading_sources',
-        where:
-            'note_id = ? AND owner_scope = ? AND digest = ? AND title = ? AND origin = ?',
+        where: 'note_id = ? AND owner_scope = ? AND digest = ? AND title = ? AND origin = ?',
         whereArgs: [
           noteId,
           scope,
@@ -758,6 +761,7 @@ class CanvasRepository {
       // Guest drafts can be claimed only by an explicit sync action. No
       // account-to-account reassignment, sign-out downgrade or ID collision.
       if (claiming) {
+        await PdfBookshelfRepository.claimGuest(tx, note.id, note.ownerUserId!);
         await tx.update(
           'note_formula_pins',
           {'owner_user_id': note.ownerUserId},
