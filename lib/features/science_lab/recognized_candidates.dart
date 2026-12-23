@@ -3,6 +3,7 @@ import 'vector_study.dart';
 import 'chemical_composition.dart';
 import 'concentration_study.dart';
 import '../biology/diffusion_study.dart';
+import '../study/data_analysis/data_study.dart';
 
 /// Preserve a complete line as recognized. This is a selection aid, not a
 /// semantic parser or correction; the student must review the chosen text.
@@ -26,7 +27,8 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
         VectorStudy.looksLikeRequest(line) ||
         ChemicalComposition.looksLikeRequest(line) ||
         ConcentrationStudy.looksLikeRequest(line) ||
-        DiffusionStudy.looksLikeRequest(line))
+        DiffusionStudy.looksLikeRequest(line) ||
+        DataStudy.looksLikeRequest(line))
       result.add(RecognizedCandidate(i + 1, line));
   }
   return List.unmodifiable(result);

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:swordnote/core/theme/theme.dart';
 
+import '../study/data_analysis/data_study.dart';
+import '../study/data_analysis/data_study_screen.dart';
 import '../biology/diffusion_study.dart';
 import '../biology/diffusion_study_screen.dart';
 import 'science_lab_screen.dart';
@@ -46,6 +48,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   VectorStudy? _vector;
   ConcentrationStudy? _concentration;
   DiffusionStudy? _diffusion;
+  DataStudy? _data;
   String? _error;
   VisualizationRequest? _request;
 
@@ -70,9 +73,24 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _vector = null;
     _concentration = null;
     _diffusion = null;
+    _data = null;
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
+      return;
+    }
+    if (DataStudy.looksLikeRequest(_text.text)) {
+      try {
+        if (_text.text.length > 512) {
+          throw const FormatException(
+            'Choose one complete data request under 512 characters.',
+          );
+        }
+        _data = DataStudy.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
       return;
     }
     if (DiffusionStudy.looksLikeRequest(_text.text)) {
@@ -139,6 +157,16 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _visualize() {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
+    if (_data != null) {
+      final source = _text.text;
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => DataStudyScreen(source: source),
+        ),
+      );
+      return;
+    }
     final diffusion = _diffusion;
     if (diffusion != null) {
       FocusScope.of(context).unfocus();
@@ -307,7 +335,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           _composition != null ||
                           _vector != null ||
                           _concentration != null ||
-                          _diffusion != null) ...[
+                          _diffusion != null ||
+                          _data != null) ...[
                         const SizedBox(height: 8),
                         Container(
                           decoration: BoxDecoration(
@@ -337,7 +366,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                               ),
                               const SizedBox(height: 5),
                               Text(
-                                _diffusion != null
+                                _data != null
+                                    ? '${_data!.points.length} paired observations'
+                                    : _diffusion != null
                                     ? 'Two-compartment diffusion'
                                     : _concentration != null
                                     ? 'Concentration of ${_concentration!.composition.formula}'
@@ -349,7 +380,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                _diffusion != null
+                                _data != null
+                                    ? 'Local scatter plot, means and least-squares fit.'
+                                    : _diffusion != null
                                     ? 'Local solute exchange with conservation and equilibrium.'
                                     : _concentration != null
                                     ? 'Local concentration, volume and dilution calculations.'
@@ -377,7 +410,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 _composition != null ||
                                 _vector != null ||
                                 _concentration != null ||
-                                _diffusion != null
+                                _diffusion != null ||
+                                _data != null
                             ? _visualize
                             : null,
                         icon: const Icon(Icons.play_circle_outline),
@@ -388,7 +422,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           _composition == null &&
                           _vector == null &&
                           _concentration == null &&
-                          _diffusion == null)
+                          _diffusion == null &&
+                          _data == null)
                         const Padding(
                           padding: EdgeInsets.only(top: 8),
                           child: Text(
@@ -410,6 +445,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
               ),
               const SizedBox(height: 8),
               for (final example in [
+                DataStudy.example,
                 DiffusionStudy.example,
                 'Concentration of NaCl',
                 'Vectors (3, 4) + (-1, 2)',
@@ -427,7 +463,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                 ),
               const SizedBox(height: 12),
               const Text(
-                'Supported physics and chemistry formulas and explicit mathematical equations produce real editable models and plots. Unknown physical meanings remain unspecified. Vector addition, motion, molecule geometry, formula composition, balanced reactions and a two-compartment diffusion model are also supported.',
+                'Supported physics and chemistry formulas and explicit mathematical equations produce real editable models and plots. Unknown physical meanings remain unspecified. Vector addition, motion, molecule geometry, formula composition, balanced reactions a two-compartment diffusion model and paired-observation data analysis are also supported.',
                 style: TextStyle(color: AppTheme.muted),
               ),
             ],
