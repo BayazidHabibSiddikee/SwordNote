@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:swordnote/core/theme/theme.dart';
 import 'formula_engine.dart';
+import 'formula_change.dart';
+import 'formula_change_screen.dart';
 import 'formula_snapshot.dart';
 
 String _number(double n) {
@@ -432,6 +434,29 @@ class _FormulaVisualizationScreenState
                                 (axis.max - axis.min) / 1000)
                               setState(() => _domain = next);
                           },
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          key: const ValueKey('explore-formula-change'),
+                          onPressed: _errors.isNotEmpty
+                              ? null
+                              : () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => FormulaChangeScreen(
+                                        analyzer: FormulaChangeAnalyzer(
+                                          model: model,
+                                          axis: _axis,
+                                          values: _values,
+                                          min: _domain.start,
+                                          max: _domain.end,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                          icon: const Icon(Icons.trending_up),
+                          label: const Text('Explore change and slope'),
                         ),
                         const SizedBox(height: 12),
                         if (plot == null)
