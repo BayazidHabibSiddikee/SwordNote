@@ -73,3 +73,32 @@ and tablet true layouts, not only screenshot mockups.
 For final readiness (not requested now), require stable signing, physical phone
 smoke, optional backend authorization and security verification, and explicit
 owner release decision.
+
+## Formula-first scope clarification (owner, 2026-12-23)
+
+Projectile motion is only an example. A student writing formulas such as
+`F = mg` or `W = 1/2 mv²` must be able to visualize the relationship while
+working in their notebook. The visualization architecture must not be a list of
+navigation links to four hard-coded demonstrations.
+
+Branch 04: normalize supported equations from typed or handwritten text, offer
+individual recognized formula lines when a note contains several, and expose
+editable variable roles, units and values. Do not overwrite the ink or auto-run
+guessed handwriting. Show a contextual visualization action and preserve the
+original note while the student explores the result.
+
+Branch 05: add a safe, extensible formula engine. Recognized formula families map
+to a validated scene specification (no generated executable code); separate
+mathematical expression evaluation from rendering. Initial scenes include
+weight `F=mg` (mass, local gravitational acceleration, force arrow in N),
+Newton's second law `F=ma`, kinetic energy `K=½mv²` (or work W = change in
+kinetic energy only under stated initial-rest assumptions), gravitational
+potential energy `E=mgh`, Ohm's law `V=IR`, electrical power `P=VI`, simple
+function graphs and existing projectile, pendulum, molecule and reaction models.
+Provide meaningful units and bounds, edit mass/speed/gravity/current/etc,
+recompute immediately, label sample values rather than pretend the student
+supplied them, and allow selection of a valid independent variable for a
+relationship graph. Ambiguous symbols require clarification; generic supported
+pure math can use a 2D plot; unknown or dimensionally invalid formulas must be
+reported rather than inventing a scene. Each formula family needs independent
+numerical reference and rendering tests.

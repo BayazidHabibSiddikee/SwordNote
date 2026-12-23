@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/onboarding_providers.dart';
-import '../../../ui/screens/home_screen.dart';
+import '../../../ui/student_shell.dart';
 
 class OnboardingGate extends ConsumerWidget {
   const OnboardingGate({super.key});
@@ -13,10 +13,10 @@ class OnboardingGate extends ConsumerWidget {
         .watch(onboardingCompletedProvider)
         .when(
           data: (completed) =>
-              completed ? const HomeScreen() : const OnboardingScreen(),
+              completed ? const StudentShell() : const OnboardingScreen(),
           loading: () =>
               const Scaffold(body: Center(child: CircularProgressIndicator())),
-          error: (_, _) => const HomeScreen(),
+          error: (_, _) => const StudentShell(),
         );
   }
 }
@@ -39,21 +39,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       eyebrow: 'KEEP THE PEN',
       title: 'Write it your way.',
       description:
-          'Use a large, zoomable canvas for class notes, equations, and diagrams. Handwriting recognition works on-device, even offline.',
+          'Use a zoomable canvas for class notes, equations and diagrams. After a one-time English model download, handwriting recognition works on-device.',
     ),
     _OnboardingPageData(
       icon: Icons.auto_awesome,
       eyebrow: 'MAKE NOTES COMPUTABLE',
       title: 'Your notes can do more.',
       description:
-          'Relevant STEM tools appear alongside your work. Pro adds equation graphs, advanced math recognition, 3D molecules, cloud sync, and sketch-to-CAD.',
+          'Review recognized text and turn supported science problems into real, interactive models. Unsupported questions are never guessed.',
     ),
     _OnboardingPageData(
       icon: Icons.school_outlined,
       eyebrow: 'START FREE',
       title: 'Study with your notes.',
       description:
-          'Free includes local notes, offline handwriting recognition, and five AI questions each month. Upgrade when you need Pro tools and sync.',
+          'Local notes and supported visualizations work without an account. Optional account services are separate and not required to begin.',
     ),
   ];
 
@@ -93,7 +93,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final page = _pages[_page];
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
       body: SafeArea(
@@ -128,50 +127,57 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     return Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 520),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              width: 104,
-                              height: 104,
-                              decoration: BoxDecoration(
-                                color: colors.primary.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(28),
-                                border: Border.all(
-                                  color: colors.primary.withValues(alpha: 0.35),
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: 104,
+                                height: 104,
+                                decoration: BoxDecoration(
+                                  color: colors.primary.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(28),
+                                  border: Border.all(
+                                    color: colors.primary.withValues(
+                                      alpha: 0.35,
+                                    ),
+                                  ),
+                                ),
+                                child: Icon(
+                                  item.icon,
+                                  size: 48,
+                                  color: colors.primary,
                                 ),
                               ),
-                              child: Icon(
-                                item.icon,
-                                size: 48,
-                                color: colors.primary,
+                              const SizedBox(height: 32),
+                              Text(
+                                item.eyebrow,
+                                style: Theme.of(context).textTheme.labelMedium
+                                    ?.copyWith(
+                                      color: colors.primary,
+                                      letterSpacing: 2,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                               ),
-                            ),
-                            const SizedBox(height: 32),
-                            Text(
-                              item.eyebrow,
-                              style: Theme.of(context).textTheme.labelMedium
-                                  ?.copyWith(
-                                    color: colors.primary,
-                                    letterSpacing: 2,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              item.title,
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.headlineMedium
-                                  ?.copyWith(fontWeight: FontWeight.w700),
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              item.description,
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.bodyLarge
-                                  ?.copyWith(color: colors.onSurfaceVariant),
-                            ),
-                          ],
+                              const SizedBox(height: 12),
+                              Text(
+                                item.title,
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineMedium
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                item.description,
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.bodyLarge
+                                    ?.copyWith(color: colors.onSurfaceVariant),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     );

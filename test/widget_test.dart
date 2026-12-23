@@ -147,6 +147,69 @@ void main() {
     expect(find.text('Projectile motion'), findsOneWidget);
   });
 
+  testWidgets('Student shell tabs work on compact phone and preserve composer text', (tester) async {
+    tester.view.physicalSize = const Size(360, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        onboardingRepositoryProvider.overrideWithValue(_FakeOnboardingRepository(completed: true)),
+        savedNotesProvider.overrideWith((ref) async => const <CanvasNote>[]),
+      ],
+      child: const SwordNoteApp(),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsOneWidget);
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Visualize'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('visualization-input')), 'Projectile at 20 m/s at 30°');
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Notes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your saved notes will appear here.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Visualize'));
+    await tester.pumpAndSettle();
+    expect(find.text('Projectile at 20 m/s at 30°'), findsWidgets);
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your workspace'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('SwordNote'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Student shell uses rail on a wide tablet', (tester) async {
+    tester.view.physicalSize = const Size(1024, 768);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        onboardingRepositoryProvider.overrideWithValue(_FakeOnboardingRepository(completed: true)),
+        savedNotesProvider.overrideWith((ref) async => const <CanvasNote>[]),
+      ],
+      child: const SwordNoteApp(),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationRail), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+    await tester.tap(find.text('Visualize').last);
+    await tester.pumpAndSettle();
+    final field = find.byKey(const ValueKey('visualization-input'));
+    expect(field, findsOneWidget);
+    await tester.enterText(field, 'N2 + 3H2 -> 2NH3');
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.text('N2 + 3H2 -> 2NH3'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Canvas exposes six brush choices and updates selection', (
     tester,
   ) async {
