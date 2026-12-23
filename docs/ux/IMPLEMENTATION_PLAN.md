@@ -126,3 +126,13 @@ from the verified source branches and prioritize learning quality and durability
 Each checkpoint is source-only and tested locally. The earlier device build does
 not establish live handset handwriting quality. Preserve existing notes, and
 avoid automatic external model requests or billing.
+
+## Polymath study product contract
+
+The owner clarified that SwordNote should be planned from the perspective of
+a student who learns across disciplines, not a release-driven collection of
+STEM demos. See [POLYMATH_STUDY_ROADMAP.md](POLYMATH_STUDY_ROADMAP.md) for the
+connected learning loop, cross-subject coverage, versioned model approach,
+branch sequence, and product acceptance criteria. It supersedes the previous
+short continuation table for branches 09 onward. APK and final-release work
+remain deferred.
