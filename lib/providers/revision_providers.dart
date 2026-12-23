@@ -1,7 +1,9 @@
 import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:swordnote/features/auth/providers/auth_providers.dart';
 import 'package:swordnote/features/study/domain/revision_planner.dart';
+
 import 'canvas_providers.dart';
 
 final reviewClockProvider = Provider<DateTime Function()>(
@@ -12,7 +14,7 @@ final revisionOverviewProvider = FutureProvider.autoDispose<RevisionOverview>((
   ref,
 ) async {
   final clock = ref.watch(reviewClockProvider);
-  final owner = ref.watch(authUserProvider).asData?.value?.id;
+  final authFuture = ref.watch(authUserProvider.future);
   final repository = ref.watch(canvasRepositoryProvider);
   final notesFuture = ref.watch(savedNotesProvider.future);
   final timer = Timer.periodic(
@@ -20,9 +22,12 @@ final revisionOverviewProvider = FutureProvider.autoDispose<RevisionOverview>((
     (_) => ref.invalidateSelf(),
   );
   ref.onDispose(timer.cancel);
-  final notes = await notesFuture;
+  final owner = (await authFuture)?.id;
+  final notes = (await notesFuture)
+      .where((n) => n.ownerUserId == null || n.ownerUserId == owner)
+      .toList();
   final records = notes.any((n) => n.flashcards.isNotEmpty)
       ? await repository.listCardReviews(owner)
       : const <ReviewRecord>[];
-  return RevisionOverview.build(notes, records, clock());
+  return RevisionOverview.build(notes, records, clock(), owner: owner);
 });

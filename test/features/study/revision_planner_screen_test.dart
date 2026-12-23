@@ -1,3 +1,8 @@
+import 'dart:async';
+
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:swordnote/features/auth/providers/auth_providers.dart';
+import 'package:swordnote/features/canvas/models/study_content.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +13,8 @@ import 'package:swordnote/features/study/presentation/revision_planner_screen.da
 import 'package:swordnote/providers/canvas_providers.dart';
 import 'package:swordnote/providers/revision_providers.dart';
 import 'package:swordnote/ui/screens/home_screen.dart';
+
+import '../science_lab/chemical_composition_screen_test.dart' show reveal;
 
 class ReviewRepository extends CanvasRepository {
   ReviewRepository(this.notes);
@@ -126,6 +133,8 @@ void main() {
       await tester.tap(planner);
       await tester.pumpAndSettle();
       expect(find.text('2 due now'), findsOneWidget);
+      await tester.ensureVisible(find.text('Start due review'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Start due review'));
       await tester.pumpAndSettle();
       expect(find.text('Weight?'), findsOneWidget);
@@ -195,4 +204,157 @@ void main() {
       expect(repository.records.values.single.progress!.attempts, 1);
     },
   );
+  testWidgets('Home opens focused subject round of five actual due cards', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(360, 740);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    final physics = CanvasNote(
+      id: 'physics',
+      title: 'Mechanics',
+      strokes: const [],
+      flashcards: List.generate(
+        7,
+        (i) => CanvasFlashcard(front: 'Physics $i', back: 'Answer $i'),
+      ),
+      studyContent: StudyContent.create([], ['Physics', 'Engineering']),
+      createdAt: now,
+      updatedAt: now,
+    );
+    final chem = CanvasNote(
+      id: 'chem',
+      title: 'Chemistry',
+      strokes: const [],
+      flashcards: const [
+        CanvasFlashcard(front: 'Chemistry question', back: 'Other answer'),
+      ],
+      studyContent: StudyContent.create([], ['Chemistry']),
+      createdAt: now,
+      updatedAt: now,
+    );
+    final repo = ReviewRepository([physics, chem]);
+    await repo.recordCardReview(
+      'physics',
+      null,
+      physics.flashcards.first,
+      RecallRating.recalled,
+      now,
+    );
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [
+          canvasRepositoryProvider.overrideWithValue(repo),
+          reviewClockProvider.overrideWithValue(() => now),
+        ],
+        child: const MaterialApp(home: HomeScreen()),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.text('Revision planner'));
+    await t.tap(find.text('Revision planner'));
+    await t.pumpAndSettle();
+    final dropdown = find.byKey(const ValueKey('revision-subject'));
+    await t.ensureVisible(dropdown);
+    await t.tap(dropdown);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Physics').last);
+    await t.pumpAndSettle();
+    expect(t.widget<DropdownButton<String>>(dropdown).value, 'subject:physics');
+    await reveal(t, find.text('6 due now'));
+    expect(find.text('6 due now'), findsOneWidget);
+    final size = find.byKey(const ValueKey('revision-size-5'));
+    await t.ensureVisible(size);
+    await t.tap(size);
+    await t.pumpAndSettle();
+    await reveal(t, find.text('5 cards in this session · 1 other due card.'));
+    expect(
+      find.text('5 cards in this session · 1 other due card.'),
+      findsOneWidget,
+    );
+    final start = find.text('Start due review');
+    await t.ensureVisible(start);
+    await t.pumpAndSettle();
+    await t.tap(start);
+    await t.pumpAndSettle();
+    expect(find.text('Card 1 of 5'), findsOneWidget);
+    for (var i = 0; i < 5; i++) {
+      expect(find.text('Card ${i + 1} of 5'), findsOneWidget);
+      expect(find.text('Chemistry question'), findsNothing);
+      expect(find.text('Physics 0'), findsNothing);
+      await t.tap(find.text('Reveal answer'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('I recalled it'));
+      await t.pumpAndSettle();
+    }
+    expect(find.text('Recalled: 5 · Practice again: 0'), findsOneWidget);
+    await t.tap(find.text('Back to deck'));
+    await t.pumpAndSettle();
+    await reveal(t, find.text('1 due now'));
+    expect(find.text('1 due now'), findsOneWidget);
+    expect(repo.records.values.where((r) => r.noteId == 'physics').length, 6);
+    expect(repo.records.values.where((r) => r.noteId == 'chem'), isEmpty);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('switching account mid-session permanently hides old cards', (
+    t,
+  ) async {
+    final users = StreamController<User?>();
+    addTearDown(users.close);
+    const alice = User(
+      id: 'alice',
+      appMetadata: {},
+      userMetadata: {},
+      aud: 'authenticated',
+      createdAt: '2026-12-24',
+    );
+    const bob = User(
+      id: 'bob',
+      appMetadata: {},
+      userMetadata: {},
+      aud: 'authenticated',
+      createdAt: '2026-12-24',
+    );
+    final repo = ReviewRepository([
+      CanvasNote(
+        id: 'private',
+        ownerUserId: 'alice',
+        title: 'Private',
+        strokes: const [],
+        flashcards: const [
+          CanvasFlashcard(front: 'Private question', back: 'Private answer'),
+        ],
+        createdAt: now,
+        updatedAt: now,
+      ),
+    ]);
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authUserProvider.overrideWith((_) => users.stream),
+          canvasRepositoryProvider.overrideWithValue(repo),
+          reviewClockProvider.overrideWithValue(() => now),
+        ],
+        child: const MaterialApp(home: RevisionPlannerScreen()),
+      ),
+    );
+    users.add(alice);
+    await t.pumpAndSettle();
+    final start = find.text('Start due review');
+    await t.ensureVisible(start);
+    await t.pumpAndSettle();
+    await t.tap(start);
+    await t.pumpAndSettle();
+    expect(find.text('Private question'), findsOneWidget);
+    users.add(bob);
+    await t.pumpAndSettle();
+    expect(find.text('Private question'), findsNothing);
+    expect(find.textContaining('Profile changed'), findsOneWidget);
+    users.add(alice);
+    await t.pumpAndSettle();
+    expect(find.text('Private question'), findsNothing);
+    expect(repo.records, isEmpty);
+  });
 }

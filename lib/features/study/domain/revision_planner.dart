@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math' as math;
+
 import 'package:crypto/crypto.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
 
@@ -166,17 +167,85 @@ class ReviewRecord {
 }
 
 class RevisionItem {
-  const RevisionItem(this.card, this.progress);
+  const RevisionItem(
+    this.card,
+    this.progress, {
+    this.subjects = const [],
+    this.subjectsUnavailable = false,
+  });
   final ReviewCard card;
   final ReviewProgress? progress;
+  final List<String> subjects;
+  final bool subjectsUnavailable;
+}
+
+/// Only explicit notebook labels are used; no subject inference.
+class RevisionScope {
+  const RevisionScope(this.key, this.label);
+  final String key, label;
+  static const all = RevisionScope('all', 'All subjects');
+  static const unlabelled = RevisionScope('unlabelled', 'Unlabelled notebooks');
+  static const unavailable = RevisionScope(
+    'unavailable',
+    'Subject labels unavailable',
+  );
+  static String subjectKey(String subject) =>
+      'subject:${subject.toLowerCase()}';
 }
 
 class RevisionOverview {
-  RevisionOverview(List<RevisionItem> items, DateTime now)
+  RevisionOverview(List<RevisionItem> items, DateTime now, {this.owner})
     : items = List.unmodifiable(items),
       now = now.toUtc();
   final List<RevisionItem> items;
   final DateTime now;
+  final String? owner;
+  static const sessionSizes = [5, 10, 20];
+
+  List<RevisionScope> get scopes {
+    final labels = <String, String>{};
+    for (final item in items) {
+      if (item.subjectsUnavailable) continue;
+      for (final label in item.subjects) {
+        labels.putIfAbsent(RevisionScope.subjectKey(label), () => label);
+      }
+    }
+    final keys = labels.keys.toList()..sort();
+    return [
+      RevisionScope.all,
+      for (final key in keys) RevisionScope(key, labels[key]!),
+      if (items.any((i) => !i.subjectsUnavailable && i.subjects.isEmpty))
+        RevisionScope.unlabelled,
+      if (items.any((i) => i.subjectsUnavailable)) RevisionScope.unavailable,
+    ];
+  }
+
+  RevisionOverview forScope(String key) {
+    final selected = items.where((item) {
+      if (key == RevisionScope.all.key) return true;
+      if (key == RevisionScope.unavailable.key) return item.subjectsUnavailable;
+      if (item.subjectsUnavailable) return false;
+      if (key == RevisionScope.unlabelled.key) return item.subjects.isEmpty;
+      return item.subjects.any((s) => RevisionScope.subjectKey(s) == key);
+    });
+    return RevisionOverview(selected.toList(), now, owner: owner);
+  }
+
+  List<ReviewCard> focusedDue(int limit) {
+    if (!sessionSizes.contains(limit)) throw ArgumentError.value(limit);
+    // Previously scheduled due items take priority over new cards, so
+    // repeatedly adding new material cannot starve an overdue review.
+    final ordered = due;
+    ordered.sort((a, b) {
+      final x = a.progress!.dueAt, y = b.progress!.dueAt;
+      if (x == null && y != null) return 1;
+      if (y == null && x != null) return -1;
+      final order = x == null ? 0 : x.compareTo(y!);
+      return order != 0 ? order : a.card.identity.compareTo(b.card.identity);
+    });
+    return List.unmodifiable(ordered.take(limit).map((i) => i.card));
+  }
+
   List<RevisionItem> get due =>
       items.where((item) => item.progress?.due(now) == true).toList();
   List<RevisionItem> get upcoming => items
@@ -187,8 +256,9 @@ class RevisionOverview {
   factory RevisionOverview.build(
     List<CanvasNote> notes,
     List<ReviewRecord> records,
-    DateTime now,
-  ) {
+    DateTime now, {
+    String? owner,
+  }) {
     final byKey = {for (final r in records) r.identity: r};
     final seen = <String>{};
     final items = <RevisionItem>[];
@@ -206,6 +276,8 @@ class RevisionOverview {
             byKey.containsKey(ref.identity)
                 ? byKey[ref.identity]!.progress
                 : const ReviewProgress.newCard(),
+            subjects: note.studyContent.subjects,
+            subjectsUnavailable: note.studyContent.unavailable,
           ),
         );
       }
@@ -219,6 +291,6 @@ class RevisionOverview {
           : x.compareTo(y);
       return order != 0 ? order : a.card.identity.compareTo(b.card.identity);
     });
-    return RevisionOverview(items, now);
+    return RevisionOverview(items, now, owner: owner);
   }
 }
