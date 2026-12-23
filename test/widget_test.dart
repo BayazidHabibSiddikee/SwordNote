@@ -379,6 +379,37 @@ void main() {
     expect(find.text('Projectile motion'), findsOneWidget);
   });
 
+  testWidgets('Handwritten F = mg can visualize a real force result while preserving the note', (tester) async {
+    final model=_FakeModelService(text:'F = mg');
+    final repository=_FakeCanvasRepository();
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:MaterialApp(home:const CanvasScreen(),routes:{
+      '/visualize':(context)=>TextVisualizationScreen(initialText:ModalRoute.of(context)!.settings.arguments! as String),
+    })));
+    await tester.pump();
+    await tester.drag(find.descendant(of:find.byType(InteractiveViewer),matching:find.byType(GestureDetector)).first,const Offset(100,40));
+    await tester.pump(const Duration(milliseconds:901));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Visualize recognized text'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('visualize-submit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('visualize-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('49.05 N'),findsOneWidget);
+    expect(find.text('Weight & gravity'),findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('F = mg'),findsOneWidget);
+    await tester.tap(find.byTooltip('Save note'));
+    await tester.pumpAndSettle();
+    expect(repository.savedNote?.strokes.length,1);
+  });
+
   testWidgets('Canvas retains ink and gains writing space when study tools collapse', (tester) async {
     final model=_FakeModelService(text:'F = mg');
     final repository=_FakeCanvasRepository();

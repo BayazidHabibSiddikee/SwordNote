@@ -1,0 +1,554 @@
+import 'dart:math' as math;
+import 'package:math_expressions/math_expressions.dart';
+
+enum FormulaScene {
+  weight,
+  force,
+  kinetic,
+  potential,
+  circuit,
+  power,
+  momentum,
+  density,
+  speed,
+  elastic,
+  generic,
+}
+
+class FormulaVariable {
+  const FormulaVariable(
+    this.symbol,
+    this.label,
+    this.unit,
+    this.initial,
+    this.min,
+    this.max,
+  );
+  final String symbol, label, unit;
+  final double initial, min, max;
+}
+
+typedef FormulaPoint = ({double x, double y});
+
+class FormulaPlot {
+  const FormulaPlot(
+    this.segments,
+    this.minX,
+    this.maxX,
+    this.minY,
+    this.maxY,
+    this.hasGaps,
+  );
+  final List<List<FormulaPoint>> segments;
+  final double minX, maxX, minY, maxY;
+  final bool hasGaps;
+}
+
+class FormulaModel {
+  FormulaModel({
+    required this.equation,
+    required this.output,
+    required this.title,
+    required this.unit,
+    required this.description,
+    required this.scene,
+    required List<FormulaVariable> variables,
+    required Expression expression,
+  }) : variables = List.unmodifiable(variables),
+       _expression = expression;
+  final String equation, output, title, unit, description;
+  final FormulaScene scene;
+  final List<FormulaVariable> variables;
+  final Expression _expression;
+  Map<String, double> get samples => {
+    for (final v in variables) v.symbol: v.initial,
+  };
+
+  double? evaluate(Map<String, double> values) {
+    try {
+      final context = ContextModel();
+      for (final v in variables) {
+        final n = values[v.symbol];
+        if (n == null || !n.isFinite || n < v.min || n > v.max) return null;
+        context.bindVariableName(v.symbol, Number(n));
+      }
+      final result = _expression.evaluate(EvaluationType.REAL, context);
+      return result is num && result.isFinite ? result.toDouble() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Approximate bounded sampling for a visual graph. Undefined, clipped,
+  /// or suspiciously discontinuous intervals are separated rather than joined.
+  FormulaPlot? plot(
+    String axis,
+    Map<String, double> values, {
+    int sampleCount = 241,
+    double? domainMin,
+    double? domainMax,
+  }) {
+    final selected = variables.where((v) => v.symbol == axis).firstOrNull;
+    if (selected == null || sampleCount < 21 || sampleCount > 501) return null;
+    final minX = domainMin ?? selected.min;
+    final maxX = domainMax ?? selected.max;
+    if (!minX.isFinite ||
+        !maxX.isFinite ||
+        minX < selected.min ||
+        maxX > selected.max ||
+        maxX - minX < 1e-6)
+      return null;
+    final step = (maxX - minX) / (sampleCount - 1);
+    final raw = <FormulaPoint?>[];
+    double? at(double x) => evaluate({...values, axis: x});
+    for (var i = 0; i < sampleCount; i++) {
+      final x = minX + step * i, y = at(x);
+      raw.add(y == null || y.abs() > 1e8 ? null : (x: x, y: y));
+    }
+    final finite = raw.whereType<FormulaPoint>().map((p) => p.y).toList();
+    if (finite.length < 2) return null;
+    // Robust plotting window prevents near-pole outliers flattening the curve.
+    final sorted = List<double>.of(finite)..sort();
+    final trim = scene == FormulaScene.generic
+        ? (sorted.length * .025).floor()
+        : 0;
+    final lo = sorted[trim], hi = sorted[sorted.length - 1 - trim];
+    final span = math.max(hi - lo, .0001);
+    final margin = math.max(span * .12, .001);
+    final minY = lo - margin, maxY = hi + margin;
+    final segments = <List<FormulaPoint>>[];
+    var current = <FormulaPoint>[];
+    bool gaps = false;
+    void cut() {
+      if (current.length >= 2) segments.add(List.unmodifiable(current));
+      current = [];
+      gaps = true;
+    }
+
+    for (final p in raw) {
+      if (p == null || p.y < minY || p.y > maxY) {
+        cut();
+        continue;
+      }
+      if (current.isNotEmpty) {
+        final prev = current.last, mid = at((prev.x + p.x) / 2);
+        final discontinuous =
+            mid == null ||
+            mid < minY ||
+            mid > maxY ||
+            ((p.y - prev.y).abs() > (maxY - minY) * .55 &&
+                (mid - (p.y + prev.y) / 2).abs() > (maxY - minY) * .12);
+        if (discontinuous) cut();
+      }
+      current.add(p);
+    }
+    if (current.length >= 2) segments.add(List.unmodifiable(current));
+    if (segments.isEmpty) return null;
+    return FormulaPlot(
+      List.unmodifiable(segments),
+      minX,
+      maxX,
+      minY,
+      maxY,
+      gaps,
+    );
+  }
+}
+
+class FormulaParseResult {
+  const FormulaParseResult(this.model, this.error);
+  final FormulaModel? model;
+  final String? error;
+  bool get valid => model != null;
+}
+
+class FormulaParser {
+  static const examples = [
+    'F = mg',
+    'K = ½mv²',
+    'W = 1/2 mv²',
+    'V = IR',
+    'y = x²',
+    'y = 1/x',
+    'z = 2*x + a',
+  ];
+  static const _mass = FormulaVariable('m', 'Mass', 'kg', 5, .1, 20);
+  static const _gravity = FormulaVariable(
+    'g',
+    'Gravity',
+    'm/s²',
+    9.81,
+    1.62,
+    20,
+  );
+  static const _speed = FormulaVariable('v', 'Speed', 'm/s', 3, 0, 30);
+  static const _current = FormulaVariable('I', 'Current', 'A', 2, 0, 10);
+  static const _voltage = FormulaVariable('V', 'Voltage', 'V', 6, 0, 24);
+
+  /// These are explicit recognized educational relationships, not guesses
+  /// about unfamiliar physical symbols. Nonmatching explicit math can use the
+  /// generic graph with unspecified units.
+  static final _catalog =
+      <
+        ({
+          Set<String> forms,
+          String equation,
+          String output,
+          String title,
+          String unit,
+          String info,
+          FormulaScene scene,
+          List<FormulaVariable> variables,
+          String rhs,
+        })
+      >[
+        (
+          forms: {'F=mg', 'F=gm', 'Fg=mg', 'F_g=mg'},
+          equation: 'F = mg',
+          output: 'F',
+          title: 'Weight & gravity',
+          unit: 'N',
+          info:
+              'Interpret F as gravitational weight acting downward. Values below are editable samples.',
+          scene: FormulaScene.weight,
+          variables: [_mass, _gravity],
+          rhs: 'm*g',
+        ),
+        (
+          forms: {'F=ma', 'F=am'},
+          equation: 'F = ma',
+          output: 'F',
+          title: 'Newton’s second law',
+          unit: 'N',
+          info:
+              'Net force magnitude for a mass and acceleration in the illustrated direction.',
+          scene: FormulaScene.force,
+          variables: [
+            _mass,
+            const FormulaVariable('a', 'Acceleration', 'm/s²', 2, 0, 20),
+          ],
+          rhs: 'm*a',
+        ),
+        (
+          forms: {
+            'K=1/2mv^2',
+            'K=(1/2)mv^2',
+            'K=0.5mv^2',
+            'K=mv^2/2',
+            'KE=1/2mv^2',
+            'KE=0.5mv^2',
+            'KE=mv^2/2',
+            'E_k=1/2mv^2',
+            'Ek=1/2mv^2',
+          },
+          equation: 'K = ½mv²',
+          output: 'K',
+          title: 'Kinetic energy',
+          unit: 'J',
+          info:
+              'Translational kinetic energy. The graph shows energy versus speed at the chosen mass.',
+          scene: FormulaScene.kinetic,
+          variables: [
+            const FormulaVariable('m', 'Mass', 'kg', 2, .1, 20),
+            _speed,
+          ],
+          rhs: '0.5*m*v^2',
+        ),
+        (
+          forms: {'W=1/2mv^2', 'W=(1/2)mv^2', 'W=0.5mv^2', 'W=mv^2/2'},
+          equation: 'W = ½mv²',
+          output: 'W',
+          title: 'Net work from rest',
+          unit: 'J',
+          info:
+              'This is a conditional interpretation: net work equals the change in kinetic energy only if the initial speed is zero. It is not a general work formula.',
+          scene: FormulaScene.kinetic,
+          variables: [
+            const FormulaVariable('m', 'Mass', 'kg', 2, .1, 20),
+            _speed,
+          ],
+          rhs: '0.5*m*v^2',
+        ),
+        (
+          forms: {'E=mgh', 'U=mgh', 'PE=mgh'},
+          equation: 'E = mgh',
+          output: 'E',
+          title: 'Gravitational potential energy',
+          unit: 'J',
+          info:
+              'Near-surface potential energy relative to the chosen zero-height reference.',
+          scene: FormulaScene.potential,
+          variables: [
+            _mass,
+            _gravity,
+            const FormulaVariable('h', 'Height', 'm', 2, 0, 20),
+          ],
+          rhs: 'm*g*h',
+        ),
+        (
+          forms: {'V=IR', 'V=RI'},
+          equation: 'V = IR',
+          output: 'V',
+          title: 'Ohm’s law',
+          unit: 'V',
+          info:
+              'Ideal resistance relationship at constant conditions; not a circuit design or safety rating.',
+          scene: FormulaScene.circuit,
+          variables: [
+            _current,
+            const FormulaVariable('R', 'Resistance', 'Ω', 3, .1, 30),
+          ],
+          rhs: 'I*R',
+        ),
+        (
+          forms: {'P=VI', 'P=IV'},
+          equation: 'P = VI',
+          output: 'P',
+          title: 'Electrical power',
+          unit: 'W',
+          info:
+              'DC electrical power from potential difference and current; ideal relationship.',
+          scene: FormulaScene.power,
+          variables: [_voltage, _current],
+          rhs: 'V*I',
+        ),
+        (
+          forms: {'p=mv', 'p=vm'},
+          equation: 'p = mv',
+          output: 'p',
+          title: 'Linear momentum',
+          unit: 'kg·m/s',
+          info: 'Magnitude of momentum for one-dimensional motion.',
+          scene: FormulaScene.momentum,
+          variables: [_mass, _speed],
+          rhs: 'm*v',
+        ),
+        (
+          forms: {'ρ=m/V', 'rho=m/V'},
+          equation: 'ρ = m/V',
+          output: 'ρ',
+          title: 'Density',
+          unit: 'kg/m³',
+          info: 'Mass divided by a strictly positive volume.',
+          scene: FormulaScene.density,
+          variables: [
+            _mass,
+            const FormulaVariable('V', 'Volume', 'm³', 2, .1, 20),
+          ],
+          rhs: 'm/V',
+        ),
+        (
+          forms: {'v=d/t'},
+          equation: 'v = d/t',
+          output: 'v',
+          title: 'Average speed',
+          unit: 'm/s',
+          info:
+              'Distance divided by elapsed positive time; a magnitude, not a directed velocity.',
+          scene: FormulaScene.speed,
+          variables: [
+            const FormulaVariable('d', 'Distance', 'm', 12, 0, 100),
+            const FormulaVariable('t', 'Time', 's', 4, .1, 30),
+          ],
+          rhs: 'd/t',
+        ),
+        (
+          forms: {'F=kx', 'F=xk'},
+          equation: 'F = kx',
+          output: 'F',
+          title: 'Spring force magnitude',
+          unit: 'N',
+          info:
+              'Ideal Hooke-law magnitude for nonnegative displacement; the restoring force opposes displacement.',
+          scene: FormulaScene.elastic,
+          variables: [
+            const FormulaVariable('k', 'Spring constant', 'N/m', 10, .1, 100),
+            const FormulaVariable('x', 'Displacement', 'm', .2, 0, 2),
+          ],
+          rhs: 'k*x',
+        ),
+      ];
+
+  bool looksLikeFormula(String input) {
+    final s = input.trim().replaceFirst(
+      RegExp(r'^(?:plot|graph|visualize|show)\s+', caseSensitive: false),
+      '',
+    );
+    return RegExp(
+      r'^(?:[A-Za-zρ][A-Za-z0-9_]*|f\s*\(\s*x\s*\))\s*=',
+    ).hasMatch(s);
+  }
+
+  FormulaParseResult parse(String input) {
+    if (input.trim().length > 160)
+      return const FormulaParseResult(
+        null,
+        'Keep one explicit formula under 160 characters.',
+      );
+    var s = input
+        .trim()
+        .replaceFirst(
+          RegExp(r'^(?:plot|graph|visualize|show)\s+', caseSensitive: false),
+          '',
+        )
+        .replaceAll('×', '*')
+        .replaceAll('·', '*')
+        .replaceAll('÷', '/')
+        .replaceAll('−', '-')
+        .replaceAll('½', '1/2')
+        .replaceAll('²', '^2')
+        .replaceAll('³', '^3')
+        .replaceAll('π', 'pi');
+    s = s.replaceAllMapped(
+      RegExp(r'([A-Za-z])\s+squared?\b', caseSensitive: false),
+      (m) => '${m[1]}^2',
+    );
+    final noSpace = s.replaceAll(RegExp(r'\s+'), '');
+    if (RegExp(r'\*\*|/\*|\*/|=\*|\*$').hasMatch(noSpace)) {
+      return const FormulaParseResult(
+        null,
+        'Check multiplication syntax; use a single * between factors.',
+      );
+    }
+    final compact = noSpace.replaceAll('*', '');
+    for (final entry in _catalog) {
+      if (entry.forms.contains(compact)) {
+        return FormulaParseResult(
+          FormulaModel(
+            equation: entry.equation,
+            output: entry.output,
+            title: entry.title,
+            unit: entry.unit,
+            description: entry.info,
+            scene: entry.scene,
+            variables: entry.variables,
+            expression: GrammarParser().parse(entry.rhs),
+          ),
+          null,
+        );
+      }
+    }
+    // Keep explicit expression syntax. A formula such as F=mg is recognized
+    // only by catalog, otherwise adjacent symbols must be disambiguated.
+    final match = RegExp(
+      r'^([A-Za-z][A-Za-z0-9_]*|f\s*\(\s*x\s*\))\s*=\s*(.+)$',
+    ).firstMatch(s);
+    if (match == null)
+      return const FormulaParseResult(
+        null,
+        'Use one explicit equation, for example y = x^2 or F = mg.',
+      );
+    final output = match[1]!.replaceAll(RegExp(r'\s+'), '');
+    var rhs = match[2]!
+        .replaceAll(RegExp(r'\s+'), '')
+        .replaceAllMapped(RegExp(r'(\d)([A-Za-z])'), (m) => '${m[1]}*${m[2]}')
+        .replaceAllMapped(RegExp(r'(\d|\))\('), (m) => '${m[1]}*(');
+    if (!RegExp(r'^[A-Za-z0-9_+\-*/^().]+$').hasMatch(rhs) ||
+        rhs.length > 160) {
+      return const FormulaParseResult(
+        null,
+        'Only basic real arithmetic and approved mathematical functions are supported.',
+      );
+    }
+    var depth = 0, maxDepth = 0;
+    for (final ch in rhs.split('')) {
+      if (ch == '(') {
+        depth++;
+        maxDepth = math.max(maxDepth, depth);
+      } else if (ch == ')') {
+        depth--;
+        if (depth < 0)
+          return const FormulaParseResult(null, 'Check the parentheses.');
+      }
+    }
+    if (depth != 0 ||
+        maxDepth > 12 ||
+        RegExp(r'[+\-*/^]').allMatches(rhs).length > 32) {
+      return const FormulaParseResult(
+        null,
+        'The expression is too complex or parentheses are unbalanced.',
+      );
+    }
+    const functions = {
+      'sin',
+      'cos',
+      'tan',
+      'sqrt',
+      'abs',
+      'ln',
+      'arcsin',
+      'arccos',
+      'arctan',
+    };
+    const constants = {'e', 'pi'};
+    final names = <String>{};
+    for (final identifier in RegExp(r'[A-Za-z][A-Za-z0-9_]*').allMatches(rhs)) {
+      final word = identifier[0]!;
+      if (functions.contains(word)) {
+        if (identifier.end >= rhs.length || rhs[identifier.end] != '(')
+          return const FormulaParseResult(
+            null,
+            'Write a function with parentheses, e.g. sin(x).',
+          );
+      } else if (!constants.contains(word)) {
+        if (word.length != 1 && word != 'theta')
+          return FormulaParseResult(
+            null,
+            'Unrecognized symbol $word. Use explicit multiplication (m*g) or a single-letter variable.',
+          );
+        names.add(word);
+      }
+    }
+    if (names.contains(output))
+      return const FormulaParseResult(
+        null,
+        'Put the output variable alone on the left, and independent variables on the right.',
+      );
+    if (names.length > 6)
+      return const FormulaParseResult(
+        null,
+        'Choose a formula with at most six input variables.',
+      );
+    if (names.isEmpty) names.add('x');
+    final ordered = names.toList()
+      ..sort(
+        (a, b) => a == b
+            ? 0
+            : a == 'x'
+            ? -1
+            : b == 'x'
+            ? 1
+            : a.compareTo(b),
+      );
+    try {
+      final expression = GrammarParser().parse(rhs);
+      final variables = [
+        for (final name in ordered) FormulaVariable(name, name, '', 1, -10, 10),
+      ];
+      final model = FormulaModel(
+        equation: '$output = $rhs',
+        output: output,
+        title: 'Function relationship',
+        unit: '',
+        description:
+            'Pure mathematics with unspecified units. Choose the horizontal-axis variable and set the other values. No physical meaning is inferred.',
+        scene: FormulaScene.generic,
+        variables: variables,
+        expression: expression,
+      );
+      if (model.plot(ordered.first, model.samples, sampleCount: 81) == null &&
+          model.evaluate(model.samples) == null) {
+        return const FormulaParseResult(
+          null,
+          'No finite real result was found in the initial sample range.',
+        );
+      }
+      return FormulaParseResult(model, null);
+    } catch (_) {
+      return const FormulaParseResult(
+        null,
+        'Could not parse the equation. Check operators, functions and parentheses.',
+      );
+    }
+  }
+}

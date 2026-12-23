@@ -3,6 +3,8 @@ import 'package:swordnote/core/theme/theme.dart';
 import 'science_lab_screen.dart';
 import 'visualization_request.dart';
 import 'recognized_candidates.dart';
+import 'formula_engine.dart';
+import 'formula_visualization_screen.dart';
 
 class TextVisualizationScreen extends StatefulWidget {
   const TextVisualizationScreen({super.key, this.initialText = ''});
@@ -17,6 +19,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   late final TextEditingController _text;
   late final List<RecognizedCandidate> _candidates;
   final _parser = VisualizationParser();
+  final _formulaParser = FormulaParser();
+  FormulaModel? _formula;
   String? _error;
   VisualizationRequest? _request;
 
@@ -35,9 +39,18 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   }
 
   void _validate() {
+    _request = null;
+    _formula = null;
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
+      return;
+    }
+    if (!RegExp(r'→|->|=>').hasMatch(_text.text) &&
+        _formulaParser.looksLikeFormula(_text.text)) {
+      final result = _formulaParser.parse(_text.text);
+      _formula = result.model;
+      _error = result.error;
       return;
     }
     final result = _parser.parse(_text.text);
@@ -62,6 +75,16 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _visualize() {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
+    final formula = _formula;
+    if (formula != null) {
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => FormulaVisualizationScreen(model: formula),
+        ),
+      );
+      return;
+    }
     final request = _request;
     if (request == null) {
       setState(() {});
@@ -159,7 +182,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                         ),
                         onChanged: (_) => setState(_validate),
                       ),
-                      if (_request != null) ...[
+                      if (_request != null || _formula != null) ...[
                         const SizedBox(height: 8),
                         Container(
                           decoration: BoxDecoration(
@@ -188,10 +211,10 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ],
                               ),
                               const SizedBox(height: 5),
-                              Text(_summary(_request!)),
+                              Text(_formula?.equation ?? _summary(_request!)),
                               const SizedBox(height: 3),
                               Text(
-                                _request!.description,
+                                _formula?.description ?? _request!.description,
                                 style: const TextStyle(
                                   color: AppTheme.muted,
                                   fontSize: 12,
@@ -204,11 +227,13 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                       const SizedBox(height: 12),
                       FilledButton.icon(
                         key: const ValueKey('visualize-submit'),
-                        onPressed: _request != null ? _visualize : null,
+                        onPressed: _request != null || _formula != null
+                            ? _visualize
+                            : null,
                         icon: const Icon(Icons.play_circle_outline),
                         label: const Text('Visualize'),
                       ),
-                      if (_request == null)
+                      if (_request == null && _formula == null)
                         const Padding(
                           padding: EdgeInsets.only(top: 8),
                           child: Text(
@@ -229,7 +254,10 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 8),
-              for (final example in VisualizationParser.examples)
+              for (final example in [
+                ...FormulaParser.examples,
+                ...VisualizationParser.examples,
+              ])
                 Card(
                   child: ListTile(
                     title: Text(example),
@@ -239,7 +267,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                 ),
               const SizedBox(height: 12),
               const Text(
-                'The current interpreter validates supported motion, molecules and balanced chemical equations. Other formulas and graph expressions are being added; unrecognized input never produces an invented scientific scene.',
+                'Supported physics formulas and explicit mathematical equations produce real editable models and plots. Unknown physical meanings remain unspecified. Motion, molecule geometry and balanced chemical equations are also supported.',
                 style: TextStyle(color: AppTheme.muted),
               ),
             ],

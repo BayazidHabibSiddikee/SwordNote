@@ -1,6 +1,6 @@
 # Text-to-visualization development milestone
 
-This is a local, deterministic interpreter and renderer, not an LLM that invents
+This is a local, deterministic formula interpreter and renderer, not an LLM that invents
 animations. Type a supported problem from Home → Text to visualize, or use
 Visualize text below a recognized handwritten note. Review and edit the exact
 recognized text before generating. The feature never sends the prompt to a
@@ -39,3 +39,16 @@ uses four individually defined structures; arbitrary molecules are not guessed.
   and a real-phone check; no claim of physical-device testing from widget tests.
 - No final app or public release is part of this milestone. Keep signing,
   credentials, and billing separate until the user requests release.
+
+
+## Formula workbench
+
+Explicit formulas such as F=mg, F=ma, K=1/2mv², conditional W=1/2mv²
+(net work from rest), E=mgh, V=IR, P=VI, p=mv, rho=m/V, v=d/t and F=kx
+use validated model definitions with editable inputs, sample values, units,
+schematic physical illustrations and relationship plots. General single
+explicit equations such as y=x², y=sin(x), y=1/x and z=2*x+a use a
+bounded real-valued math parser and adjustable variable/axis selection.
+Unknown physical semantics are not inferred; generic mathematical variables
+have unspecified units. Undefined or clipped samples are separated, and
+sampling is approximate rather than an exact symbolic domain solver.

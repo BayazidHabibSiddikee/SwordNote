@@ -1,0 +1,751 @@
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:swordnote/core/theme/theme.dart';
+import 'formula_engine.dart';
+
+String _number(double n) {
+  if (n.abs() >= 1e6 || (n != 0 && n.abs() < .001))
+    return n.toStringAsExponential(3);
+  return n.toStringAsFixed(3).replaceFirst(RegExp(r'\.?0+$'), '');
+}
+
+class FormulaVisualizationScreen extends StatefulWidget {
+  const FormulaVisualizationScreen({super.key, required this.model});
+  final FormulaModel model;
+  @override
+  State<FormulaVisualizationScreen> createState() =>
+      _FormulaVisualizationScreenState();
+}
+
+class _FormulaVisualizationScreenState
+    extends State<FormulaVisualizationScreen> {
+  late Map<String, double> _values;
+  late String _axis;
+  late RangeValues _domain;
+  late final Map<String, TextEditingController> _controllers;
+  final Map<String, String> _errors = {};
+  FormulaModel get model => widget.model;
+  @override
+  void initState() {
+    super.initState();
+    _values = model.samples;
+    _axis = switch (model.scene) {
+      FormulaScene.kinetic || FormulaScene.momentum => 'v',
+      FormulaScene.potential => 'h',
+      FormulaScene.circuit || FormulaScene.power => 'I',
+      FormulaScene.elastic => 'x',
+      _ => model.variables.first.symbol,
+    };
+    _resetDomain();
+    _controllers = {
+      for (final v in model.variables)
+        v.symbol: TextEditingController(text: _number(v.initial)),
+    };
+  }
+
+  void _resetDomain() {
+    final v = model.variables.firstWhere((v) => v.symbol == _axis);
+    _domain = RangeValues(v.min, v.max);
+  }
+
+  @override
+  void dispose() {
+    for (final c in _controllers.values) c.dispose();
+    super.dispose();
+  }
+
+  void _exact(FormulaVariable v, String text) {
+    final value = double.tryParse(text.trim());
+    setState(() {
+      if (value == null || !value.isFinite || value < v.min || value > v.max) {
+        _errors[v.symbol] = 'Use ${_number(v.min)} to ${_number(v.max)}';
+      } else {
+        _errors.remove(v.symbol);
+        _values[v.symbol] = value;
+      }
+    });
+  }
+
+  void _slide(FormulaVariable v, double value) {
+    setState(() {
+      _errors.remove(v.symbol);
+      final shown = double.tryParse(_number(value)) ?? value;
+      _values[v.symbol] = shown.clamp(v.min, v.max).toDouble();
+      _controllers[v.symbol]!.text = _number(_values[v.symbol]!);
+    });
+  }
+
+  void _reset() {
+    setState(() {
+      _errors.clear();
+      _values = model.samples;
+      _resetDomain();
+      for (final v in model.variables) {
+        _controllers[v.symbol]!.text = _number(v.initial);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final result = _errors.isEmpty ? model.evaluate(_values) : null;
+    final plot = _errors.isEmpty
+        ? model.plot(
+            _axis,
+            _values,
+            domainMin: _domain.start,
+            domainMax: _domain.end,
+            sampleCount: 161,
+          )
+        : null;
+    final axis = model.variables.firstWhere((v) => v.symbol == _axis);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Formula visualization'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(58),
+          child: Container(
+            width: double.infinity,
+            color: AppTheme.surfaceVariant,
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: result == null
+                ? Text(
+                    'No valid result for the current input',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  )
+                : Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Calculated ${model.output}',
+                          style: const TextStyle(color: AppTheme.muted),
+                        ),
+                      ),
+                      Flexible(
+                        child: Text(
+                          '${_number(result)}${model.unit.isEmpty ? '' : ' ${model.unit}'}',
+                          key: const ValueKey('formula-readout'),
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(color: AppTheme.accentText),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(
+                  model.scene == FormulaScene.generic
+                      ? 'MATHEMATICS / RELATIONSHIP'
+                      : 'PHYSICS / VALIDATED RELATIONSHIP',
+                  style: const TextStyle(
+                    color: AppTheme.accentText,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  model.title,
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                const SizedBox(height: 8),
+                Text(model.description),
+                const SizedBox(height: 16),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text(
+                          'FROM YOUR TEXT',
+                          style: TextStyle(
+                            color: AppTheme.muted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        SelectableText(
+                          model.equation,
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                    ),
+                  ),
+                ),
+                if (result != null && model.scene != FormulaScene.generic) ...[
+                  const SizedBox(height: 12),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        children: [
+                          Text(
+                            _sceneTitle(model.scene),
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 8),
+                          AspectRatio(
+                            aspectRatio: 1.65,
+                            child: Semantics(
+                              label:
+                                  '${model.title} diagram with result ${_number(result)} ${model.unit}',
+                              child: CustomPaint(
+                                painter: _FormulaScenePainter(
+                                  model,
+                                  _values,
+                                  result,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Schematic illustration; labels carry numerical values.',
+                            style: TextStyle(
+                              color: AppTheme.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Input variables',
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: _reset,
+                              child: const Text('Reset samples'),
+                            ),
+                          ],
+                        ),
+                        const Text(
+                          'Starting values are samples. Edit them to match your problem.',
+                        ),
+                        const SizedBox(height: 12),
+                        for (final v in model.variables) ...[
+                          Text(
+                            '${v.label} (${v.symbol})${v.unit.isEmpty ? '' : ' · ${v.unit}'}',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 6),
+                          TextField(
+                            key: ValueKey('formula-input-${v.symbol}'),
+                            controller: _controllers[v.symbol],
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                              signed: true,
+                            ),
+                            decoration: InputDecoration(
+                              labelText: '${v.label} value',
+                              suffixText: v.unit.isEmpty ? null : v.unit,
+                              errorText: _errors[v.symbol],
+                            ),
+                            onChanged: (text) => _exact(v, text),
+                          ),
+                          Slider(
+                            key: ValueKey('formula-slider-${v.symbol}'),
+                            min: v.min,
+                            max: v.max,
+                            value: _values[v.symbol]!,
+                            label: _number(_values[v.symbol]!),
+                            onChanged: (value) => _slide(v, value),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Relationship graph',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 8),
+                        DropdownButtonFormField<String>(
+                          initialValue: _axis,
+                          decoration: const InputDecoration(
+                            labelText: 'Horizontal-axis variable',
+                          ),
+                          items: [
+                            for (final v in model.variables)
+                              DropdownMenuItem(
+                                value: v.symbol,
+                                child: Text(
+                                  '${v.label}${v.unit.isEmpty ? '' : ' (${v.unit})'}',
+                                ),
+                              ),
+                          ],
+                          onChanged: (next) {
+                            if (next != null)
+                              setState(() {
+                                _axis = next;
+                                _resetDomain();
+                              });
+                          },
+                        ),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Graph range: ${_number(_domain.start)} to ${_number(_domain.end)}',
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => setState(_resetDomain),
+                              child: const Text('Reset domain'),
+                            ),
+                          ],
+                        ),
+                        RangeSlider(
+                          key: const ValueKey('formula-domain'),
+                          min: axis.min,
+                          max: axis.max,
+                          values: _domain,
+                          labels: RangeLabels(
+                            _number(_domain.start),
+                            _number(_domain.end),
+                          ),
+                          onChanged: (next) {
+                            if (next.end - next.start >=
+                                (axis.max - axis.min) / 1000)
+                              setState(() => _domain = next);
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        if (plot == null)
+                          const Text(
+                            'No finite graph in the selected input range.',
+                          )
+                        else ...[
+                          AspectRatio(
+                            aspectRatio: 1.4,
+                            child: Semantics(
+                              label:
+                                  'Graph of ${model.output} versus $_axis; ${plot.hasGaps ? 'undefined or clipped samples are not joined' : 'sampled relationship'}',
+                              child: CustomPaint(
+                                painter: _FormulaGraphPainter(
+                                  plot,
+                                  axis,
+                                  model.output,
+                                  model.unit,
+                                  result,
+                                  _values[_axis]!,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Domain shown: ${_number(plot.minX)} to ${_number(plot.maxX)} ${axis.unit}.',
+                            style: const TextStyle(color: AppTheme.muted),
+                          ),
+                          if (plot.hasGaps)
+                            const Text(
+                              'Undefined, out-of-window, or discontinuous samples are split into separate curves.',
+                              style: TextStyle(color: AppTheme.muted),
+                            ),
+                          const Text(
+                            'Other variables are held at the values above. Sampled approximate plot.',
+                            style: TextStyle(
+                              color: AppTheme.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _sceneTitle(FormulaScene scene) => switch (scene) {
+    FormulaScene.weight => 'Weight acts downward',
+    FormulaScene.force => 'Net force and acceleration',
+    FormulaScene.kinetic || FormulaScene.momentum => 'Motion relationship',
+    FormulaScene.potential => 'Height above reference',
+    FormulaScene.circuit ||
+    FormulaScene.power => 'Ideal electrical relationship',
+    FormulaScene.density => 'Mass in a volume',
+    FormulaScene.speed => 'Distance and elapsed time',
+    FormulaScene.elastic => 'Restoring force',
+    FormulaScene.generic => 'Mathematical relationship',
+  };
+}
+
+void _label(
+  Canvas c,
+  String value,
+  Offset at, {
+  Color color = AppTheme.muted,
+  double font = 12,
+}) {
+  final p = TextPainter(
+    text: TextSpan(
+      text: value,
+      style: TextStyle(
+        color: color,
+        fontSize: font,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  p.paint(c, at);
+  p.dispose();
+}
+
+class _FormulaScenePainter extends CustomPainter {
+  const _FormulaScenePainter(this.model, this.values, this.result);
+  final FormulaModel model;
+  final Map<String, double> values;
+  final double result;
+  @override
+  void paint(Canvas canvas, Size s) {
+    if (s.isEmpty) return;
+    final fill = Paint()..color = const Color(0xFF0B1727);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Offset.zero & s, const Radius.circular(14)),
+      fill,
+    );
+    final line = Paint()
+      ..color = AppTheme.accentText
+      ..strokeWidth = 2.8
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    final block = Paint()..color = const Color(0xFF234760);
+    void arrow(Offset a, Offset b) {
+      canvas.drawLine(a, b, line);
+      final d = b - a;
+      if (d.distance < 1) return;
+      final u = d / d.distance, n = Offset(-u.dy, u.dx);
+      canvas.drawLine(b, b - u * 11 + n * 6, line);
+      canvas.drawLine(b, b - u * 11 - n * 6, line);
+    }
+
+    final cx = s.width / 2, cy = s.height / 2;
+    final label = '${_number(result)} ${model.unit}';
+    switch (model.scene) {
+      case FormulaScene.weight:
+        final box = Rect.fromCenter(
+          center: Offset(cx, cy * .66),
+          width: 88,
+          height: 46,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(box, const Radius.circular(10)),
+          block,
+        );
+        _label(
+          canvas,
+          '${_number(values['m']!)} kg',
+          Offset(box.left + 15, box.top + 15),
+          color: AppTheme.onSurface,
+        );
+        final dy = 16 + (s.height * .30) * (result / (result + 100));
+        arrow(
+          Offset(cx, box.bottom),
+          Offset(cx, math.min(s.height - 15, box.bottom + dy)),
+        );
+        _label(
+          canvas,
+          label,
+          Offset(cx + 12, box.bottom + 10),
+          color: AppTheme.accentText,
+        );
+      case FormulaScene.force:
+      case FormulaScene.elastic:
+        final box = Rect.fromCenter(
+          center: Offset(cx, cy),
+          width: 85,
+          height: 48,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(box, const Radius.circular(10)),
+          block,
+        );
+        canvas.drawLine(
+          Offset(12, box.bottom + 12),
+          Offset(s.width - 12, box.bottom + 12),
+          Paint()
+            ..color = AppTheme.border
+            ..strokeWidth = 2,
+        );
+        _label(
+          canvas,
+          model.scene == FormulaScene.force
+              ? '${_number(values['m']!)} kg'
+              : 'Spring',
+          Offset(box.left + 17, box.top + 15),
+          color: AppTheme.onSurface,
+        );
+        final direction = model.scene == FormulaScene.elastic ? -1.0 : 1.0;
+        final start = Offset(cx + direction * 43, cy);
+        final end = Offset(
+          (start.dx +
+                  direction * (14 + (s.width * .20) * result / (result + 80)))
+              .clamp(10.0, s.width - 10),
+          cy,
+        );
+        arrow(start, end);
+        _label(canvas, label, Offset(12, 12), color: AppTheme.accentText);
+      case FormulaScene.kinetic:
+      case FormulaScene.momentum:
+      case FormulaScene.speed:
+        final ground = s.height * .74;
+        final body = Rect.fromLTWH(cx - 54, ground - 34, 92, 28);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(body, const Radius.circular(9)),
+          block,
+        );
+        for (final x in [body.left + 16, body.right - 16]) {
+          canvas.drawCircle(
+            Offset(x, ground),
+            8,
+            Paint()..color = AppTheme.muted,
+          );
+        }
+        canvas.drawLine(
+          Offset(12, ground + 10),
+          Offset(s.width - 12, ground + 10),
+          Paint()
+            ..color = AppTheme.border
+            ..strokeWidth = 2,
+        );
+        final speed = values['v'] ?? result;
+        arrow(
+          Offset(cx - 45, ground - 56),
+          Offset(
+            (cx + 45 + speed * 1.2).clamp(cx + 45, s.width - 14),
+            ground - 56,
+          ),
+        );
+        _label(
+          canvas,
+          'v = ${_number(speed)} m/s',
+          Offset(cx - 55, ground - 76),
+          color: AppTheme.accentText,
+        );
+        _label(canvas, label, const Offset(14, 10), color: AppTheme.onSurface);
+      case FormulaScene.potential:
+        final base = s.height - 22;
+        canvas.drawLine(Offset(12, base), Offset(s.width - 12, base), line);
+        final height = values['h']!;
+        final y = base - 18 - (s.height - 64) * height / 20;
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: Offset(cx, y), width: 76, height: 30),
+            const Radius.circular(8),
+          ),
+          block,
+        );
+        arrow(Offset(cx + 55, base), Offset(cx + 55, y));
+        _label(
+          canvas,
+          'h = ${_number(height)} m',
+          Offset(14, 12),
+          color: AppTheme.accentText,
+        );
+        _label(canvas, label, Offset(14, base - 18));
+      case FormulaScene.circuit:
+      case FormulaScene.power:
+        final left = 25.0,
+            right = s.width - 25,
+            top = s.height * .25,
+            bottom = s.height * .69;
+        final center = Offset(cx, top);
+        canvas.drawPath(
+          Path()
+            ..moveTo(left, top)
+            ..lineTo(right, top)
+            ..lineTo(right, bottom)
+            ..lineTo(left, bottom)
+            ..close(),
+          line,
+        );
+        canvas.drawRect(
+          Rect.fromCenter(center: center, width: 64, height: 27),
+          block,
+        );
+        canvas.drawRect(
+          Rect.fromCenter(center: center, width: 64, height: 27),
+          line,
+        );
+        arrow(Offset(left + 14, bottom), Offset(cx - 18, bottom));
+        _label(
+          canvas,
+          'I = ${_number(values['I']!)} A',
+          Offset(left, bottom + 10),
+          color: AppTheme.accentText,
+        );
+        _label(
+          canvas,
+          model.scene == FormulaScene.circuit
+              ? 'R = ${_number(values['R']!)} Ω'
+              : 'V = ${_number(values['V']!)} V',
+          Offset(cx - 34, top + 19),
+        );
+        _label(canvas, label, const Offset(12, 9), color: AppTheme.onSurface);
+      case FormulaScene.density:
+        final box = Rect.fromLTRB(cx - 55, cy - 45, cx + 55, cy + 45);
+        canvas.drawRect(box, line);
+        for (var i = 0; i < 12; i++)
+          canvas.drawCircle(
+            Offset(box.left + 14 + (i % 4) * 25, box.top + 15 + (i ~/ 4) * 28),
+            5,
+            block..color = AppTheme.accentText,
+          );
+        _label(
+          canvas,
+          'V = ${_number(values['V']!)} m³',
+          Offset(cx - 44, box.bottom + 9),
+        );
+        _label(canvas, label, const Offset(12, 9), color: AppTheme.accentText);
+      case FormulaScene.generic:
+        break;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _FormulaScenePainter old) => true;
+}
+
+class _FormulaGraphPainter extends CustomPainter {
+  const _FormulaGraphPainter(
+    this.plot,
+    this.axis,
+    this.output,
+    this.unit,
+    this.result,
+    this.x,
+  );
+  final FormulaPlot plot;
+  final FormulaVariable axis;
+  final String output, unit;
+  final double? result;
+  final double x;
+  @override
+  void paint(Canvas c, Size s) {
+    final rect = Rect.fromLTRB(54, 18, s.width - 16, s.height - 38);
+    if (rect.width <= 0 || rect.height <= 0) return;
+    c.drawRRect(
+      RRect.fromRectAndRadius(Offset.zero & s, const Radius.circular(14)),
+      Paint()..color = const Color(0xFF0B1727),
+    );
+    final grid = Paint()
+      ..color = AppTheme.border
+      ..strokeWidth = .8;
+    Offset p(double a, double b) => Offset(
+      rect.left + (a - plot.minX) / (plot.maxX - plot.minX) * rect.width,
+      rect.bottom - (b - plot.minY) / (plot.maxY - plot.minY) * rect.height,
+    );
+    for (var i = 0; i <= 4; i++) {
+      final x = rect.left + rect.width * i / 4,
+          y = rect.top + rect.height * i / 4;
+      c.drawLine(Offset(x, rect.top), Offset(x, rect.bottom), grid);
+      c.drawLine(Offset(rect.left, y), Offset(rect.right, y), grid);
+    }
+    if (plot.minY <= 0 && plot.maxY >= 0)
+      c.drawLine(
+        p(plot.minX, 0),
+        p(plot.maxX, 0),
+        Paint()..color = AppTheme.muted,
+      );
+    if (plot.minX <= 0 && plot.maxX >= 0)
+      c.drawLine(
+        p(0, plot.minY),
+        p(0, plot.maxY),
+        Paint()..color = AppTheme.muted,
+      );
+    c.save();
+    c.clipRect(rect);
+    final pen = Paint()
+      ..color = AppTheme.primary
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round;
+    for (final segment in plot.segments) {
+      if (segment.length < 2) continue;
+      final start = p(segment.first.x, segment.first.y),
+          path = Path()..moveTo(start.dx, start.dy);
+      for (final point in segment.skip(1)) {
+        final xy = p(point.x, point.y);
+        path.lineTo(xy.dx, xy.dy);
+      }
+      c.drawPath(path, pen);
+    }
+    if (result != null &&
+        x >= plot.minX &&
+        x <= plot.maxX &&
+        result! >= plot.minY &&
+        result! <= plot.maxY)
+      c.drawCircle(p(x, result!), 5, Paint()..color = const Color(0xFFFBBF24));
+    c.restore();
+    _label(c, _number(plot.minY), Offset(4, rect.bottom - 7), font: 10);
+    _label(c, _number(plot.maxY), Offset(4, rect.top - 5), font: 10);
+    _label(c, _number(plot.minX), Offset(rect.left, rect.bottom + 5), font: 10);
+    _label(
+      c,
+      _number(plot.maxX),
+      Offset(rect.right - 27, rect.bottom + 5),
+      font: 10,
+    );
+    _label(
+      c,
+      '${axis.symbol}${axis.unit.isEmpty ? '' : ' (${axis.unit})'}',
+      Offset(rect.left, rect.bottom + 21),
+      font: 10,
+    );
+    _label(
+      c,
+      '$output${unit.isEmpty ? '' : ' ($unit)'}',
+      const Offset(4, 2),
+      font: 10,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _FormulaGraphPainter old) => true;
+}
