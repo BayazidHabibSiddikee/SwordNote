@@ -9,6 +9,7 @@ import '../../projects/domain/study_projects.dart';
 import '../../sources/domain/study_source.dart';
 import '../../sources/data/pdf_bookshelf_repository.dart';
 import '../../science_lab/formula_snapshot.dart';
+import 'package:swordnote/features/science_lab/vector_snapshot.dart';
 
 class CanvasRepository {
   Future<Database>? _database;
@@ -136,6 +137,19 @@ class CanvasRepository {
   ) async {
     // Check the serialized representation at the persistence boundary too.
     final payload = FormulaSnapshot.decode(snapshot.encode()).encode();
+    await _saveVisualPin(noteId, ownerId, payload);
+  }
+
+  Future<void> saveVectorPin(
+    String noteId,
+    String? ownerId,
+    VectorSnapshot snapshot,
+  ) async {
+    final payload = VectorSnapshot.decode(snapshot.encode()).encode();
+    await _saveVisualPin(noteId, ownerId, payload);
+  }
+
+  Future<void> _saveVisualPin(String noteId, String? ownerId, String payload) async {
     await (await database).transaction((tx) async {
       final noteOwner = await _requireVisibleNote(tx, noteId, ownerId);
       final count =
@@ -148,7 +162,7 @@ class CanvasRepository {
           0;
       if (count >= 100)
         throw StateError(
-          'This notebook has 100 saved formulas. Remove one before adding another.',
+          'This notebook has 100 saved visualizations. Remove one before adding another.',
         );
       await tx.insert('note_formula_pins', {
         'id': CanvasNote.createId(),

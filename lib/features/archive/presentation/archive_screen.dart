@@ -208,7 +208,7 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
   static const _labels = <String, String>{
     'canvas_notes': 'Notebooks',
     'note_study_content': 'Typed study records',
-    'note_formula_pins': 'Saved formulas',
+    'note_formula_pins': 'Saved visualizations',
     'note_card_reviews': 'Review histories',
     'note_reading_sources': 'Reading sources',
     'note_source_annotations': 'Source annotations',

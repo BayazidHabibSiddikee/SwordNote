@@ -32,6 +32,7 @@ import 'package:swordnote/features/subscription/providers/subscription_providers
 import 'package:swordnote/features/study/presentation/study_cards_screen.dart';
 import 'package:swordnote/providers/revision_providers.dart';
 import 'package:swordnote/features/science_lab/formula_snapshot.dart';
+import 'package:swordnote/features/science_lab/vector_snapshot.dart';
 import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
 import 'package:swordnote/features/science_lab/visual_study_library_screen.dart';
 import 'package:swordnote/providers/biology_providers.dart';
@@ -1290,6 +1291,18 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         .saveFormulaPin(_noteId, owner, snapshot);
   }
 
+  Future<void> _saveVectorSnapshot(VectorSnapshot snapshot) async {
+    final owner = _currentVisualOwner();
+    if (!await _saveNote(force: true) ||
+        !mounted ||
+        _currentVisualOwner() != owner) {
+      throw StateError('Notebook could not be saved or profile changed.');
+    }
+    await ref
+        .read(canvasRepositoryProvider)
+        .saveVectorPin(_noteId, owner, snapshot);
+  }
+
   Future<void> _openVisualization() async {
     if (!_loaded || _loadFailed) return;
     await Navigator.of(context).push(
@@ -1297,6 +1310,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         builder: (_) => TextVisualizationScreen(
           initialText: _recognitionResult ?? '',
           onSaveFormula: _saveFormulaSnapshot,
+          onSaveVector: _saveVectorSnapshot,
         ),
       ),
     );
@@ -1316,6 +1330,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                 .listFormulaPins(_noteId, owner);
           },
           save: _saveFormulaSnapshot,
+          saveVector: _saveVectorSnapshot,
           remove: (id) async {
             final owner = _currentVisualOwner();
             await ref
@@ -1476,6 +1491,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                 builder: (_) => TextVisualizationScreen(
                   initialText: text,
                   onSaveFormula: _saveFormulaSnapshot,
+                  onSaveVector: _saveVectorSnapshot,
                 ),
               ),
             );

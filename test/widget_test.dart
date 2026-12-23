@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:swordnote/app.dart';
 import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
 import 'package:swordnote/features/science_lab/formula_snapshot.dart';
+import 'package:swordnote/features/science_lab/vector_snapshot.dart';
 import 'package:swordnote/providers/model_providers.dart';
 import 'package:swordnote/providers/canvas_providers.dart';
 import 'package:swordnote/providers/chemistry_providers.dart';
@@ -273,6 +274,81 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.savedPins, isEmpty);
     expect(repository.savedNote?.strokes, hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Notebook saves and reopens edited vector components without changing ink', (tester) async {
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    Future<void> open([String? id]) async {
+      await tester.pumpWidget(ProviderScope(
+        key: ValueKey(id ?? 'new-vector-note'),
+        overrides: [
+          modelServiceProvider.overrideWithValue(_FakeModelService(text: 'Vectors (3, 4) + (-1, 2)')),
+          canvasRepositoryProvider.overrideWithValue(repository),
+        ],
+        child: MaterialApp(home: CanvasScreen(noteId: id)),
+      ));
+      await tester.pumpAndSettle();
+    }
+    Future<void> reveal(Finder target) async {
+      if (target.evaluate().isEmpty) {
+        tester.state<ScrollableState>(find.byType(Scrollable).first).position.jumpTo(0);
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(target, 150, scrollable: find.byType(Scrollable).first);
+      } else {
+        await tester.ensureVisible(target);
+      }
+      await tester.pumpAndSettle();
+    }
+    await open();
+    await tester.dragFrom(const Offset(150, 300), const Offset(80, 30));
+    await tester.pump(const Duration(milliseconds: 901));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Visualize recognized text'));
+    await tester.pumpAndSettle();
+    final submit = find.byKey(const ValueKey('visualize-submit'));
+    await reveal(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    final bx = find.byKey(const ValueKey('vector-component-2'));
+    await reveal(bx);
+    await tester.enterText(bx, '5');
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    final save = find.byKey(const ValueKey('save-vector-study'));
+    await reveal(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(repository.savedPins.single.vectorSnapshot!.model.sumX, 8);
+    expect(repository.savedPins.single.vectorSnapshot!.source, 'Vectors (3, 4) + (-1, 2)');
+    final note = repository.savedNote!;
+    expect(note.strokes.length, 1);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await open(note.id);
+    await tester.tap(find.byTooltip('Saved visualizations'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cartesian vector study'));
+    await tester.pumpAndSettle();
+    await reveal(bx);
+    expect(tester.widget<TextField>(bx).controller!.text, '5.0');
+    final sum = find.byKey(const ValueKey('vector-sum'));
+    await reveal(sum);
+    expect(tester.widget<SelectableText>(sum).data, '(8, 6)');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Remove saved visualization'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    expect(repository.savedPins, isEmpty);
+    expect(repository.savedNote!.strokes.length, 1);
     expect(tester.takeException(), isNull);
   });
 
@@ -1455,6 +1531,11 @@ class _FakeCanvasRepository extends CanvasRepository {
     savedNote?.id == noteId ? List.of(savedPins) : [];
   @override
   Future<void> saveFormulaPin(String noteId, String? ownerId, FormulaSnapshot snapshot) async {
+    if (savedNote?.id != noteId) throw StateError('Missing note');
+    savedPins.add(SavedFormulaPin(id: CanvasNote.createId(), payload: snapshot.encode(), createdAt: DateTime.now()));
+  }
+  @override
+  Future<void> saveVectorPin(String noteId, String? ownerId, VectorSnapshot snapshot) async {
     if (savedNote?.id != noteId) throw StateError('Missing note');
     savedPins.add(SavedFormulaPin(id: CanvasNote.createId(), payload: snapshot.encode(), createdAt: DateTime.now()));
   }

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'formula_engine.dart';
+import 'vector_snapshot.dart';
 
 /// Versioned, bounded data; no source code or renderer is serialized.
 class FormulaSnapshot {
@@ -144,6 +145,14 @@ class SavedFormulaPin {
   });
   final String id, payload;
   final DateTime createdAt;
+
+  VectorSnapshot? get vectorSnapshot {
+    try {
+      return VectorSnapshot.decode(payload);
+    } on FormatException {
+      return null;
+    }
+  }
 
   FormulaSnapshot? get snapshot {
     try {

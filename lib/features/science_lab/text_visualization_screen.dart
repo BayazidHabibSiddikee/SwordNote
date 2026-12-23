@@ -11,15 +11,18 @@ import 'chemical_composition.dart';
 import 'chemical_composition_screen.dart';
 import 'vector_study.dart';
 import 'vector_study_screen.dart';
+import 'vector_snapshot.dart';
 
 class TextVisualizationScreen extends StatefulWidget {
   const TextVisualizationScreen({
     super.key,
     this.initialText = '',
     this.onSaveFormula,
+    this.onSaveVector,
   });
   final String initialText;
   final Future<void> Function(FormulaSnapshot)? onSaveFormula;
+  final Future<void> Function(VectorSnapshot)? onSaveVector;
 
   @override
   State<TextVisualizationScreen> createState() =>
@@ -112,7 +115,11 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       FocusScope.of(context).unfocus();
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => VectorStudyScreen(initial: vector),
+          builder: (_) => VectorStudyScreen(
+            initial: vector,
+            source: _text.text,
+            onSave: widget.onSaveVector,
+          ),
         ),
       );
       return;

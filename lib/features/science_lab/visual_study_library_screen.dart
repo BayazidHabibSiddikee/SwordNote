@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'formula_snapshot.dart';
 import 'formula_visualization_screen.dart';
 import 'text_visualization_screen.dart';
+import 'vector_snapshot.dart';
+import 'vector_study.dart';
+import 'vector_study_screen.dart';
 
 class VisualStudyLibraryScreen extends StatefulWidget {
   const VisualStudyLibraryScreen({
@@ -12,11 +15,13 @@ class VisualStudyLibraryScreen extends StatefulWidget {
     required this.save,
     required this.remove,
     this.initialText = '',
+    this.saveVector,
   });
 
   final String noteTitle, initialText;
   final Future<List<SavedFormulaPin>> Function() load;
   final Future<void> Function(FormulaSnapshot) save;
+  final Future<void> Function(VectorSnapshot)? saveVector;
   final Future<void> Function(String) remove;
 
   @override
@@ -42,6 +47,7 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
         builder: (_) => TextVisualizationScreen(
           initialText: widget.initialText,
           onSaveFormula: widget.save,
+          onSaveVector: widget.saveVector,
         ),
       ),
     );
@@ -56,6 +62,19 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
           source: snapshot.source,
           initialSnapshot: snapshot,
           onSave: widget.save,
+        ),
+      ),
+    );
+    _reload();
+  }
+
+  Future<void> _openVector(VectorSnapshot snapshot) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => VectorStudyScreen(
+          initial: snapshot.model,
+          source: snapshot.source,
+          onSave: widget.saveVector,
         ),
       ),
     );
@@ -116,7 +135,7 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Keep experiments with this note. Saved equations stay on this device; other science animations can be explored but not saved yet.',
+                  'Keep experiments with this note. Saved equations and vector studies stay on this device. Other science animations can be explored but not saved yet.',
                 ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
@@ -139,7 +158,7 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                     child: Padding(
                       padding: EdgeInsets.all(16),
                       child: Text(
-                        'No visualizations saved yet. Open a formula, adjust its values and save it here.',
+                        'No visualizations saved yet. Open a formula or vector study, adjust its values and save it here.',
                       ),
                     ),
                   )
@@ -155,9 +174,29 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
 
   Widget _pinTile(SavedFormulaPin pin) {
     final snapshot = pin.snapshot;
+    final vector = pin.vectorSnapshot;
+    if (vector != null) {
+      final v = vector.model;
+      return Card(
+        child: ListTile(
+          title: const Text('Cartesian vector study'),
+          subtitle: Text(
+            '${vector.source}\nA = (${vectorNumber(v.a.x)}, ${vectorNumber(v.a.y)}) · B = (${vectorNumber(v.b.x)}, ${vectorNumber(v.b.y)})',
+          ),
+          onTap: () => _openVector(vector),
+          trailing: IconButton(
+            tooltip: 'Remove saved visualization',
+            onPressed: _removing ? null : () => _remove(pin.id),
+            icon: const Icon(Icons.delete_outline),
+          ),
+        ),
+      );
+    }
     return Card(
       child: ListTile(
-        title: Text(snapshot?.model.equation ?? 'Unavailable saved formula'),
+        title: Text(
+          snapshot?.model.equation ?? 'Unavailable saved visualization',
+        ),
         subtitle: Text(
           snapshot == null
               ? 'Unsupported or invalid saved data. You can remove this item.'
