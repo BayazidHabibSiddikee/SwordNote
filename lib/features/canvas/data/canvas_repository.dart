@@ -2,6 +2,7 @@ import 'package:path/path.dart' as path;
 import 'package:sqflite/sqflite.dart';
 
 import '../models/canvas_note.dart';
+import '../../archive/data/study_archive_repository.dart';
 import '../models/study_content.dart';
 import '../../study/domain/revision_planner.dart';
 import '../../projects/domain/study_projects.dart';
@@ -12,6 +13,8 @@ class CanvasRepository {
   Future<Database>? _database;
 
   Future<Database> get database => _database ??= _openDatabase();
+
+  StudyArchiveRepository get archive => StudyArchiveRepository(database);
 
   Future<Database> _openDatabase() async {
     final databasePath = path.join(await getDatabasesPath(), 'swordnote.db');
