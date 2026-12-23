@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../domain/study_source.dart';
 import '../data/text_source_importer.dart';
+import '../data/pdf_source_importer.dart';
+import 'pdf_study_reader_screen.dart';
 
 class ReadingSourcesScreen extends StatefulWidget {
   const ReadingSourcesScreen({
@@ -15,6 +18,7 @@ class ReadingSourcesScreen extends StatefulWidget {
     required this.onRemoveSource,
     required this.onAddToStudy,
     this.importText = pickLocalStudyText,
+    this.importPdf = pickLocalStudyPdf,
   });
   final String noteTitle;
   final Future<List<StudySource>> Function() load;
@@ -25,6 +29,7 @@ class ReadingSourcesScreen extends StatefulWidget {
   final Future<void> Function(String) onRemoveSource;
   final Future<void> Function(StudySource, SourceAnnotation) onAddToStudy;
   final Future<StudySourceDraft?> Function() importText;
+  final Future<PdfStudySession?> Function() importPdf;
   @override
   State<ReadingSourcesScreen> createState() => _ReadingSourcesScreenState();
 }
@@ -42,28 +47,45 @@ class _ReadingSourcesScreenState extends State<ReadingSourcesScreen> {
     });
   }
 
-  Future<void> _add({bool file = false}) async {
+  Future<void> _add({bool file = false, bool pdf = false}) async {
     if (_busy || _pending != null) return;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final draft = file
-          ? await widget.importText()
-          : await showDialog<StudySourceDraft>(
-              context: context,
-              builder: (_) => const _PasteSourceDialog(),
-            );
+      StudySourceDraft? draft;
+      if (pdf) {
+        final session = await widget.importPdf();
+        if (session == null) return;
+        try {
+          if (!mounted) return;
+          draft = await Navigator.of(context).push<StudySourceDraft>(
+            MaterialPageRoute(
+              builder: (_) => PdfStudyReaderScreen(session: session),
+            ),
+          );
+        } finally {
+          await session.close();
+        }
+      } else {
+        draft = file
+            ? await widget.importText()
+            : await showDialog<StudySourceDraft>(
+                context: context,
+                builder: (_) => const _PasteSourceDialog(),
+              );
+      }
       if (!mounted || draft == null) return;
+      final selected = draft;
       // Text is read only by explicit selection. Confirm persistence separately.
-      if (file) {
+      if (file || pdf) {
         final confirmed = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
             title: const Text('Save imported source?'),
             content: Text(
-              '${draft.title}\n${draft.origin}\n${draft.body.length} characters will stay on this device.',
+              '${selected.title}\n${selected.origin}\n${selected.body.length} characters will stay on this device.',
             ),
             actions: [
               TextButton(
@@ -80,7 +102,7 @@ class _ReadingSourcesScreenState extends State<ReadingSourcesScreen> {
         if (!mounted || confirmed != true) return;
       }
       setState(() {
-        _pending = draft;
+        _pending = selected;
       });
       await _persistPending();
     } on FormatException catch (e) {
@@ -112,8 +134,7 @@ class _ReadingSourcesScreenState extends State<ReadingSourcesScreen> {
     } catch (_) {
       if (mounted)
         setState(
-          () => _error =
-              'Source not saved. Your original text is retained here for retry.',
+          () => _error = 'Source not saved. Your original text is retained here for retry.',
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -178,8 +199,7 @@ class _ReadingSourcesScreenState extends State<ReadingSourcesScreen> {
     } catch (_) {
       if (mounted)
         setState(
-          () => _error =
-              'Could not remove source. Remove its saved annotations first, or retry.',
+          () => _error = 'Could not remove source. Remove its saved annotations first, or retry.',
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -220,7 +240,7 @@ class _ReadingSourcesScreenState extends State<ReadingSourcesScreen> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Keep study excerpts with their original line citations. Plain text and Markdown are stored as text; PDF reading is not available here.',
+                  'Read local PDFs by physical page and save selected extracted text with page provenance. Text and Markdown keep original line citations.',
                 ),
                 const SizedBox(height: 14),
                 FilledButton.icon(
@@ -234,6 +254,14 @@ class _ReadingSourcesScreenState extends State<ReadingSourcesScreen> {
                       : () => _add(file: true),
                   icon: const Icon(Icons.file_open),
                   label: const Text('Import .txt or .md'),
+                ),
+                OutlinedButton.icon(
+                  key: const ValueKey('open-study-pdf'),
+                  onPressed: _busy || _pending != null
+                      ? null
+                      : () => _add(pdf: true),
+                  icon: const Icon(Icons.picture_as_pdf_outlined),
+                  label: const Text('Read PDF and cite a page'),
                 ),
                 if (_pending != null)
                   Card(
@@ -451,15 +479,13 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
       if (mounted) {
         setState(() => _pending = null);
         _reload();
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Annotation saved.')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Annotation saved.')));
       }
     } catch (_) {
       if (mounted)
         setState(
-          () => _error =
-              'Annotation not saved. Your exact range and commentary are retained for retry.',
+          () => _error = 'Annotation not saved. Your exact range and commentary are retained for retry.',
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -537,13 +563,24 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                       onChanged: (v) => setState(() => query = v),
                     ),
                   ),
+                  if (widget.source.draft.isPdfPage)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 4,
+                      ),
+                      child: Text(
+                        'PDF page text. Line numbers refer to extracted text, not printed line numbers. The citation includes the original PDF fingerprint.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Row(
                       children: [
                         Expanded(
                           child: Text(
-                            '${lines.length} of ${widget.source.lines.length} original lines',
+                            '${lines.length} of ${widget.source.lines.length} ${widget.source.draft.isPdfPage ? 'extracted PDF lines' : 'original lines'}',
                           ),
                         ),
                         FutureBuilder<List<SourceAnnotation>>(
@@ -606,9 +643,9 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                                         width: 48,
                                         child: Text(
                                           '${line.number}',
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.labelMedium,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .labelMedium,
                                         ),
                                       ),
                                       Expanded(

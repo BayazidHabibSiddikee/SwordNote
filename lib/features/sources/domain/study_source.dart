@@ -1,9 +1,13 @@
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
 
 class StudySourceDraft {
   StudySourceDraft._(this.title, this.origin, this.body, this.digest);
   final String title, origin, body, digest;
+  bool get isPdfPage =>
+      RegExp(r'^PDF page [0-9]+ of [0-9]+; PDF SHA-256: [0-9a-f]{64}; ')
+          .hasMatch(origin);
   static const maxText = 120000,
       maxLines = 5000,
       maxLine = 12000,
@@ -45,6 +49,39 @@ class StudySourceDraft {
       from,
       text,
       sha256.convert(utf8.encode(text)).toString(),
+    );
+  }
+
+  /// A separately saved page from a real PDF extraction. Keep original file
+  /// provenance in the existing immutable origin string; the body digest
+  /// remains the digest of the extracted line text, not the PDF file.
+  static StudySourceDraft fromPdfPage({
+    required String filename,
+    required int page,
+    required int pageCount,
+    required String pdfDigest,
+    required String extractedText,
+  }) {
+    if (page < 1 ||
+        pageCount < page ||
+        pageCount > 300 ||
+        !RegExp(r'^[0-9a-f]{64}$').hasMatch(pdfDigest)) {
+      throw const FormatException('Invalid PDF page provenance.');
+    }
+    final name = filename.split(RegExp(r'[/\\]')).last;
+    if (!RegExp(r'\.pdf$', caseSensitive: false).hasMatch(name) ||
+        RegExp(r'[\x00-\x1f\x7f]').hasMatch(name)) {
+      throw const FormatException('Select a valid PDF filename.');
+    }
+    final prefix = 'PDF page $page of $pageCount; PDF SHA-256: $pdfDigest; ';
+    final available = 160 - prefix.length;
+    final safeName = name.length > available
+        ? '${name.substring(0, available - 1)}…'
+        : name;
+    return StudySourceDraft.create(
+      title: '$safeName · page $page',
+      origin: '$prefix$safeName',
+      body: extractedText,
     );
   }
 
@@ -191,6 +228,6 @@ class SourceAnnotation {
         source.quote(start, end) != quote) {
       throw const FormatException('Annotation does not match source.');
     }
-    return 'Source: ${source.draft.title}\nOrigin: ${source.draft.origin}\n$anchor · Source ID: $sourceId\nSHA-256: $digest\n\nExact excerpt:\n$quote\n\nMy annotation:\n$comment';
+    return 'Source: ${source.draft.title}\nOrigin: ${source.draft.origin}\n$anchor${source.draft.isPdfPage ? ' (extracted PDF text)' : ''} · Source ID: $sourceId\nSHA-256: $digest\n\nExact excerpt:\n$quote\n\nMy annotation:\n$comment';
   }
 }
