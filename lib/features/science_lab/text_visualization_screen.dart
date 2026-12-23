@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:swordnote/core/theme/theme.dart';
+
 import 'science_lab_screen.dart';
 import 'visualization_request.dart';
 import 'recognized_candidates.dart';
@@ -8,6 +9,8 @@ import 'formula_visualization_screen.dart';
 import 'formula_snapshot.dart';
 import 'chemical_composition.dart';
 import 'chemical_composition_screen.dart';
+import 'vector_study.dart';
+import 'vector_study_screen.dart';
 
 class TextVisualizationScreen extends StatefulWidget {
   const TextVisualizationScreen({
@@ -30,6 +33,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   final _formulaParser = FormulaParser();
   FormulaModel? _formula;
   ChemicalComposition? _composition;
+  VectorStudy? _vector;
   String? _error;
   VisualizationRequest? _request;
 
@@ -51,9 +55,19 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _request = null;
     _formula = null;
     _composition = null;
+    _vector = null;
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
+      return;
+    }
+    if (VectorStudy.looksLikeRequest(_text.text)) {
+      try {
+        _vector = VectorStudy.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
       return;
     }
     if (ChemicalComposition.looksLikeRequest(_text.text)) {
@@ -76,8 +90,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _request = result.request;
     _error = result.error;
     if (_text.text.length > 512) {
-      _error =
-          'Choose one complete problem under 512 characters; the note has not been truncated.';
+      _error = 'Choose one complete problem under 512 characters; the note has not been truncated.';
     }
   }
 
@@ -94,6 +107,16 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _visualize() {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
+    final vector = _vector;
+    if (vector != null) {
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => VectorStudyScreen(initial: vector),
+        ),
+      );
+      return;
+    }
     final composition = _composition;
     if (composition != null) {
       FocusScope.of(context).unfocus();
@@ -217,7 +240,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                       ),
                       if (_request != null ||
                           _formula != null ||
-                          _composition != null) ...[
+                          _composition != null ||
+                          _vector != null) ...[
                         const SizedBox(height: 8),
                         Container(
                           decoration: BoxDecoration(
@@ -247,13 +271,17 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                               ),
                               const SizedBox(height: 5),
                               Text(
-                                _composition != null
+                                _vector != null
+                                    ? 'Two Cartesian vectors'
+                                    : _composition != null
                                     ? 'Composition of ${_composition!.formula}'
                                     : _formula?.equation ?? _summary(_request!),
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                _composition != null
+                                _vector != null
+                                    ? 'Local vector addition, magnitude, products and angles.'
+                                    : _composition != null
                                     ? 'Local formula-unit atom counts, estimated molar mass and mass percentages.'
                                     : _formula?.description ??
                                           _request!.description,
@@ -272,7 +300,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                         onPressed:
                             _request != null ||
                                 _formula != null ||
-                                _composition != null
+                                _composition != null ||
+                                _vector != null
                             ? _visualize
                             : null,
                         icon: const Icon(Icons.play_circle_outline),
@@ -280,7 +309,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                       ),
                       if (_request == null &&
                           _formula == null &&
-                          _composition == null)
+                          _composition == null &&
+                          _vector == null)
                         const Padding(
                           padding: EdgeInsets.only(top: 8),
                           child: Text(
@@ -302,6 +332,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
               ),
               const SizedBox(height: 8),
               for (final example in [
+                'Vectors (3, 4) + (-1, 2)',
                 'Molar mass of Ca(OH)2',
                 'Composition of NaCl',
                 ...FormulaParser.examples,
@@ -316,7 +347,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                 ),
               const SizedBox(height: 12),
               const Text(
-                'Supported physics and chemistry formulas and explicit mathematical equations produce real editable models and plots. Unknown physical meanings remain unspecified. Motion, molecule geometry, formula composition and balanced chemical equations are also supported.',
+                'Supported physics and chemistry formulas and explicit mathematical equations produce real editable models and plots. Unknown physical meanings remain unspecified. Vector addition, motion, molecule geometry, formula composition and balanced chemical equations are also supported.',
                 style: TextStyle(color: AppTheme.muted),
               ),
             ],

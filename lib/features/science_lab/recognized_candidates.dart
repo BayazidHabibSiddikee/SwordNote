@@ -1,4 +1,6 @@
 import 'visualization_request.dart';
+import 'vector_study.dart';
+import 'chemical_composition.dart';
 
 /// Preserve a complete line as recognized. This is a selection aid, not a
 /// semantic parser or correction; the student must review the chosen text.
@@ -17,7 +19,10 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
     if (line.isEmpty || line.length > 512 || !seen.add(line)) continue;
     final looksLikeEquation = RegExp(r'[=→]|->|=>').hasMatch(line);
     final science = VisualizationParser().parse(line).request != null;
-    if (looksLikeEquation || science)
+    if (looksLikeEquation ||
+        science ||
+        VectorStudy.looksLikeRequest(line) ||
+        ChemicalComposition.looksLikeRequest(line))
       result.add(RecognizedCandidate(i + 1, line));
   }
   return List.unmodifiable(result);
