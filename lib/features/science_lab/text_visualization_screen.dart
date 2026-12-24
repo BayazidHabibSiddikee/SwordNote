@@ -3,6 +3,8 @@ import 'package:swordnote/core/theme/theme.dart';
 
 import '../study/data_analysis/data_study.dart';
 import '../study/data_analysis/data_study_screen.dart';
+import '../study/data_analysis/data_csv_import.dart';
+import '../study/data_analysis/data_csv_import_screen.dart';
 import '../biology/diffusion_study.dart';
 import '../biology/diffusion_study_screen.dart';
 import 'science_lab_screen.dart';
@@ -396,6 +398,23 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
           duration: const Duration(milliseconds: 200),
         );
     });
+  }
+
+  Future<void> _importCsv() async {
+    FocusScope.of(context).unfocus();
+    final imported = await Navigator.of(context).push<DataCsvImport>(
+      MaterialPageRoute(builder: (_) => const DataCsvImportScreen()),
+    );
+    if (!mounted || imported == null) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DataStudyScreen(
+          source: imported.raw,
+          csvImport: imported,
+          onSave: widget.onSaveExperiment,
+        ),
+      ),
+    );
   }
 
   void _visualize() {
@@ -972,6 +991,12 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           onPressed: _browseCatalog,
                           icon: const Icon(Icons.grid_view_outlined),
                           label: const Text('Browse visualization library'),
+                        ),
+                        OutlinedButton.icon(
+                          key: const ValueKey('visualize-import-csv'),
+                          onPressed: _importCsv,
+                          icon: const Icon(Icons.table_chart_outlined),
+                          label: const Text('Paste CSV measurements'),
                         ),
                       ],
                     ),

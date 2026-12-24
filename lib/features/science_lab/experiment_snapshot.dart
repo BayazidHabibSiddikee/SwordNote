@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../biology/diffusion_study.dart';
 import '../study/data_analysis/data_study.dart';
+import '../study/data_analysis/data_csv_import.dart';
 import 'spring_oscillator.dart';
 import 'rc_charge_study.dart';
 import 'ideal_gas_study.dart';
@@ -37,6 +38,7 @@ class ExperimentSnapshot {
     this.xLabel,
     this.yLabel,
     this.showFit,
+    this.csvHeader,
   });
 
   static const maxPayloadLength = 12000;
@@ -59,6 +61,8 @@ class ExperimentSnapshot {
   final int? step;
   final String? pairs, xLabel, yLabel;
   final bool? showFit;
+  // Non-null means source contains reviewed raw CSV, not legacy pair syntax.
+  final bool? csvHeader;
   bool get isDiffusion => diffusion != null;
   bool get isSpring => spring != null;
   bool get isRc => rc != null;
@@ -175,6 +179,7 @@ class ExperimentSnapshot {
     required String xLabel,
     required String yLabel,
     required bool showFit,
+    bool? csvHeader,
   }) => ExperimentSnapshot.decode(
     ExperimentSnapshot._(
       source: source,
@@ -182,6 +187,7 @@ class ExperimentSnapshot {
       xLabel: xLabel,
       yLabel: yLabel,
       showFit: showFit,
+      csvHeader: csvHeader,
     ).encode(),
   );
 
@@ -276,6 +282,7 @@ class ExperimentSnapshot {
       'xLabel': xLabel,
       'yLabel': yLabel,
       'showFit': showFit,
+      if (csvHeader != null) 'csvHeader': csvHeader,
     },
   });
 
@@ -372,12 +379,16 @@ class ExperimentSnapshot {
         'xLabel',
         'yLabel',
         'showFit',
+        if (data.containsKey('csvHeader')) 'csvHeader',
       },
     };
     if (common.length != data.length || !data.keys.every(common.contains))
       invalid();
     final source = data['source'];
-    if (source is! String || source.length > 512) invalid();
+    if (source is! String) invalid();
+    final csv = worksheet == 'data' && data.containsKey('csvHeader');
+    if (source.length > (csv ? DataCsvImport.maxChars : 512)) invalid();
+    if (csv && data['csvHeader'] is! bool) invalid();
     double number(String key) {
       final raw = data[key];
       if (raw is! String || raw.length > 32) invalid();
@@ -542,7 +553,12 @@ class ExperimentSnapshot {
         ),
       );
     }
-    DataStudy.parse(source);
+    final header = csv ? data['csvHeader'] as bool : null;
+    if (header != null) {
+      DataCsvImport.parse(source, hasHeader: header);
+    } else {
+      DataStudy.parse(source);
+    }
     final pairs = data['pairs'];
     final x = data['xLabel'], y = data['yLabel'];
     final fit = data['showFit'];
@@ -558,6 +574,7 @@ class ExperimentSnapshot {
       xLabel: x as String,
       yLabel: y as String,
       showFit: fit,
+      csvHeader: header,
     );
   }
 }

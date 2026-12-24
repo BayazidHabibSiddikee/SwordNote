@@ -243,7 +243,8 @@ class SavedStudyEntry {
             SavedStudySubject.data,
             'Data analysis experiment',
             '${e.xLabel} / ${e.yLabel}\n${e.source}',
-            extra: e.pairs ?? '',
+            extra:
+                '${e.csvHeader == null ? '' : 'Reviewed CSV import '} ${e.pairs ?? ''}',
           );
       }
     } on FormatException {

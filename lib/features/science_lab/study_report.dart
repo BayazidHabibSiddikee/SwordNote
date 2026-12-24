@@ -208,6 +208,8 @@ class StudyReport {
       final d = DataStudy.parse(experiment.pairs!);
       lines.addAll([
         'Saved axes: X = ${experiment.xLabel!.isEmpty ? '(unlabelled)' : experiment.xLabel}; Y = ${experiment.yLabel!.isEmpty ? '(unlabelled)' : experiment.yLabel}',
+        if (experiment.csvHeader != null)
+          'Original input format: reviewed CSV; ${experiment.csvHeader! ? 'first row interpreted as column labels' : 'no header row'}. Raw CSV above is unchanged; saved pairs below may contain student edits.',
         'Saved pairs: ${experiment.pairs}',
         'Observations: ${d.points.length}',
         'Mean X: ${_n(d.meanX)}; mean Y: ${_n(d.meanY)}',

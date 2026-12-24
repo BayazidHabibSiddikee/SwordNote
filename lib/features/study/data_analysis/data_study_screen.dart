@@ -1,8 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'data_study.dart';
+import 'data_csv_import.dart';
+import 'data_csv_import_screen.dart';
 import '../../science_lab/experiment_snapshot.dart';
 import '../../science_lab/experiment_save_action.dart';
 
@@ -20,24 +23,34 @@ class DataStudyScreen extends StatefulWidget {
     super.key,
     required this.source,
     this.initialSnapshot,
+    this.csvImport,
     this.onSave,
   });
   final String source;
   final ExperimentSnapshot? initialSnapshot;
+  final DataCsvImport? csvImport;
   final Future<void> Function(ExperimentSnapshot)? onSave;
   @override
   State<DataStudyScreen> createState() => _DataStudyScreenState();
 }
 
 class _DataStudyScreenState extends State<DataStudyScreen> {
+  late final DataCsvImport? _csv =
+      widget.csvImport ??
+      (widget.initialSnapshot?.csvHeader == null
+          ? null
+          : DataCsvImport.parse(
+              widget.source,
+              hasHeader: widget.initialSnapshot!.csvHeader!,
+            ));
   late final _pairs = TextEditingController(
-    text: widget.initialSnapshot?.pairs ?? widget.source,
+    text: widget.initialSnapshot?.pairs ?? _csv?.pairs ?? widget.source,
   );
   late final _x = TextEditingController(
-    text: widget.initialSnapshot?.xLabel ?? 'x',
+    text: widget.initialSnapshot?.xLabel ?? _csv?.xLabel ?? 'x',
   );
   late final _y = TextEditingController(
-    text: widget.initialSnapshot?.yLabel ?? 'y',
+    text: widget.initialSnapshot?.yLabel ?? _csv?.yLabel ?? 'y',
   );
   late bool _showFit = widget.initialSnapshot?.showFit ?? true;
 
@@ -47,6 +60,23 @@ class _DataStudyScreenState extends State<DataStudyScreen> {
     _x.dispose();
     _y.dispose();
     super.dispose();
+  }
+
+  Future<void> _importCsv() async {
+    final imported = await Navigator.of(context).push<DataCsvImport>(
+      MaterialPageRoute(builder: (_) => const DataCsvImportScreen()),
+    );
+    if (!mounted || imported == null) return;
+    // A fresh analysis route preserves the previous draft and its provenance.
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DataStudyScreen(
+          source: imported.raw,
+          csvImport: imported,
+          onSave: widget.onSave,
+        ),
+      ),
+    );
   }
 
   @override
@@ -70,10 +100,11 @@ class _DataStudyScreenState extends State<DataStudyScreen> {
           xLabel: _x.text,
           yLabel: _y.text,
           showFit: _showFit,
+          csvHeader: _csv?.hasHeader,
         );
       } on FormatException {
         saveIssue =
-            'Use bounded labels without control characters to save this study.';
+            'Check axis labels and the local study size limits before saving.';
       }
     }
     final fit = study?.fit;
@@ -95,6 +126,29 @@ class _DataStudyScreenState extends State<DataStudyScreen> {
                 const Text(
                   'Compare paired observations from any subject. Use consistent units and label them yourself. No points or units are inferred.',
                 ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  key: const ValueKey('data-import-csv'),
+                  onPressed: _importCsv,
+                  icon: const Icon(Icons.table_chart_outlined),
+                  label: const Text('Paste CSV as a new study'),
+                ),
+                if (_csv != null)
+                  Card(
+                    child: ExpansionTile(
+                      key: const ValueKey('data-csv-source'),
+                      title: const Text('Original CSV (unchanged)'),
+                      subtitle: Text(
+                        '${_csv.study.points.length} imported observations · ${_csv.hasHeader ? 'header selected' : 'no header'}',
+                      ),
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: SelectableText(_csv.raw),
+                        ),
+                      ],
+                    ),
+                  ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: _pairs,
@@ -102,6 +156,7 @@ class _DataStudyScreenState extends State<DataStudyScreen> {
                   minLines: 3,
                   maxLines: 6,
                   maxLength: 4096,
+                  maxLengthEnforcement: MaxLengthEnforcement.none,
                   decoration: InputDecoration(
                     labelText: 'Observed (x, y) pairs',
                     errorText: issue,
@@ -130,9 +185,9 @@ class _DataStudyScreenState extends State<DataStudyScreen> {
                 ),
                 OutlinedButton.icon(
                   onPressed: () => setState(() {
-                    _pairs.text = widget.source;
-                    _x.text = 'x';
-                    _y.text = 'y';
+                    _pairs.text = _csv?.pairs ?? widget.source;
+                    _x.text = _csv?.xLabel ?? 'x';
+                    _y.text = _csv?.yLabel ?? 'y';
                     _showFit = true;
                   }),
                   icon: const Icon(Icons.refresh),
