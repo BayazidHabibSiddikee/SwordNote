@@ -5,6 +5,10 @@ import 'package:flutter/material.dart';
 import 'formula_change.dart';
 import 'formula_engine.dart';
 import 'formula_integral.dart';
+import 'formula_snapshot.dart';
+import 'integral_snapshot.dart';
+import 'experiment_snapshot.dart';
+import 'experiment_save_action.dart';
 
 String _number(double value) {
   if (value == 0) return '0';
@@ -14,8 +18,17 @@ String _number(double value) {
 }
 
 class FormulaIntegralScreen extends StatefulWidget {
-  const FormulaIntegralScreen({super.key, required this.relationship});
+  const FormulaIntegralScreen({
+    super.key,
+    required this.relationship,
+    this.source,
+    this.initialStudy,
+    this.onSave,
+  });
   final FormulaChangeAnalyzer relationship;
+  final String? source;
+  final IntegralStudySnapshot? initialStudy;
+  final Future<void> Function(ExperimentSnapshot)? onSave;
   @override
   State<FormulaIntegralScreen> createState() => _FormulaIntegralScreenState();
 }
@@ -23,6 +36,7 @@ class FormulaIntegralScreen extends StatefulWidget {
 class _FormulaIntegralScreenState extends State<FormulaIntegralScreen> {
   late final TextEditingController _a, _b;
   late final FormulaIntegralAnalyzer _analyzer;
+  late final FormulaChangeAnalyzer _relationship;
   int _subdivisions = 16;
   IntegralEstimate? _estimate;
   FormulaPlot? _plot;
@@ -30,13 +44,16 @@ class _FormulaIntegralScreenState extends State<FormulaIntegralScreen> {
   @override
   void initState() {
     super.initState();
-    final r = widget.relationship;
+    final initial = widget.initialStudy;
+    _relationship = initial?.relationship ?? widget.relationship;
+    final r = _relationship;
     _analyzer = FormulaIntegralAnalyzer(r);
+    _subdivisions = initial?.rectangles ?? 16;
     _a = TextEditingController(
-      text: (r.min + (r.max - r.min) * .25).toString(),
+      text: (initial?.start ?? (r.min + (r.max - r.min) * .25)).toString(),
     );
     _b = TextEditingController(
-      text: (r.min + (r.max - r.min) * .75).toString(),
+      text: (initial?.end ?? (r.min + (r.max - r.min) * .75)).toString(),
     );
     _calculate();
   }
@@ -50,13 +67,37 @@ class _FormulaIntegralScreenState extends State<FormulaIntegralScreen> {
     final e = _estimate;
     _plot = e == null
         ? null
-        : widget.relationship.model.plot(
-            widget.relationship.axis,
-            widget.relationship.values,
+        : _relationship.model.plot(
+            _relationship.axis,
+            _relationship.values,
             domainMin: math.min(e.start, e.end),
             domainMax: math.max(e.start, e.end),
             sampleCount: 161,
           );
+  }
+
+  ExperimentSnapshot _capture() {
+    final e = _estimate;
+    if (e == null) throw const FormatException('No valid integral to save.');
+    final r = _relationship;
+    final formula =
+        widget.initialStudy?.formula ??
+        FormulaSnapshot.capture(
+          source: widget.source ?? r.model.equation,
+          model: r.model,
+          values: r.values,
+          axis: r.axis,
+          domainMin: r.min,
+          domainMax: r.max,
+        );
+    return ExperimentSnapshot.integral(
+      study: IntegralStudySnapshot.capture(
+        formula: formula,
+        start: e.start,
+        end: e.end,
+        rectangles: e.rectangles.length,
+      ),
+    );
   }
 
   @override
@@ -75,7 +116,7 @@ class _FormulaIntegralScreenState extends State<FormulaIntegralScreen> {
     FormulaVariable v,
   ) {
     final n = double.tryParse(controller.text.trim());
-    final r = widget.relationship;
+    final r = _relationship;
     final valid = n != null && n.isFinite && n >= r.min && n <= r.max;
     return TextField(
       controller: controller,
@@ -97,7 +138,7 @@ class _FormulaIntegralScreenState extends State<FormulaIntegralScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final r = widget.relationship, model = r.model, v = r.variable;
+    final r = _relationship, model = r.model, v = r.variable;
     if (v == null || !r.validDomain)
       return Scaffold(
         appBar: AppBar(title: const Text('Explore integrals')),
@@ -108,6 +149,18 @@ class _FormulaIntegralScreenState extends State<FormulaIntegralScreen> {
     final e = _estimate, plot = _plot;
     return Scaffold(
       appBar: AppBar(title: const Text('Explore integrals')),
+      bottomNavigationBar: widget.onSave == null
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: ExperimentSaveAction(
+                  snapshot: null,
+                  capture: e == null ? null : _capture,
+                  onSave: widget.onSave!,
+                ),
+              ),
+            ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),

@@ -20,7 +20,34 @@ class StudyReport {
     final formula = pin.snapshot;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isBinomial) {
+    if (experiment != null && experiment.isIntegral) {
+      title = 'Definite integral study';
+      source = experiment.source;
+      final integral = experiment.integral!,
+          formula = integral.formula,
+          e = integral.estimate;
+      final unit = integral.unit;
+      String area(double value) =>
+          '${_n(value)}${unit.isEmpty ? '' : ' $unit'}';
+      lines.addAll([
+        'Equation: ${formula.model.equation}',
+        'Integration variable: ${formula.axis}',
+        for (final v in formula.model.variables.where(
+          (v) => v.symbol != formula.axis,
+        ))
+          'Fixed ${v.symbol} = ${_n(formula.values[v.symbol])} ${v.unit}'
+              .trimRight(),
+        'Graph domain: ${formula.domainMin} to ${formula.domainMax}',
+        'Saved interval: ${integral.start} to ${integral.end}',
+        'Midpoint rectangles: ${integral.rectangles}',
+        'Signed integral (numerical estimate): ${area(e.signed)}',
+        'Geometric area (numerical estimate): ${area(e.geometric)}',
+        'Midpoint signed approximation: ${area(e.midpointSigned)}',
+        'Midpoint geometric approximation: ${area(e.midpointGeometric)}',
+        'Observed grid disagreement: ${area(e.disagreement)}',
+        'Assumptions: finite sampled Simpson and shifted Gauss quadrature; not a proof of continuity, integrability or an error bound. No improper or symbolic integration, no inferred physical meaning.',
+      ]);
+    } else if (experiment != null && experiment.isBinomial) {
       title = 'Binomial probability study';
       source = experiment.source;
       final b = experiment.binomial!;

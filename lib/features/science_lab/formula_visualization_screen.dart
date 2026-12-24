@@ -9,6 +9,7 @@ import 'formula_change_screen.dart';
 import 'formula_integral_screen.dart';
 import 'formula_comparison_screen.dart';
 import 'formula_snapshot.dart';
+import 'experiment_snapshot.dart';
 
 String _number(double n) {
   if (n.abs() >= 1e6 || (n != 0 && n.abs() < .001))
@@ -23,11 +24,13 @@ class FormulaVisualizationScreen extends StatefulWidget {
     this.source,
     this.initialSnapshot,
     this.onSave,
+    this.onSaveExperiment,
   });
   final FormulaModel model;
   final String? source;
   final FormulaSnapshot? initialSnapshot;
   final Future<void> Function(FormulaSnapshot)? onSave;
+  final Future<void> Function(ExperimentSnapshot)? onSaveExperiment;
   @override
   State<FormulaVisualizationScreen> createState() =>
       _FormulaVisualizationScreenState();
@@ -471,6 +474,11 @@ class _FormulaVisualizationScreenState
                                   Navigator.of(context).push(
                                     MaterialPageRoute<void>(
                                       builder: (_) => FormulaIntegralScreen(
+                                        source:
+                                            widget.source ??
+                                            widget.initialSnapshot?.source ??
+                                            model.equation,
+                                        onSave: widget.onSaveExperiment,
                                         relationship: FormulaChangeAnalyzer(
                                           model: model,
                                           axis: _axis,

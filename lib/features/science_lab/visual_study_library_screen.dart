@@ -5,6 +5,7 @@ import '../canvas/models/study_content.dart';
 import 'study_report.dart';
 import 'study_report_screen.dart';
 import 'formula_visualization_screen.dart';
+import 'formula_integral_screen.dart';
 import 'text_visualization_screen.dart';
 import 'vector_snapshot.dart';
 import 'vector_study.dart';
@@ -85,6 +86,7 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
           source: snapshot.source,
           initialSnapshot: snapshot,
           onSave: widget.save,
+          onSaveExperiment: widget.saveExperiment,
         ),
       ),
     );
@@ -126,7 +128,14 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isBinomial
+        builder: (_) => snapshot.isIntegral
+            ? FormulaIntegralScreen(
+                relationship: snapshot.integral!.relationship,
+                initialStudy: snapshot.integral,
+                source: snapshot.source,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isBinomial
             ? BinomialStudyScreen(
                 initial: snapshot.binomial!,
                 source: snapshot.source,
@@ -230,7 +239,7 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Keep experiments with this note. Saved equations, vector, chemistry, diffusion, spring, RC, ideal gas, pH, probability and data studies stay on this device. Other science animations can be explored but not saved yet.',
+                  'Keep experiments with this note. Saved equations, integral, vector, chemistry, diffusion, spring, RC, ideal gas, pH, probability and data studies stay on this device. Other science animations can be explored but not saved yet.',
                 ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
@@ -313,7 +322,9 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
       return Card(
         child: ListTile(
           title: Text(
-            experiment.isBinomial
+            experiment.isIntegral
+                ? 'Definite integral study'
+                : experiment.isBinomial
                 ? 'Binomial probability experiment'
                 : experiment.isPh
                 ? 'pH dilution experiment'
@@ -328,7 +339,9 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                 : 'Data analysis experiment',
           ),
           subtitle: Text(
-            experiment.isBinomial
+            experiment.isIntegral
+                ? '${experiment.source}\n${experiment.integral!.formula.axis}: ${experiment.integral!.start} to ${experiment.integral!.end} · ${experiment.integral!.rectangles} rectangles'
+                : experiment.isBinomial
                 ? '${experiment.source}\n n = ${experiment.binomial!.trials} · p = ${experiment.binomial!.probability} · interval ${experiment.binomial!.lower}–${experiment.binomial!.upper}'
                 : experiment.isPh
                 ? '${experiment.source}\n${experiment.ph!.kind.label} · ${experiment.ph!.concentration} mol/L · factor ${experiment.ph!.dilution}'

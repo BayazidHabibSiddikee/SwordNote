@@ -173,7 +173,9 @@ class StudySearch {
               unavailable++;
               continue;
             }
-            final searchable = experiment?.isBinomial == true
+            final searchable = experiment?.isIntegral == true
+                ? '$source\nDefinite integral study ${experiment!.integral!.formula.axis}: ${experiment.integral!.start} to ${experiment.integral!.end} · ${experiment.integral!.rectangles} rectangles\n${experiment.integral!.formula.values.entries.map((v) => '${v.key} = ${v.value}').join(' · ')}'
+                : experiment?.isBinomial == true
                 ? '$source\nbinomial probability n = ${experiment!.binomial!.trials}, p = ${experiment.binomial!.probability}, interval ${experiment.binomial!.lower}–${experiment.binomial!.upper}'
                 : experiment?.isPh == true
                 ? '$source\npH dilution ${experiment!.ph!.kind.label}, c = ${experiment.ph!.concentration} mol/L, factor = ${experiment.ph!.dilution}'

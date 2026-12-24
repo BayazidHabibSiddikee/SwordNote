@@ -23,5 +23,22 @@ Midpoint estimates can improve or worsen as rectangle count changes.
 Tests use known polynomial, linear, trigonometric, reciprocal and force
 relationships, reversed bounds, zero area, off-grid poles, invalid input,
 immutability and actual compact-screen interactions. No network or paid
-model is used. This exploratory panel is not yet a separate saved integral
-snapshot; the underlying saved formula is unchanged.
+model is used. The underlying saved formula is unchanged.
+
+
+## Saved integral worksheets (stage 54)
+
+When opened from a notebook, **Save experiment to notebook** creates an
+independent integral study in Saved visualizations. The existing owner-scoped
+experiment storage and portable study archive hold the exact original formula
+interpretation, fixed inputs, chosen axis, graph domain, ordered bounds and
+rectangle count. They hold no derived outputs. On load, strict nested schema
+and current numerical validity are checked; the integral is recalculated.
+An invalid interval cannot be saved. Save errors leave inputs intact for retry.
+
+A reopened integral restores the original ordered bounds and subdivision
+count, not just a screenshot. Saved studies are searchable by formula,
+axis, bounds and fixed values. A study report recomputes the numerical
+signed/geometric area, midpoint comparison and observed disagreement with the
+same limitations. Removing the saved integral doesn't remove the notebook
+or an independently saved formula.

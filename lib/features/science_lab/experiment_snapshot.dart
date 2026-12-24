@@ -7,6 +7,7 @@ import 'rc_charge_study.dart';
 import 'ideal_gas_study.dart';
 import 'ph_study.dart';
 import 'binomial_study.dart';
+import 'integral_snapshot.dart';
 
 /// Source and exact learner inputs only. No recorded outputs or executable code.
 class ExperimentSnapshot {
@@ -18,6 +19,7 @@ class ExperimentSnapshot {
     this.gas,
     this.ph,
     this.binomial,
+    this.integral,
     this.gasAxis,
     this.fraction,
     this.phase,
@@ -36,6 +38,7 @@ class ExperimentSnapshot {
   final IdealGasStudy? gas;
   final PhStudy? ph;
   final BinomialStudy? binomial;
+  final IntegralStudySnapshot? integral;
   final GasAxis? gasAxis;
   final double? fraction;
   final double? phase;
@@ -48,6 +51,7 @@ class ExperimentSnapshot {
   bool get isGas => gas != null;
   bool get isPh => ph != null;
   bool get isBinomial => binomial != null;
+  bool get isIntegral => integral != null;
 
   factory ExperimentSnapshot.diffusion({
     required String source,
@@ -99,6 +103,9 @@ class ExperimentSnapshot {
     ExperimentSnapshot._(source: source, binomial: study).encode(),
   );
 
+  factory ExperimentSnapshot.integral({required IntegralStudySnapshot study}) =>
+      ExperimentSnapshot._(source: study.formula.source, integral: study);
+
   factory ExperimentSnapshot.data({
     required String source,
     required String pairs,
@@ -118,7 +125,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isDiffusion
+    'worksheet': isIntegral
+        ? 'integral'
+        : isDiffusion
         ? 'diffusion'
         : isSpring
         ? 'spring'
@@ -132,7 +141,12 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isDiffusion) ...{
+    if (isIntegral) ...{
+      'formula': integral!.formula.encode(),
+      'start': integral!.start.toString(),
+      'end': integral!.end.toString(),
+      'rectangles': integral!.rectangles,
+    } else if (isDiffusion) ...{
       'left': diffusion!.left.toString(),
       'right': diffusion!.right.toString(),
       'exchange': diffusion!.exchange.toString(),
@@ -186,14 +200,20 @@ class ExperimentSnapshot {
         worksheet != 'rc' &&
         worksheet != 'gas' &&
         worksheet != 'ph' &&
-        worksheet != 'binomial')
+        worksheet != 'binomial' &&
+        worksheet != 'integral')
       invalid();
     final common = {
       'version',
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'diffusion') ...{
+      if (worksheet == 'integral') ...{
+        'formula',
+        'start',
+        'end',
+        'rectangles',
+      } else if (worksheet == 'diffusion') ...{
         'left',
         'right',
         'exchange',
@@ -241,6 +261,19 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'integral') {
+      final formula = IntegralStudySnapshot.decodeFormula(data['formula']);
+      final rectangles = data['rectangles'];
+      if (formula.source != source || rectangles is! int) invalid();
+      return ExperimentSnapshot.integral(
+        study: IntegralStudySnapshot.capture(
+          formula: formula,
+          start: number('start'),
+          end: number('end'),
+          rectangles: rectangles,
+        ),
+      );
+    }
     if (worksheet == 'binomial') {
       BinomialStudy.parse(source);
       final n = data['trials'], lower = data['lower'], upper = data['upper'];

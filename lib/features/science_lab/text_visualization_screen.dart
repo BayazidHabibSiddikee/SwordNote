@@ -500,6 +500,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
             model: formula,
             source: _text.text,
             onSave: widget.onSaveFormula,
+            onSaveExperiment: widget.onSaveExperiment,
           ),
         ),
       );

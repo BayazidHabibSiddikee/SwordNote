@@ -9,8 +9,13 @@ class ExperimentSaveAction extends StatefulWidget {
     super.key,
     required this.snapshot,
     required this.onSave,
+    this.capture,
   });
   final ExperimentSnapshot? snapshot;
+
+  /// Optional synchronous capture for expensive snapshots, evaluated once
+  /// on press rather than recalculating during every parent rebuild.
+  final ExperimentSnapshot Function()? capture;
   final Future<void> Function(ExperimentSnapshot) onSave;
   @override
   State<ExperimentSaveAction> createState() => _ExperimentSaveActionState();
@@ -23,11 +28,11 @@ class _ExperimentSaveActionState extends State<ExperimentSaveAction>
   bool get wantKeepAlive => _saving;
 
   Future<void> _save() async {
-    final snapshot = widget.snapshot;
-    if (_saving || snapshot == null) return;
+    if (_saving || (widget.snapshot == null && widget.capture == null)) return;
     setState(() => _saving = true);
     updateKeepAlive();
     try {
+      final snapshot = widget.capture?.call() ?? widget.snapshot!;
       await widget.onSave(snapshot);
       if (mounted)
         ScaffoldMessenger.of(context)
@@ -61,7 +66,10 @@ class _ExperimentSaveActionState extends State<ExperimentSaveAction>
       canPop: !_saving,
       child: FilledButton.icon(
         key: const ValueKey('save-experiment-study'),
-        onPressed: _saving || widget.snapshot == null ? null : _save,
+        onPressed:
+            _saving || (widget.snapshot == null && widget.capture == null)
+            ? null
+            : _save,
         icon: const Icon(Icons.bookmark_add_outlined),
         label: Text(
           _saving ? 'Saving current values…' : 'Save experiment to notebook',
