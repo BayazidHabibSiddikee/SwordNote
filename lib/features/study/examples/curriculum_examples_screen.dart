@@ -1,0 +1,323 @@
+import 'package:flutter/material.dart';
+
+import 'curriculum_examples.dart';
+
+class CurriculumExamplesScreen extends StatefulWidget {
+  const CurriculumExamplesScreen({super.key, this.initialQuery = ''});
+  final String initialQuery;
+  @override
+  State<CurriculumExamplesScreen> createState() =>
+      _CurriculumExamplesScreenState();
+}
+
+class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
+  late final _query = TextEditingController(text: widget.initialQuery);
+  final _scroll = ScrollController();
+  ExampleLevel? _level;
+  ExampleSubject? _subject;
+  bool _modelOnly = false;
+  @override
+  void dispose() {
+    _query.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _change(VoidCallback fn) {
+    setState(fn);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  void _clear() => _change(() {
+    _query.clear();
+    _level = null;
+    _subject = null;
+    _modelOnly = false;
+  });
+  Widget _filter<T>({
+    required String label,
+    required String key,
+    required T? value,
+    required Iterable<T> choices,
+    required String Function(T) format,
+    required void Function(T?) choose,
+  }) => InputDecorator(
+    decoration: InputDecoration(
+      labelText: label,
+      border: const OutlineInputBorder(),
+    ),
+    child: DropdownButtonHideUnderline(
+      child: DropdownButton<T?>(
+        key: ValueKey(key),
+        isExpanded: true,
+        value: value,
+        items: [
+          const DropdownMenuItem(value: null, child: Text('All')),
+          for (final v in choices)
+            DropdownMenuItem(
+              value: v,
+              child: Text(format(v), overflow: TextOverflow.ellipsis),
+            ),
+        ],
+        onChanged: choose,
+      ),
+    ),
+  );
+  Future<void> _open(CurriculumExample e) async {
+    final selected = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => _ExampleDetail(example: e)),
+    );
+    if (mounted && selected != null) Navigator.of(context).pop(selected);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final matches = CurriculumExamples.find(
+      _query.text,
+      level: _level,
+      subject: _subject,
+      modelOnly: _modelOnly,
+    );
+    return Scaffold(
+      appBar: AppBar(title: const Text('Textbook-style examples')),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: ListView.builder(
+              controller: _scroll,
+              padding: const EdgeInsets.all(16),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              itemCount: matches.isEmpty ? 2 : matches.length + 1,
+              itemBuilder: (context, i) {
+                if (i == 0)
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Find a worked example',
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                      const Text(
+                        'Original examples across Grade 1 to introductory college. Levels are approximate international learning stages, not a school-specific syllabus.',
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        key: const ValueKey('example-search'),
+                        controller: _query,
+                        decoration: InputDecoration(
+                          labelText: 'Search topic, formula or question',
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: _query.text.isEmpty
+                              ? null
+                              : IconButton(
+                                  onPressed: () => _change(_query.clear),
+                                  tooltip: 'Clear example search',
+                                  icon: const Icon(Icons.clear),
+                                ),
+                        ),
+                        onChanged: (_) => _change(() {}),
+                      ),
+                      const SizedBox(height: 10),
+                      LayoutBuilder(
+                        builder: (context, c) {
+                          final level = _filter<ExampleLevel>(
+                            key: 'example-level',
+                            label: 'Learning level',
+                            value: _level,
+                            choices: ExampleLevel.values,
+                            format: (v) => v.label,
+                            choose: (v) => _change(() => _level = v),
+                          );
+                          final subject = _filter<ExampleSubject>(
+                            key: 'example-subject',
+                            label: 'Subject',
+                            value: _subject,
+                            choices: ExampleSubject.values,
+                            format: (v) => v.label,
+                            choose: (v) => _change(() => _subject = v),
+                          );
+                          return c.maxWidth >= 500
+                              ? Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(child: level),
+                                    const SizedBox(width: 8),
+                                    Expanded(child: subject),
+                                  ],
+                                )
+                              : Column(
+                                  children: [
+                                    level,
+                                    const SizedBox(height: 8),
+                                    subject,
+                                  ],
+                                );
+                        },
+                      ),
+                      CheckboxListTile(
+                        key: const ValueKey('examples-model-only'),
+                        title: const Text(
+                          'Only examples with an interactive model',
+                        ),
+                        contentPadding: EdgeInsets.zero,
+                        value: _modelOnly,
+                        onChanged: (v) =>
+                            _change(() => _modelOnly = v ?? false),
+                      ),
+                      const Text(
+                        'English keyword and formula search suggests related examples. It does not solve arbitrary written questions. Read-only examples have no model launch.',
+                      ),
+                      const SizedBox(height: 8),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          '${matches.length} examples · ${matches.where((e) => e.hasModel).length} with model links',
+                          key: const ValueKey('example-count'),
+                        ),
+                      ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: _clear,
+                          child: const Text('Clear filters'),
+                        ),
+                      ),
+                    ],
+                  );
+                if (matches.isEmpty)
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Text(
+                      _query.text.length > 512
+                          ? 'Search is too long. Shorten it to one topic or question.'
+                          : 'No related examples found. Try a shorter topic, a formula, or clear filters.',
+                      key: const ValueKey('examples-empty'),
+                    ),
+                  );
+                final e = matches[i - 1];
+                return Card(
+                  child: ListTile(
+                    key: ValueKey('example-${e.id}'),
+                    title: Text(e.title),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${e.level.label} · ${e.subject.label}'),
+                        Text(
+                          e.problem,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          e.hasModel
+                              ? 'Interactive model link'
+                              : 'Worked example only',
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                      ],
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _open(e),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ExampleDetail extends StatefulWidget {
+  const _ExampleDetail({required this.example});
+  final CurriculumExample example;
+  @override
+  State<_ExampleDetail> createState() => _ExampleDetailState();
+}
+
+class _ExampleDetailState extends State<_ExampleDetail> {
+  bool _revealed = false;
+  @override
+  Widget build(BuildContext context) {
+    final e = widget.example;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Worked example')),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(
+                  '${e.level.label} · ${e.subject.label}',
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+                const SizedBox(height: 8),
+                Text(e.title, style: Theme.of(context).textTheme.headlineSmall),
+                const SizedBox(height: 12),
+                Text(
+                  'Question',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                SelectableText(
+                  e.problem,
+                  key: const ValueKey('example-problem'),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  key: const ValueKey('reveal-example-solution'),
+                  onPressed: () => setState(() => _revealed = !_revealed),
+                  icon: Icon(
+                    _revealed ? Icons.visibility_off : Icons.visibility,
+                  ),
+                  label: Text(
+                    _revealed
+                        ? 'Hide worked solution'
+                        : 'Reveal worked solution',
+                  ),
+                ),
+                if (_revealed)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: SelectableText(
+                        e.worked,
+                        key: const ValueKey('example-solution'),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                if (e.hasModel) ...[
+                  Text(
+                    'Explore a supported model',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  Text(e.modelInstruction!),
+                  const SizedBox(height: 8),
+                  SelectableText(e.modelInput!),
+                  const SizedBox(height: 8),
+                  FilledButton.icon(
+                    key: const ValueKey('load-example-model'),
+                    onPressed: () => Navigator.pop(context, e.modelInput),
+                    icon: const Icon(Icons.science_outlined),
+                    label: const Text('Load model input'),
+                  ),
+                  const Text(
+                    'This opens the validated model input for review; it does not replace your original notebook.',
+                  ),
+                ] else
+                  const Text(
+                    'Worked example only. An interactive model for this question is not implemented yet.',
+                    key: ValueKey('example-no-model'),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

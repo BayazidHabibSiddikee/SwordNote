@@ -5,6 +5,7 @@ import '../study/data_analysis/data_study.dart';
 import '../study/data_analysis/data_study_screen.dart';
 import '../study/data_analysis/data_csv_import.dart';
 import '../study/data_analysis/data_csv_import_screen.dart';
+import '../study/examples/curriculum_examples_screen.dart';
 import '../biology/diffusion_study.dart';
 import '../biology/diffusion_study_screen.dart';
 import 'science_lab_screen.dart';
@@ -392,6 +393,20 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     final example = await Navigator.of(context).push<String>(
       MaterialPageRoute(builder: (_) => const VisualizationCatalogScreen()),
     );
+    await _loadExample(example);
+  }
+
+  Future<void> _browseExamples() async {
+    FocusScope.of(context).unfocus();
+    final example = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => CurriculumExamplesScreen(initialQuery: _text.text),
+      ),
+    );
+    await _loadExample(example);
+  }
+
+  Future<void> _loadExample(String? example) async {
     if (!mounted || example == null || example == _text.text) return;
     if (_text.text.trim().isNotEmpty) {
       final replace = await showDialog<bool>(
@@ -1010,6 +1025,12 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                               : null,
                           icon: const Icon(Icons.play_circle_outline),
                           label: const Text('Visualize'),
+                        ),
+                        OutlinedButton.icon(
+                          key: const ValueKey('open-curriculum-examples'),
+                          onPressed: _browseExamples,
+                          icon: const Icon(Icons.menu_book_outlined),
+                          label: const Text('Find textbook-style examples'),
                         ),
                         if (_request == null &&
                             _formula == null &&
