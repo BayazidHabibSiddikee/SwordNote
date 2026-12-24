@@ -1,0 +1,251 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:swordnote/features/biology/diffusion_study_screen.dart';
+import 'package:swordnote/features/biology/enzyme_study_screen.dart';
+import 'package:swordnote/features/canvas/models/study_content.dart';
+import 'package:swordnote/features/science_lab/binomial_study_screen.dart';
+import 'package:swordnote/features/science_lab/chemical_composition_screen.dart';
+import 'package:swordnote/features/science_lab/concentration_study_screen.dart';
+import 'package:swordnote/features/science_lab/formula_snapshot.dart';
+import 'package:swordnote/features/science_lab/formula_visualization_screen.dart';
+import 'package:swordnote/features/science_lab/ideal_gas_study_screen.dart';
+import 'package:swordnote/features/science_lab/kinetics_study_screen.dart';
+import 'package:swordnote/features/science_lab/measurement_uncertainty_screen.dart';
+import 'package:swordnote/features/science_lab/ph_study_screen.dart';
+import 'package:swordnote/features/science_lab/rc_charge_study_screen.dart';
+import 'package:swordnote/features/science_lab/saved_study_index.dart';
+import 'package:swordnote/features/science_lab/science_lab_screen.dart';
+import 'package:swordnote/features/science_lab/spring_oscillator_screen.dart';
+import 'package:swordnote/features/science_lab/study_report.dart';
+import 'package:swordnote/features/science_lab/thermal_study_screen.dart';
+import 'package:swordnote/features/science_lab/unit_conversion_screen.dart';
+import 'package:swordnote/features/science_lab/vector_study_screen.dart';
+import 'package:swordnote/features/science_lab/visual_study_library_screen.dart';
+import 'package:swordnote/features/science_lab/visualization_catalog.dart';
+import 'package:swordnote/features/science_lab/wave_superposition_screen.dart';
+import 'package:swordnote/features/study/data_analysis/data_study_screen.dart';
+
+import '../science_lab/chemical_composition_screen_test.dart' show reveal;
+
+/// Independently enumerate expected specialized screens. Formula examples
+/// use the generic equation workbench; no demo is mistaken for a saveable pin.
+Type expectedScreen(String id) => switch (id) {
+  'spring' => SpringOscillatorScreen,
+  'uncertainty-product' ||
+  'uncertainty-addition' ||
+  'uncertainty-correlated' => MeasurementUncertaintyScreen,
+  'unit-speed' || 'unit-temperature' || 'unit-gap' => UnitConversionScreen,
+  'wave-destructive' || 'wave-constructive' => WaveSuperpositionScreen,
+  'thermal-cooling' || 'thermal-heating' => ThermalStudyScreen,
+  'projectile' ||
+  'pendulum' ||
+  'geometry' ||
+  'reaction' ||
+  'combustion' => ScienceLabScreen,
+  'rc' => RcChargeStudyScreen,
+  'ideal-gas' => IdealGasStudyScreen,
+  'ph' => PhStudyScreen,
+  'binomial' => BinomialStudyScreen,
+  'kinetics-zero' ||
+  'kinetics-first' ||
+  'kinetics-second' => KineticsStudyScreen,
+  'composition' || 'molar-mass' => ChemicalCompositionScreen,
+  'dilution' => ConcentrationStudyScreen,
+  'enzyme' => EnzymeStudyScreen,
+  'diffusion' => DiffusionStudyScreen,
+  'vector' => VectorStudyScreen,
+  'scatter' => DataStudyScreen,
+  _ => FormulaVisualizationScreen,
+};
+Finder saveButton(Type type) {
+  if (type == FormulaVisualizationScreen)
+    return find.byTooltip('Save visualization to notebook');
+  if (type == VectorStudyScreen)
+    return find.byKey(const ValueKey('save-vector-study'));
+  if (type == ChemicalCompositionScreen || type == ConcentrationStudyScreen)
+    return find.byKey(const ValueKey('save-chemistry-study'));
+  return find.byKey(const ValueKey('save-experiment-study'));
+}
+
+void main() {
+  for (final e in VisualizationCatalog.entries) {
+    testWidgets(
+      'catalog ${e.id}: actual notebook open, save, reopen and report',
+      (t) async {
+        t.view.physicalSize = const Size(360, 760);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.resetPhysicalSize);
+        addTearDown(t.view.resetDevicePixelRatio);
+        final pins = <SavedFormulaPin>[], reports = <StudySection>[];
+        Future<void> capture(String payload) async {
+          pins.add(
+            SavedFormulaPin(
+              id: 'p${pins.length}',
+              payload: payload,
+              createdAt: DateTime.utc(2026, 12, 25),
+            ),
+          );
+        }
+
+        await t.pumpWidget(
+          MaterialApp(
+            home: VisualStudyLibraryScreen(
+              noteTitle: 'Study notebook',
+              initialText: e.example,
+              load: () async => List.of(pins),
+              save: (s) => capture(s.encode()),
+              saveVector: (s) => capture(s.encode()),
+              saveChemistry: (s) => capture(s.encode()),
+              saveExperiment: (s) => capture(s.encode()),
+              remove: (id) async => pins.removeWhere((p) => p.id == id),
+              onAddReport: (s) async => reports.add(s),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        Future<void> tap(Finder f) async {
+          await reveal(t, f);
+          await t.tap(f);
+          await t.pumpAndSettle();
+        }
+
+        await tap(find.text('New visualization'));
+        await tap(find.byKey(const ValueKey('visualize-submit')));
+        final type = expectedScreen(e.id);
+        expect(find.byType(type), findsOneWidget);
+        expect(t.takeException(), isNull);
+        if (!e.saveable) {
+          expect(type, ScienceLabScreen);
+          for (final key in [
+            'save-vector-study',
+            'save-chemistry-study',
+            'save-experiment-study',
+          ]) {
+            expect(find.byKey(ValueKey(key)), findsNothing);
+          }
+          expect(
+            find.byTooltip('Save visualization to notebook'),
+            findsNothing,
+          );
+          expect(pins, isEmpty);
+          return;
+        }
+        expect(type, isNot(ScienceLabScreen));
+        await tap(saveButton(type));
+        expect(pins, hasLength(1), reason: e.id);
+        final first = pins.single;
+        final decoded = SavedStudyEntry.fromPin(first);
+        expect(decoded.available, true, reason: '${e.id}: ${first.payload}');
+        expect(decoded.subject.name, e.subject.name, reason: e.id);
+        expect(jsonDecode(first.payload)['source'], e.example);
+        final report = StudyReport.fromEntry(decoded)!;
+        expect(report.evidence, contains(e.example));
+        expect(
+          report.section('My observation').text,
+          endsWith('My observation'),
+        );
+        await t.pageBack();
+        await t.pumpAndSettle();
+        await t.pageBack();
+        await t.pumpAndSettle();
+        final tile = find.descendant(
+          of: find.byKey(const ValueKey('saved-study-p0')),
+          matching: find.byType(ListTile),
+        );
+        await tap(tile);
+        expect(find.byType(type), findsOneWidget);
+        await tap(saveButton(type));
+        expect(pins, hasLength(2));
+        expect(
+          pins.last.payload,
+          first.payload,
+          reason: '${e.id} default snapshot must round-trip unchanged',
+        );
+        await t.pageBack();
+        await t.pumpAndSettle();
+        await tap(find.byKey(const ValueKey('study-report-p0')));
+        expect(find.byKey(const ValueKey('report-reflection')), findsOneWidget);
+        await t.enterText(
+          find.byKey(const ValueKey('report-reflection')),
+          'My observation',
+        );
+        t.testTextInput.hide();
+        await t.pumpAndSettle();
+        await tap(find.byKey(const ValueKey('save-study-report')));
+        expect(reports, hasLength(1));
+        expect(reports.single.text, report.section('My observation').text);
+        expect(pins.first.payload, first.payload);
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
+  // A representative of each subject at increased text scale and tablet width.
+  for (final id in [
+    'weight',
+    'rc',
+    'dilution',
+    'enzyme',
+    'reciprocal',
+    'scatter',
+    'uncertainty-product',
+  ]) {
+    for (final size in [const Size(360, 760), const Size(800, 1000)]) {
+      testWidgets(
+        'responsive catalog $id at ${size.width.toInt()} with larger text',
+        (t) async {
+          t.view.physicalSize = size;
+          t.view.devicePixelRatio = 1;
+          addTearDown(t.view.resetPhysicalSize);
+          addTearDown(t.view.resetDevicePixelRatio);
+          final e = VisualizationCatalog.entries.singleWhere((e) => e.id == id);
+          final pins = <SavedFormulaPin>[];
+          Future<void> capture(String payload) async {
+            pins.add(
+              SavedFormulaPin(
+                id: 'p',
+                payload: payload,
+                createdAt: DateTime.utc(2026, 12, 25),
+              ),
+            );
+          }
+
+          await t.pumpWidget(
+            MaterialApp(
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(1.3)),
+                child: child!,
+              ),
+              home: VisualStudyLibraryScreen(
+                noteTitle: 'Study notebook',
+                initialText: e.example,
+                load: () async => List.of(pins),
+                save: (s) => capture(s.encode()),
+                saveVector: (s) => capture(s.encode()),
+                saveChemistry: (s) => capture(s.encode()),
+                saveExperiment: (s) => capture(s.encode()),
+                remove: (_) async {},
+              ),
+            ),
+          );
+          await t.pumpAndSettle();
+          Future<void> tap(Finder f) async {
+            await reveal(t, f);
+            await t.tap(f);
+            await t.pumpAndSettle();
+          }
+
+          await tap(find.text('New visualization'));
+          await tap(find.byKey(const ValueKey('visualize-submit')));
+          expect(find.byType(expectedScreen(id)), findsOneWidget);
+          expect(t.takeException(), isNull);
+          await tap(saveButton(expectedScreen(id)));
+          expect(pins, hasLength(1));
+          expect(t.takeException(), isNull);
+        },
+      );
+    }
+  }
+}

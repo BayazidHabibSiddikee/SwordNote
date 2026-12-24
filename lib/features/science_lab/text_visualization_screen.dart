@@ -891,11 +891,13 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       size: 20,
                                     ),
                                     SizedBox(width: 8),
-                                    Text(
-                                      'Validated input',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        color: AppTheme.success,
+                                    Expanded(
+                                      child: Text(
+                                        'Validated input',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          color: AppTheme.success,
+                                        ),
                                       ),
                                     ),
                                   ],
