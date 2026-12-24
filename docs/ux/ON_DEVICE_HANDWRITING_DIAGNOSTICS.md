@@ -32,3 +32,32 @@ Automated widget tests use an injected fake recognizer and file writer to
 exercise the UI; they are not native handwriting measurements or evidence of
 model accuracy. Real Android/iOS recognition, storage picker and measured
 accuracy require a physical device. No model training is performed.
+
+## Reopen and interpret results (stage 52)
+
+**Reopen saved results** reads an explicitly chosen JSON file locally, checks
+all 30 version-1 rows, rejects incomplete, duplicated, unknown or fabricated
+pending rows, and validates candidate bounds, statuses and paired ink/build/
+model/device metadata. Opening a file requires a replacement confirmation;
+canceling or an invalid file leaves the current session untouched. File
+reading is bounded to 16 MiB. Android, iOS and desktop may reopen or export
+results; native recognition capture still requires a supported mobile device.
+Imported metadata and measurement claims are preserved, not independently
+authenticated. No raw ink is restored, so a partially measured paired case must
+be restarted to acquire a new matching sample.
+
+**Results summary** reports the measured/pending counts, top candidate and any
+retained candidate normalized-line matches for each scope, unavailable/failed/
+no-candidate attempts, human correction and unknown correction counts, and
+paired top-candidate recovery/loss. Denominators include measured failures and
+exclude unmeasured rows; empty samples show no reported runs, not zero
+accuracy. The normalized-line comparison is a diagnostic string match, not
+mathematical equivalence or a representative recognition accuracy estimate.
+The file retains the original version-1 format; review and re-export can
+continue without a model call. No automatic upload or durable notebook
+mutation is involved.
+
+An unsaved-result guard catches accidental route exits after recording,
+correcting or replacing results. Keep working to export, or explicitly discard
+and leave. Successful export or confirmed import establishes the saved result
+state. No background saving occurs.

@@ -19,15 +19,16 @@ class HandwritingDiagnosticsScreen extends ConsumerStatefulWidget {
 
 class _HandwritingDiagnosticsScreenState
     extends ConsumerState<HandwritingDiagnosticsScreen> {
-  final _session = DiagnosticSession();
+  DiagnosticSession _session = DiagnosticSession();
   final List<List<InkSample>> _strokes = [];
   final List<InkSample> _draft = [];
   int _writer = 1, _promptIndex = 0;
   int? _pointer;
   bool _offlineConfirmed = false,
       _busy = false,
-      _exporting = false,
+      _fileBusy = false,
       _selecting = false;
+  bool _unsaved = false, _allowLeave = false, _leaveDialog = false;
   Rect? _region;
   Offset? _selectionStart;
   String _inkId = diagnosticInkId();
@@ -39,7 +40,7 @@ class _HandwritingDiagnosticsScreenState
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
-  bool get _locked => _busy || _exporting || _pointer != null;
+  bool get _locked => _busy || _fileBusy || _pointer != null;
   bool get _canRun =>
       _native && _offlineConfirmed && !_locked && _strokes.isNotEmpty;
 
@@ -68,7 +69,7 @@ class _HandwritingDiagnosticsScreenState
     (position.dy / size.height * 180).clamp(0, 180).toDouble(),
   );
 
-  bool get _canDraw => !_busy && !_exporting && (!_frozen || _selecting);
+  bool get _canDraw => !_busy && !_fileBusy && (!_frozen || _selecting);
   void _down(PointerDownEvent event, Size size) {
     if (!_canDraw || _pointer != null) return;
     if (!_selecting &&
@@ -195,17 +196,22 @@ class _HandwritingDiagnosticsScreenState
           device: defaultTargetPlatform == TargetPlatform.android
               ? 'Android (user-confirmed offline)'
               : 'iOS (user-confirmed offline)',
+          build: 'SwordNote 1.0.0+1 diagnostics-stage52',
           elapsedMs: watch.elapsedMilliseconds,
           status: status,
           candidates: candidates,
         ),
       );
       _busy = false;
+      _unsaved = true;
     });
   }
 
   Future<void> _export() async {
-    if (_locked || _session.count == 0 || !_native) return;
+    if (_locked ||
+        _session.count == 0 ||
+        !ref.read(diagnosticFilesProvider).canUseFiles)
+      return;
     final json = _session.exportJson();
     final approved = await showDialog<bool>(
       context: context,
@@ -240,24 +246,169 @@ class _HandwritingDiagnosticsScreenState
       ),
     );
     if (approved != true || !mounted) return;
-    setState(() => _exporting = true);
+    setState(() => _fileBusy = true);
     try {
       final saved = await ref.read(diagnosticFilesProvider).save(json);
       if (mounted)
-        setState(
-          () => _message = saved
+        setState(() {
+          if (saved) _unsaved = false;
+          _message = saved
               ? 'Diagnostic JSON saved.'
-              : 'Export canceled; results retained.',
-        );
+              : 'Export canceled; results retained.';
+        });
     } catch (_) {
       if (mounted)
         setState(
           () => _message = 'Could not save JSON. Results retained; try again.',
         );
     } finally {
-      if (mounted) setState(() => _exporting = false);
+      if (mounted) setState(() => _fileBusy = false);
     }
   }
+
+  Future<void> _import() async {
+    if (_locked || !ref.read(diagnosticFilesProvider).canUseFiles) return;
+    setState(() {
+      _fileBusy = true;
+      _message = null;
+    });
+    try {
+      final incoming = await ref.read(diagnosticFilesProvider).chooseAndRead();
+      if (!mounted || incoming == null) return;
+      final summary = incoming.summarize();
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Reopen diagnostic results?'),
+          content: Text(
+            'The file reports ${summary.measured} of 30 runs. '
+            'These are imported claims, not independently verified measurements. '
+            'Opening replaces the current session and drawing. The original file is unchanged.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Open results'),
+            ),
+          ],
+        ),
+      );
+      if (accepted != true || !mounted) return;
+      setState(() {
+        _session = incoming;
+        _resetInk();
+        _offlineConfirmed = false;
+        _unsaved = false;
+        _message = 'Reported diagnostic results reopened. No raw ink is stored in the file.';
+      });
+    } on FormatException {
+      if (mounted)
+        setState(
+          () => _message = 'Invalid or incompatible diagnostics JSON. Current results were not changed.',
+        );
+    } catch (_) {
+      if (mounted)
+        setState(
+          () => _message = 'Could not read diagnostics file. Current results were not changed.',
+        );
+    } finally {
+      if (mounted) setState(() => _fileBusy = false);
+    }
+  }
+
+  Widget _scopeSummary(
+    String title,
+    DiagnosticScopeSummary scope,
+    int planned,
+  ) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '$title: ${scope.measured} / $planned runs',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        if (scope.measured == 0)
+          const Text('No reported runs yet.')
+        else ...[
+          Text('Top candidate match: ${scope.top} / ${scope.measured}'),
+          Text(
+            'Any retained candidate match: ${scope.retained} / ${scope.measured}',
+          ),
+          Text(
+            'Unavailable: ${scope.unavailable} · Failed: ${scope.failed} · No candidate: ${scope.noCandidate}',
+          ),
+          Text(
+            'Correction needed: ${scope.correctNeeded} · Not checked: ${scope.correctionUnknown}',
+          ),
+        ],
+      ],
+    ),
+  );
+
+  Widget _summary(DiagnosticSummary summary) => Card(
+    child: ExpansionTile(
+      title: const Text('Results summary'),
+      subtitle: Text(
+        '${summary.measured} reported runs · ${summary.pending} pending',
+      ),
+      childrenPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Counts use the expected equation with narrow notation normalization. Failures count as attempts; pending runs do not. These are diagnostic results, not a general accuracy estimate.',
+        ),
+        const SizedBox(height: 12),
+        _scopeSummary('Whole sample', summary.whole, 24),
+        _scopeSummary('Selected equation', summary.selected, 6),
+        Text('Complete pairs: ${summary.pairs} / 6'),
+        if (summary.pairs > 0)
+          Text(
+            'Top candidate recovered: ${summary.improved} · Lost: ${summary.lost}',
+          ),
+      ],
+    ),
+  );
+
+  Future<void> _confirmLeave() async {
+    if (_leaveDialog || !mounted) return;
+    _leaveDialog = true;
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Leave unsaved results?'),
+        content: const Text(
+          'Export your results before leaving if you want to reopen them later.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep working'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Discard and leave'),
+          ),
+        ],
+      ),
+    );
+    _leaveDialog = false;
+    if (discard != true || !mounted) return;
+    setState(() => _allowLeave = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Navigator.of(context).pop();
+    });
+  }
+
+  void _setCorrection(DiagnosticRun run, bool? value) => setState(() {
+    if (run.correctionNeeded != value) _unsaved = true;
+    run.correctionNeeded = value;
+  });
 
   Widget _result(String scope, DiagnosticRun run) => Card(
     child: Padding(
@@ -270,6 +421,11 @@ class _HandwritingDiagnosticsScreenState
             style: Theme.of(context).textTheme.titleMedium,
           ),
           Text('Status: ${run.status} · ${run.elapsedMs} ms'),
+          Text('Reported build: ${run.build}'),
+          if (run.visualCheck != 'not-attempted')
+            Text(
+              'Reported visualization: ${run.visualCheck} ${run.visualEvidence}',
+            ),
           if (run.candidates.isEmpty)
             const Text(
               'No candidate. Set up the local model in Settings if unavailable.',
@@ -291,25 +447,19 @@ class _HandwritingDiagnosticsScreenState
                 selected: run.correctionNeeded == true,
                 onSelected: _locked
                     ? null
-                    : (v) => setState(
-                        () => run.correctionNeeded = v ? true : null,
-                      ),
+                    : (v) => _setCorrection(run, v ? true : null),
               ),
               ChoiceChip(
                 label: const Text('No'),
                 selected: run.correctionNeeded == false,
                 onSelected: _locked
                     ? null
-                    : (v) => setState(
-                        () => run.correctionNeeded = v ? false : null,
-                      ),
+                    : (v) => _setCorrection(run, v ? false : null),
               ),
               ChoiceChip(
                 label: const Text('Not checked'),
                 selected: run.correctionNeeded == null,
-                onSelected: _locked
-                    ? null
-                    : (_) => setState(() => run.correctionNeeded = null),
+                onSelected: _locked ? null : (_) => _setCorrection(run, null),
               ),
             ],
           ),
@@ -321,165 +471,181 @@ class _HandwritingDiagnosticsScreenState
   @override
   Widget build(BuildContext context) {
     final selected = _session.run(_writer, _prompt, 'selected-line');
-    return Scaffold(
-      appBar: AppBar(title: const Text('Handwriting diagnostics')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Measure, don’t guess',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const Text(
-              'Use only the invented test prompts, not personal notes. Results stay in this screen until you explicitly export. Leaving discards the session. These are diagnostic samples, not a general accuracy estimate.',
-            ),
-            if (!_native)
+    final filesAvailable = ref.watch(diagnosticFilesProvider).canUseFiles;
+    return PopScope(
+      canPop: _allowLeave || !_unsaved || _session.count == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmLeave();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Handwriting diagnostics')),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Measure, don’t guess',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
               const Text(
-                'Native recognition measurements require Android or iOS.',
+                'Use only the invented test prompts, not personal notes. Results stay in this screen until you explicitly export. Reopen a saved JSON file to review or continue; leaving discards unsaved results. These are diagnostic samples, not a general accuracy estimate.',
               ),
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text(
-                'I have set up the model and disconnected internet access.',
+              if (!_native)
+                const Text(
+                  'Native recognition measurements require Android or iOS.',
+                ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text(
+                  'I have set up the model and disconnected internet access.',
+                ),
+                subtitle: const Text(
+                  'Offline status is your confirmation, not a network probe. No model download is initiated here.',
+                ),
+                value: _offlineConfirmed,
+                onChanged: _native && !_locked
+                    ? (v) => setState(() => _offlineConfirmed = v == true)
+                    : null,
               ),
-              subtitle: const Text(
-                'Offline status is your confirmation, not a network probe. No model download is initiated here.',
+              _summary(_session.summarize()),
+              if (_unsaved && _session.count > 0)
+                const Text('Unsaved result changes. Export before leaving.'),
+              OutlinedButton(
+                onPressed: filesAvailable && !_locked ? _import : null,
+                child: const Text('Reopen saved results'),
               ),
-              value: _offlineConfirmed,
-              onChanged: _native && !_locked
-                  ? (v) => setState(() => _offlineConfirmed = v == true)
-                  : null,
-            ),
-            Text('${_session.count} / 30 measured runs'),
-            DropdownButtonFormField<int>(
-              initialValue: _writer,
-              decoration: const InputDecoration(
-                labelText: 'Anonymous writer slot',
+              DropdownButtonFormField<int>(
+                initialValue: _writer,
+                decoration: const InputDecoration(
+                  labelText: 'Anonymous writer slot',
+                ),
+                items: [
+                  for (var i = 1; i <= 3; i++)
+                    DropdownMenuItem(value: i, child: Text('Writer $i')),
+                ],
+                onChanged: _locked
+                    ? null
+                    : (i) {
+                        if (i != null) _changeCase(i, _promptIndex);
+                      },
               ),
-              items: [
-                for (var i = 1; i <= 3; i++)
-                  DropdownMenuItem(value: i, child: Text('Writer $i')),
-              ],
-              onChanged: _locked
-                  ? null
-                  : (i) {
-                      if (i != null) _changeCase(i, _promptIndex);
-                    },
-            ),
-            DropdownButtonFormField<int>(
-              initialValue: _promptIndex,
-              decoration: const InputDecoration(labelText: 'Test prompt'),
-              items: [
-                for (var i = 0; i < DiagnosticPrompt.all.length; i++)
-                  DropdownMenuItem(
-                    value: i,
-                    child: Text('${i + 1}. ${DiagnosticPrompt.all[i].id}'),
-                  ),
-              ],
-              onChanged: _locked
-                  ? null
-                  : (i) {
-                      if (i != null) _changeCase(_writer, i);
-                    },
-            ),
-            const SizedBox(height: 12),
-            Text(
-              _prompt.expected,
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            Text(_prompt.instruction),
-            const SizedBox(height: 8),
-            if (_frozen && _strokes.isEmpty)
-              const Text(
-                'This case has a recorded result but its drawing was discarded when switching prompts. Restart to capture a new sample and replace its results.',
-              ),
-            Text(
-              _selecting
-                  ? 'Drag a rectangle around the complete equation.'
-                  : _frozen
-                  ? 'Sample frozen so paired results use identical ink.'
-                  : 'Write here using your finger or pen.',
-            ),
-            AspectRatio(
-              aspectRatio: 320 / 180,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final size = constraints.biggest;
-                  return GestureDetector(
-                    onPanUpdate: (_) {},
-                    child: Listener(
-                      key: const ValueKey('diagnostic-ink'),
-                      behavior: HitTestBehavior.opaque,
-                      onPointerDown: (e) => _down(e, size),
-                      onPointerMove: (e) => _move(e, size),
-                      onPointerUp: (e) => _finish(e, canceled: false),
-                      onPointerCancel: (e) => _finish(e, canceled: true),
-                      child: CustomPaint(
-                        painter: _DiagnosticPainter([
-                          ..._strokes,
-                          _draft,
-                        ], _region),
-                        size: size,
-                      ),
+              DropdownButtonFormField<int>(
+                initialValue: _promptIndex,
+                decoration: const InputDecoration(labelText: 'Test prompt'),
+                items: [
+                  for (var i = 0; i < DiagnosticPrompt.all.length; i++)
+                    DropdownMenuItem(
+                      value: i,
+                      child: Text('${i + 1}. ${DiagnosticPrompt.all[i].id}'),
                     ),
-                  );
-                },
+                ],
+                onChanged: _locked
+                    ? null
+                    : (i) {
+                        if (i != null) _changeCase(_writer, i);
+                      },
               ),
-            ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                OutlinedButton(
-                  onPressed: _locked
-                      ? null
-                      : () => setState(() {
-                          _session.clearCase(_writer, _prompt);
-                          _resetInk();
-                        }),
-                  child: Text(
-                    _frozen ? 'Restart case (replace results)' : 'Clear ink',
-                  ),
+              const SizedBox(height: 12),
+              Text(
+                _prompt.expected,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              Text(_prompt.instruction),
+              const SizedBox(height: 8),
+              if (_frozen && _strokes.isEmpty)
+                const Text(
+                  'This case has a reported result but no original drawing in memory. Restart to capture a new sample and replace its results.',
                 ),
-                FilledButton(
-                  onPressed: _canRun && !_frozen
-                      ? () => _recognize('whole-page')
-                      : null,
-                  child: const Text('Recognize whole sample'),
+              Text(
+                _selecting
+                    ? 'Drag a rectangle around the complete equation.'
+                    : _frozen
+                    ? _strokes.isEmpty
+                          ? 'Saved result only; original ink is not stored.'
+                          : 'Sample frozen so paired results use identical ink.'
+                    : 'Write here using your finger or pen.',
+              ),
+              AspectRatio(
+                aspectRatio: 320 / 180,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final size = constraints.biggest;
+                    return GestureDetector(
+                      onPanUpdate: (_) {},
+                      child: Listener(
+                        key: const ValueKey('diagnostic-ink'),
+                        behavior: HitTestBehavior.opaque,
+                        onPointerDown: (e) => _down(e, size),
+                        onPointerMove: (e) => _move(e, size),
+                        onPointerUp: (e) => _finish(e, canceled: false),
+                        onPointerCancel: (e) => _finish(e, canceled: true),
+                        child: CustomPaint(
+                          painter: _DiagnosticPainter([
+                            ..._strokes,
+                            _draft,
+                          ], _region),
+                          size: size,
+                        ),
+                      ),
+                    );
+                  },
                 ),
-                if (_prompt.paired && _frozen && _strokes.isNotEmpty)
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
                   OutlinedButton(
                     onPressed: _locked
                         ? null
                         : () => setState(() {
-                            _selecting = true;
-                            _region = null;
+                            if (_frozen) _unsaved = true;
+                            _session.clearCase(_writer, _prompt);
+                            _resetInk();
                           }),
-                    child: const Text('Select equation'),
+                    child: Text(
+                      _frozen ? 'Restart case (replace results)' : 'Clear ink',
+                    ),
                   ),
-                if (_selecting)
                   FilledButton(
-                    onPressed: _canRun && _region != null
-                        ? () => _recognize('selected-line')
+                    onPressed: _canRun && !_frozen
+                        ? () => _recognize('whole-page')
                         : null,
-                    child: const Text('Recognize selection'),
+                    child: const Text('Recognize whole sample'),
                   ),
-              ],
-            ),
-            if (_busy) const LinearProgressIndicator(),
-            if (_whole != null) _result('whole-page', _whole!),
-            if (selected != null) _result('selected-line', selected),
-            if (_message != null) Text(_message!),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: _native && !_locked && _session.count > 0
-                  ? _export
-                  : null,
-              child: const Text('Review & export JSON'),
-            ),
-          ],
+                  if (_prompt.paired && _frozen && _strokes.isNotEmpty)
+                    OutlinedButton(
+                      onPressed: _locked
+                          ? null
+                          : () => setState(() {
+                              _selecting = true;
+                              _region = null;
+                            }),
+                      child: const Text('Select equation'),
+                    ),
+                  if (_selecting)
+                    FilledButton(
+                      onPressed: _canRun && _region != null
+                          ? () => _recognize('selected-line')
+                          : null,
+                      child: const Text('Recognize selection'),
+                    ),
+                ],
+              ),
+              if (_busy) const LinearProgressIndicator(),
+              if (_whole != null) _result('whole-page', _whole!),
+              if (selected != null) _result('selected-line', selected),
+              if (_message != null) Text(_message!),
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: filesAvailable && !_locked && _session.count > 0
+                    ? _export
+                    : null,
+                child: const Text('Review & export JSON'),
+              ),
+            ],
+          ),
         ),
       ),
     );
