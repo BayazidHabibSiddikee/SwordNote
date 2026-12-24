@@ -20,6 +20,8 @@ import 'package:swordnote/features/auth/providers/auth_providers.dart';
 import 'package:swordnote/features/biology/biology_feature.dart';
 import 'package:swordnote/features/canvas/domain/note_library.dart';
 import 'package:swordnote/features/canvas/domain/ink_region.dart';
+import 'package:swordnote/features/canvas/domain/ink_region_capture.dart';
+import 'package:swordnote/features/canvas/presentation/selected_ink_preview.dart';
 import 'package:swordnote/features/canvas/domain/stroke_spatial_index.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
 import 'package:swordnote/features/canvas/models/study_content.dart';
@@ -324,6 +326,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   bool _isSelectingCadRegion = false;
   bool _selectionForRecognition = false;
   bool _selectedRecognitionBusy = false;
+  bool _selectedRecognitionFailed = false;
+  String? _selectionOwner;
   int _selectionGeneration = 0;
   String? _selectedRecognitionError;
   Offset? _cadSelectionStart;
@@ -743,6 +747,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
 
   void _restoreStrokeHistory(List<PenStroke> strokes) {
     setState(() {
+      if (_selectionForRecognition) _resetRegionSelectionState();
       _strokes
         ..clear()
         ..addAll(strokes);
@@ -806,6 +811,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     );
     if (shouldClear != true || !mounted) return;
     setState(() {
+      if (_selectionForRecognition) _resetRegionSelectionState();
       _analysisRequestId++;
       _isAnalyzing = false;
       _strokes.clear();
@@ -863,6 +869,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       setState(() {
         _paintRevision++;
         _selectedRecognitionError = null;
+        _selectedRecognitionFailed = false;
         _cadSelectionStart = details.localPosition;
         _cadSelectionRect = Rect.fromPoints(
           details.localPosition,
@@ -1453,8 +1460,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   }
 
   Future<void> _openVisualizationText(
-    String text, List<String> alternatives,
-  ) async {
+    String text,
+    List<String> alternatives, {
+    InkRegionCapture? inkReference,
+  }) async {
     final owner = _currentVisualOwner();
     void checkOwner() {
       if (_currentVisualOwner() != owner) {
@@ -1466,6 +1475,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         builder: (_) => TextVisualizationScreen(
           initialText: text,
           recognitionAlternatives: alternatives,
+          handwritingReference: inkReference == null
+              ? null
+              : SelectedInkPreview(capture: inkReference),
           onSaveFormula: (snapshot) {
             checkOwner();
             return _saveFormulaSnapshot(snapshot);
@@ -2019,8 +2031,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _paintRevision++;
       _isSelectingCadRegion = true;
       _selectionForRecognition = recognition;
+      _selectionOwner = _activeOwner();
       _selectionGeneration++;
       _selectedRecognitionBusy = false;
+      _selectedRecognitionFailed = false;
       _selectedRecognitionError = null;
       _cadSelectionStart = null;
       _cadSelectionRect = null;
@@ -2030,32 +2044,49 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   void _cancelCadSelection() {
     setState(() {
       _paintRevision++;
-      _isSelectingCadRegion = false;
-      _selectionForRecognition = false;
-      _selectionGeneration++;
-      _selectedRecognitionBusy = false;
-      _selectedRecognitionError = null;
-      _cadSelectionStart = null;
-      _cadSelectionRect = null;
+      _resetRegionSelectionState();
     });
   }
 
-  Future<void> _recognizeSelectedRegion() async {
+  // Invalidate even failed or pending selection requests when ink is edited.
+  void _resetRegionSelectionState() {
+    _isSelectingCadRegion = false;
+    _selectionForRecognition = false;
+    _selectionOwner = null;
+    _selectionGeneration++;
+    _selectedRecognitionBusy = false;
+    _selectedRecognitionFailed = false;
+    _selectedRecognitionError = null;
+    _cadSelectionStart = null;
+    _cadSelectionRect = null;
+  }
+
+  InkRegionCapture? _captureSelectedInk() {
     final region = _cadSelectionRect;
-    if (!_selectionForRecognition || region == null ||
-        _selectedRecognitionBusy || _cadSelectionStart != null) return;
+    if (!_selectionForRecognition ||
+        region == null ||
+        _selectedRecognitionBusy ||
+        _cadSelectionStart != null) return null;
+    if (_activeOwner() != _selectionOwner) {
+      _cancelCadSelection();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile changed. Select the handwriting again.')),
+      );
+      return null;
+    }
     final selection = InkRegionSelection.fromStrokes(
-      region, _strokes.map((stroke) => stroke.points),
+      region,
+      _strokes.map((stroke) => stroke.points),
     );
     if (selection.hasCrossingStroke || selection.indices.isEmpty) {
-      setState(() => _selectedRecognitionError = selection.hasCrossingStroke
-          ? 'Enlarge the region to include whole strokes.'
-          : 'Select a region containing handwriting.');
-      return;
+      setState(() {
+        _selectedRecognitionFailed = false;
+        _selectedRecognitionError = selection.hasCrossingStroke
+            ? 'Enlarge the region to include whole strokes.'
+            : 'Select a region containing handwriting.';
+      });
+      return null;
     }
-    final owner = _currentVisualOwner();
-    final generation = ++_selectionGeneration;
-    final revision = _paintRevision;
     final chosen = selection.indices.map((i) => _strokes[i]).toList();
     final allPoints = chosen.expand((stroke) => stroke.points);
     final bounds = Rect.fromLTRB(
@@ -2064,41 +2095,74 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       allPoints.map((p) => p.dx).reduce(math.max),
       allPoints.map((p) => p.dy).reduce(math.max),
     ).inflate(24);
-    final samples = chosen.map((stroke) => List.generate(
-      stroke.points.length,
-      (i) => InkSample(stroke.points[i].dx - bounds.left,
-          stroke.points[i].dy - bounds.top, stroke.timestamps[i]),
-      growable: false,
-    )).toList(growable: false);
+    return InkRegionCapture(
+      strokes: chosen.map((stroke) => List.generate(
+        stroke.points.length,
+        (i) => InkSample(
+          stroke.points[i].dx - bounds.left,
+          stroke.points[i].dy - bounds.top,
+          stroke.timestamps[i],
+        ),
+        growable: false,
+      )),
+      writingArea: bounds.size,
+    );
+  }
+
+  Future<void> _typeSelectedRegion() async {
+    final capture = _captureSelectedInk();
+    if (capture == null) return;
+    _cancelCadSelection();
+    await _openVisualizationText('', const [], inkReference: capture);
+  }
+
+  Future<void> _recognizeSelectedRegion() async {
+    final capture = _captureSelectedInk();
+    if (capture == null) return;
+    final owner = _currentVisualOwner();
+    final generation = ++_selectionGeneration;
+    final revision = _paintRevision;
     setState(() {
       _selectedRecognitionBusy = true;
+      _selectedRecognitionFailed = false;
       _selectedRecognitionError = null;
     });
     RecognitionResult result;
     try {
       result = await ref.read(modelServiceProvider).recognizeContent(
-        samples, writingWidth: bounds.width, writingHeight: bounds.height,
+        capture.strokes,
+        writingWidth: capture.writingArea.width,
+        writingHeight: capture.writingArea.height,
       );
     } catch (_) {
-      result = const RecognitionResult.failure('Handwriting recognition failed. Try again.');
+      result = const RecognitionResult.failure(
+        'Handwriting recognition failed. Try again.',
+      );
     }
     if (!mounted || generation != _selectionGeneration) return;
-    if (_activeOwner() != owner || _paintRevision != revision ||
-        ModalRoute.of(context)?.isCurrent != true || _leaving) {
+    if (_activeOwner() != owner ||
+        _paintRevision != revision ||
+        ModalRoute.of(context)?.isCurrent != true ||
+        _leaving) {
       _cancelCadSelection();
       return;
     }
     if (result.error != null || result.text.trim().isEmpty) {
       setState(() {
         _selectedRecognitionBusy = false;
+        _selectedRecognitionFailed = true;
         _selectedRecognitionError = result.error ?? 'No handwriting was recognized.';
       });
       return;
     }
     _cancelCadSelection();
-    // Selected recognition is a transient interpretation. Never replace the
-    // saved whole-note transcript, its alternatives, or its original strokes.
-    await _openVisualizationText(result.text, result.alternatives);
+    // The displayed reference is the exact input to the local recognizer;
+    // the selected transcript never replaces the original note.
+    await _openVisualizationText(
+      result.text,
+      result.alternatives,
+      inkReference: capture,
+    );
   }
 
   Future<void> _useSelectedCadRegion() async {
@@ -2478,6 +2542,15 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                         onPressed: _cancelCadSelection,
                                         child: const Text('Cancel'),
                                       ),
+                                      if (_selectionForRecognition && _cadSelectionRect != null)
+                                        OutlinedButton(
+                                          key: const ValueKey('type-selected-ink'),
+                                          onPressed: _selectedRecognitionBusy ||
+                                                  _cadSelectionStart != null
+                                              ? null
+                                              : _typeSelectedRegion,
+                                          child: const Text('Type instead'),
+                                        ),
                                       if (_cadSelectionRect != null)
                                         FilledButton(
                                           onPressed: _selectedRecognitionBusy ||
@@ -2487,7 +2560,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                                   ? _recognizeSelectedRegion
                                                   : _useSelectedCadRegion,
                                           child: Text(_selectionForRecognition
-                                              ? 'Recognize selection'
+                                              ? (_selectedRecognitionFailed
+                                                  ? 'Retry recognition'
+                                                  : 'Recognize selection')
                                               : 'Use region'),
                                         ),
                                     ],

@@ -29,6 +29,9 @@ import 'package:swordnote/features/study/domain/revision_planner.dart';
 import 'package:swordnote/features/projects/domain/study_projects.dart';
 import 'package:swordnote/features/sources/domain/study_source.dart';
 import 'package:swordnote/features/canvas/domain/note_library.dart';
+import 'package:swordnote/features/canvas/presentation/selected_ink_preview.dart';
+import 'package:swordnote/features/auth/providers/auth_providers.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show User;
 import 'package:swordnote/services/api/mathpix_service.dart';
 import 'package:swordnote/services/api/math_solver_service.dart';
 import 'package:swordnote/services/api/ai_tutor_service.dart';
@@ -1326,6 +1329,217 @@ void main() {
     expect(repository.savedNote!.strokes,hasLength(1));
   });
 
+  testWidgets('Selected recognition failure offers manual entry with the exact ink reference', (tester) async {
+    final model = _FakeModelService(
+      text: 'Whole notebook transcript',
+      laterResult: const RecognitionResult.failure('Set up handwriting on Wi-Fi.'),
+    );
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390,844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:const MaterialApp(home:CanvasScreen())));
+    await tester.pump();
+    await tester.dragFrom(const Offset(95,300),const Offset(60,25));
+    await tester.tapAt(const Offset(165,310));
+    await tester.dragFrom(const Offset(260,310),const Offset(65,25));
+    await tester.pump(const Duration(milliseconds:901)); await tester.pump();
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    final original = repository.savedNote!;
+    final originalStrokes = original.strokes.map((s)=>s.toJson()).toList();
+    final select = find.byKey(const ValueKey('recognize-selected-ink'));
+    await tester.ensureVisible(select); await tester.tap(select); await tester.pump();
+    await tester.dragFrom(const Offset(50,280),const Offset(150,110)); await tester.pump();
+    await tester.tap(find.text('Recognize selection')); await tester.pumpAndSettle();
+    expect(model.calls,2);
+    expect(find.text('Set up handwriting on Wi-Fi.'),findsOneWidget);
+    expect(find.text('Retry recognition'),findsOneWidget);
+    final samples = model.lastStrokes!;
+    expect(samples,hasLength(2));
+    await tester.tap(find.byKey(const ValueKey('type-selected-ink'))); await tester.pumpAndSettle();
+    final preview = find.byType(SelectedInkPreview);
+    expect(preview,findsOneWidget);
+    final capture = tester.widget<SelectedInkPreview>(preview).capture;
+    expect(capture.strokes.map((s)=>s.map((p)=>[p.x,p.y,p.timestamp]).toList()).toList(),
+      samples.map((s)=>s.map((p)=>[p.x,p.y,p.timestamp]).toList()).toList());
+    expect(capture.strokes.last,hasLength(1));
+    expect(model.calls,2);
+    await tester.ensureVisible(find.byTooltip('Enlarge handwriting'));
+    await tester.tap(find.byTooltip('Enlarge handwriting')); await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog),findsOneWidget);
+    await tester.tap(find.text('Close')); await tester.pumpAndSettle();
+    final input = find.byKey(const ValueKey('visualization-input'));
+    expect(tester.widget<TextField>(input).controller!.text,isEmpty);
+    await tester.ensureVisible(input); await tester.enterText(input,'F = mg');
+    FocusManager.instance.primaryFocus?.unfocus();
+    tester.testTextInput.hide(); await tester.pumpAndSettle();
+    final submit = find.byKey(const ValueKey('visualize-submit'));
+    await tester.ensureVisible(submit); await tester.tap(submit); await tester.pumpAndSettle();
+    expect(find.text('49.05 N'),findsOneWidget);
+    await tester.tap(find.byTooltip('Save visualization to notebook')); await tester.pumpAndSettle();
+    expect(repository.savedPins,hasLength(1));
+    await tester.pageBack(); await tester.pumpAndSettle();
+    await tester.pageBack(); await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    expect(repository.savedNote!.recognizedText,'Whole notebook transcript');
+    expect(repository.savedNote!.strokes.map((s)=>s.toJson()).toList(),originalStrokes);
+    expect(model.calls,2);
+  });
+
+  testWidgets('Selected recognition retries the same region and displays its correctable reference', (tester) async {
+    final model = _FakeModelService(
+      text: 'Whole notebook transcript',
+      responsesByCall: const {
+        2: RecognitionResult.failure('Local recognizer unavailable.'),
+        3: RecognitionResult(text:'F = ma',alternatives:['F = mg']),
+      },
+    );
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390,844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:const MaterialApp(home:CanvasScreen())));
+    await tester.pump();
+    await tester.dragFrom(const Offset(100,310),const Offset(60,25));
+    await tester.pump(const Duration(milliseconds:901)); await tester.pump();
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    final select = find.byKey(const ValueKey('recognize-selected-ink'));
+    await tester.ensureVisible(select); await tester.tap(select); await tester.pump();
+    await tester.dragFrom(const Offset(50,280),const Offset(150,110)); await tester.pump();
+    await tester.tap(find.text('Recognize selection')); await tester.pumpAndSettle();
+    final failedSamples = model.lastStrokes!.map((s)=>s.map((p)=>[p.x,p.y,p.timestamp]).toList()).toList();
+    await tester.tap(find.text('Retry recognition')); await tester.pumpAndSettle();
+    expect(model.calls,3);
+    expect(model.lastStrokes!.map((s)=>s.map((p)=>[p.x,p.y,p.timestamp]).toList()).toList(),failedSamples);
+    final preview = find.byType(SelectedInkPreview);
+    expect(preview,findsOneWidget);
+    final input = find.byKey(const ValueKey('visualization-input'));
+    expect(tester.widget<TextField>(input).controller!.text,'F = ma');
+    await tester.ensureVisible(find.byKey(const ValueKey('recognition-alternatives')));
+    await tester.tap(find.byKey(const ValueKey('recognition-alternatives'))); await tester.pumpAndSettle();
+    final alternative = find.byKey(const ValueKey('recognition-alternative-0'));
+    await tester.ensureVisible(alternative); await tester.tap(alternative); await tester.pumpAndSettle();
+    await tester.tap(find.text('Use alternative')); await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(input).controller!.text,'F = mg');
+    expect(tester.widget<SelectedInkPreview>(preview).capture.strokes.map((s)=>s.map((p)=>[p.x,p.y,p.timestamp]).toList()).toList(),failedSamples);
+    final submit = find.byKey(const ValueKey('visualize-submit'));
+    await tester.ensureVisible(submit); await tester.tap(submit); await tester.pumpAndSettle();
+    expect(find.text('49.05 N'),findsOneWidget);
+    await tester.pageBack(); await tester.pumpAndSettle();
+    await tester.pageBack(); await tester.pumpAndSettle();
+    expect(repository.savedNote!.recognizedText,'Whole notebook transcript');
+  });
+
+  testWidgets('Selected ink manual action rejects clipped strokes then works without a model call', (tester) async {
+    final model = _FakeModelService(text:'Whole notebook transcript');
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390,844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:const MaterialApp(home:CanvasScreen())));
+    await tester.pump();
+    await tester.dragFrom(const Offset(95,300),const Offset(60,25));
+    await tester.tapAt(const Offset(165,310));
+    await tester.pump(const Duration(milliseconds:901)); await tester.pump();
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    final select = find.byKey(const ValueKey('recognize-selected-ink'));
+    await tester.ensureVisible(select); await tester.tap(select); await tester.pump();
+    final manual = find.byKey(const ValueKey('type-selected-ink'));
+    await tester.dragFrom(const Offset(150,280),const Offset(70,100)); await tester.pump();
+    await tester.tap(manual); await tester.pumpAndSettle();
+    expect(find.text('Enlarge the region to include whole strokes.'),findsOneWidget);
+    expect(find.byType(SelectedInkPreview),findsNothing);
+    await tester.dragFrom(const Offset(50,280),const Offset(150,110)); await tester.pump();
+    await tester.tap(manual); await tester.pumpAndSettle();
+    expect(find.byType(SelectedInkPreview),findsOneWidget);
+    expect(model.calls,1);
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('visualization-input'))).controller!.text,isEmpty);
+  });
+
+  testWidgets('Undo invalidates a recognizer request even when its selected ink was not edited', (tester) async {
+    final deferred = Completer<RecognitionResult>();
+    final model = _FakeModelService(
+      text:'Whole transcript',
+      laterFuture:deferred,
+      responsesByCall: const {3: RecognitionResult(text:'Remaining ink')},
+    );
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390,844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:const MaterialApp(home:CanvasScreen())));
+    await tester.pump();
+    await tester.dragFrom(const Offset(100,310),const Offset(60,25));
+    await tester.tapAt(const Offset(260,310));
+    await tester.pump(const Duration(milliseconds:901)); await tester.pump();
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    final select = find.byKey(const ValueKey('recognize-selected-ink'));
+    await tester.ensureVisible(select); await tester.tap(select); await tester.pump();
+    await tester.dragFrom(const Offset(50,280),const Offset(150,110)); await tester.pump();
+    await tester.tap(find.text('Recognize selection')); await tester.pump();
+    expect(model.calls,2);
+    await tester.tap(find.byTooltip('Undo stroke edit')); await tester.pump();
+    expect(find.text('Recognizing selected handwriting locally…'),findsNothing);
+    deferred.complete(const RecognitionResult(text:'F = mg'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SelectedInkPreview),findsNothing);
+    expect(find.byKey(const ValueKey('visualization-input')),findsNothing);
+    await tester.pump(const Duration(milliseconds:901)); await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    expect(repository.savedNote!.recognizedText,'Remaining ink');
+    expect(repository.savedNote!.strokes,hasLength(1));
+  });
+
+  testWidgets('Selected recognition rejects an old result after profile changes', (tester) async {
+    final users = StreamController<User?>();
+    final deferred = Completer<RecognitionResult>();
+    final model = _FakeModelService(text:'Whole transcript',laterFuture:deferred);
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390,844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(users.close);
+    await tester.pumpWidget(ProviderScope(overrides:[
+      authUserProvider.overrideWith((_)=>users.stream),
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:const MaterialApp(home:CanvasScreen())));
+    users.add(null); await tester.pump();
+    await tester.dragFrom(const Offset(100,310),const Offset(60,25));
+    await tester.pump(const Duration(milliseconds:901)); await tester.pump();
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    final select = find.byKey(const ValueKey('recognize-selected-ink'));
+    await tester.ensureVisible(select); await tester.tap(select); await tester.pump();
+    await tester.dragFrom(const Offset(50,280),const Offset(150,110)); await tester.pump();
+    await tester.tap(find.text('Recognize selection')); await tester.pump();
+    expect(model.calls,2);
+    users.add(const User(id:'different-profile',appMetadata:{},userMetadata:{},aud:'authenticated',createdAt:'2026-12-24'));
+    await tester.pump();
+    deferred.complete(const RecognitionResult(text:'F = mg'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SelectedInkPreview),findsNothing);
+    expect(find.byKey(const ValueKey('visualization-input')),findsNothing);
+    expect(repository.savedNote!.recognizedText,'Whole transcript');
+    expect(repository.savedPins,isEmpty);
+  });
+
   testWidgets('Missing handwriting model leaves ink saveable and offers manual input', (tester) async {
     final model = _FakeModelService(text:'',error:'Set up handwriting on Wi-Fi');
     final repository = _FakeCanvasRepository();
@@ -1950,7 +2164,7 @@ class _FakeOnboardingRepository implements OnboardingRepository {
 }
 
 class _FakeModelService implements ModelService {
-  _FakeModelService({this.text = 'y = x^2', this.alternatives = const [], this.error,this.firstResult,this.laterResult,this.laterFuture});
+  _FakeModelService({this.text = 'y = x^2', this.alternatives = const [], this.error,this.firstResult,this.laterResult,this.laterFuture,this.responsesByCall=const {}});
 
   final String text;
   final List<String> alternatives;
@@ -1958,6 +2172,7 @@ class _FakeModelService implements ModelService {
   final Completer<RecognitionResult>? firstResult;
   final RecognitionResult? laterResult;
   final Completer<RecognitionResult>? laterFuture;
+  final Map<int,RecognitionResult> responsesByCall;
   int calls = 0;
   List<List<InkSample>>? lastStrokes;
 
@@ -1971,6 +2186,7 @@ class _FakeModelService implements ModelService {
     calls++;
     lastStrokes = strokes.map((stroke) => List<InkSample>.of(stroke)).toList();
     if (calls == 1 && firstResult != null) return firstResult!.future;
+    if (responsesByCall.containsKey(calls)) return responsesByCall[calls]!;
     if (calls > 1 && laterFuture != null) return laterFuture!.future;
     if (calls > 1 && laterResult != null) return laterResult!;
     return RecognitionResult(text: text, alternatives: alternatives, error: error);

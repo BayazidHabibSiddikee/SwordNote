@@ -37,6 +37,7 @@ class TextVisualizationScreen extends StatefulWidget {
     super.key,
     this.initialText = '',
     this.recognitionAlternatives = const [],
+    this.handwritingReference,
     this.onSaveFormula,
     this.onSaveVector,
     this.onSaveChemistry,
@@ -44,6 +45,7 @@ class TextVisualizationScreen extends StatefulWidget {
   });
   final String initialText;
   final List<String> recognitionAlternatives;
+  final Widget? handwritingReference;
   final Future<void> Function(FormulaSnapshot)? onSaveFormula;
   final Future<void> Function(VectorSnapshot)? onSaveVector;
   final Future<void> Function(ChemistrySnapshot)? onSaveChemistry;
@@ -648,6 +650,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
+                        if (widget.handwritingReference != null)
+                          widget.handwritingReference!,
                         TextField(
                           key: const ValueKey('visualization-input'),
                           controller: _text,
