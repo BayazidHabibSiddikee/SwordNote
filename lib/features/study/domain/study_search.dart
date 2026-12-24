@@ -173,7 +173,9 @@ class StudySearch {
               unavailable++;
               continue;
             }
-            final searchable = experiment == null || experiment.isDiffusion
+            final searchable = experiment?.isSpring == true
+                ? '$source\nSpring oscillator m = ${experiment!.spring!.mass} kg, k = ${experiment.spring!.stiffness} N/m, A = ${experiment.spring!.amplitude} m'
+                : experiment == null || experiment.isDiffusion
                 ? source
                 : '$source\n${experiment.xLabel} · ${experiment.yLabel}\n${experiment.pairs}';
             add(StudyMatchKind.visual, 'Saved study', searchable);

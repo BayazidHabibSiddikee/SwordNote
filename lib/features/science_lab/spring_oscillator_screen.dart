@@ -3,10 +3,21 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'spring_oscillator.dart';
+import 'experiment_snapshot.dart';
+import 'experiment_save_action.dart';
 
 class SpringOscillatorScreen extends StatefulWidget {
-  const SpringOscillatorScreen({super.key, required this.initial});
+  const SpringOscillatorScreen({
+    super.key,
+    required this.initial,
+    this.source,
+    this.initialPhase = 0,
+    this.onSave,
+  });
   final SpringOscillator initial;
+  final String? source;
+  final double initialPhase;
+  final Future<void> Function(ExperimentSnapshot)? onSave;
 
   @override
   State<SpringOscillatorScreen> createState() => _SpringOscillatorScreenState();
@@ -16,7 +27,11 @@ class _SpringOscillatorScreenState extends State<SpringOscillatorScreen>
     with SingleTickerProviderStateMixin {
   late SpringOscillator _study = widget.initial;
   late final AnimationController _phase =
-      AnimationController(vsync: this, duration: const Duration(seconds: 4))
+      AnimationController(
+          vsync: this,
+          duration: const Duration(seconds: 4),
+          value: widget.initialPhase,
+        )
         ..addListener(() => setState(() {}))
         ..addStatusListener((_) {
           if (mounted) setState(() {});
@@ -74,6 +89,18 @@ class _SpringOscillatorScreenState extends State<SpringOscillatorScreen>
                 const Text(
                   'Ideal horizontal spring, no friction or damping. Release at +A from rest. Playback shows one cycle in four wall-clock seconds; the displayed simulated time follows the actual period.',
                 ),
+                if (widget.onSave != null && widget.source != null)
+                  ExperimentSaveAction(
+                    snapshot: ExperimentSnapshot.spring(
+                      source: widget.source!,
+                      study: _study,
+                      phase: _phase.value,
+                    ),
+                    onSave: (snapshot) async {
+                      setState(_phase.stop);
+                      await widget.onSave!(snapshot);
+                    },
+                  ),
                 const SizedBox(height: 12),
                 Text(
                   'Period: ${_n(_study.period)} s',
@@ -226,9 +253,10 @@ class _SpringOscillatorScreenState extends State<SpringOscillatorScreen>
                   'ω = √(k/m), T = 2π/ω, x = A cos(ωt), v = −Aω sin(ωt), a = −ω²x. Energy = ½mv² + ½kx². Ideal model, not measured real-world spring response.',
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  'This worksheet is exploratory; its adjusted state is not saved yet.',
-                ),
+                if (widget.onSave == null || widget.source == null)
+                  const Text(
+                    'This worksheet is temporary. Open from a notebook to save it.',
+                  ),
               ],
             ),
           ),

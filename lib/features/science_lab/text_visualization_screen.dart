@@ -178,7 +178,11 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       FocusScope.of(context).unfocus();
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => SpringOscillatorScreen(initial: spring),
+          builder: (_) => SpringOscillatorScreen(
+            initial: spring,
+            source: _text.text,
+            onSave: widget.onSaveExperiment,
+          ),
         ),
       );
       return;

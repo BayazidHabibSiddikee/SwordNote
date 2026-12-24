@@ -20,7 +20,24 @@ class StudyReport {
     final formula = pin.snapshot;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isDiffusion) {
+    if (experiment != null && experiment.isSpring) {
+      title = 'Spring oscillator study';
+      source = experiment.source;
+      final spring = experiment.spring!;
+      final state = spring.at(experiment.phase!);
+      lines.addAll([
+        'Saved mass: ${_n(spring.mass)} kg',
+        'Saved spring constant: ${_n(spring.stiffness)} N/m',
+        'Saved amplitude: ${_n(spring.amplitude)} m',
+        'Saved phase (fraction of cycle): ${_n(experiment.phase)}',
+        'Period: ${_n(spring.period)} s; simulated time: ${_n(state.time)} s',
+        'Computed position: ${_n(state.position)} m',
+        'Velocity: ${_n(state.velocity)} m/s; acceleration: ${_n(state.acceleration)} m/s²',
+        'Kinetic: ${_n(state.kinetic)} J; potential: ${_n(state.potential)} J',
+        'Conserved total energy: ${_n(spring.totalEnergy)} J',
+        'Assumptions: ideal horizontal spring, no damping; released from +A at rest. Calculated values, not measured data.',
+      ]);
+    } else if (experiment != null && experiment.isDiffusion) {
       title = 'Diffusion study';
       source = experiment.source;
       final d = experiment.diffusion!;

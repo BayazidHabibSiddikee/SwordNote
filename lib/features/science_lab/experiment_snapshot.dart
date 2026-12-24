@@ -2,12 +2,15 @@ import 'dart:convert';
 
 import '../biology/diffusion_study.dart';
 import '../study/data_analysis/data_study.dart';
+import 'spring_oscillator.dart';
 
 /// Source and exact learner inputs only. No recorded outputs or executable code.
 class ExperimentSnapshot {
   const ExperimentSnapshot._({
     required this.source,
     this.diffusion,
+    this.spring,
+    this.phase,
     this.step,
     this.pairs,
     this.xLabel,
@@ -18,10 +21,13 @@ class ExperimentSnapshot {
   static const maxPayloadLength = 12000;
   final String source;
   final DiffusionStudy? diffusion;
+  final SpringOscillator? spring;
+  final double? phase;
   final int? step;
   final String? pairs, xLabel, yLabel;
   final bool? showFit;
   bool get isDiffusion => diffusion != null;
+  bool get isSpring => spring != null;
 
   factory ExperimentSnapshot.diffusion({
     required String source,
@@ -29,6 +35,14 @@ class ExperimentSnapshot {
     required int step,
   }) => ExperimentSnapshot.decode(
     ExperimentSnapshot._(source: source, diffusion: study, step: step).encode(),
+  );
+
+  factory ExperimentSnapshot.spring({
+    required String source,
+    required SpringOscillator study,
+    required double phase,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, spring: study, phase: phase).encode(),
   );
 
   factory ExperimentSnapshot.data({
@@ -50,13 +64,22 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isDiffusion ? 'diffusion' : 'data',
+    'worksheet': isDiffusion
+        ? 'diffusion'
+        : isSpring
+        ? 'spring'
+        : 'data',
     'source': source,
     if (isDiffusion) ...{
       'left': diffusion!.left.toString(),
       'right': diffusion!.right.toString(),
       'exchange': diffusion!.exchange.toString(),
       'step': step,
+    } else if (isSpring) ...{
+      'mass': spring!.mass.toString(),
+      'stiffness': spring!.stiffness.toString(),
+      'amplitude': spring!.amplitude.toString(),
+      'phase': phase.toString(),
     } else ...{
       'pairs': pairs,
       'xLabel': xLabel,
@@ -76,7 +99,10 @@ class ExperimentSnapshot {
         data['kind'] != 'experiment')
       invalid();
     final worksheet = data['worksheet'];
-    if (worksheet != 'diffusion' && worksheet != 'data') invalid();
+    if (worksheet != 'diffusion' &&
+        worksheet != 'data' &&
+        worksheet != 'spring')
+      invalid();
     final common = {
       'version',
       'kind',
@@ -87,6 +113,11 @@ class ExperimentSnapshot {
         'right',
         'exchange',
         'step',
+      } else if (worksheet == 'spring') ...{
+        'mass',
+        'stiffness',
+        'amplitude',
+        'phase',
       } else ...{
         'pairs',
         'xLabel',
@@ -98,15 +129,27 @@ class ExperimentSnapshot {
       invalid();
     final source = data['source'];
     if (source is! String || source.length > 512) invalid();
+    double number(String key) {
+      final raw = data[key];
+      if (raw is! String || raw.length > 32) invalid();
+      final v = double.tryParse(raw);
+      if (v == null || !v.isFinite || v.toString() != raw) invalid();
+      return v;
+    }
+
+    if (worksheet == 'spring') {
+      SpringOscillator.parse(source);
+      final study = SpringOscillator(
+        mass: number('mass'),
+        stiffness: number('stiffness'),
+        amplitude: number('amplitude'),
+      );
+      final phase = number('phase');
+      study.at(phase);
+      return ExperimentSnapshot._(source: source, spring: study, phase: phase);
+    }
     if (worksheet == 'diffusion') {
       DiffusionStudy.parse(source);
-      double number(String key) {
-        final raw = data[key];
-        if (raw is! String || raw.length > 32) invalid();
-        final v = double.tryParse(raw);
-        if (v == null || !v.isFinite || v.toString() != raw) invalid();
-        return v;
-      }
 
       final step = data['step'];
       if (step is! int || step < 0 || step > DiffusionStudy.maxStep) invalid();
