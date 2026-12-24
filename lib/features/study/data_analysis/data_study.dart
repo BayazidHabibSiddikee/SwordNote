@@ -2,21 +2,121 @@ import 'dart:math' as math;
 
 typedef Observation = ({double x, double y});
 
+/// Neumaier summation reduces cancellation when positive and negative terms
+/// nearly balance. All inputs are already finite and bounded by the parser.
+double _sum(Iterable<double> values) {
+  var total = 0.0, correction = 0.0;
+  for (final v in values) {
+    final next = total + v;
+    correction += total.abs() >= v.abs()
+        ? (total - next) + v
+        : (v - next) + total;
+    total = next;
+  }
+  return total + correction;
+}
+
+class DescriptiveSummary {
+  const DescriptiveSummary._(
+    this.count,
+    this.minimum,
+    this.maximum,
+    this.mean,
+    this.median,
+    this.sampleVariance,
+  );
+  final int count;
+  final double minimum, maximum, mean, median, sampleVariance;
+  double get range => maximum - minimum;
+  double get sampleStandardDeviation => math.sqrt(sampleVariance);
+
+  factory DescriptiveSummary.fromValues(Iterable<double> observations) {
+    final sorted = observations.toList()..sort();
+    final count = sorted.length;
+    if (count < 2 || sorted.any((v) => !v.isFinite)) {
+      throw const FormatException(
+        'Summary requires at least two finite observations.',
+      );
+    }
+    final origin = sorted.first;
+    final offset = _sum(sorted.map((v) => v - origin)) / count;
+    // Use shifted deviations: subtracting a rounded absolute mean from a
+    // large, closely spaced value can introduce avoidable variance error.
+    final ss = _sum(
+      sorted.map((v) {
+        final d = (v - origin) - offset;
+        return d * d;
+      }),
+    );
+    final middle = count ~/ 2;
+    final median = count.isOdd
+        ? sorted[middle]
+        : sorted[middle - 1] + (sorted[middle] - sorted[middle - 1]) / 2;
+    return DescriptiveSummary._(
+      count,
+      sorted.first,
+      sorted.last,
+      _sum(sorted) / count,
+      median,
+      ss / (count - 1),
+    );
+  }
+}
+
 class LinearFit {
   const LinearFit({
     required this.originX,
     required this.offsetX,
-    required this.meanY,
+    required this.originY,
+    required this.offsetY,
     required this.slope,
     required this.rSquared,
+    required this.correlation,
   });
-  final double originX, offsetX, meanY, slope;
+  final double originX, offsetX, originY, offsetY, slope;
   double get meanX => originX + offsetX;
-  final double? rSquared;
+  double get meanY => originY + offsetY;
+  final double? rSquared, correlation;
   double get intercept => meanY - slope * meanX;
 
-  /// Centered evaluation avoids unnecessary cancellation at the observed x's.
-  double predict(double x) => meanY + slope * ((x - originX) - offsetX);
+  /// Work in centered coordinates. Residuals are evaluated before adding
+  /// the large absolute Y origin, preserving small model errors where possible.
+  double _relativePrediction(double x) =>
+      offsetY + slope * ((x - originX) - offsetX);
+  double predict(double x) => originY + _relativePrediction(x);
+  double residual(Observation p) => (p.y - originY) - _relativePrediction(p.x);
+}
+
+typedef ResidualObservation = ({
+  double x,
+  double observedY,
+  double? fittedY,
+  double? residual,
+});
+
+class DataDiagnostics {
+  DataDiagnostics._(this.x, this.y, this.fit, List<ResidualObservation> rows)
+    : rows = List.unmodifiable(rows);
+  final DescriptiveSummary x, y;
+  final LinearFit? fit;
+  final List<ResidualObservation> rows;
+  double? get sumSquaredErrors =>
+      fit == null ? null : _sum(rows.map((p) => p.residual! * p.residual!));
+  double? get rootMeanSquaredError =>
+      fit == null ? null : math.sqrt(sumSquaredErrors! / rows.length);
+  double? get meanAbsoluteError => fit == null
+      ? null
+      : _sum(rows.map((p) => p.residual!.abs())) / rows.length;
+  double? get maxAbsoluteResidual =>
+      fit == null ? null : rows.map((p) => p.residual!.abs()).reduce(math.max);
+
+  /// Fixed neutral column headings avoid executing user-entered spreadsheet
+  /// labels as formulas. Undefined calculated values remain empty fields.
+  String toCsv() => [
+    'row,x_observed,y_observed,y_fitted,residual_y_minus_fitted',
+    for (final (i, r) in rows.indexed)
+      '${i + 1},${r.x},${r.observedY},${r.fittedY ?? ''},${r.residual ?? ''}',
+  ].join('\n');
 }
 
 /// An explicit set of measured pairs, not inferred units, a causal model,
@@ -80,29 +180,55 @@ class DataStudy {
   double get maxX => points.map((p) => p.x).reduce(math.max);
   double get minY => points.map((p) => p.y).reduce(math.min);
   double get maxY => points.map((p) => p.y).reduce(math.max);
-  double get meanX => points.fold<double>(0, (a, p) => a + p.x) / points.length;
-  double get meanY => points.fold<double>(0, (a, p) => a + p.y) / points.length;
+  late final DescriptiveSummary summaryX = DescriptiveSummary.fromValues(
+    points.map((p) => p.x),
+  );
+  late final DescriptiveSummary summaryY = DescriptiveSummary.fromValues(
+    points.map((p) => p.y),
+  );
+  double get meanX => summaryX.mean;
+  double get meanY => summaryY.mean;
 
-  LinearFit? get fit {
+  late final LinearFit? fit = _computeFit();
+  LinearFit? _computeFit() {
     if (minX == maxX) return null;
     final ox = points.first.x, oy = points.first.y;
-    final mx = points.fold<double>(0, (a, p) => a + (p.x - ox)) / points.length;
-    final my = points.fold<double>(0, (a, p) => a + (p.y - oy)) / points.length;
-    var xx = 0.0, yy = 0.0, xy = 0.0;
-    for (final p in points) {
-      final dx = (p.x - ox) - mx, dy = (p.y - oy) - my;
-      xx += dx * dx;
-      yy += dy * dy;
-      xy += dx * dy;
-    }
+    final mx = _sum(points.map((p) => p.x - ox)) / points.length;
+    final my = _sum(points.map((p) => p.y - oy)) / points.length;
+    final dx = points.map((p) => (p.x - ox) - mx).toList();
+    final dy = points.map((p) => (p.y - oy) - my).toList();
+    final xx = _sum(dx.map((v) => v * v)), yy = _sum(dy.map((v) => v * v));
+    final xy = _sum(List.generate(points.length, (i) => dx[i] * dy[i]));
     final slope = minY == maxY ? 0.0 : xy / xx;
-    final r2 = minY == maxY ? null : (xy * xy / (xx * yy)).clamp(0.0, 1.0);
+    final correlation = minY == maxY
+        ? null
+        : (xy / math.sqrt(xx * yy)).clamp(-1.0, 1.0);
+    final r2 = correlation == null
+        ? null
+        : (correlation * correlation).clamp(0.0, 1.0);
     return LinearFit(
       originX: ox,
       offsetX: mx,
-      meanY: oy + my,
+      originY: oy,
+      offsetY: my,
       slope: slope,
       rSquared: r2,
+      correlation: correlation,
     );
   }
+
+  late final DataDiagnostics diagnostics = DataDiagnostics._(
+    summaryX,
+    summaryY,
+    fit,
+    [
+      for (final p in points)
+        (
+          x: p.x,
+          observedY: p.y,
+          fittedY: fit?.predict(p.x),
+          residual: fit?.residual(p),
+        ),
+    ],
+  );
 }

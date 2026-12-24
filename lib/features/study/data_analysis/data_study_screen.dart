@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'data_study.dart';
+import 'data_diagnostics_screen.dart';
 import 'data_csv_import.dart';
 import 'data_csv_import_screen.dart';
 import '../../science_lab/experiment_snapshot.dart';
@@ -272,6 +273,21 @@ class _DataStudyScreenState extends State<DataStudyScreen> {
                         ],
                       ),
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    key: const ValueKey('open-data-diagnostics'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => DataDiagnosticsScreen(
+                          study: study!,
+                          xLabel: x,
+                          yLabel: y,
+                        ),
+                      ),
+                    ),
+                    icon: const Icon(Icons.analytics_outlined),
+                    label: const Text('Explore statistics and residuals'),
                   ),
                   const SizedBox(height: 12),
                   Text(

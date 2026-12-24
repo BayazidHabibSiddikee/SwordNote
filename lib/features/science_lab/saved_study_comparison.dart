@@ -321,6 +321,23 @@ class StudyMetricSet {
     input('n', 'Observations', d.points.length);
     output('meanx', 'Mean X', d.meanX);
     output('meany', 'Mean Y', d.meanY);
+    output('medianx', 'Median X', d.summaryX.median);
+    output('mediany', 'Median Y', d.summaryY.median);
+    output(
+      'sdx',
+      'Sample standard deviation X',
+      d.summaryX.sampleStandardDeviation,
+    );
+    output(
+      'sdy',
+      'Sample standard deviation Y',
+      d.summaryY.sampleStandardDeviation,
+    );
+    output('rangeX', 'Range X', d.summaryX.range);
+    output('rangeY', 'Range Y', d.summaryY.range);
+    output('correlation', 'Pearson r', d.fit?.correlation);
+    output('rmse', 'Residual RMSE (n)', d.diagnostics.rootMeanSquaredError);
+    output('mae', 'Mean absolute residual', d.diagnostics.meanAbsoluteError);
     output('slope', 'Least-squares slope', d.fit?.slope);
     output('intercept', 'Intercept', d.fit?.intercept);
     output('r2', 'R²', d.fit?.rSquared);

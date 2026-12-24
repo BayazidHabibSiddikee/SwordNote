@@ -213,6 +213,10 @@ class StudyReport {
         'Saved pairs: ${experiment.pairs}',
         'Observations: ${d.points.length}',
         'Mean X: ${_n(d.meanX)}; mean Y: ${_n(d.meanY)}',
+        'Median X: ${_n(d.summaryX.median)}; median Y: ${_n(d.summaryY.median)}',
+        'X sample variance: ${_n(d.summaryX.sampleVariance)}; sample standard deviation: ${_n(d.summaryX.sampleStandardDeviation)}',
+        'Y sample variance: ${_n(d.summaryY.sampleVariance)}; sample standard deviation: ${_n(d.summaryY.sampleStandardDeviation)}',
+        'X range: ${_n(d.summaryX.range)}; Y range: ${_n(d.summaryY.range)} (sample variance uses n−1)',
         'Fit display: ${experiment.showFit! ? 'on' : 'off'}',
       ]);
       final fit = d.fit;
@@ -222,7 +226,10 @@ class StudyReport {
         lines.addAll([
           'Computed least-squares slope: ${_n(fit.slope)}',
           'Intercept: ${_n(fit.intercept)}',
-          'R²: ${_n(fit.rSquared)}',
+          'R²: ${_n(fit.rSquared)}; Pearson r: ${_n(fit.correlation)}',
+          'Residual definition: observed Y − fitted Y at each observed X.',
+          'Sum of squared residuals: ${_n(d.diagnostics.sumSquaredErrors)}; RMSE (divide by n before square root): ${_n(d.diagnostics.rootMeanSquaredError)}',
+          'Mean absolute residual: ${_n(d.diagnostics.meanAbsoluteError)}; largest absolute residual: ${_n(d.diagnostics.maxAbsoluteResidual)}',
         ]);
       }
       lines.add(
