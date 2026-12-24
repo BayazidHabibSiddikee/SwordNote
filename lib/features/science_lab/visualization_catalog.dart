@@ -6,6 +6,7 @@ import 'ideal_gas_study.dart';
 import 'ph_study.dart';
 import 'binomial_study.dart';
 import 'kinetics_study.dart';
+import 'thermal_study.dart';
 import '../biology/enzyme_study.dart';
 
 enum VisualSubject {
@@ -151,6 +152,24 @@ class VisualizationCatalog {
       SpringOscillator.example,
       'Ideal harmonic motion with energy and time plots.',
       keywords: 'SHM oscillation kinetic potential',
+    ),
+    VisualModelEntry(
+      'thermal-cooling',
+      VisualSubject.physics,
+      'Newtonian cooling',
+      ThermalStudy.example,
+      'Temperature and rate of change toward a fixed ambient temperature.',
+      keywords:
+          'thermal heat temperature cooling heating equilibrium exponential',
+    ),
+    VisualModelEntry(
+      'thermal-heating',
+      VisualSubject.physics,
+      'Newtonian heating',
+      ThermalStudy.heatingExample,
+      'A colder object approaches a warmer ambient temperature.',
+      keywords:
+          'thermal heat temperature cooling heating equilibrium exponential',
     ),
     VisualModelEntry(
       'projectile',

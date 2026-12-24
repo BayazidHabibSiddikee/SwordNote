@@ -112,6 +112,33 @@ class StudyMetricSet {
     }
     final e = entry.experiment;
     if (e == null) return null;
+    if (e.isThermal) {
+      final t = e.thermal!, s = t.atFraction(e.fraction!);
+      input(
+        'initial',
+        'Initial object temperature',
+        t.initialTemperature,
+        '°C',
+      );
+      input('ambient', 'Ambient temperature', t.ambientTemperature, '°C');
+      input('k', 'Relaxation constant', t.rateConstant, '1/s');
+      input('duration', 'Observation time', t.duration, 's');
+      input('time', 'Selected time', s.time, 's');
+      output('temperature', 'Object temperature', s.temperature, '°C');
+      output('gap', 'Signed temperature gap', s.gap, '°C');
+      output('rate', 'Temperature change rate', s.rate, '°C/s');
+      output(
+        'remaining',
+        'Remaining initial gap fraction',
+        s.remainingFraction,
+      );
+      output('tau', 'Time constant', t.timeConstant, 's');
+      output('half', 'Half-gap time constant', t.halfGapTime, 's');
+      return finish(
+        ['thermal'],
+        'Uniform-temperature Newtonian relaxation toward a fixed ambient. Calculated at each saved time; no measured material behavior.',
+      );
+    }
     if (e.isEnzyme) {
       final z = e.enzyme!, s = z.at(z.substrate);
       input('s', 'Substrate', z.substrate, 'mM');

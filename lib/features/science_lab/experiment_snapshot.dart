@@ -9,6 +9,7 @@ import 'ph_study.dart';
 import 'binomial_study.dart';
 import 'integral_snapshot.dart';
 import 'kinetics_study.dart';
+import 'thermal_study.dart';
 import '../biology/enzyme_study.dart';
 
 /// Source and exact learner inputs only. No recorded outputs or executable code.
@@ -24,6 +25,7 @@ class ExperimentSnapshot {
     this.integral,
     this.kinetics,
     this.enzyme,
+    this.thermal,
     this.gasAxis,
     this.fraction,
     this.phase,
@@ -45,6 +47,7 @@ class ExperimentSnapshot {
   final IntegralStudySnapshot? integral;
   final KineticsStudy? kinetics;
   final EnzymeStudy? enzyme;
+  final ThermalStudy? thermal;
   final GasAxis? gasAxis;
   final double? fraction;
   final double? phase;
@@ -60,6 +63,7 @@ class ExperimentSnapshot {
   bool get isIntegral => integral != null;
   bool get isKinetics => kinetics != null;
   bool get isEnzyme => enzyme != null;
+  bool get isThermal => thermal != null;
 
   factory ExperimentSnapshot.diffusion({
     required String source,
@@ -126,6 +130,18 @@ class ExperimentSnapshot {
     ).encode(),
   );
 
+  factory ExperimentSnapshot.thermal({
+    required String source,
+    required ThermalStudy study,
+    required double fraction,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(
+      source: source,
+      thermal: study,
+      fraction: fraction,
+    ).encode(),
+  );
+
   factory ExperimentSnapshot.enzyme({
     required String source,
     required EnzymeStudy study,
@@ -152,7 +168,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isEnzyme
+    'worksheet': isThermal
+        ? 'thermal'
+        : isEnzyme
         ? 'enzyme'
         : isKinetics
         ? 'kinetics'
@@ -172,7 +190,13 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isEnzyme) ...{
+    if (isThermal) ...{
+      'initialTemperature': thermal!.initialTemperature.toString(),
+      'ambientTemperature': thermal!.ambientTemperature.toString(),
+      'rateConstant': thermal!.rateConstant.toString(),
+      'duration': thermal!.duration.toString(),
+      'fraction': fraction.toString(),
+    } else if (isEnzyme) ...{
       'substrate': enzyme!.substrate.toString(),
       'km': enzyme!.km.toString(),
       'vmax': enzyme!.vmax.toString(),
@@ -245,14 +269,21 @@ class ExperimentSnapshot {
         worksheet != 'binomial' &&
         worksheet != 'integral' &&
         worksheet != 'kinetics' &&
-        worksheet != 'enzyme')
+        worksheet != 'enzyme' &&
+        worksheet != 'thermal')
       invalid();
     final common = {
       'version',
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'enzyme') ...{
+      if (worksheet == 'thermal') ...{
+        'initialTemperature',
+        'ambientTemperature',
+        'rateConstant',
+        'duration',
+        'fraction',
+      } else if (worksheet == 'enzyme') ...{
         'substrate',
         'km',
         'vmax',
@@ -316,6 +347,22 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'thermal') {
+      ThermalStudy.parse(source);
+      final study = ThermalStudy(
+        initialTemperature: number('initialTemperature'),
+        ambientTemperature: number('ambientTemperature'),
+        rateConstant: number('rateConstant'),
+        duration: number('duration'),
+      );
+      final fraction = number('fraction');
+      study.atFraction(fraction);
+      return ExperimentSnapshot._(
+        source: source,
+        thermal: study,
+        fraction: fraction,
+      );
+    }
     if (worksheet == 'enzyme') {
       EnzymeStudy.parse(source);
       final study = EnzymeStudy(

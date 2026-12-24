@@ -142,6 +142,16 @@ class SavedStudyEntry {
             String extra = '',
           }) =>
               entry(s, title, subtitle, e.source, extra: extra, experiment: e);
+          if (e.isThermal) {
+            final t = e.thermal!;
+            return exp(
+              SavedStudySubject.physics,
+              'Thermal relaxation experiment',
+              '${t.direction} · T₀ = ${t.initialTemperature} °C · Ta = ${t.ambientTemperature} °C\nk = ${t.rateConstant} 1/s · t = ${t.atFraction(e.fraction!).time} s',
+              extra:
+                  'Newtonian heating cooling thermal equilibrium time = ${t.duration} s',
+            );
+          }
           if (e.isEnzyme) {
             final z = e.enzyme!;
             return exp(

@@ -26,7 +26,22 @@ class StudyReport {
     final formula = entry.formula;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isEnzyme) {
+    if (experiment != null && experiment.isThermal) {
+      title = 'Thermal relaxation study';
+      source = experiment.source;
+      final t = experiment.thermal!, s = t.atFraction(experiment.fraction!);
+      lines.addAll([
+        'Equation: T(t) = Ta + (T₀ − Ta) exp(−kt)',
+        'Saved initial temperature: ${_n(t.initialTemperature)} °C; ambient: ${_n(t.ambientTemperature)} °C',
+        'Saved relaxation constant: ${_n(t.rateConstant)} 1/s',
+        'Observation time: ${_n(t.duration)} s; selected time: ${_n(s.time)} s',
+        'Computed object temperature: ${_n(s.temperature)} °C (${t.direction})',
+        'Signed temperature gap: ${_n(s.gap)} °C; change rate: ${_n(s.rate)} °C/s',
+        'Remaining initial gap fraction: ${_n(s.remainingFraction)}',
+        'Time constant: ${_n(t.timeConstant)} s; half-gap time constant: ${_n(t.halfGapTime)} s',
+        'Assumptions: uniform object temperature, constant ambient and positive k, no phase change, heat generation or radiation model. Calculated teaching model, not measured data or material-specific prediction.',
+      ]);
+    } else if (experiment != null && experiment.isEnzyme) {
       title = 'Enzyme saturation study';
       source = experiment.source;
       final e = experiment.enzyme!, s = e.at(e.substrate);

@@ -19,6 +19,7 @@ import 'ideal_gas_study_screen.dart';
 import 'ph_study_screen.dart';
 import 'binomial_study_screen.dart';
 import 'kinetics_study_screen.dart';
+import 'thermal_study_screen.dart';
 import '../biology/enzyme_study_screen.dart';
 import '../biology/diffusion_study_screen.dart';
 import '../study/data_analysis/data_study_screen.dart';
@@ -149,7 +150,14 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isEnzyme
+        builder: (_) => snapshot.isThermal
+            ? ThermalStudyScreen(
+                initial: snapshot.thermal!,
+                source: snapshot.source,
+                initialFraction: snapshot.fraction!,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isEnzyme
             ? EnzymeStudyScreen(
                 initial: snapshot.enzyme!,
                 source: snapshot.source,
