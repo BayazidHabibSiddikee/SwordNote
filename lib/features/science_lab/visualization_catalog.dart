@@ -1,0 +1,318 @@
+import '../biology/diffusion_study.dart';
+import '../study/data_analysis/data_study.dart';
+import 'rc_charge_study.dart';
+import 'spring_oscillator.dart';
+
+enum VisualSubject {
+  physics('Physics'),
+  electrical('Electrical'),
+  chemistry('Chemistry'),
+  biology('Biology'),
+  mathematics('Mathematics'),
+  data('Data analysis');
+
+  const VisualSubject(this.label);
+  final String label;
+}
+
+class VisualModelEntry {
+  const VisualModelEntry(
+    this.id,
+    this.subject,
+    this.title,
+    this.example,
+    this.description, {
+    this.keywords = '',
+    this.saveable = true,
+  });
+  final String id, title, example, description, keywords;
+  final VisualSubject subject;
+
+  /// Ability to save adjusted inputs when opened from a notebook.
+  final bool saveable;
+
+  bool matches(String query) {
+    final tokens = query
+        .trim()
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .where((s) => s.isNotEmpty);
+    final searchable = '$title $example $description $keywords ${subject.label}'
+        .toLowerCase();
+    return tokens.every(searchable.contains);
+  }
+}
+
+/// Explicit, supported examples only. Catalog retrieval never invents an
+/// equation, changes a student's input, or claims to parse natural language.
+class VisualizationCatalog {
+  static const entries = <VisualModelEntry>[
+    VisualModelEntry(
+      'weight',
+      VisualSubject.physics,
+      'Weight and gravity',
+      'F = mg',
+      'Change mass and gravity; explore the force and graph.',
+      keywords: 'newton gravitational mass',
+    ),
+    VisualModelEntry(
+      'newton',
+      VisualSubject.physics,
+      'Newton’s second law',
+      'F = ma',
+      'Force, mass and acceleration.',
+      keywords: 'motion dynamics',
+    ),
+    VisualModelEntry(
+      'kinetic',
+      VisualSubject.physics,
+      'Kinetic energy',
+      'K = ½mv²',
+      'Energy as mass or speed changes.',
+      keywords: 'work energy velocity',
+    ),
+    VisualModelEntry(
+      'work',
+      VisualSubject.physics,
+      'Net work from rest',
+      'W = 1/2 mv²',
+      'Work-energy relationship from rest.',
+      keywords: 'work kinetic velocity',
+    ),
+    VisualModelEntry(
+      'potential',
+      VisualSubject.physics,
+      'Gravitational potential energy',
+      'E = mgh',
+      'Mass, height and gravity.',
+      keywords: 'energy',
+    ),
+    VisualModelEntry(
+      'momentum',
+      VisualSubject.physics,
+      'Linear momentum',
+      'p = mv',
+      'Momentum against mass and speed.',
+    ),
+    VisualModelEntry(
+      'density',
+      VisualSubject.physics,
+      'Density',
+      'ρ = m/V',
+      'Mass and volume; nonzero volume.',
+      keywords: 'rho',
+    ),
+    VisualModelEntry(
+      'speed',
+      VisualSubject.physics,
+      'Average speed',
+      'v = d/t',
+      'Distance divided by elapsed time.',
+    ),
+    VisualModelEntry(
+      'pressure',
+      VisualSubject.physics,
+      'Contact pressure',
+      'P = F/A',
+      'Force spread over area.',
+    ),
+    VisualModelEntry(
+      'hooke',
+      VisualSubject.physics,
+      'Hooke’s law',
+      'F = kx',
+      'Spring force magnitude and displacement.',
+      keywords: 'spring elastic',
+    ),
+    VisualModelEntry(
+      'wave',
+      VisualSubject.physics,
+      'Wave speed',
+      'v = fλ',
+      'Frequency and wavelength.',
+      keywords: 'waves lambda',
+    ),
+    VisualModelEntry(
+      'frequency',
+      VisualSubject.physics,
+      'Frequency and period',
+      'f = 1/T',
+      'Inverse relationship between time and frequency.',
+    ),
+    VisualModelEntry(
+      'spring',
+      VisualSubject.physics,
+      'Spring oscillator',
+      SpringOscillator.example,
+      'Ideal harmonic motion with energy and time plots.',
+      keywords: 'SHM oscillation kinetic potential',
+    ),
+    VisualModelEntry(
+      'projectile',
+      VisualSubject.physics,
+      'Projectile motion',
+      'Projectile at 20 m/s at 30 degrees',
+      'Ideal level-ground motion without air drag.',
+      saveable: false,
+    ),
+    VisualModelEntry(
+      'pendulum',
+      VisualSubject.physics,
+      'Small-angle pendulum',
+      'Pendulum length 1.5 m, amplitude 10 degrees',
+      'Ideal Earth-gravity pendulum.',
+      saveable: false,
+    ),
+    VisualModelEntry(
+      'ohm',
+      VisualSubject.electrical,
+      'Ohm’s law',
+      'V = IR',
+      'Voltage, resistance and current.',
+      keywords: 'circuit resistor',
+    ),
+    VisualModelEntry(
+      'power',
+      VisualSubject.electrical,
+      'Electrical power',
+      'P = VI',
+      'Power against voltage or current.',
+      keywords: 'electric watt',
+    ),
+    VisualModelEntry(
+      'rc',
+      VisualSubject.electrical,
+      'RC capacitor charging',
+      RcChargeStudy.example,
+      'Voltage, current, charge, stored energy and time constant.',
+      keywords: 'resistor capacitor circuit electronics',
+    ),
+    VisualModelEntry(
+      'molarity',
+      VisualSubject.chemistry,
+      'Molar concentration',
+      'c = n/V',
+      'Moles per litre of solution.',
+    ),
+    VisualModelEntry(
+      'moles',
+      VisualSubject.chemistry,
+      'Amount of substance',
+      'n = m/M',
+      'Convert mass and molar mass to moles.',
+    ),
+    VisualModelEntry(
+      'mass',
+      VisualSubject.chemistry,
+      'Mass from moles',
+      'm = nM',
+      'Compute mass from moles and molar mass.',
+    ),
+    VisualModelEntry(
+      'composition',
+      VisualSubject.chemistry,
+      'Compound composition',
+      'Composition of NaCl',
+      'Atom counts, molar mass and element mass percentages.',
+    ),
+    VisualModelEntry(
+      'molar-mass',
+      VisualSubject.chemistry,
+      'Molar mass',
+      'Molar mass of Ca(OH)2',
+      'Compute formula mass using atomic weights.',
+    ),
+    VisualModelEntry(
+      'dilution',
+      VisualSubject.chemistry,
+      'Concentration and dilution',
+      'Concentration of NaCl',
+      'Ideal concentration changes with conserved solute.',
+    ),
+    VisualModelEntry(
+      'geometry',
+      VisualSubject.chemistry,
+      'Molecular geometry',
+      'Show the molecular geometry of NH3',
+      'Supported molecular structures; no arbitrary geometry prediction.',
+      saveable: false,
+    ),
+    VisualModelEntry(
+      'reaction',
+      VisualSubject.chemistry,
+      'Balanced reaction',
+      'N2 + 3H2 -> 2NH3',
+      'Conserved atoms, not reaction rate or mechanism.',
+      saveable: false,
+    ),
+    VisualModelEntry(
+      'combustion',
+      VisualSubject.chemistry,
+      'Balanced methane reaction',
+      'CH4 + 2O2 -> CO2 + 2H2O',
+      'Illustrative balanced atom rearrangement only.',
+      saveable: false,
+    ),
+    VisualModelEntry(
+      'diffusion',
+      VisualSubject.biology,
+      'Diffusion between compartments',
+      DiffusionStudy.example,
+      'Ideal exchange and conservation towards equilibrium.',
+      keywords: 'membrane concentration gradient cells',
+    ),
+    VisualModelEntry(
+      'vector',
+      VisualSubject.mathematics,
+      'Cartesian vector addition',
+      'Vectors (3, 4) + (-1, 2)',
+      'Vector geometry, magnitude, products and angle.',
+    ),
+    VisualModelEntry(
+      'quadratic',
+      VisualSubject.mathematics,
+      'Quadratic function',
+      'y = x²',
+      'Graph an explicit quadratic relationship.',
+      keywords: 'parabola algebra',
+    ),
+    VisualModelEntry(
+      'reciprocal',
+      VisualSubject.mathematics,
+      'Reciprocal function',
+      'y = 1/x',
+      'Explore a graph with an undefined point.',
+      keywords: 'rational asymptote algebra',
+    ),
+    VisualModelEntry(
+      'parameter',
+      VisualSubject.mathematics,
+      'Parameterized function',
+      'z = 2*x + a',
+      'Explore a variable and editable parameter.',
+      keywords: 'linear slope algebra',
+    ),
+    VisualModelEntry(
+      'sine',
+      VisualSubject.mathematics,
+      'Sine function',
+      'y = sin(x)',
+      'Plot a trigonometric relationship.',
+      keywords: 'trigonometry oscillation',
+    ),
+    VisualModelEntry(
+      'scatter',
+      VisualSubject.data,
+      'Paired data and linear fit',
+      DataStudy.example,
+      'Scatter plot, means and descriptive least-squares fit.',
+      keywords: 'statistics regression observations correlation',
+    ),
+  ];
+  static List<VisualModelEntry> find(String query, VisualSubject? subject) =>
+      List.unmodifiable(
+        entries.where(
+          (e) => (subject == null || e.subject == subject) && e.matches(query),
+        ),
+      );
+}

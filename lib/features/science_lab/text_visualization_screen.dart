@@ -24,6 +24,7 @@ import 'spring_oscillator.dart';
 import 'spring_oscillator_screen.dart';
 import 'rc_charge_study.dart';
 import 'rc_charge_study_screen.dart';
+import 'visualization_catalog_screen.dart';
 
 class TextVisualizationScreen extends StatefulWidget {
   const TextVisualizationScreen({
@@ -47,6 +48,7 @@ class TextVisualizationScreen extends StatefulWidget {
 
 class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   late final TextEditingController _text;
+  final _composerKey = GlobalKey();
   late final List<RecognizedCandidate> _candidates;
   final _parser = VisualizationParser();
   final _formulaParser = FormulaParser();
@@ -183,6 +185,45 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     });
   }
 
+  Future<void> _browseCatalog() async {
+    FocusScope.of(context).unfocus();
+    final example = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const VisualizationCatalogScreen()),
+    );
+    if (!mounted || example == null || example == _text.text) return;
+    if (_text.text.trim().isNotEmpty) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('Replace current visualization input?'),
+          content: const Text(
+            'Only this temporary input will change. Your original notebook text and ink stay unchanged.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('Keep input'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('Use example'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || replace != true) return;
+    }
+    _choose(example);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _composerKey.currentContext;
+      if (mounted && target != null)
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 200),
+        );
+    });
+  }
+
   void _visualize() {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
@@ -312,241 +353,258 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Text to visualize')),
+    appBar: AppBar(
+      title: const Text('Text to visualize'),
+      actions: [
+        IconButton(
+          tooltip: 'Browse visualization library',
+          onPressed: _browseCatalog,
+          icon: const Icon(Icons.grid_view_outlined),
+        ),
+      ],
+    ),
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
-          child: ListView(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-            children: [
-              const Text(
-                'UNDERSTAND, NOT MEMORIZE',
-                style: TextStyle(
-                  color: AppTheme.accentText,
-                  letterSpacing: 1.3,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Make a problem visible.',
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Type, paste, or review recognized text before creating a local model.',
-              ),
-              if (_candidates.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                Text(
-                  'From your notebook',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
                 const Text(
-                  'Select one exact recognized line, then review it. Your original ink is unchanged.',
+                  'UNDERSTAND, NOT MEMORIZE',
+                  style: TextStyle(
+                    color: AppTheme.accentText,
+                    letterSpacing: 1.3,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 8),
-                for (final candidate in _candidates)
-                  Card(
-                    child: ListTile(
-                      key: ValueKey('recognized-line-${candidate.lineNumber}'),
-                      title: Text(
-                        candidate.text,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      subtitle: Text('Line ${candidate.lineNumber}'),
-                      trailing: const Icon(Icons.arrow_forward),
-                      onTap: () => _choose(candidate.text),
-                    ),
+                Text(
+                  'Make a problem visible.',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Type, paste, or review recognized text before creating a local model.',
+                ),
+                if (_candidates.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    'From your notebook',
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
-              ],
-              const SizedBox(height: 16),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Text(
-                        'YOUR STEM QUESTION',
-                        style: TextStyle(
-                          color: AppTheme.muted,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12,
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Select one exact recognized line, then review it. Your original ink is unchanged.',
+                  ),
+                  const SizedBox(height: 8),
+                  for (final candidate in _candidates)
+                    Card(
+                      child: ListTile(
+                        key: ValueKey(
+                          'recognized-line-${candidate.lineNumber}',
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      TextField(
-                        key: const ValueKey('visualization-input'),
-                        controller: _text,
-                        minLines: 3,
-                        maxLines: 5,
-                        maxLength: 512,
-                        decoration: InputDecoration(
-                          hintText: 'F = mg, y = sin(x), or molar mass of H2O',
-                          labelText: 'One complete equation or question',
-                          errorText: _error,
-                          errorMaxLines: 5,
+                        title: Text(
+                          candidate.text,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        onChanged: (_) => setState(_validate),
+                        subtitle: Text('Line ${candidate.lineNumber}'),
+                        trailing: const Icon(Icons.arrow_forward),
+                        onTap: () => _choose(candidate.text),
                       ),
-                      if (_request != null ||
-                          _formula != null ||
-                          _composition != null ||
-                          _vector != null ||
-                          _concentration != null ||
-                          _diffusion != null ||
-                          _data != null ||
-                          _spring != null ||
-                          _rc != null) ...[
+                    ),
+                ],
+                const SizedBox(height: 16),
+                Card(
+                  key: _composerKey,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Text(
+                          'YOUR STEM QUESTION',
+                          style: TextStyle(
+                            color: AppTheme.muted,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                        ),
                         const SizedBox(height: 8),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: AppTheme.elevated,
-                            borderRadius: BorderRadius.circular(12),
+                        TextField(
+                          key: const ValueKey('visualization-input'),
+                          controller: _text,
+                          minLines: 3,
+                          maxLines: 5,
+                          maxLength: 512,
+                          decoration: InputDecoration(
+                            hintText:
+                                'F = mg, y = sin(x), or molar mass of H2O',
+                            labelText: 'One complete equation or question',
+                            errorText: _error,
+                            errorMaxLines: 5,
                           ),
-                          padding: const EdgeInsets.all(12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Row(
-                                children: [
-                                  Icon(
-                                    Icons.check_circle_outline,
-                                    color: AppTheme.success,
-                                    size: 20,
-                                  ),
-                                  SizedBox(width: 8),
-                                  Text(
-                                    'Validated input',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: AppTheme.success,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 5),
-                              Text(
-                                _rc != null
-                                    ? 'Ideal series RC charging'
-                                    : _spring != null
-                                    ? 'Ideal spring oscillator'
-                                    : _data != null
-                                    ? '${_data!.points.length} paired observations'
-                                    : _diffusion != null
-                                    ? 'Two-compartment diffusion'
-                                    : _concentration != null
-                                    ? 'Concentration of ${_concentration!.composition.formula}'
-                                    : _vector != null
-                                    ? 'Two Cartesian vectors'
-                                    : _composition != null
-                                    ? 'Composition of ${_composition!.formula}'
-                                    : _formula?.equation ?? _summary(_request!),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                _rc != null
-                                    ? 'Calculated capacitor voltage, current and time constant.'
-                                    : _spring != null
-                                    ? 'Computed motion and energy exchange.'
-                                    : _data != null
-                                    ? 'Local scatter plot, means and least-squares fit.'
-                                    : _diffusion != null
-                                    ? 'Local solute exchange with conservation and equilibrium.'
-                                    : _concentration != null
-                                    ? 'Local concentration, volume and dilution calculations.'
-                                    : _vector != null
-                                    ? 'Local vector addition, magnitude, products and angles.'
-                                    : _composition != null
-                                    ? 'Local formula-unit atom counts, estimated molar mass and mass percentages.'
-                                    : _formula?.description ??
-                                          _request!.description,
-                                style: const TextStyle(
-                                  color: AppTheme.muted,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
+                          onChanged: (_) => setState(_validate),
                         ),
-                      ],
-                      const SizedBox(height: 12),
-                      FilledButton.icon(
-                        key: const ValueKey('visualize-submit'),
-                        onPressed:
-                            _request != null ||
-                                _formula != null ||
-                                _composition != null ||
-                                _vector != null ||
-                                _concentration != null ||
-                                _diffusion != null ||
-                                _data != null ||
-                                _spring != null ||
-                                _rc != null
-                            ? _visualize
-                            : null,
-                        icon: const Icon(Icons.play_circle_outline),
-                        label: const Text('Visualize'),
-                      ),
-                      if (_request == null &&
-                          _formula == null &&
-                          _composition == null &&
-                          _vector == null &&
-                          _concentration == null &&
-                          _diffusion == null &&
-                          _data == null &&
-                          _spring == null &&
-                          _rc == null)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 8),
-                          child: Text(
-                            'Enter one supported problem to enable visualization.',
-                            style: TextStyle(
-                              color: AppTheme.muted,
-                              fontSize: 12,
+                        if (_request != null ||
+                            _formula != null ||
+                            _composition != null ||
+                            _vector != null ||
+                            _concentration != null ||
+                            _diffusion != null ||
+                            _data != null ||
+                            _spring != null ||
+                            _rc != null) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            decoration: BoxDecoration(
+                              color: AppTheme.elevated,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Row(
+                                  children: [
+                                    Icon(
+                                      Icons.check_circle_outline,
+                                      color: AppTheme.success,
+                                      size: 20,
+                                    ),
+                                    SizedBox(width: 8),
+                                    Text(
+                                      'Validated input',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.success,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  _rc != null
+                                      ? 'Ideal series RC charging'
+                                      : _spring != null
+                                      ? 'Ideal spring oscillator'
+                                      : _data != null
+                                      ? '${_data!.points.length} paired observations'
+                                      : _diffusion != null
+                                      ? 'Two-compartment diffusion'
+                                      : _concentration != null
+                                      ? 'Concentration of ${_concentration!.composition.formula}'
+                                      : _vector != null
+                                      ? 'Two Cartesian vectors'
+                                      : _composition != null
+                                      ? 'Composition of ${_composition!.formula}'
+                                      : _formula?.equation ??
+                                            _summary(_request!),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  _rc != null
+                                      ? 'Calculated capacitor voltage, current and time constant.'
+                                      : _spring != null
+                                      ? 'Computed motion and energy exchange.'
+                                      : _data != null
+                                      ? 'Local scatter plot, means and least-squares fit.'
+                                      : _diffusion != null
+                                      ? 'Local solute exchange with conservation and equilibrium.'
+                                      : _concentration != null
+                                      ? 'Local concentration, volume and dilution calculations.'
+                                      : _vector != null
+                                      ? 'Local vector addition, magnitude, products and angles.'
+                                      : _composition != null
+                                      ? 'Local formula-unit atom counts, estimated molar mass and mass percentages.'
+                                      : _formula?.description ??
+                                            _request!.description,
+                                  style: const TextStyle(
+                                    color: AppTheme.muted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
+                        ],
+                        const SizedBox(height: 12),
+                        FilledButton.icon(
+                          key: const ValueKey('visualize-submit'),
+                          onPressed:
+                              _request != null ||
+                                  _formula != null ||
+                                  _composition != null ||
+                                  _vector != null ||
+                                  _concentration != null ||
+                                  _diffusion != null ||
+                                  _data != null ||
+                                  _spring != null ||
+                                  _rc != null
+                              ? _visualize
+                              : null,
+                          icon: const Icon(Icons.play_circle_outline),
+                          label: const Text('Visualize'),
                         ),
-                    ],
+                        if (_request == null &&
+                            _formula == null &&
+                            _composition == null &&
+                            _vector == null &&
+                            _concentration == null &&
+                            _diffusion == null &&
+                            _data == null &&
+                            _spring == null &&
+                            _rc == null)
+                          const Padding(
+                            padding: EdgeInsets.only(top: 8),
+                            child: Text(
+                              'Enter one supported problem to enable visualization.',
+                              style: TextStyle(
+                                color: AppTheme.muted,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                'Try a supported example',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              for (final example in [
-                RcChargeStudy.example,
-                SpringOscillator.example,
-                DataStudy.example,
-                DiffusionStudy.example,
-                'Concentration of NaCl',
-                'Vectors (3, 4) + (-1, 2)',
-                'Molar mass of Ca(OH)2',
-                'Composition of NaCl',
-                ...FormulaParser.examples,
-                ...VisualizationParser.examples,
-              ])
+                const SizedBox(height: 20),
                 Card(
-                  child: ListTile(
-                    title: Text(example),
-                    trailing: const Icon(Icons.arrow_upward),
-                    onTap: () => _choose(example),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Explore supported models',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const Text(
+                          'Browse physics, electricity, chemistry, biology, mathematics and data analysis. Search a topic and load an example without memorizing its syntax.',
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          key: const ValueKey('open-visual-catalog'),
+                          onPressed: _browseCatalog,
+                          icon: const Icon(Icons.grid_view_outlined),
+                          label: const Text('Browse visualization library'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              const SizedBox(height: 12),
-              const Text(
-                'Supported physics and chemistry formulas and explicit mathematical equations produce real editable models and plots. Unknown physical meanings remain unspecified. Vector addition, motion, molecule geometry, formula composition, balanced reactions, spring oscillation, RC charging, a two-compartment diffusion model and paired-observation data analysis are also supported.',
-                style: TextStyle(color: AppTheme.muted),
-              ),
-            ],
+                const SizedBox(height: 12),
+                const Text(
+                  'Supported physics and chemistry formulas and explicit mathematical equations produce real editable models and plots. Unknown physical meanings remain unspecified. Vector addition, motion, molecule geometry, formula composition, balanced reactions, spring oscillation, RC charging, a two-compartment diffusion model and paired-observation data analysis are also supported.',
+                  style: TextStyle(color: AppTheme.muted),
+                ),
+              ],
+            ),
           ),
         ),
       ),
