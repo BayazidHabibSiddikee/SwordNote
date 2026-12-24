@@ -12,6 +12,7 @@ import 'vector_study_screen.dart';
 import 'chemistry_snapshot.dart';
 import 'experiment_snapshot.dart';
 import 'spring_oscillator_screen.dart';
+import 'rc_charge_study_screen.dart';
 import '../biology/diffusion_study_screen.dart';
 import '../study/data_analysis/data_study_screen.dart';
 import 'chemical_composition_screen.dart';
@@ -122,7 +123,14 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isSpring
+        builder: (_) => snapshot.isRc
+            ? RcChargeStudyScreen(
+                initial: snapshot.rc!,
+                source: snapshot.source,
+                initialFraction: snapshot.fraction!,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isSpring
             ? SpringOscillatorScreen(
                 initial: snapshot.spring!,
                 source: snapshot.source,
@@ -200,7 +208,7 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Keep experiments with this note. Saved equations, vector, chemistry, diffusion, spring and data studies stay on this device. Other science animations can be explored but not saved yet.',
+                  'Keep experiments with this note. Saved equations, vector, chemistry, diffusion, spring, RC and data studies stay on this device. Other science animations can be explored but not saved yet.',
                 ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
@@ -283,14 +291,18 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
       return Card(
         child: ListTile(
           title: Text(
-            experiment.isSpring
+            experiment.isRc
+                ? 'RC charging experiment'
+                : experiment.isSpring
                 ? 'Spring oscillator experiment'
                 : experiment.isDiffusion
                 ? 'Diffusion experiment'
                 : 'Data analysis experiment',
           ),
           subtitle: Text(
-            experiment.isSpring
+            experiment.isRc
+                ? '${experiment.source}\nV = ${experiment.rc!.voltage} V · R = ${experiment.rc!.resistance} ohm · C = ${experiment.rc!.capacitanceUf} uF'
+                : experiment.isSpring
                 ? '${experiment.source}\nm = ${experiment.spring!.mass} kg · k = ${experiment.spring!.stiffness} N/m · A = ${experiment.spring!.amplitude} m'
                 : experiment.isDiffusion
                 ? '${experiment.source}\nStep ${experiment.step} · exchange ${experiment.diffusion!.exchange * 100}%'

@@ -3,6 +3,7 @@ import 'dart:convert';
 import '../biology/diffusion_study.dart';
 import '../study/data_analysis/data_study.dart';
 import 'spring_oscillator.dart';
+import 'rc_charge_study.dart';
 
 /// Source and exact learner inputs only. No recorded outputs or executable code.
 class ExperimentSnapshot {
@@ -10,6 +11,8 @@ class ExperimentSnapshot {
     required this.source,
     this.diffusion,
     this.spring,
+    this.rc,
+    this.fraction,
     this.phase,
     this.step,
     this.pairs,
@@ -22,12 +25,15 @@ class ExperimentSnapshot {
   final String source;
   final DiffusionStudy? diffusion;
   final SpringOscillator? spring;
+  final RcChargeStudy? rc;
+  final double? fraction;
   final double? phase;
   final int? step;
   final String? pairs, xLabel, yLabel;
   final bool? showFit;
   bool get isDiffusion => diffusion != null;
   bool get isSpring => spring != null;
+  bool get isRc => rc != null;
 
   factory ExperimentSnapshot.diffusion({
     required String source,
@@ -43,6 +49,18 @@ class ExperimentSnapshot {
     required double phase,
   }) => ExperimentSnapshot.decode(
     ExperimentSnapshot._(source: source, spring: study, phase: phase).encode(),
+  );
+
+  factory ExperimentSnapshot.rc({
+    required String source,
+    required RcChargeStudy study,
+    required double fraction,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(
+      source: source,
+      rc: study,
+      fraction: fraction,
+    ).encode(),
   );
 
   factory ExperimentSnapshot.data({
@@ -68,6 +86,8 @@ class ExperimentSnapshot {
         ? 'diffusion'
         : isSpring
         ? 'spring'
+        : isRc
+        ? 'rc'
         : 'data',
     'source': source,
     if (isDiffusion) ...{
@@ -80,6 +100,11 @@ class ExperimentSnapshot {
       'stiffness': spring!.stiffness.toString(),
       'amplitude': spring!.amplitude.toString(),
       'phase': phase.toString(),
+    } else if (isRc) ...{
+      'voltage': rc!.voltage.toString(),
+      'resistance': rc!.resistance.toString(),
+      'capacitanceUf': rc!.capacitanceUf.toString(),
+      'fraction': fraction.toString(),
     } else ...{
       'pairs': pairs,
       'xLabel': xLabel,
@@ -101,7 +126,8 @@ class ExperimentSnapshot {
     final worksheet = data['worksheet'];
     if (worksheet != 'diffusion' &&
         worksheet != 'data' &&
-        worksheet != 'spring')
+        worksheet != 'spring' &&
+        worksheet != 'rc')
       invalid();
     final common = {
       'version',
@@ -118,6 +144,11 @@ class ExperimentSnapshot {
         'stiffness',
         'amplitude',
         'phase',
+      } else if (worksheet == 'rc') ...{
+        'voltage',
+        'resistance',
+        'capacitanceUf',
+        'fraction',
       } else ...{
         'pairs',
         'xLabel',
@@ -137,6 +168,21 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'rc') {
+      RcChargeStudy.parse(source);
+      final study = RcChargeStudy(
+        voltage: number('voltage'),
+        resistance: number('resistance'),
+        capacitanceUf: number('capacitanceUf'),
+      );
+      final fraction = number('fraction');
+      study.at(fraction);
+      return ExperimentSnapshot._(
+        source: source,
+        rc: study,
+        fraction: fraction,
+      );
+    }
     if (worksheet == 'spring') {
       SpringOscillator.parse(source);
       final study = SpringOscillator(

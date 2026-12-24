@@ -20,7 +20,22 @@ class StudyReport {
     final formula = pin.snapshot;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isSpring) {
+    if (experiment != null && experiment.isRc) {
+      title = 'RC charging study';
+      source = experiment.source;
+      final rc = experiment.rc!;
+      final state = rc.at(experiment.fraction!);
+      lines.addAll([
+        'Saved source: ${_n(rc.voltage)} V',
+        'Saved resistance: ${_n(rc.resistance)} ohm',
+        'Saved capacitance: ${_n(rc.capacitanceUf)} µF',
+        'Time constant: ${_n(rc.tau)} s; simulated time: ${_n(state.time)} s',
+        'Capacitor voltage: ${_n(state.vc)} V; resistor voltage: ${_n(state.vr)} V',
+        'Current: ${_n(state.currentMa)} mA; charge: ${_n(state.chargeUc)} µC',
+        'Stored capacitor energy: ${_n(state.energyMj)} mJ',
+        'Assumptions: initially uncharged ideal series RC, constant DC supply, no leakage or parasitics; calculated model, not measured data.',
+      ]);
+    } else if (experiment != null && experiment.isSpring) {
       title = 'Spring oscillator study';
       source = experiment.source;
       final spring = experiment.spring!;
