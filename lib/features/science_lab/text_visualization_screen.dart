@@ -33,6 +33,8 @@ import 'binomial_study.dart';
 import 'binomial_study_screen.dart';
 import 'kinetics_study.dart';
 import 'kinetics_study_screen.dart';
+import '../biology/enzyme_study.dart';
+import '../biology/enzyme_study_screen.dart';
 
 class TextVisualizationScreen extends StatefulWidget {
   const TextVisualizationScreen({
@@ -79,6 +81,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   PhStudy? _ph;
   BinomialStudy? _binomial;
   KineticsStudy? _kinetics;
+  EnzymeStudy? _enzyme;
   String? _error;
   VisualizationRequest? _request;
 
@@ -111,6 +114,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _ph = null;
     _binomial = null;
     _kinetics = null;
+    _enzyme = null;
     if (_text.text.length > 512) {
       _error = 'Choose one complete problem under 512 characters; the note has not been truncated.';
       return;
@@ -118,6 +122,15 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
+      return;
+    }
+    if (EnzymeStudy.looksLikeRequest(_text.text)) {
+      try {
+        _enzyme = EnzymeStudy.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
       return;
     }
     if (KineticsStudy.looksLikeRequest(_text.text)) {
@@ -362,6 +375,21 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _visualize() {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
+    final enzyme = _enzyme;
+    if (enzyme != null) {
+      final source = _text.text;
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => EnzymeStudyScreen(
+            initial: enzyme,
+            source: source,
+            onSave: widget.onSaveExperiment,
+          ),
+        ),
+      );
+      return;
+    }
     final kinetics = _kinetics;
     if (kinetics != null) {
       final source = _text.text;
@@ -708,7 +736,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _gas != null ||
                             _ph != null ||
                             _binomial != null ||
-                            _kinetics != null) ...[
+                            _kinetics != null ||
+                            _enzyme != null) ...[
                           const SizedBox(height: 8),
                           Container(
                             decoration: BoxDecoration(
@@ -738,7 +767,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
-                                  _kinetics != null
+                                  _enzyme != null
+                                      ? 'Enzyme saturation (initial rate)'
+                                      : _kinetics != null
                                       ? 'Abstract reaction kinetics'
                                       : _binomial != null
                                       ? 'Binomial probability distribution'
@@ -765,7 +796,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  _kinetics != null
+                                  _enzyme != null
+                                      ? 'Calculated saturation curve, initial rate and local sensitivity.'
+                                      : _kinetics != null
                                       ? 'Calculated concentration, reaction rate and half-life.'
                                       : _binomial != null
                                       ? 'Theoretical probabilities, expected value, variance and interval probabilities.'
@@ -814,7 +847,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _gas != null ||
                                   _ph != null ||
                                   _binomial != null ||
-                                  _kinetics != null
+                                  _kinetics != null ||
+                                  _enzyme != null
                               ? _visualize
                               : null,
                           icon: const Icon(Icons.play_circle_outline),
@@ -832,7 +866,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _gas == null &&
                             _ph == null &&
                             _binomial == null &&
-                            _kinetics == null)
+                            _kinetics == null &&
+                            _enzyme == null)
                           const Padding(
                             padding: EdgeInsets.only(top: 8),
                             child: Text(

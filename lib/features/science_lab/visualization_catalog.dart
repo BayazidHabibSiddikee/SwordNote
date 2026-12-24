@@ -6,6 +6,7 @@ import 'ideal_gas_study.dart';
 import 'ph_study.dart';
 import 'binomial_study.dart';
 import 'kinetics_study.dart';
+import '../biology/enzyme_study.dart';
 
 enum VisualSubject {
   physics('Physics'),
@@ -304,6 +305,14 @@ class VisualizationCatalog {
       'CH4 + 2O2 -> CO2 + 2H2O',
       'Illustrative balanced atom rearrangement only.',
       saveable: false,
+    ),
+    VisualModelEntry(
+      'enzyme',
+      VisualSubject.biology,
+      'Enzyme saturation',
+      EnzymeStudy.example,
+      'Abstract Michaelis–Menten rate curve, half-max concentration and sensitivity.',
+      keywords: 'enzyme substrate Km Vmax biology initial rate',
     ),
     VisualModelEntry(
       'diffusion',

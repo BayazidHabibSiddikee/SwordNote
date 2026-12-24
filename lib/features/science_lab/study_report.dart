@@ -20,7 +20,22 @@ class StudyReport {
     final formula = pin.snapshot;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isKinetics) {
+    if (experiment != null && experiment.isEnzyme) {
+      title = 'Enzyme saturation study';
+      source = experiment.source;
+      final e = experiment.enzyme!, s = e.at(e.substrate);
+      lines.addAll([
+        'Equation: v = Vmax × S / (Km + S)',
+        'Saved substrate: ${_n(e.substrate)} mM',
+        'Saved Km: ${_n(e.km)} mM; Vmax: ${_n(e.vmax)} mM/s',
+        'Graph range: 0–${_n(e.range)} mM',
+        'Computed initial rate: ${_n(s.rate)} mM/s',
+        'Fraction of limiting rate: ${_n(s.fractionOfMax)}',
+        'Local rate slope: ${_n(s.slope)} 1/s',
+        'Half-max concentration: ${_n(e.halfMaxSubstrate)} mM; 90% concentration: ${_n(e.ninetyPercentSubstrate)} mM',
+        'Assumptions: single-substrate steady-state initial-rate relationship with constant parameters, no cooperativity, inhibition or competing pathways. Fraction of Vmax is not binding occupancy. Abstract calculation, not measured data or a specific enzyme or procedure.',
+      ]);
+    } else if (experiment != null && experiment.isKinetics) {
       title = 'Reaction kinetics study';
       source = experiment.source;
       final k = experiment.kinetics!, s = k.atFraction(experiment.fraction!);

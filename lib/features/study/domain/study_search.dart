@@ -173,7 +173,9 @@ class StudySearch {
               unavailable++;
               continue;
             }
-            final searchable = experiment?.isKinetics == true
+            final searchable = experiment?.isEnzyme == true
+                ? '$source\nEnzyme saturation S = ${experiment!.enzyme!.substrate} mM, Km = ${experiment.enzyme!.km} mM, Vmax = ${experiment.enzyme!.vmax} mM/s, range ${experiment.enzyme!.range} mM'
+                : experiment?.isKinetics == true
                 ? '$source\nReaction kinetics ${experiment!.kinetics!.order.label} A0 = ${experiment.kinetics!.initialConcentration} mol/L, k = ${experiment.kinetics!.rateConstant} ${experiment.kinetics!.order.rateConstantUnit}, time = ${experiment.kinetics!.duration} s'
                 : experiment?.isIntegral == true
                 ? '$source\nDefinite integral study ${experiment!.integral!.formula.axis}: ${experiment.integral!.start} to ${experiment.integral!.end} · ${experiment.integral!.rectangles} rectangles\n${experiment.integral!.formula.values.entries.map((v) => '${v.key} = ${v.value}').join(' · ')}'

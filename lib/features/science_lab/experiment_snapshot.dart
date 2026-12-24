@@ -9,6 +9,7 @@ import 'ph_study.dart';
 import 'binomial_study.dart';
 import 'integral_snapshot.dart';
 import 'kinetics_study.dart';
+import '../biology/enzyme_study.dart';
 
 /// Source and exact learner inputs only. No recorded outputs or executable code.
 class ExperimentSnapshot {
@@ -22,6 +23,7 @@ class ExperimentSnapshot {
     this.binomial,
     this.integral,
     this.kinetics,
+    this.enzyme,
     this.gasAxis,
     this.fraction,
     this.phase,
@@ -42,6 +44,7 @@ class ExperimentSnapshot {
   final BinomialStudy? binomial;
   final IntegralStudySnapshot? integral;
   final KineticsStudy? kinetics;
+  final EnzymeStudy? enzyme;
   final GasAxis? gasAxis;
   final double? fraction;
   final double? phase;
@@ -56,6 +59,7 @@ class ExperimentSnapshot {
   bool get isBinomial => binomial != null;
   bool get isIntegral => integral != null;
   bool get isKinetics => kinetics != null;
+  bool get isEnzyme => enzyme != null;
 
   factory ExperimentSnapshot.diffusion({
     required String source,
@@ -122,6 +126,13 @@ class ExperimentSnapshot {
     ).encode(),
   );
 
+  factory ExperimentSnapshot.enzyme({
+    required String source,
+    required EnzymeStudy study,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, enzyme: study).encode(),
+  );
+
   factory ExperimentSnapshot.data({
     required String source,
     required String pairs,
@@ -141,7 +152,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isKinetics
+    'worksheet': isEnzyme
+        ? 'enzyme'
+        : isKinetics
         ? 'kinetics'
         : isIntegral
         ? 'integral'
@@ -159,7 +172,12 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isKinetics) ...{
+    if (isEnzyme) ...{
+      'substrate': enzyme!.substrate.toString(),
+      'km': enzyme!.km.toString(),
+      'vmax': enzyme!.vmax.toString(),
+      'range': enzyme!.range.toString(),
+    } else if (isKinetics) ...{
       'order': kinetics!.order.number,
       'initialConcentration': kinetics!.initialConcentration.toString(),
       'rateConstant': kinetics!.rateConstant.toString(),
@@ -226,14 +244,20 @@ class ExperimentSnapshot {
         worksheet != 'ph' &&
         worksheet != 'binomial' &&
         worksheet != 'integral' &&
-        worksheet != 'kinetics')
+        worksheet != 'kinetics' &&
+        worksheet != 'enzyme')
       invalid();
     final common = {
       'version',
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'kinetics') ...{
+      if (worksheet == 'enzyme') ...{
+        'substrate',
+        'km',
+        'vmax',
+        'range',
+      } else if (worksheet == 'kinetics') ...{
         'order',
         'initialConcentration',
         'rateConstant',
@@ -292,6 +316,16 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'enzyme') {
+      EnzymeStudy.parse(source);
+      final study = EnzymeStudy(
+        substrate: number('substrate'),
+        km: number('km'),
+        vmax: number('vmax'),
+        range: number('range'),
+      );
+      return ExperimentSnapshot._(source: source, enzyme: study);
+    }
     if (worksheet == 'kinetics') {
       KineticsStudy.parse(source);
       final order = data['order'];

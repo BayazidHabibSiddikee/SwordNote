@@ -18,6 +18,7 @@ import 'ideal_gas_study_screen.dart';
 import 'ph_study_screen.dart';
 import 'binomial_study_screen.dart';
 import 'kinetics_study_screen.dart';
+import '../biology/enzyme_study_screen.dart';
 import '../biology/diffusion_study_screen.dart';
 import '../study/data_analysis/data_study_screen.dart';
 import 'chemical_composition_screen.dart';
@@ -129,7 +130,13 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isKinetics
+        builder: (_) => snapshot.isEnzyme
+            ? EnzymeStudyScreen(
+                initial: snapshot.enzyme!,
+                source: snapshot.source,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isKinetics
             ? KineticsStudyScreen(
                 initial: snapshot.kinetics!,
                 source: snapshot.source,
@@ -247,7 +254,7 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Keep experiments with this note. Saved equations, integral, vector, chemistry, diffusion, spring, RC, ideal gas, pH, probability, kinetics and data studies stay on this device. Other science animations can be explored but not saved yet.',
+                  'Keep experiments with this note. Saved equations, integral, vector, chemistry, diffusion, spring, RC, ideal gas, pH, probability, kinetics, enzyme and data studies stay on this device. Other science animations can be explored but not saved yet.',
                 ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
@@ -330,7 +337,9 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
       return Card(
         child: ListTile(
           title: Text(
-            experiment.isKinetics
+            experiment.isEnzyme
+                ? 'Enzyme saturation experiment'
+                : experiment.isKinetics
                 ? 'Reaction kinetics experiment'
                 : experiment.isIntegral
                 ? 'Definite integral study'
@@ -349,7 +358,9 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                 : 'Data analysis experiment',
           ),
           subtitle: Text(
-            experiment.isKinetics
+            experiment.isEnzyme
+                ? 'S = ${experiment.enzyme!.substrate} mM · Km = ${experiment.enzyme!.km} mM\nVmax = ${experiment.enzyme!.vmax} mM/s · range ${experiment.enzyme!.range} mM'
+                : experiment.isKinetics
                 ? '${experiment.kinetics!.order.label} · A0 = ${experiment.kinetics!.initialConcentration} mol/L\nk = ${experiment.kinetics!.rateConstant} ${experiment.kinetics!.order.rateConstantUnit} · t = ${experiment.kinetics!.atFraction(experiment.fraction!).time} s'
                 : experiment.isIntegral
                 ? '${experiment.source}\n${experiment.integral!.formula.axis}: ${experiment.integral!.start} to ${experiment.integral!.end} · ${experiment.integral!.rectangles} rectangles'
