@@ -143,6 +143,15 @@ class SavedStudyEntry {
             String extra = '',
           }) =>
               entry(s, title, subtitle, e.source, extra: extra, experiment: e);
+          if (e.isArithmetic) {
+            final a = e.arithmetic!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Whole-number arithmetic study',
+              a.equation,
+              extra: a.operation.label,
+            );
+          }
           if (e.isUncertainty) {
             final u = e.uncertainty!;
             return exp(

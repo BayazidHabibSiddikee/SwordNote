@@ -112,6 +112,18 @@ class StudyMetricSet {
     }
     final e = entry.experiment;
     if (e == null) return null;
+    if (e.isArithmetic) {
+      final a = e.arithmetic!;
+      input('a', 'First whole number', a.a);
+      input('b', 'Second whole number', a.b);
+      output('result', 'Whole-number result', a.result);
+      if (a.operation.name == 'divide')
+        output('remainder', 'Remainder', a.remainder);
+      return finish(
+        ['arithmetic', a.operation.name],
+        'Exact whole-number calculations with the same operation; division reports quotient and remainder.',
+      );
+    }
     if (e.isUncertainty) {
       final u = e.uncertainty!;
       input(

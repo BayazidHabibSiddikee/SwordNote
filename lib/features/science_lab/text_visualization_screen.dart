@@ -35,6 +35,8 @@ import 'ph_study_screen.dart';
 import 'binomial_study.dart';
 import 'binomial_study_screen.dart';
 import 'measurement_uncertainty.dart';
+import 'arithmetic_study.dart';
+import 'arithmetic_study_screen.dart';
 import 'measurement_uncertainty_screen.dart';
 import 'unit_conversion.dart';
 import 'unit_conversion_screen.dart';
@@ -97,6 +99,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   WaveSuperposition? _waves;
   UnitConversion? _units;
   MeasurementUncertainty? _uncertainty;
+  ArithmeticStudy? _arithmetic;
   String? _error;
   VisualizationRequest? _request;
 
@@ -134,6 +137,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _waves = null;
     _units = null;
     _uncertainty = null;
+    _arithmetic = null;
     if (_text.text.length > 512) {
       _error = 'Choose one complete problem under 512 characters; the note has not been truncated.';
       return;
@@ -141,6 +145,15 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
+      return;
+    }
+    if (ArithmeticStudy.looksLikeRequest(_text.text)) {
+      try {
+        _arithmetic = ArithmeticStudy.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
       return;
     }
     if (MeasurementUncertainty.looksLikeRequest(_text.text)) {
@@ -461,6 +474,21 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _visualize() {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
+    final arithmetic = _arithmetic;
+    if (arithmetic != null) {
+      final source = _text.text;
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ArithmeticStudyScreen(
+            initial: arithmetic,
+            source: source,
+            onSave: widget.onSaveExperiment,
+          ),
+        ),
+      );
+      return;
+    }
     final uncertainty = _uncertainty;
     if (uncertainty != null) {
       final source = _text.text;
@@ -887,7 +915,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _thermal != null ||
                             _waves != null ||
                             _units != null ||
-                            _uncertainty != null) ...[
+                            _uncertainty != null ||
+                            _arithmetic != null) ...[
                           const SizedBox(height: 8),
                           Container(
                             decoration: BoxDecoration(
@@ -919,7 +948,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
-                                  _uncertainty != null
+                                  _arithmetic != null
+                                      ? 'Whole-number arithmetic: ${_arithmetic!.operation.label}'
+                                      : _uncertainty != null
                                       ? 'Measurement uncertainty propagation'
                                       : _units != null
                                       ? '${_units!.quantity.label} conversion'
@@ -956,7 +987,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  _uncertainty != null
+                                  _arithmetic != null
+                                      ? 'Explore the exact result with counting objects, arrays and equal groups.'
+                                      : _uncertainty != null
                                       ? 'Calculated first-order standard uncertainty from supplied values, units and correlation.'
                                       : _units != null
                                       ? 'Convert compatible units through the canonical quantity with explicit factors.'
@@ -1020,7 +1053,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _thermal != null ||
                                   _waves != null ||
                                   _units != null ||
-                                  _uncertainty != null
+                                  _uncertainty != null ||
+                                  _arithmetic != null
                               ? _visualize
                               : null,
                           icon: const Icon(Icons.play_circle_outline),
@@ -1049,7 +1083,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _thermal == null &&
                             _waves == null &&
                             _units == null &&
-                            _uncertainty == null)
+                            _uncertainty == null &&
+                            _arithmetic == null)
                           const Padding(
                             padding: EdgeInsets.only(top: 8),
                             child: Text(

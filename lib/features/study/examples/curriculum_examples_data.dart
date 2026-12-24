@@ -9,6 +9,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "There are 4 red counters and 3 blue counters. How many counters are there?",
     worked: "Count the red counters first, then count three more: 5, 6, 7. There are 7 counters.",
     keywords: "count number objects addition groups counters",
+    modelInput: "Arithmetic: 4 + 3",
+    modelInstruction: "Count the first and added counters.",
   ),
   CurriculumExample(
     id: "g1-add",
@@ -18,6 +20,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A basket has 8 pencils. Four more are added. How many are in the basket?",
     worked: "Start at 8 and count on 4: 9, 10, 11, 12. So 8 + 4 = 12.",
     keywords: "add plus sum counting on number line",
+    modelInput: "Arithmetic: 8 + 4",
+    modelInstruction: "Add four counters to eight.",
   ),
   CurriculumExample(
     id: "g1-subtract",
@@ -27,6 +31,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "There are 13 blocks. Five are removed. How many remain?",
     worked: "Count back five places from 13 to 8. So 13 − 5 = 8 blocks.",
     keywords: "subtract minus take away difference number line",
+    modelInput: "Arithmetic: 13 − 5",
+    modelInstruction: "Cross out five counters.",
   ),
   CurriculumExample(
     id: "g1-compare",
@@ -65,6 +71,9 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A ribbon measures 9 equal blocks and a string measures 6 of the same blocks. Which is longer?",
     worked: "The ribbon is longer because 9 > 6. It is longer by 3 blocks.",
     keywords: "length measurement compare ruler units",
+    modelInput: "Arithmetic: 9 − 6",
+    modelInstruction:
+        "Compare the difference in block counts, not a scale drawing.",
   ),
   CurriculumExample(
     id: "g1-living",
@@ -92,6 +101,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Three learners choose apples and five choose bananas. Which choice is more popular?",
     worked: "Bananas have 5 votes, apples have 3. Bananas have 2 more votes.",
     keywords: "picture chart pictograph count data more less",
+    modelInput: "Arithmetic: 5 − 3",
+    modelInstruction: "Find the difference in vote counts.",
   ),
   CurriculumExample(
     id: "g2-place",
@@ -110,6 +121,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Find 47 + 28.",
     worked: "Add the ones: 7 + 8 = 15. Carry 1 ten and leave 5 ones. Add tens: 4 + 2 + 1 = 7. Answer 75.",
     keywords: "addition regroup carry",
+    modelInput: "Arithmetic: 47 + 28",
+    modelInstruction: "Count the total in tens and ones.",
   ),
   CurriculumExample(
     id: "g2-sub",
@@ -120,6 +133,8 @@ const _curriculumExamples = <CurriculumExample>[
     worked:
         "Regroup 62 as 5 tens and 12 ones. 12 − 8 = 4; 5 − 2 = 3. Answer 34.",
     keywords: "subtract borrow regroup",
+    modelInput: "Arithmetic: 62 − 28",
+    modelInstruction: "Cross out 28 and count the remaining tens and ones.",
   ),
   CurriculumExample(
     id: "g2-groups",
@@ -129,6 +144,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "There are 4 bags with 3 marbles in each. How many marbles?",
     worked: "3 + 3 + 3 + 3 = 12. This is 4 × 3 = 12.",
     keywords: "multiplication repeated addition groups",
+    modelInput: "Arithmetic: 4 × 3",
+    modelInstruction: "Make four equal rows of three.",
   ),
   CurriculumExample(
     id: "g2-halves",
@@ -196,6 +213,8 @@ const _curriculumExamples = <CurriculumExample>[
     worked:
         "6 × 4 = 24 chairs. Six equal rows of four form a rectangular array.",
     keywords: "array groups multiplication times table",
+    modelInput: "Arithmetic: 6 × 4",
+    modelInstruction: "Make six equal rows of four.",
   ),
   CurriculumExample(
     id: "g3-divide",
@@ -206,6 +225,8 @@ const _curriculumExamples = <CurriculumExample>[
         "Share 27 stickers equally among 3 learners. How many does each get?",
     worked: "27 ÷ 3 = 9. Check: 3 × 9 = 27.",
     keywords: "division share equal groups",
+    modelInput: "Arithmetic: 27 ÷ 3",
+    modelInstruction: "Share 27 counters among three groups.",
   ),
   CurriculumExample(
     id: "g3-fraction",
@@ -224,6 +245,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A rectangle is 7 cm long and 4 cm wide. Find its perimeter.",
     worked: "Add all sides: 7 + 4 + 7 + 4 = 22 cm.",
     keywords: "rectangle perimeter length width geometry",
+    modelInput: "Arithmetic: 11 + 11",
+    modelInstruction: "After adding length and width to get 11, double that total; this illustrates only the arithmetic.",
   ),
   CurriculumExample(
     id: "g3-area",
@@ -233,6 +256,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A rectangle contains 5 rows of 3 unit squares. Find its area.",
     worked: "5 × 3 = 15 square units. Area counts the squares that cover the surface.",
     keywords: "area rectangle square units arrays",
+    modelInput: "Arithmetic: 5 × 3",
+    modelInstruction: "Count tiles in a five-by-three array.",
   ),
   CurriculumExample(
     id: "g3-volume",
@@ -375,6 +400,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A survey records 12 swimmers, 8 runners and 5 cyclists. How many votes were recorded?",
     worked: "12 + 8 + 5 = 25 votes. This assumes each person voted once.",
     keywords: "tally bar graph sum frequency chart",
+    modelInput: "Arithmetic: 20 + 5",
+    modelInstruction: "After summing 12 and 8, add the remaining 5 votes.",
   ),
   CurriculumExample(
     id: "g5-fractions",
@@ -431,6 +458,9 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Four readings are 2, 4, 6 and 8. What is their mean?",
     worked: "Add the readings to get 20, then divide by 4. Mean = 5.",
     keywords: "average mean data statistics",
+    modelInput: "Arithmetic: 20 ÷ 4",
+    modelInstruction:
+        "After adding the four readings to get 20, divide by four.",
   ),
   CurriculumExample(
     id: "g5-mixture",

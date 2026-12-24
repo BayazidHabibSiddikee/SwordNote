@@ -14,6 +14,7 @@ import 'thermal_study.dart';
 import 'wave_superposition.dart';
 import 'unit_conversion.dart';
 import 'measurement_uncertainty.dart';
+import 'arithmetic_study.dart';
 import '../biology/enzyme_study.dart';
 
 /// Source and exact learner inputs only. No recorded outputs or executable code.
@@ -33,6 +34,7 @@ class ExperimentSnapshot {
     this.waves,
     this.units,
     this.uncertainty,
+    this.arithmetic,
     this.probe,
     this.gasAxis,
     this.fraction,
@@ -60,6 +62,7 @@ class ExperimentSnapshot {
   final WaveSuperposition? waves;
   final UnitConversion? units;
   final MeasurementUncertainty? uncertainty;
+  final ArithmeticStudy? arithmetic;
   final double? probe;
   final GasAxis? gasAxis;
   final double? fraction;
@@ -81,6 +84,7 @@ class ExperimentSnapshot {
   bool get isThermal => thermal != null;
   bool get isWaves => waves != null;
   bool get isUnits => units != null;
+  bool get isArithmetic => arithmetic != null;
   bool get isUncertainty => uncertainty != null;
 
   factory ExperimentSnapshot.diffusion({
@@ -146,6 +150,13 @@ class ExperimentSnapshot {
       kinetics: study,
       fraction: fraction,
     ).encode(),
+  );
+
+  factory ExperimentSnapshot.arithmetic({
+    required String source,
+    required ArithmeticStudy study,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, arithmetic: study).encode(),
   );
 
   factory ExperimentSnapshot.uncertainty({
@@ -216,7 +227,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isUncertainty
+    'worksheet': isArithmetic
+        ? 'arithmetic'
+        : isUncertainty
         ? 'uncertainty'
         : isUnits
         ? 'units'
@@ -244,7 +257,11 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isUncertainty) ...{
+    if (isArithmetic) ...{
+      'operation': arithmetic!.operation.name,
+      'a': arithmetic!.a,
+      'b': arithmetic!.b,
+    } else if (isUncertainty) ...{
       'operation': uncertainty!.operation.name,
       'a': uncertainty!.a.toString(),
       'ua': uncertainty!.ua.toString(),
@@ -349,14 +366,19 @@ class ExperimentSnapshot {
         worksheet != 'thermal' &&
         worksheet != 'waves' &&
         worksheet != 'units' &&
-        worksheet != 'uncertainty')
+        worksheet != 'uncertainty' &&
+        worksheet != 'arithmetic')
       invalid();
     final common = {
       'version',
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'uncertainty') ...{
+      if (worksheet == 'arithmetic') ...{
+        'operation',
+        'a',
+        'b',
+      } else if (worksheet == 'uncertainty') ...{
         'operation',
         'a',
         'ua',
@@ -451,6 +473,18 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'arithmetic') {
+      ArithmeticStudy.parse(source);
+      final operation = ArithmeticOperation.values
+          .where((v) => v.name == data['operation'])
+          .firstOrNull;
+      final a = data['a'], b = data['b'];
+      if (operation == null || a is! int || b is! int) invalid();
+      return ExperimentSnapshot._(
+        source: source,
+        arithmetic: ArithmeticStudy(operation: operation, a: a, b: b),
+      );
+    }
     if (worksheet == 'uncertainty') {
       MeasurementUncertainty.parse(source);
       final operation = UncertaintyOperation.values

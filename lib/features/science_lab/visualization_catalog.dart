@@ -10,6 +10,7 @@ import 'thermal_study.dart';
 import 'wave_superposition.dart';
 import 'unit_conversion.dart';
 import 'measurement_uncertainty.dart';
+import 'arithmetic_study.dart';
 import '../biology/enzyme_study.dart';
 
 enum VisualSubject {
@@ -57,6 +58,39 @@ class VisualModelEntry {
 /// equation, changes a student's input, or claims to parse natural language.
 class VisualizationCatalog {
   static const entries = <VisualModelEntry>[
+    VisualModelEntry(
+      'arithmetic-add',
+      VisualSubject.mathematics,
+      'Counting and adding',
+      ArithmeticStudy.addExample,
+      'Count the first and added amounts using rows of ten.',
+      keywords: 'primary addition whole numbers counters',
+    ),
+    VisualModelEntry(
+      'arithmetic-subtract',
+      VisualSubject.mathematics,
+      'Taking away',
+      ArithmeticStudy.subtractExample,
+      'Cross out objects and count the remainder.',
+      keywords: 'primary subtraction whole numbers counters',
+    ),
+    VisualModelEntry(
+      'arithmetic-multiply',
+      VisualSubject.mathematics,
+      'Multiplication arrays',
+      ArithmeticStudy.multiplyExample,
+      'Use equal rows of objects to calculate a product.',
+      keywords: 'primary multiplication whole numbers groups',
+    ),
+    VisualModelEntry(
+      'arithmetic-divide',
+      VisualSubject.mathematics,
+      'Equal sharing',
+      ArithmeticStudy.divideExample,
+      'Share whole objects among equal groups and see leftovers.',
+      keywords: 'primary division quotient remainder',
+    ),
+
     VisualModelEntry(
       'weight',
       VisualSubject.physics,

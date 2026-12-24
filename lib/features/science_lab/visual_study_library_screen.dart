@@ -23,6 +23,7 @@ import 'thermal_study_screen.dart';
 import 'wave_superposition_screen.dart';
 import 'unit_conversion_screen.dart';
 import 'measurement_uncertainty_screen.dart';
+import 'arithmetic_study_screen.dart';
 import '../biology/enzyme_study_screen.dart';
 import '../biology/diffusion_study_screen.dart';
 import '../study/data_analysis/data_study_screen.dart';
@@ -153,7 +154,13 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isUncertainty
+        builder: (_) => snapshot.isArithmetic
+            ? ArithmeticStudyScreen(
+                initial: snapshot.arithmetic!,
+                source: snapshot.source,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isUncertainty
             ? MeasurementUncertaintyScreen(
                 initial: snapshot.uncertainty!,
                 source: snapshot.source,

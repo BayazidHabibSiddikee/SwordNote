@@ -26,7 +26,19 @@ class StudyReport {
     final formula = entry.formula;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isUncertainty) {
+    if (experiment != null && experiment.isArithmetic) {
+      title = 'Whole-number arithmetic study';
+      source = experiment.source;
+      final a = experiment.arithmetic!;
+      lines.addAll([
+        'Operation: ${a.operation.label}',
+        'Saved numbers: ${a.a}, ${a.b}',
+        'Computed result: ${a.equation}',
+        if (a.operation.name == 'divide')
+          'Check: ${a.b} × ${a.result} + ${a.remainder} = ${a.a}',
+        'Assumptions: exact whole numbers within bounded counting model; division gives quotient and remainder.',
+      ]);
+    } else if (experiment != null && experiment.isUncertainty) {
       title = 'Measurement uncertainty study';
       source = experiment.source;
       final u = experiment.uncertainty!;

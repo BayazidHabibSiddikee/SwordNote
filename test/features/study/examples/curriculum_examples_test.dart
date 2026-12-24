@@ -23,7 +23,7 @@ void main() {
         greaterThanOrEqualTo(10),
       );
     }
-    expect(entries.where((e) => e.hasModel).length, 64);
+    expect(entries.where((e) => e.hasModel).length, 78);
     for (final e in entries) {
       expect(e.problem.trim(), isNotEmpty);
       expect(e.worked.trim(), isNotEmpty);
@@ -75,7 +75,7 @@ void main() {
     expect(CurriculumExamples.find('x' * 513), isEmpty);
     expect(
       CurriculumExamples.find(' ', level: ExampleLevel.grade1, modelOnly: true),
-      isEmpty,
+      hasLength(5),
     );
   });
   testWidgets('every model link is accepted by the actual composer', (t) async {
@@ -119,17 +119,16 @@ void main() {
       await tap(key('example-level'));
       await t.tap(find.text('Grade 1').last);
       await t.pumpAndSettle();
-      expect(find.text('10 examples · 0 with model links'), findsOneWidget);
+      expect(find.text('10 examples · 5 with model links'), findsOneWidget);
       await tap(key('examples-model-only'));
-      await reveal(t, key('examples-empty'));
-      expect(key('examples-empty'), findsOneWidget);
+      expect(find.text('5 examples · 5 with model links'), findsOneWidget);
       await tap(key('examples-model-only'));
-      await tap(key('example-g1-add'));
+      await tap(key('example-g1-shapes'));
       expect(key('example-no-model'), findsOneWidget);
       expect(key('example-solution'), findsNothing);
       expect(key('load-example-model'), findsNothing);
       await tap(key('reveal-example-solution'));
-      expect(find.textContaining('8 + 4 = 12'), findsOneWidget);
+      expect(find.textContaining('triangle'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
@@ -213,7 +212,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('140 examples · 64 with model links'), findsOneWidget);
+      expect(find.text('140 examples · 78 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
