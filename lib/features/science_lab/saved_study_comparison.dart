@@ -112,6 +112,19 @@ class StudyMetricSet {
     }
     final e = entry.experiment;
     if (e == null) return null;
+    if (e.isUnits) {
+      final u = e.units!;
+      output(
+        'canonical',
+        'Canonical quantity',
+        u.canonical,
+        u.quantity.canonicalSymbol,
+      );
+      return finish(
+        ['units', u.quantity.name],
+        'Same quantity group; values are normalized to a shared canonical unit before subtraction. Individual source and target units remain in each report; absolute temperatures are not compared to temperature differences.',
+      );
+    }
     if (e.isWaves) {
       final w = e.waves!, s = w.atFractions(e.probe!, e.fraction!);
       input('a', 'Wave 1 amplitude', w.amplitudeA, 'cm');

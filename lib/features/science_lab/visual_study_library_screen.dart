@@ -21,6 +21,7 @@ import 'binomial_study_screen.dart';
 import 'kinetics_study_screen.dart';
 import 'thermal_study_screen.dart';
 import 'wave_superposition_screen.dart';
+import 'unit_conversion_screen.dart';
 import '../biology/enzyme_study_screen.dart';
 import '../biology/diffusion_study_screen.dart';
 import '../study/data_analysis/data_study_screen.dart';
@@ -151,7 +152,13 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isWaves
+        builder: (_) => snapshot.isUnits
+            ? UnitConversionScreen(
+                initial: snapshot.units!,
+                source: snapshot.source,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isWaves
             ? WaveSuperpositionScreen(
                 initial: snapshot.waves!,
                 source: snapshot.source,

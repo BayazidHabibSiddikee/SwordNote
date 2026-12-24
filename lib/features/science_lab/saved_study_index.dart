@@ -16,6 +16,7 @@ enum SavedStudySubject {
   biology('Biology'),
   mathematics('Mathematics'),
   data('Data analysis'),
+  measurement('Measurement'),
   unavailable('Unavailable');
 
   const SavedStudySubject(this.label);
@@ -142,6 +143,16 @@ class SavedStudyEntry {
             String extra = '',
           }) =>
               entry(s, title, subtitle, e.source, extra: extra, experiment: e);
+          if (e.isUnits) {
+            final u = e.units!;
+            return exp(
+              SavedStudySubject.measurement,
+              'Unit conversion study',
+              '${u.quantity.label} · ${u.value} ${u.from.symbol} → ${u.result} ${u.to.symbol}',
+              extra:
+                  'unit conversion measurement canonical ${u.canonical} ${u.quantity.canonicalSymbol}',
+            );
+          }
           if (e.isWaves) {
             final w = e.waves!, s = w.atFractions(e.probe!, e.fraction!);
             return exp(

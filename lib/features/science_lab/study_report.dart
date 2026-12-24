@@ -26,7 +26,19 @@ class StudyReport {
     final formula = entry.formula;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isWaves) {
+    if (experiment != null && experiment.isUnits) {
+      title = 'Unit conversion study';
+      source = experiment.source;
+      final u = experiment.units!;
+      lines.addAll([
+        'Quantity group: ${u.quantity.label}',
+        'Saved value: ${_n(u.value)} ${u.from.symbol}; target: ${u.to.symbol}',
+        'Canonical = (${_n(u.value)} + ${_n(u.from.shift)}) × ${_n(u.from.scale)} = ${_n(u.canonical)} ${u.quantity.canonicalSymbol}',
+        'Target = ${u.targetExpression}',
+        'Computed result: ${_n(u.result)} ${u.to.symbol}',
+        'Assumptions: bounded defined scale factors and offsets, finite floating-point arithmetic. Absolute temperatures and differences are separate quantities. No physical law or measured accuracy inferred.',
+      ]);
+    } else if (experiment != null && experiment.isWaves) {
       title = 'Wave superposition study';
       source = experiment.source;
       final w = experiment.waves!,

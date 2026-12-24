@@ -33,6 +33,8 @@ import 'ph_study.dart';
 import 'ph_study_screen.dart';
 import 'binomial_study.dart';
 import 'binomial_study_screen.dart';
+import 'unit_conversion.dart';
+import 'unit_conversion_screen.dart';
 import 'wave_superposition.dart';
 import 'wave_superposition_screen.dart';
 import 'thermal_study.dart';
@@ -90,6 +92,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   EnzymeStudy? _enzyme;
   ThermalStudy? _thermal;
   WaveSuperposition? _waves;
+  UnitConversion? _units;
   String? _error;
   VisualizationRequest? _request;
 
@@ -125,6 +128,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _enzyme = null;
     _thermal = null;
     _waves = null;
+    _units = null;
     if (_text.text.length > 512) {
       _error = 'Choose one complete problem under 512 characters; the note has not been truncated.';
       return;
@@ -132,6 +136,15 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
+      return;
+    }
+    if (UnitConversion.looksLikeRequest(_text.text)) {
+      try {
+        _units = UnitConversion.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
       return;
     }
     if (WaveSuperposition.looksLikeRequest(_text.text)) {
@@ -420,6 +433,21 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _visualize() {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
+    final units = _units;
+    if (units != null) {
+      final source = _text.text;
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => UnitConversionScreen(
+            initial: units,
+            source: source,
+            onSave: widget.onSaveExperiment,
+          ),
+        ),
+      );
+      return;
+    }
     final waves = _waves;
     if (waves != null) {
       final source = _text.text;
@@ -814,7 +842,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _kinetics != null ||
                             _enzyme != null ||
                             _thermal != null ||
-                            _waves != null) ...[
+                            _waves != null ||
+                            _units != null) ...[
                           const SizedBox(height: 8),
                           Container(
                             decoration: BoxDecoration(
@@ -844,7 +873,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
-                                  _waves != null
+                                  _units != null
+                                      ? '${_units!.quantity.label} conversion'
+                                      : _waves != null
                                       ? 'Linear wave superposition'
                                       : _thermal != null
                                       ? 'Newtonian thermal relaxation'
@@ -877,7 +908,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  _waves != null
+                                  _units != null
+                                      ? 'Convert compatible units through the canonical quantity with explicit factors.'
+                                      : _waves != null
                                       ? 'Calculated component waves, resultant amplitude and phase interference.'
                                       : _thermal != null
                                       ? 'Calculated temperature, signed rate of change and approach to ambient.'
@@ -935,7 +968,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _kinetics != null ||
                                   _enzyme != null ||
                                   _thermal != null ||
-                                  _waves != null
+                                  _waves != null ||
+                                  _units != null
                               ? _visualize
                               : null,
                           icon: const Icon(Icons.play_circle_outline),
@@ -956,7 +990,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _kinetics == null &&
                             _enzyme == null &&
                             _thermal == null &&
-                            _waves == null)
+                            _waves == null &&
+                            _units == null)
                           const Padding(
                             padding: EdgeInsets.only(top: 8),
                             child: Text(

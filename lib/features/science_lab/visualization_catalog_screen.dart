@@ -33,6 +33,7 @@ class _VisualizationCatalogScreenState
     VisualSubject.biology => Icons.eco_outlined,
     VisualSubject.mathematics => Icons.functions,
     VisualSubject.data => Icons.scatter_plot_outlined,
+    VisualSubject.measurement => Icons.straighten,
   };
   @override
   Widget build(BuildContext context) {

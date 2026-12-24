@@ -1,5 +1,6 @@
 import 'visualization_request.dart';
 import 'vector_study.dart';
+import 'unit_conversion.dart';
 import 'chemical_composition.dart';
 import 'concentration_study.dart';
 import '../biology/diffusion_study.dart';
@@ -25,6 +26,7 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
     if (looksLikeEquation ||
         science ||
         VectorStudy.looksLikeRequest(line) ||
+        UnitConversion.looksLikeRequest(line) ||
         ChemicalComposition.looksLikeRequest(line) ||
         ConcentrationStudy.looksLikeRequest(line) ||
         DiffusionStudy.looksLikeRequest(line) ||

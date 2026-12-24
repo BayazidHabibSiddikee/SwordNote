@@ -8,6 +8,7 @@ import 'binomial_study.dart';
 import 'kinetics_study.dart';
 import 'thermal_study.dart';
 import 'wave_superposition.dart';
+import 'unit_conversion.dart';
 import '../biology/enzyme_study.dart';
 
 enum VisualSubject {
@@ -16,7 +17,8 @@ enum VisualSubject {
   chemistry('Chemistry'),
   biology('Biology'),
   mathematics('Mathematics'),
-  data('Data analysis');
+  data('Data analysis'),
+  measurement('Measurement');
 
   const VisualSubject(this.label);
   final String label;
@@ -153,6 +155,30 @@ class VisualizationCatalog {
       SpringOscillator.example,
       'Ideal harmonic motion with energy and time plots.',
       keywords: 'SHM oscillation kinetic potential',
+    ),
+    VisualModelEntry(
+      'unit-speed',
+      VisualSubject.measurement,
+      'Speed unit conversion',
+      UnitConversion.example,
+      'Convert compatible measurement units through explicit scale factors.',
+      keywords: 'unit conversion measurement speed SI',
+    ),
+    VisualModelEntry(
+      'unit-temperature',
+      VisualSubject.measurement,
+      'Absolute temperature conversion',
+      UnitConversion.temperatureExample,
+      'Convert Celsius, Kelvin or Fahrenheit using an offset.',
+      keywords: 'unit conversion measurement Celsius Kelvin Fahrenheit',
+    ),
+    VisualModelEntry(
+      'unit-gap',
+      VisualSubject.measurement,
+      'Temperature difference conversion',
+      UnitConversion.differenceExample,
+      'Convert signed temperature changes without an absolute offset.',
+      keywords: 'unit conversion measurement delta temperature Celsius Kelvin Fahrenheit',
     ),
     VisualModelEntry(
       'wave-destructive',

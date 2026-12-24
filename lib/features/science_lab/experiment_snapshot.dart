@@ -12,6 +12,7 @@ import 'integral_snapshot.dart';
 import 'kinetics_study.dart';
 import 'thermal_study.dart';
 import 'wave_superposition.dart';
+import 'unit_conversion.dart';
 import '../biology/enzyme_study.dart';
 
 /// Source and exact learner inputs only. No recorded outputs or executable code.
@@ -29,6 +30,7 @@ class ExperimentSnapshot {
     this.enzyme,
     this.thermal,
     this.waves,
+    this.units,
     this.probe,
     this.gasAxis,
     this.fraction,
@@ -54,6 +56,7 @@ class ExperimentSnapshot {
   final EnzymeStudy? enzyme;
   final ThermalStudy? thermal;
   final WaveSuperposition? waves;
+  final UnitConversion? units;
   final double? probe;
   final GasAxis? gasAxis;
   final double? fraction;
@@ -74,6 +77,7 @@ class ExperimentSnapshot {
   bool get isEnzyme => enzyme != null;
   bool get isThermal => thermal != null;
   bool get isWaves => waves != null;
+  bool get isUnits => units != null;
 
   factory ExperimentSnapshot.diffusion({
     required String source,
@@ -140,6 +144,13 @@ class ExperimentSnapshot {
     ).encode(),
   );
 
+  factory ExperimentSnapshot.units({
+    required String source,
+    required UnitConversion study,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, units: study).encode(),
+  );
+
   factory ExperimentSnapshot.waves({
     required String source,
     required WaveSuperposition study,
@@ -194,7 +205,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isWaves
+    'worksheet': isUnits
+        ? 'units'
+        : isWaves
         ? 'waves'
         : isThermal
         ? 'thermal'
@@ -218,7 +231,11 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isWaves) ...{
+    if (isUnits) ...{
+      'value': units!.value.toString(),
+      'fromUnit': units!.from.name,
+      'toUnit': units!.to.name,
+    } else if (isWaves) ...{
       'amplitudeA': waves!.amplitudeA.toString(),
       'amplitudeB': waves!.amplitudeB.toString(),
       'wavelength': waves!.wavelength.toString(),
@@ -308,14 +325,19 @@ class ExperimentSnapshot {
         worksheet != 'kinetics' &&
         worksheet != 'enzyme' &&
         worksheet != 'thermal' &&
-        worksheet != 'waves')
+        worksheet != 'waves' &&
+        worksheet != 'units')
       invalid();
     final common = {
       'version',
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'waves') ...{
+      if (worksheet == 'units') ...{
+        'value',
+        'fromUnit',
+        'toUnit',
+      } else if (worksheet == 'waves') ...{
         'amplitudeA',
         'amplitudeB',
         'wavelength',
@@ -397,6 +419,22 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'units') {
+      UnitConversion.parse(source);
+      final from = StudyUnit.values
+          .where((u) => u.name == data['fromUnit'])
+          .firstOrNull;
+      final to = StudyUnit.values
+          .where((u) => u.name == data['toUnit'])
+          .firstOrNull;
+      if (from == null || to == null) invalid();
+      final conversion = UnitConversion(
+        value: number('value'),
+        from: from,
+        to: to,
+      );
+      return ExperimentSnapshot._(source: source, units: conversion);
+    }
     if (worksheet == 'waves') {
       WaveSuperposition.parse(source);
       final s = WaveSuperposition(
