@@ -10,6 +10,7 @@ import 'binomial_study.dart';
 import 'integral_snapshot.dart';
 import 'kinetics_study.dart';
 import 'thermal_study.dart';
+import 'wave_superposition.dart';
 import '../biology/enzyme_study.dart';
 
 /// Source and exact learner inputs only. No recorded outputs or executable code.
@@ -26,6 +27,8 @@ class ExperimentSnapshot {
     this.kinetics,
     this.enzyme,
     this.thermal,
+    this.waves,
+    this.probe,
     this.gasAxis,
     this.fraction,
     this.phase,
@@ -48,6 +51,8 @@ class ExperimentSnapshot {
   final KineticsStudy? kinetics;
   final EnzymeStudy? enzyme;
   final ThermalStudy? thermal;
+  final WaveSuperposition? waves;
+  final double? probe;
   final GasAxis? gasAxis;
   final double? fraction;
   final double? phase;
@@ -64,6 +69,7 @@ class ExperimentSnapshot {
   bool get isKinetics => kinetics != null;
   bool get isEnzyme => enzyme != null;
   bool get isThermal => thermal != null;
+  bool get isWaves => waves != null;
 
   factory ExperimentSnapshot.diffusion({
     required String source,
@@ -130,6 +136,20 @@ class ExperimentSnapshot {
     ).encode(),
   );
 
+  factory ExperimentSnapshot.waves({
+    required String source,
+    required WaveSuperposition study,
+    required double fraction,
+    required double probe,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(
+      source: source,
+      waves: study,
+      fraction: fraction,
+      probe: probe,
+    ).encode(),
+  );
+
   factory ExperimentSnapshot.thermal({
     required String source,
     required ThermalStudy study,
@@ -168,7 +188,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isThermal
+    'worksheet': isWaves
+        ? 'waves'
+        : isThermal
         ? 'thermal'
         : isEnzyme
         ? 'enzyme'
@@ -190,7 +212,15 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isThermal) ...{
+    if (isWaves) ...{
+      'amplitudeA': waves!.amplitudeA.toString(),
+      'amplitudeB': waves!.amplitudeB.toString(),
+      'wavelength': waves!.wavelength.toString(),
+      'frequency': waves!.frequency.toString(),
+      'phaseDegrees': waves!.phaseDegrees.toString(),
+      'fraction': fraction.toString(),
+      'probe': probe.toString(),
+    } else if (isThermal) ...{
       'initialTemperature': thermal!.initialTemperature.toString(),
       'ambientTemperature': thermal!.ambientTemperature.toString(),
       'rateConstant': thermal!.rateConstant.toString(),
@@ -270,14 +300,23 @@ class ExperimentSnapshot {
         worksheet != 'integral' &&
         worksheet != 'kinetics' &&
         worksheet != 'enzyme' &&
-        worksheet != 'thermal')
+        worksheet != 'thermal' &&
+        worksheet != 'waves')
       invalid();
     final common = {
       'version',
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'thermal') ...{
+      if (worksheet == 'waves') ...{
+        'amplitudeA',
+        'amplitudeB',
+        'wavelength',
+        'frequency',
+        'phaseDegrees',
+        'fraction',
+        'probe',
+      } else if (worksheet == 'thermal') ...{
         'initialTemperature',
         'ambientTemperature',
         'rateConstant',
@@ -347,6 +386,24 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'waves') {
+      WaveSuperposition.parse(source);
+      final s = WaveSuperposition(
+        amplitudeA: number('amplitudeA'),
+        amplitudeB: number('amplitudeB'),
+        wavelength: number('wavelength'),
+        frequency: number('frequency'),
+        phaseDegrees: number('phaseDegrees'),
+      );
+      final f = number('fraction'), p = number('probe');
+      s.atFractions(p, f);
+      return ExperimentSnapshot._(
+        source: source,
+        waves: s,
+        fraction: f,
+        probe: p,
+      );
+    }
     if (worksheet == 'thermal') {
       ThermalStudy.parse(source);
       final study = ThermalStudy(

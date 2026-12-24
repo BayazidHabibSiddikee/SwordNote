@@ -20,6 +20,7 @@ import 'ph_study_screen.dart';
 import 'binomial_study_screen.dart';
 import 'kinetics_study_screen.dart';
 import 'thermal_study_screen.dart';
+import 'wave_superposition_screen.dart';
 import '../biology/enzyme_study_screen.dart';
 import '../biology/diffusion_study_screen.dart';
 import '../study/data_analysis/data_study_screen.dart';
@@ -150,7 +151,15 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isThermal
+        builder: (_) => snapshot.isWaves
+            ? WaveSuperpositionScreen(
+                initial: snapshot.waves!,
+                source: snapshot.source,
+                initialFraction: snapshot.fraction!,
+                initialProbe: snapshot.probe!,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isThermal
             ? ThermalStudyScreen(
                 initial: snapshot.thermal!,
                 source: snapshot.source,

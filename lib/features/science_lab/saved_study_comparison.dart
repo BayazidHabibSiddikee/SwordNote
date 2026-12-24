@@ -112,6 +112,31 @@ class StudyMetricSet {
     }
     final e = entry.experiment;
     if (e == null) return null;
+    if (e.isWaves) {
+      final w = e.waves!, s = w.atFractions(e.probe!, e.fraction!);
+      input('a', 'Wave 1 amplitude', w.amplitudeA, 'cm');
+      input('b', 'Wave 2 amplitude', w.amplitudeB, 'cm');
+      input('lambda', 'Common wavelength', w.wavelength, 'm');
+      input('freq', 'Common frequency', w.frequency, 'Hz');
+      input('phase', 'Entered phase offset', w.phaseDegrees, 'degrees');
+      input('x', 'Selected probe position', s.x, 'm');
+      input('time', 'Selected time', s.time, 's');
+      output(
+        'resultAmplitude',
+        'Resultant amplitude',
+        w.resultantAmplitude,
+        'cm',
+      );
+      output('speed', 'Wave speed', w.speed, 'm/s');
+      output('period', 'Period', w.period, 's');
+      output('componentA', 'Wave 1 at probe', s.a, 'cm');
+      output('componentB', 'Wave 2 at probe', s.b, 'cm');
+      output('sum', 'Resultant at probe', s.sum, 'cm');
+      return finish(
+        ['waves'],
+        'Same ideal co-propagating wave model. Phase difference is the raw B minus A entered offset, not the shortest circular angle. Each study uses its own time and position. No energy/intensity inference.',
+      );
+    }
     if (e.isThermal) {
       final t = e.thermal!, s = t.atFraction(e.fraction!);
       input(

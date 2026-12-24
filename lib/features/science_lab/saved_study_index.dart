@@ -142,6 +142,16 @@ class SavedStudyEntry {
             String extra = '',
           }) =>
               entry(s, title, subtitle, e.source, extra: extra, experiment: e);
+          if (e.isWaves) {
+            final w = e.waves!, s = w.atFractions(e.probe!, e.fraction!);
+            return exp(
+              SavedStudySubject.physics,
+              'Wave superposition experiment',
+              '${w.interference} · A₁ = ${w.amplitudeA} cm · A₂ = ${w.amplitudeB} cm\nλ = ${w.wavelength} m · f = ${w.frequency} Hz · φ = ${w.phaseDegrees}°',
+              extra:
+                  'probe x = ${s.x} m · t = ${s.time} s · interference resultant amplitude = ${w.resultantAmplitude} cm',
+            );
+          }
           if (e.isThermal) {
             final t = e.thermal!;
             return exp(

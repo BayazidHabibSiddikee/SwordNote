@@ -7,6 +7,7 @@ import 'ph_study.dart';
 import 'binomial_study.dart';
 import 'kinetics_study.dart';
 import 'thermal_study.dart';
+import 'wave_superposition.dart';
 import '../biology/enzyme_study.dart';
 
 enum VisualSubject {
@@ -152,6 +153,22 @@ class VisualizationCatalog {
       SpringOscillator.example,
       'Ideal harmonic motion with energy and time plots.',
       keywords: 'SHM oscillation kinetic potential',
+    ),
+    VisualModelEntry(
+      'wave-destructive',
+      VisualSubject.physics,
+      'Destructive wave interference',
+      WaveSuperposition.example,
+      'Two co-propagating component waves and their resultant; equal opposite phase cancels.',
+      keywords: 'wave superposition sine phase amplitude interference',
+    ),
+    VisualModelEntry(
+      'wave-constructive',
+      VisualSubject.physics,
+      'Constructive wave interference',
+      WaveSuperposition.inPhaseExample,
+      'Same phase adds amplitudes; explore the resultant and probe.',
+      keywords: 'wave superposition sine phase amplitude interference',
     ),
     VisualModelEntry(
       'thermal-cooling',

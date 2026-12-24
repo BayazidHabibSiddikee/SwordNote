@@ -26,7 +26,23 @@ class StudyReport {
     final formula = entry.formula;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isThermal) {
+    if (experiment != null && experiment.isWaves) {
+      title = 'Wave superposition study';
+      source = experiment.source;
+      final w = experiment.waves!,
+          s = w.atFractions(experiment.probe!, experiment.fraction!);
+      lines.addAll([
+        'Equation: y = A₁ sin(2π(x/λ − ft)) + A₂ sin(2π(x/λ − ft) + φ)',
+        'Saved amplitudes: ${_n(w.amplitudeA)} cm and ${_n(w.amplitudeB)} cm',
+        'Saved common wavelength: ${_n(w.wavelength)} m; frequency: ${_n(w.frequency)} Hz',
+        'Saved phase offset: ${_n(w.phaseDegrees)} degrees',
+        'Calculated resultant amplitude: ${_n(w.resultantAmplitude)} cm (${w.interference})',
+        'Calculated period: ${_n(w.period)} s; wave speed: ${_n(w.speed)} m/s',
+        'Selected probe: ${_n(s.x)} m; selected time: ${_n(s.time)} s',
+        'Computed wave 1: ${_n(s.a)} cm; wave 2: ${_n(s.b)} cm; sum: ${_n(s.sum)} cm',
+        'Assumptions: ideal linear sine waves with the same wavelength, frequency, direction and fixed phase offset; no attenuation, boundaries or material-specific prediction. No energy or intensity inference; calculated displacements, not measured data.',
+      ]);
+    } else if (experiment != null && experiment.isThermal) {
       title = 'Thermal relaxation study';
       source = experiment.source;
       final t = experiment.thermal!, s = t.atFraction(experiment.fraction!);

@@ -31,6 +31,8 @@ import 'ph_study.dart';
 import 'ph_study_screen.dart';
 import 'binomial_study.dart';
 import 'binomial_study_screen.dart';
+import 'wave_superposition.dart';
+import 'wave_superposition_screen.dart';
 import 'thermal_study.dart';
 import 'thermal_study_screen.dart';
 import 'kinetics_study.dart';
@@ -85,6 +87,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   KineticsStudy? _kinetics;
   EnzymeStudy? _enzyme;
   ThermalStudy? _thermal;
+  WaveSuperposition? _waves;
   String? _error;
   VisualizationRequest? _request;
 
@@ -119,6 +122,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _kinetics = null;
     _enzyme = null;
     _thermal = null;
+    _waves = null;
     if (_text.text.length > 512) {
       _error = 'Choose one complete problem under 512 characters; the note has not been truncated.';
       return;
@@ -126,6 +130,15 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
+      return;
+    }
+    if (WaveSuperposition.looksLikeRequest(_text.text)) {
+      try {
+        _waves = WaveSuperposition.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
       return;
     }
     if (ThermalStudy.looksLikeRequest(_text.text)) {
@@ -388,6 +401,21 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _visualize() {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
+    final waves = _waves;
+    if (waves != null) {
+      final source = _text.text;
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => WaveSuperpositionScreen(
+            initial: waves,
+            source: source,
+            onSave: widget.onSaveExperiment,
+          ),
+        ),
+      );
+      return;
+    }
     final thermal = _thermal;
     if (thermal != null) {
       final source = _text.text;
@@ -766,7 +794,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _binomial != null ||
                             _kinetics != null ||
                             _enzyme != null ||
-                            _thermal != null) ...[
+                            _thermal != null ||
+                            _waves != null) ...[
                           const SizedBox(height: 8),
                           Container(
                             decoration: BoxDecoration(
@@ -796,7 +825,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
-                                  _thermal != null
+                                  _waves != null
+                                      ? 'Linear wave superposition'
+                                      : _thermal != null
                                       ? 'Newtonian thermal relaxation'
                                       : _enzyme != null
                                       ? 'Enzyme saturation (initial rate)'
@@ -827,7 +858,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  _thermal != null
+                                  _waves != null
+                                      ? 'Calculated component waves, resultant amplitude and phase interference.'
+                                      : _thermal != null
                                       ? 'Calculated temperature, signed rate of change and approach to ambient.'
                                       : _enzyme != null
                                       ? 'Calculated saturation curve, initial rate and local sensitivity.'
@@ -882,7 +915,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _binomial != null ||
                                   _kinetics != null ||
                                   _enzyme != null ||
-                                  _thermal != null
+                                  _thermal != null ||
+                                  _waves != null
                               ? _visualize
                               : null,
                           icon: const Icon(Icons.play_circle_outline),
@@ -902,7 +936,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _binomial == null &&
                             _kinetics == null &&
                             _enzyme == null &&
-                            _thermal == null)
+                            _thermal == null &&
+                            _waves == null)
                           const Padding(
                             padding: EdgeInsets.only(top: 8),
                             child: Text(
