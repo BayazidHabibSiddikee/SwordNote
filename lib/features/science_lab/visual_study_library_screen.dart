@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'formula_snapshot.dart';
 import 'saved_study_index.dart';
+import 'saved_study_comparison_screen.dart';
 import '../canvas/models/study_content.dart';
 import 'study_report.dart';
 import 'study_report_screen.dart';
@@ -395,6 +396,21 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                           ),
                         )
                       else ...[
+                        if (all.where((e) => e.available).length >= 2)
+                          OutlinedButton.icon(
+                            key: const ValueKey('compare-saved-studies'),
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => SavedStudyComparisonScreen(
+                                  entries: all
+                                      .where((e) => e.available)
+                                      .toList(growable: false),
+                                ),
+                              ),
+                            ),
+                            icon: const Icon(Icons.compare_arrows),
+                            label: const Text('Compare saved studies'),
+                          ),
                         _controls(all, visible),
                         if (visible.isEmpty)
                           const Card(
@@ -457,7 +473,7 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
           child: TextButton.icon(
             key: ValueKey('study-report-${entry.pin.id}'),
             onPressed: () async {
-              final report = StudyReport.fromPin(entry.pin);
+              final report = StudyReport.fromEntry(entry);
               if (report == null) return;
               final added = await Navigator.of(context).push<bool>(
                 MaterialPageRoute(

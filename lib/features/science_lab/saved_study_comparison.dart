@@ -1,0 +1,323 @@
+import 'dart:convert';
+
+import '../study/data_analysis/data_study.dart';
+import 'concentration_study.dart';
+import 'formula_snapshot.dart';
+import 'saved_study_index.dart';
+
+class StudyMetric {
+  StudyMetric(
+    this.key,
+    this.label,
+    num? value,
+    this.unit, {
+    this.output = false,
+  }) : value = value != null && value.isFinite ? value.toDouble() : null;
+  final String key, label, unit;
+  final double? value;
+  final bool output;
+}
+
+class StudyMetricSet {
+  StudyMetricSet(
+    List<Object?> signature,
+    Iterable<StudyMetric> metrics,
+    this.note,
+  ) : signature = jsonEncode(signature),
+      metrics = List.unmodifiable(metrics);
+  final String signature, note;
+  final List<StudyMetric> metrics;
+
+  static List<Object?> _formulaSignature(FormulaSnapshot f) => [
+    f.model.equation,
+    f.model.scene.name,
+    f.model.output,
+    f.model.unit,
+    for (final v in f.model.variables) [v.symbol, v.unit],
+  ];
+
+  static StudyMetricSet? fromEntry(SavedStudyEntry entry) {
+    if (!entry.available) return null;
+    final m = <StudyMetric>[];
+    void input(String key, String label, num? value, [String unit = '']) =>
+        m.add(StudyMetric(key, label, value, unit));
+    void output(String key, String label, num? value, [String unit = '']) =>
+        m.add(StudyMetric(key, label, value, unit, output: true));
+    StudyMetricSet finish(
+      List<Object?> sign, [
+      String note = 'Calculated values from each saved input set.',
+    ]) => StudyMetricSet(sign, m, note);
+    final f = entry.formula;
+    if (f != null) {
+      for (final v in f.model.variables)
+        input('input:${v.symbol}', v.label, f.values[v.symbol], v.unit);
+      output(
+        'result',
+        'Computed ${f.model.output}',
+        f.model.evaluate(f.values),
+        f.model.unit,
+      );
+      return finish(
+        ['formula', ..._formulaSignature(f)],
+        'Same interpreted equation; units are unspecified where absent. Graph settings remain separate.',
+      );
+    }
+    final vector = entry.vector;
+    if (vector != null) {
+      final v = vector.model;
+      input('ax', 'A.x', v.a.x);
+      input('ay', 'A.y', v.a.y);
+      input('bx', 'B.x', v.b.x);
+      input('by', 'B.y', v.b.y);
+      output('sumx', 'Sum x', v.sumX);
+      output('sumy', 'Sum y', v.sumY);
+      output('magnitude', 'Sum magnitude', v.sumMagnitude);
+      output('dot', 'Dot product', v.dot);
+      output('cross', 'Cross product z', v.crossZ);
+      output('angle', 'Angle between', v.angleBetweenDegrees, 'degrees');
+      return finish([
+        'vector2d',
+      ], 'Cartesian components; no physical units or quantities are inferred.');
+    }
+    final c = entry.chemistry;
+    if (c != null) {
+      // Canonical amounts allow matching comparisons across g/mol input choices.
+      final moles = c.amountUnit == AmountUnit.moles
+          ? c.amount
+          : c.convertedAmount;
+      final grams = c.amountUnit == AmountUnit.grams
+          ? c.amount
+          : c.convertedAmount;
+      input('amountMol', 'Amount (converted)', moles, 'mol');
+      input('amountGrams', 'Amount (converted)', grams, 'g');
+      if (c.isDilution) {
+        final d = c.concentration!;
+        input('initialL', 'Initial volume', d.initialLitres, 'L');
+        input('finalL', 'Final volume', d.finalLitres, 'L');
+        output('initialC', 'Initial concentration', d.initialMolarity, 'mol/L');
+        output('finalC', 'Final concentration', d.finalMolarity, 'mol/L');
+        output('factor', 'Dilution factor', d.dilutionFactor);
+      } else {
+        output(
+          'molarMass',
+          'Reference molar mass',
+          c.composition.molarMass,
+          'g/mol',
+        );
+      }
+      return finish(
+        ['chemistry', c.composition.formula, c.isDilution],
+        'Same compound and worksheet; amounts and volumes converted to common units. Original amount units remain in each saved study.',
+      );
+    }
+    final e = entry.experiment;
+    if (e == null) return null;
+    if (e.isEnzyme) {
+      final z = e.enzyme!, s = z.at(z.substrate);
+      input('s', 'Substrate', z.substrate, 'mM');
+      input('km', 'Km', z.km, 'mM');
+      input('vmax', 'Vmax', z.vmax, 'mM/s');
+      input('range', 'Graph range', z.range, 'mM');
+      output('rate', 'Initial rate', s.rate, 'mM/s');
+      output('fraction', 'Fraction of Vmax', s.fractionOfMax);
+      output('slope', 'Local rate slope', s.slope, '1/s');
+      return finish(
+        ['enzyme'],
+        'Abstract initial-rate relationship; not a time course, binding occupancy, or experimental data.',
+      );
+    }
+    if (e.isKinetics) {
+      final k = e.kinetics!, s = k.atFraction(e.fraction!);
+      input('a0', 'Initial reactant', k.initialConcentration, 'mol/L');
+      input('k', 'Rate constant', k.rateConstant, k.order.rateConstantUnit);
+      input('duration', 'Observation time', k.duration, 's');
+      input('time', 'Selected time', s.time, 's');
+      output('half', 'Half-life', k.halfLife, 's');
+      output('a', 'Remaining reactant', s.reactant, 'mol/L');
+      output('b', 'Product', s.product, 'mol/L');
+      output('rate', 'Disappearance rate', s.rate, 'mol/L/s');
+      return finish(
+        ['kinetics', k.order.name],
+        'Same reaction order and coefficient dimensions. Each study is evaluated at its own saved time.',
+      );
+    }
+    if (e.isIntegral) {
+      final i = e.integral!, value = i.estimate;
+      final axis = i.formula.model.variables.firstWhere(
+        (v) => v.symbol == i.formula.axis,
+      );
+      for (final v in i.formula.model.variables.where(
+        (v) => v.symbol != axis.symbol,
+      ))
+        input('fixed:${v.symbol}', v.label, i.formula.values[v.symbol], v.unit);
+      input('start', 'Start bound', i.start, axis.unit);
+      input('end', 'End bound', i.end, axis.unit);
+      input('rect', 'Rectangles', i.rectangles);
+      output('signed', 'Signed integral estimate', value.signed, i.unit);
+      output('area', 'Geometric area estimate', value.geometric, i.unit);
+      output(
+        'midpoint',
+        'Midpoint signed estimate',
+        value.midpointSigned,
+        i.unit,
+      );
+      output(
+        'midArea',
+        'Midpoint geometric estimate',
+        value.midpointGeometric,
+        i.unit,
+      );
+      return finish(
+        ['integral', i.formula.axis, ..._formulaSignature(i.formula)],
+        'Same equation and integration variable. Numerical estimates, not exact symbolic results or a rigorous error bound.',
+      );
+    }
+    if (e.isBinomial) {
+      final b = e.binomial!;
+      input('trials', 'Trials', b.trials);
+      input('p', 'Success probability', b.probability);
+      input('lo', 'Lower outcome', b.lower);
+      input('hi', 'Upper outcome', b.upper);
+      output('prob', 'Interval probability', b.intervalProbability);
+      output('mean', 'Mean', b.mean);
+      output('variance', 'Variance', b.variance);
+      return finish(
+        ['binomial'],
+        'Theoretical probabilities for each saved interval; no observed data.',
+      );
+    }
+    if (e.isPh) {
+      final p = e.ph!, a = p.at(1), b = p.at(p.dilution);
+      input('c', 'Starting concentration', p.concentration, 'mol/L');
+      input('factor', 'Dilution factor', p.dilution);
+      output('initialPh', 'Initial pH', a.ph);
+      output('finalPh', 'Final pH', b.ph);
+      output('poh', 'Final pOH', b.poh);
+      output(
+        'finalC',
+        'Final formal concentration',
+        p.finalConcentration,
+        'mol/L',
+      );
+      return finish(
+        ['ph', p.kind.name],
+        'Same ideal acid/base type at the modeled temperature; pH differences are logarithmic, not linear concentration changes.',
+      );
+    }
+    if (e.isGas) {
+      final g = e.gas!;
+      input('n', 'Amount', g.amount, 'mol');
+      input('t', 'Temperature', g.temperature, 'K');
+      input('v', 'Volume', g.volume, 'L');
+      output('p', 'Absolute pressure', g.pressure, 'kPa');
+      return finish([
+        'gas',
+      ], 'Ideal equilibrium, not measurements or a real gas process.');
+    }
+    if (e.isRc) {
+      final r = e.rc!, s = r.at(e.fraction!);
+      input('v', 'Supply voltage', r.voltage, 'V');
+      input('r', 'Resistance', r.resistance, 'Ω');
+      input('c', 'Capacitance', r.capacitanceUf, 'µF');
+      input('time', 'Selected time', s.time, 's');
+      output('tau', 'Time constant', r.tau, 's');
+      output('vc', 'Capacitor voltage', s.vc, 'V');
+      output('vr', 'Resistor voltage', s.vr, 'V');
+      output('i', 'Current', s.currentMa, 'mA');
+      output('q', 'Charge', s.chargeUc, 'µC');
+      output('energy', 'Capacitor energy', s.energyMj, 'mJ');
+      return finish([
+        'rc',
+      ], 'Ideal series RC; each study is evaluated at its own saved time.');
+    }
+    if (e.isSpring) {
+      final sp = e.spring!, s = sp.at(e.phase!);
+      input('mass', 'Mass', sp.mass, 'kg');
+      input('stiff', 'Spring constant', sp.stiffness, 'N/m');
+      input('amp', 'Amplitude', sp.amplitude, 'm');
+      input('phase', 'Cycle fraction', e.phase);
+      output('period', 'Period', sp.period, 's');
+      output('position', 'Position', s.position, 'm');
+      output('velocity', 'Velocity', s.velocity, 'm/s');
+      output('acceleration', 'Acceleration', s.acceleration, 'm/s²');
+      output('energy', 'Total energy', sp.totalEnergy, 'J');
+      return finish([
+        'spring',
+      ], 'Ideal oscillator; each state uses its own saved phase.');
+    }
+    if (e.isDiffusion) {
+      final d = e.diffusion!, s = d.at(e.step!);
+      input('left', 'Initial left', d.left, 'mmol/L');
+      input('right', 'Initial right', d.right, 'mmol/L');
+      input('exchange', 'Exchange fraction', d.exchange);
+      input('step', 'Model step', e.step);
+      output('outLeft', 'Computed left', s.left, 'mmol/L');
+      output('outRight', 'Computed right', s.right, 'mmol/L');
+      output('eq', 'Equilibrium concentration', d.equilibrium, 'mmol/L');
+      return finish([
+        'diffusion',
+      ], 'Ideal two-compartment exchange. Steps are not physical time.');
+    }
+    // Numeric comparison of arbitrary datasets requires matching explicit
+    // labels. Even then the app cannot verify units, so no physical units inferred.
+    if (e.xLabel == null ||
+        e.yLabel == null ||
+        e.xLabel!.trim().isEmpty ||
+        e.yLabel!.trim().isEmpty)
+      return null;
+    final d = DataStudy.parse(e.pairs!);
+    input('n', 'Observations', d.points.length);
+    output('meanx', 'Mean X', d.meanX);
+    output('meany', 'Mean Y', d.meanY);
+    output('slope', 'Least-squares slope', d.fit?.slope);
+    output('intercept', 'Intercept', d.fit?.intercept);
+    output('r2', 'R²', d.fit?.rSquared);
+    return finish(
+      ['data', e.xLabel, e.yLabel],
+      'Identical user-supplied axis labels; physical units and observational accuracy are not verified. Descriptive fit only.',
+    );
+  }
+}
+
+class StudyComparisonRow {
+  const StudyComparisonRow(this.a, this.b);
+  final StudyMetric a, b;
+  double? get delta {
+    if (a.value == null || b.value == null || a.unit != b.unit) return null;
+    final d = b.value! - a.value!;
+    return d.isFinite ? d : null;
+  }
+}
+
+class SavedStudyComparison {
+  SavedStudyComparison._(this.a, this.b, this.rows, this.explanation);
+  final SavedStudyEntry a, b;
+  final List<StudyComparisonRow> rows;
+  final String explanation;
+  bool get comparable => rows.isNotEmpty;
+
+  factory SavedStudyComparison.compare(SavedStudyEntry a, SavedStudyEntry b) {
+    if (!a.available || !b.available || a.pin.id == b.pin.id)
+      throw const FormatException('Choose two different available studies.');
+    final left = StudyMetricSet.fromEntry(a),
+        right = StudyMetricSet.fromEntry(b);
+    if (left == null || right == null || left.signature != right.signature) {
+      return SavedStudyComparison._(
+        a,
+        b,
+        const [],
+        'No numeric difference: these studies have different models, interpretations, coefficient dimensions, or unverified axis labels. Review their individual results instead.',
+      );
+    }
+    final lookup = {for (final metric in right.metrics) metric.key: metric};
+    final rows = <StudyComparisonRow>[];
+    for (final metric in left.metrics) {
+      final match = lookup[metric.key];
+      if (match != null &&
+          match.unit == metric.unit &&
+          match.output == metric.output)
+        rows.add(StudyComparisonRow(metric, match));
+    }
+    return SavedStudyComparison._(a, b, List.unmodifiable(rows), left.note);
+  }
+}

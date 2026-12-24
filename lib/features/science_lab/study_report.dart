@@ -3,6 +3,7 @@ import '../study/data_analysis/data_study.dart';
 import 'atomic_weight_reference.dart';
 import 'concentration_study.dart';
 import 'formula_snapshot.dart';
+import 'saved_study_index.dart';
 
 /// A static, reproducible reading of a validated saved visualization.
 class StudyReport {
@@ -13,11 +14,15 @@ class StudyReport {
   static String _n(double? value) =>
       value == null ? 'undefined' : value.toString();
 
-  static StudyReport? fromPin(SavedFormulaPin pin) {
-    final experiment = pin.experimentSnapshot;
-    final chemistry = pin.chemistrySnapshot;
-    final vector = pin.vectorSnapshot;
-    final formula = pin.snapshot;
+  static StudyReport? fromPin(SavedFormulaPin pin) =>
+      fromEntry(SavedStudyEntry.fromPin(pin));
+
+  static StudyReport? fromEntry(SavedStudyEntry entry) {
+    final pin = entry.pin;
+    final experiment = entry.experiment;
+    final chemistry = entry.chemistry;
+    final vector = entry.vector;
+    final formula = entry.formula;
     String title, source;
     final lines = <String>[];
     if (experiment != null && experiment.isEnzyme) {
