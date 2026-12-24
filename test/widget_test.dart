@@ -1185,6 +1185,57 @@ void main() {
     expect(tester.takeException(),isNull);
   });
 
+  testWidgets('Multiline recognition alternative refreshes lines and protects an edited draft', (tester) async {
+    const original = 'Physics notes\nF = ma\nExtra notes';
+    const alternate = 'Physics notes\nF = mg\nExtra notes';
+    final model = _FakeModelService(text:original, alternatives:[alternate]);
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390,844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:const MaterialApp(home:CanvasScreen())));
+    await tester.pump();
+    await tester.dragFrom(const Offset(195,300),const Offset(80,30));
+    await tester.pump(const Duration(milliseconds:901)); await tester.pump();
+    await tester.tap(find.byTooltip('Visualize recognized text')); await tester.pumpAndSettle();
+    final line=find.byKey(const ValueKey('recognized-line-2'));
+    expect((tester.widget<ListTile>(line).title as Text).data,'F = ma');
+    await tester.ensureVisible(find.byKey(const ValueKey('recognition-alternatives')));
+    await tester.tap(find.byKey(const ValueKey('recognition-alternatives'))); await tester.pumpAndSettle();
+    final option=find.byKey(const ValueKey('recognition-alternative-0'));
+    await tester.ensureVisible(option); await tester.tap(option); await tester.pumpAndSettle();
+    await tester.tap(find.text('Use alternative')); await tester.pumpAndSettle();
+    // The retained correct equation must be available as an exact line.
+    expect((tester.widget<ListTile>(line).title as Text).data,'F = mg');
+    expect(find.text('F = ma'),findsNothing);
+    final input=find.byKey(const ValueKey('visualization-input'));
+    await tester.ensureVisible(input); await tester.pumpAndSettle();
+    await tester.enterText(input,'y = x^2');
+    FocusManager.instance.primaryFocus?.unfocus();
+    tester.testTextInput.hide(); await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(input).controller!.text,'y = x^2');
+    await tester.ensureVisible(line); await tester.pumpAndSettle();
+    await tester.tap(line); await tester.pumpAndSettle();
+    expect(find.text('Replace current input with this recognized line?'),findsOneWidget);
+    await tester.tap(find.text('Keep input')); await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(input).controller!.text,'y = x^2');
+    await tester.ensureVisible(line); await tester.pumpAndSettle(); await tester.tap(line); await tester.pumpAndSettle();
+    await tester.tap(find.text('Use line')); await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(input).controller!.text,'F = mg');
+    final submit=find.byKey(const ValueKey('visualize-submit'));
+    await tester.ensureVisible(submit); await tester.tap(submit); await tester.pumpAndSettle();
+    expect(find.text('49.05 N'),findsOneWidget);
+    await tester.pageBack(); await tester.pumpAndSettle();
+    await tester.pageBack(); await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    expect(repository.savedNote!.recognizedText,original);
+    expect(repository.savedNote!.strokes,hasLength(1));
+  });
+
   testWidgets('Missing handwriting model leaves ink saveable and offers manual input', (tester) async {
     final model = _FakeModelService(text:'',error:'Set up handwriting on Wi-Fi');
     final repository = _FakeCanvasRepository();

@@ -57,7 +57,10 @@ class TextVisualizationScreen extends StatefulWidget {
 class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   late final TextEditingController _text;
   final _composerKey = GlobalKey();
-  late final List<RecognizedCandidate> _candidates;
+  final _candidateHeadingKey = GlobalKey();
+  late String _selectedTranscript;
+  int _selectedInterpretation = 0;
+  late List<RecognizedCandidate> _candidates;
   final _parser = VisualizationParser();
   final _formulaParser = FormulaParser();
   FormulaModel? _formula;
@@ -78,7 +81,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void initState() {
     super.initState();
     _text = TextEditingController(text: widget.initialText);
-    _candidates = recognizedCandidates(widget.initialText);
+    _selectedTranscript = widget.initialText;
+    _candidates = recognizedCandidates(_selectedTranscript);
     _validate();
   }
 
@@ -101,6 +105,10 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _gas = null;
     _ph = null;
     _binomial = null;
+    if (_text.text.length > 512) {
+      _error = 'Choose one complete problem under 512 characters; the note has not been truncated.';
+      return;
+    }
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
@@ -211,9 +219,6 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     final result = _parser.parse(_text.text);
     _request = result.request;
     _error = result.error;
-    if (_text.text.length > 512) {
-      _error = 'Choose one complete problem under 512 characters; the note has not been truncated.';
-    }
   }
 
   void _choose(String exactText) {
@@ -226,40 +231,78 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     });
   }
 
-  Future<void> _chooseAlternative(String text) async {
-    if (text == _text.text) return;
-    // Do not erase a student-edited draft without their explicit choice.
-    if (_text.text.trim().isNotEmpty) {
-      final replace = await showDialog<bool>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-          title: const Text('Use this recognition alternative?'),
-          content: const Text(
-            'Only the temporary visualization input will change. The notebook and original ink are unchanged.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialog, false),
-              child: const Text('Keep input'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialog, true),
-              child: const Text('Use alternative'),
-            ),
-          ],
+  Future<bool> _confirmInputReplacement(String title, String action) async {
+    final replace = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(title),
+        content: const Text(
+          'Only the temporary visualization input will change. The notebook and original ink are unchanged.',
         ),
-      );
-      if (!mounted || replace != true) return;
-    }
-    _choose(text);
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Keep input'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    );
+    return mounted && replace == true;
+  }
+
+  void _scrollTo(GlobalKey targetKey) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final target = _composerKey.currentContext;
-      if (mounted && target != null)
+      final target = targetKey.currentContext;
+      if (mounted && target != null) {
         Scrollable.ensureVisible(
           target,
           duration: const Duration(milliseconds: 200),
         );
+      }
     });
+  }
+
+  Future<void> _chooseInterpretation(String transcript, int index) async {
+    if (index == _selectedInterpretation && transcript == _text.text) return;
+    if (transcript != _text.text && _text.text.trim().isNotEmpty) {
+      final accepted = await _confirmInputReplacement(
+        index == 0
+            ? 'Return to the original recognition?'
+            : 'Use this recognition alternative?',
+        index == 0 ? 'Use original' : 'Use alternative',
+      );
+      if (!mounted || !accepted) return;
+    }
+    // Refresh candidate lines only from the exact interpretation explicitly
+    // chosen by the student. Editing the temporary input never rewrites it.
+    _selectedTranscript = transcript;
+    _selectedInterpretation = index;
+    _candidates = recognizedCandidates(transcript);
+    _choose(transcript);
+    _scrollTo(
+      _candidates.isNotEmpty && transcript.contains('\n')
+          ? _candidateHeadingKey
+          : _composerKey,
+    );
+  }
+
+  Future<void> _chooseLine(RecognizedCandidate candidate) async {
+    if (candidate.text == _text.text) return;
+    // Choosing a line from the unchanged full transcript is an explicit
+    // selection. A different nonempty draft may contain student edits.
+    if (_text.text.trim().isNotEmpty && _text.text != _selectedTranscript) {
+      final accepted = await _confirmInputReplacement(
+        'Replace current input with this recognized line?',
+        'Use line',
+      );
+      if (!mounted || !accepted) return;
+    }
+    _choose(candidate.text);
+    _scrollTo(_composerKey);
   }
 
   Future<void> _browseCatalog() async {
@@ -520,17 +563,36 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                       'Review the recognizer’s alternatives, not verified equations.',
                     ),
                     children: [
+                      ListTile(
+                        key: const ValueKey('recognition-original'),
+                        selected: _selectedInterpretation == 0,
+                        title: const Text('Original recognition'),
+                        subtitle: Text(
+                          widget.initialText,
+                          maxLines: 4,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: _selectedInterpretation == 0
+                            ? const Icon(Icons.check)
+                            : const Icon(Icons.arrow_forward),
+                        onTap: () =>
+                            _chooseInterpretation(widget.initialText, 0),
+                      ),
                       for (final (index, alternative)
                           in widget.recognitionAlternatives.take(4).indexed)
                         ListTile(
                           key: ValueKey('recognition-alternative-$index'),
+                          selected: _selectedInterpretation == index + 1,
                           title: Text(
                             alternative,
                             maxLines: 4,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          trailing: const Icon(Icons.arrow_forward),
-                          onTap: () => _chooseAlternative(alternative),
+                          trailing: _selectedInterpretation == index + 1
+                              ? const Icon(Icons.check)
+                              : const Icon(Icons.arrow_forward),
+                          onTap: () =>
+                              _chooseInterpretation(alternative, index + 1),
                         ),
                     ],
                   ),
@@ -538,11 +600,18 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                   const SizedBox(height: 16),
                   Text(
                     'From your notebook',
+                    key: _candidateHeadingKey,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 4),
+                  if (widget.recognitionAlternatives.isNotEmpty)
+                    Text(
+                      _selectedInterpretation == 0
+                          ? 'Original recognition selected'
+                          : 'Alternative $_selectedInterpretation selected',
+                    ),
                   const Text(
-                    'Select one exact recognized line, then review it. Your original ink is unchanged.',
+                    'Select one exact line from this interpretation, then review it. Your original ink is unchanged.',
                   ),
                   const SizedBox(height: 8),
                   for (final candidate in _candidates)
@@ -558,7 +627,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                         ),
                         subtitle: Text('Line ${candidate.lineNumber}'),
                         trailing: const Icon(Icons.arrow_forward),
-                        onTap: () => _choose(candidate.text),
+                        onTap: () => _chooseLine(candidate),
                       ),
                     ),
                 ],

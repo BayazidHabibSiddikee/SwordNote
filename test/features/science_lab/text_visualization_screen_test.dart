@@ -91,4 +91,63 @@ void main() {
       isNotNull,
     );
   });
+
+  testWidgets(
+    'oversize alternative retains full text, offers exact bounded lines and restores original',
+    (tester) async {
+      final alternate = 'Physics notes\nx = ${'x' * 600}\nF = mg';
+      const original = 'Physics notes\nF = ma';
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TextVisualizationScreen(
+            initialText: original,
+            recognitionAlternatives: [alternate],
+          ),
+        ),
+      );
+      final alternatives = find.byKey(
+        const ValueKey('recognition-alternatives'),
+      );
+      await tester.tap(alternatives);
+      await tester.pumpAndSettle();
+      final option = find.byKey(const ValueKey('recognition-alternative-0'));
+      await tester.ensureVisible(option);
+      await tester.tap(option);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Use alternative'));
+      await tester.pumpAndSettle();
+      final field = find.byKey(const ValueKey('visualization-input'));
+      expect(tester.widget<TextField>(field).controller!.text, alternate);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.byKey(const ValueKey('visualize-submit')),
+            )
+            .onPressed,
+        isNull,
+      );
+      final line = find.byKey(const ValueKey('recognized-line-3'));
+      expect((tester.widget<ListTile>(line).title as Text).data, 'F = mg');
+      expect(find.byKey(const ValueKey('recognized-line-2')), findsNothing);
+      final first = find.byKey(const ValueKey('recognition-original'));
+      await tester.ensureVisible(first);
+      await tester.tap(first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Use original'));
+      await tester.pumpAndSettle();
+      expect(
+        (tester
+                    .widget<ListTile>(
+                      find.byKey(const ValueKey('recognized-line-2')),
+                    )
+                    .title
+                as Text)
+            .data,
+        'F = ma',
+      );
+      expect(find.byKey(const ValueKey('recognized-line-3')), findsNothing);
+      expect(tester.widget<TextField>(field).controller!.text, original);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
