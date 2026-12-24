@@ -1,0 +1,268 @@
+import 'dart:convert';
+
+import '../canvas/domain/note_library.dart';
+import 'formula_snapshot.dart';
+import 'formula_engine.dart';
+import 'vector_snapshot.dart';
+import 'vector_study.dart';
+import 'chemistry_snapshot.dart';
+import 'concentration_study.dart';
+import 'experiment_snapshot.dart';
+
+enum SavedStudySubject {
+  physics('Physics'),
+  electrical('Electrical'),
+  chemistry('Chemistry'),
+  biology('Biology'),
+  mathematics('Mathematics'),
+  data('Data analysis'),
+  unavailable('Unavailable');
+
+  const SavedStudySubject(this.label);
+  final String label;
+}
+
+enum SavedStudySort {
+  newest('Newest first'),
+  oldest('Oldest first'),
+  title('Title A–Z');
+
+  const SavedStudySort(this.label);
+  final String label;
+}
+
+/// A validated, in-memory entry. Decodes only the kind named by the saved
+/// payload once per load. Never indexes arbitrary unsupported payload text.
+class SavedStudyEntry {
+  const SavedStudyEntry._(
+    this.pin,
+    this.subject,
+    this.title,
+    this.subtitle,
+    this.searchable, {
+    this.formula,
+    this.vector,
+    this.chemistry,
+    this.experiment,
+  });
+  final SavedFormulaPin pin;
+  final SavedStudySubject subject;
+  final String title, subtitle, searchable;
+  final FormulaSnapshot? formula;
+  final VectorSnapshot? vector;
+  final ChemistrySnapshot? chemistry;
+  final ExperimentSnapshot? experiment;
+  bool get available => subject != SavedStudySubject.unavailable;
+
+  factory SavedStudyEntry.fromPin(SavedFormulaPin pin) {
+    SavedStudyEntry entry(
+      SavedStudySubject subject,
+      String title,
+      String subtitle,
+      String source, {
+      String extra = '',
+      FormulaSnapshot? formula,
+      VectorSnapshot? vector,
+      ChemistrySnapshot? chemistry,
+      ExperimentSnapshot? experiment,
+    }) => SavedStudyEntry._(
+      pin,
+      subject,
+      title,
+      subtitle,
+      '$source\n$title\n${subject.label}\n$subtitle\n$extra',
+      formula: formula,
+      vector: vector,
+      chemistry: chemistry,
+      experiment: experiment,
+    );
+    try {
+      if (pin.payload.length > ExperimentSnapshot.maxPayloadLength)
+        throw const FormatException('Too large');
+      final data = jsonDecode(pin.payload);
+      if (data is! Map<String, dynamic>)
+        throw const FormatException('Invalid study');
+      switch (data['kind']) {
+        case 'formula':
+          final f = FormulaSnapshot.decode(pin.payload), model = f.model;
+          final subject = switch (model.scene) {
+            FormulaScene.circuit ||
+            FormulaScene.power => SavedStudySubject.electrical,
+            FormulaScene.concentration ||
+            FormulaScene.amount => SavedStudySubject.chemistry,
+            FormulaScene.generic => SavedStudySubject.mathematics,
+            _ => SavedStudySubject.physics,
+          };
+          final values = model.variables
+              .map(
+                (v) =>
+                    '${v.symbol} = ${f.values[v.symbol]} ${v.unit}'.trimRight(),
+              )
+              .join(' · ');
+          return entry(
+            subject,
+            model.equation,
+            '${model.title}\n$values\nGraph: ${f.axis} · ${f.domainMin}–${f.domainMax}',
+            f.source,
+            formula: f,
+          );
+        case 'vector2d':
+          final v = VectorSnapshot.decode(pin.payload), m = v.model;
+          return entry(
+            SavedStudySubject.mathematics,
+            'Cartesian vector study',
+            '${v.source}\nA = (${vectorNumber(m.a.x)}, ${vectorNumber(m.a.y)}) · B = (${vectorNumber(m.b.x)}, ${vectorNumber(m.b.y)})',
+            v.source,
+            extra:
+                'A.x = ${m.a.x} A.y = ${m.a.y} B.x = ${m.b.x} B.y = ${m.b.y}',
+            vector: v,
+          );
+        case 'chemistry':
+          final c = ChemistrySnapshot.decode(pin.payload);
+          final title = c.isDilution
+              ? 'Dilution · ${c.composition.formula}'
+              : 'Composition · ${c.composition.formula}';
+          final unit = c.amountUnit == AmountUnit.grams ? 'g' : 'mol';
+          final volumes = c.isDilution
+              ? '\nInitial volume ${c.initialVolume} ${c.initialUnit!.name} · Final volume ${c.finalVolume} ${c.finalUnit!.name}'
+              : '';
+          return entry(
+            SavedStudySubject.chemistry,
+            title,
+            '${c.source}\nAmount: ${c.amount} $unit$volumes',
+            c.source,
+            chemistry: c,
+          );
+        case 'experiment':
+          final e = ExperimentSnapshot.decode(pin.payload);
+          SavedStudyEntry exp(
+            SavedStudySubject s,
+            String title,
+            String subtitle, {
+            String extra = '',
+          }) =>
+              entry(s, title, subtitle, e.source, extra: extra, experiment: e);
+          if (e.isEnzyme) {
+            final z = e.enzyme!;
+            return exp(
+              SavedStudySubject.biology,
+              'Enzyme saturation experiment',
+              'S = ${z.substrate} mM · Km = ${z.km} mM\nVmax = ${z.vmax} mM/s · range ${z.range} mM',
+            );
+          }
+          if (e.isKinetics) {
+            final k = e.kinetics!;
+            return exp(
+              SavedStudySubject.chemistry,
+              'Reaction kinetics experiment',
+              '${k.order.label} · A0 = ${k.initialConcentration} mol/L\nk = ${k.rateConstant} ${k.order.rateConstantUnit} · t = ${k.atFraction(e.fraction!).time} s',
+              extra: 'time = ${k.duration} s',
+            );
+          }
+          if (e.isIntegral) {
+            final i = e.integral!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Definite integral study',
+              '${e.source}\n${i.formula.axis}: ${i.start} to ${i.end} · ${i.rectangles} rectangles',
+              extra: i.formula.values.entries
+                  .map((v) => '${v.key} = ${v.value}')
+                  .join(' · '),
+            );
+          }
+          if (e.isBinomial) {
+            final b = e.binomial!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Binomial probability experiment',
+              '${e.source}\nn = ${b.trials} · p = ${b.probability} · interval ${b.lower}–${b.upper}',
+            );
+          }
+          if (e.isPh) {
+            final ph = e.ph!;
+            return exp(
+              SavedStudySubject.chemistry,
+              'pH dilution experiment',
+              '${e.source}\n${ph.kind.label} · c = ${ph.concentration} mol/L · factor = ${ph.dilution}',
+            );
+          }
+          if (e.isGas) {
+            final g = e.gas!;
+            return exp(
+              SavedStudySubject.chemistry,
+              'Ideal gas experiment',
+              '${e.source}\nn = ${g.amount} mol · T = ${g.temperature} K · V = ${g.volume} L',
+            );
+          }
+          if (e.isRc) {
+            final r = e.rc!;
+            return exp(
+              SavedStudySubject.electrical,
+              'RC charging experiment',
+              '${e.source}\nV = ${r.voltage} V · R = ${r.resistance} ohm · C = ${r.capacitanceUf} uF',
+            );
+          }
+          if (e.isSpring) {
+            final s = e.spring!;
+            return exp(
+              SavedStudySubject.physics,
+              'Spring oscillator experiment',
+              '${e.source}\nm = ${s.mass} kg · k = ${s.stiffness} N/m · A = ${s.amplitude} m',
+            );
+          }
+          if (e.isDiffusion) {
+            final d = e.diffusion!;
+            return exp(
+              SavedStudySubject.biology,
+              'Diffusion experiment',
+              '${e.source}\nStep ${e.step} · exchange ${d.exchange * 100}%',
+              extra: 'left ${d.left} right ${d.right} mmol/L',
+            );
+          }
+          return exp(
+            SavedStudySubject.data,
+            'Data analysis experiment',
+            '${e.xLabel} / ${e.yLabel}\n${e.source}',
+            extra: e.pairs ?? '',
+          );
+      }
+    } on FormatException {
+      // Incompatible/malformed rows remain visible for explicit removal.
+    }
+    return SavedStudyEntry._(
+      pin,
+      SavedStudySubject.unavailable,
+      'Unavailable saved visualization',
+      'Unsupported or invalid saved data. You can remove this item.',
+      'Unavailable saved visualization',
+    );
+  }
+}
+
+List<SavedStudyEntry> filterSavedStudies(
+  Iterable<SavedStudyEntry> entries, {
+  String query = '',
+  SavedStudySubject? subject,
+  SavedStudySort sort = SavedStudySort.newest,
+}) {
+  final terms = normalizeNoteSearch(query)
+      .split(' ')
+      .where((t) => t.isNotEmpty)
+      .toList();
+  final result = entries.where((e) {
+    if (subject != null && e.subject != subject) return false;
+    final searchable = normalizeNoteSearch(e.searchable);
+    return terms.every(searchable.contains);
+  }).toList();
+  result.sort((a, b) {
+    final comparison = switch (sort) {
+      SavedStudySort.newest => b.pin.createdAt.compareTo(a.pin.createdAt),
+      SavedStudySort.oldest => a.pin.createdAt.compareTo(b.pin.createdAt),
+      SavedStudySort.title => normalizeNoteSearch(
+        a.title,
+      ).compareTo(normalizeNoteSearch(b.title)),
+    };
+    return comparison != 0 ? comparison : a.pin.id.compareTo(b.pin.id);
+  });
+  return List.unmodifiable(result);
+}

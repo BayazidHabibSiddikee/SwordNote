@@ -1,5 +1,6 @@
 import '../../canvas/data/canvas_repository.dart';
 import '../../canvas/domain/note_library.dart';
+import '../../science_lab/saved_study_index.dart';
 
 enum StudyMatchKind {
   notebook('Notebook'),
@@ -163,35 +164,13 @@ class StudySearch {
           final pins = await repository.listFormulaPins(note.id, owner);
           if (!current()) return null;
           for (final pin in pins) {
-            final experiment = pin.experimentSnapshot;
-            final source =
-                pin.snapshot?.source ??
-                pin.vectorSnapshot?.source ??
-                pin.chemistrySnapshot?.source ??
-                experiment?.source;
-            if (source == null) {
+            if (!current()) return null;
+            final entry = SavedStudyEntry.fromPin(pin);
+            if (!entry.available) {
               unavailable++;
               continue;
             }
-            final searchable = experiment?.isEnzyme == true
-                ? '$source\nEnzyme saturation S = ${experiment!.enzyme!.substrate} mM, Km = ${experiment.enzyme!.km} mM, Vmax = ${experiment.enzyme!.vmax} mM/s, range ${experiment.enzyme!.range} mM'
-                : experiment?.isKinetics == true
-                ? '$source\nReaction kinetics ${experiment!.kinetics!.order.label} A0 = ${experiment.kinetics!.initialConcentration} mol/L, k = ${experiment.kinetics!.rateConstant} ${experiment.kinetics!.order.rateConstantUnit}, time = ${experiment.kinetics!.duration} s'
-                : experiment?.isIntegral == true
-                ? '$source\nDefinite integral study ${experiment!.integral!.formula.axis}: ${experiment.integral!.start} to ${experiment.integral!.end} · ${experiment.integral!.rectangles} rectangles\n${experiment.integral!.formula.values.entries.map((v) => '${v.key} = ${v.value}').join(' · ')}'
-                : experiment?.isBinomial == true
-                ? '$source\nbinomial probability n = ${experiment!.binomial!.trials}, p = ${experiment.binomial!.probability}, interval ${experiment.binomial!.lower}–${experiment.binomial!.upper}'
-                : experiment?.isPh == true
-                ? '$source\npH dilution ${experiment!.ph!.kind.label}, c = ${experiment.ph!.concentration} mol/L, factor = ${experiment.ph!.dilution}'
-                : experiment?.isGas == true
-                ? '$source\nIdeal gas n = ${experiment!.gas!.amount} mol, T = ${experiment.gas!.temperature} K, V = ${experiment.gas!.volume} L'
-                : experiment?.isRc == true
-                ? '$source\nRC charging V = ${experiment!.rc!.voltage} V, R = ${experiment.rc!.resistance} ohm, C = ${experiment.rc!.capacitanceUf} uF'
-                : experiment?.isSpring == true
-                ? '$source\nSpring oscillator m = ${experiment!.spring!.mass} kg, k = ${experiment.spring!.stiffness} N/m, A = ${experiment.spring!.amplitude} m'
-                : experiment == null || experiment.isDiffusion
-                ? source
-                : '$source\n${experiment.xLabel} · ${experiment.yLabel}\n${experiment.pairs}';
+            final searchable = entry.searchable;
             add(StudyMatchKind.visual, 'Saved study', searchable);
           }
         } catch (_) {

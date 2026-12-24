@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'formula_snapshot.dart';
+import 'saved_study_index.dart';
 import '../canvas/models/study_content.dart';
 import 'study_report.dart';
 import 'study_report_screen.dart';
@@ -8,7 +9,6 @@ import 'formula_visualization_screen.dart';
 import 'formula_integral_screen.dart';
 import 'text_visualization_screen.dart';
 import 'vector_snapshot.dart';
-import 'vector_study.dart';
 import 'vector_study_screen.dart';
 import 'chemistry_snapshot.dart';
 import 'experiment_snapshot.dart';
@@ -54,14 +54,32 @@ class VisualStudyLibraryScreen extends StatefulWidget {
 }
 
 class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
-  late Future<List<SavedFormulaPin>> _pins = widget.load();
+  late Future<List<SavedStudyEntry>> _entries = _load();
+  final _search = TextEditingController();
+  SavedStudySubject? _subject;
+  SavedStudySort _sort = SavedStudySort.newest;
   bool _removing = false;
+
+  Future<List<SavedStudyEntry>> _load() async => (await widget.load())
+      .map(SavedStudyEntry.fromPin)
+      .toList(growable: false);
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _clearFilters() => setState(() {
+    _search.clear();
+    _subject = null;
+    _sort = SavedStudySort.newest;
+  });
 
   void _reload() {
     if (!mounted) return;
-    final next = widget.load();
+    final next = _load();
     setState(() {
-      _pins = next;
+      _entries = next;
     });
   }
 
@@ -236,6 +254,84 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
     }
   }
 
+  Widget _controls(List<SavedStudyEntry> all, List<SavedStudyEntry> visible) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _search,
+          key: const ValueKey('saved-study-search'),
+          maxLength: 120,
+          decoration: InputDecoration(
+            labelText: 'Find saved studies',
+            prefixIcon: const Icon(Icons.search),
+            counterText: '',
+            suffixIcon: _search.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Clear search',
+                    onPressed: () => setState(_search.clear),
+                    icon: const Icon(Icons.clear),
+                  ),
+          ),
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 12,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            DropdownButton<SavedStudySubject?>(
+              key: const ValueKey('saved-study-subject'),
+              value: _subject,
+              items: [
+                const DropdownMenuItem<SavedStudySubject?>(
+                  value: null,
+                  child: Text('All subjects'),
+                ),
+                for (final s in SavedStudySubject.values)
+                  DropdownMenuItem<SavedStudySubject?>(
+                    value: s,
+                    child: Text(s.label),
+                  ),
+              ],
+              onChanged: (s) => setState(() => _subject = s),
+            ),
+            DropdownButton<SavedStudySort>(
+              key: const ValueKey('saved-study-sort'),
+              value: _sort,
+              items: [
+                for (final sort in SavedStudySort.values)
+                  DropdownMenuItem(value: sort, child: Text(sort.label)),
+              ],
+              onChanged: (s) {
+                if (s != null) setState(() => _sort = s);
+              },
+            ),
+          ],
+        ),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              '${visible.length} of ${all.length} saved studies',
+              key: const ValueKey('saved-study-count'),
+            ),
+            if (_search.text.isNotEmpty ||
+                _subject != null ||
+                _sort != SavedStudySort.newest)
+              TextButton(
+                onPressed: _clearFilters,
+                child: const Text('Clear filters'),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Saved visualizations')),
@@ -243,58 +339,115 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
-          child: FutureBuilder<List<SavedFormulaPin>>(
-            future: _pins,
-            builder: (context, result) => ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text(
-                  widget.noteTitle,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Keep experiments with this note. Saved equations, integral, vector, chemistry, diffusion, spring, RC, ideal gas, pH, probability, kinetics, enzyme and data studies stay on this device. Other science animations can be explored but not saved yet.',
-                ),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: _new,
-                  icon: const Icon(Icons.add),
-                  label: const Text('New visualization'),
-                ),
-                const SizedBox(height: 12),
-                if (result.connectionState != ConnectionState.done)
-                  const Center(child: CircularProgressIndicator())
-                else if (result.hasError)
-                  TextButton(
-                    onPressed: _reload,
-                    child: const Text(
-                      'Could not load saved visualizations. Retry',
-                    ),
-                  )
-                else if ((result.data ?? []).isEmpty)
-                  const Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Text(
-                        'No visualizations saved yet. Open a formula, vector, chemistry or experiment study, adjust its values and save it here.',
+          child: FutureBuilder<List<SavedStudyEntry>>(
+            future: _entries,
+            builder: (context, result) {
+              final all =
+                  result.connectionState == ConnectionState.done &&
+                      !result.hasError
+                  ? result.data ?? []
+                  : <SavedStudyEntry>[];
+              final visible = filterSavedStudies(
+                all,
+                query: _search.text,
+                subject: _subject,
+                sort: _sort,
+              );
+              return ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: 1 + visible.length,
+                itemBuilder: (context, index) {
+                  if (index > 0) return _pinTile(visible[index - 1]);
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        widget.noteTitle,
+                        style: Theme.of(context).textTheme.headlineSmall,
                       ),
-                    ),
-                  )
-                else
-                  for (final pin in result.data!) _pinTile(pin),
-              ],
-            ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Your saved calculations and experiments stay with this note, on this device. Open a study to explore its exact inputs.',
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: _new,
+                        icon: const Icon(Icons.add),
+                        label: const Text('New visualization'),
+                      ),
+                      const SizedBox(height: 12),
+                      if (result.connectionState != ConnectionState.done)
+                        const Center(child: CircularProgressIndicator())
+                      else if (result.hasError)
+                        TextButton(
+                          onPressed: _reload,
+                          child: const Text(
+                            'Could not load saved visualizations. Retry',
+                          ),
+                        )
+                      else if (all.isEmpty)
+                        const Card(
+                          child: Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Text(
+                              'No visualizations saved yet. Open a formula, vector, chemistry or experiment study, adjust its values and save it here.',
+                            ),
+                          ),
+                        )
+                      else ...[
+                        _controls(all, visible),
+                        if (visible.isEmpty)
+                          const Card(
+                            child: Padding(
+                              padding: EdgeInsets.all(16),
+                              child: Text(
+                                'No saved studies match. Clear filters or change your search.',
+                              ),
+                            ),
+                          ),
+                      ],
+                    ],
+                  );
+                },
+              );
+            },
           ),
         ),
       ),
     ),
   );
 
-  Widget _pinTile(SavedFormulaPin pin) {
-    final tile = _visualTile(pin);
-    final report = widget.onAddReport == null ? null : StudyReport.fromPin(pin);
-    if (report == null) return tile;
+  Widget _pinTile(SavedStudyEntry entry) {
+    final tile = Card(
+      key: ValueKey('saved-study-${entry.pin.id}'),
+      child: ListTile(
+        title: Text(entry.title),
+        subtitle: Text(
+          '${entry.subject.label} · ${entry.subtitle}',
+          maxLines: 4,
+          overflow: TextOverflow.ellipsis,
+        ),
+        onTap: !entry.available
+            ? null
+            : () {
+                if (entry.experiment != null) {
+                  _openExperiment(entry.experiment!);
+                } else if (entry.chemistry != null) {
+                  _openChemistry(entry.chemistry!);
+                } else if (entry.vector != null) {
+                  _openVector(entry.vector!);
+                } else if (entry.formula != null) {
+                  _open(entry.formula!);
+                }
+              },
+        trailing: IconButton(
+          tooltip: 'Remove saved visualization',
+          onPressed: _removing ? null : () => _remove(entry.pin.id),
+          icon: const Icon(Icons.delete_outline),
+        ),
+      ),
+    );
+    if (widget.onAddReport == null || !entry.available) return tile;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -302,8 +455,10 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
         Align(
           alignment: AlignmentDirectional.centerEnd,
           child: TextButton.icon(
-            key: ValueKey('study-report-${pin.id}'),
+            key: ValueKey('study-report-${entry.pin.id}'),
             onPressed: () async {
+              final report = StudyReport.fromPin(entry.pin);
+              if (report == null) return;
               final added = await Navigator.of(context).push<bool>(
                 MaterialPageRoute(
                   builder: (_) => StudyReportScreen(
@@ -312,139 +467,18 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                   ),
                 ),
               );
-              if (mounted && added == true) {
+              if (mounted && added == true)
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text('Report added to typed study sections.'),
                   ),
                 );
-              }
             },
             icon: const Icon(Icons.description_outlined),
             label: const Text('Create study report'),
           ),
         ),
       ],
-    );
-  }
-
-  Widget _visualTile(SavedFormulaPin pin) {
-    final snapshot = pin.snapshot;
-    final vector = pin.vectorSnapshot;
-    final chemistry = pin.chemistrySnapshot;
-    final experiment = pin.experimentSnapshot;
-    if (experiment != null) {
-      return Card(
-        child: ListTile(
-          title: Text(
-            experiment.isEnzyme
-                ? 'Enzyme saturation experiment'
-                : experiment.isKinetics
-                ? 'Reaction kinetics experiment'
-                : experiment.isIntegral
-                ? 'Definite integral study'
-                : experiment.isBinomial
-                ? 'Binomial probability experiment'
-                : experiment.isPh
-                ? 'pH dilution experiment'
-                : experiment.isGas
-                ? 'Ideal gas experiment'
-                : experiment.isRc
-                ? 'RC charging experiment'
-                : experiment.isSpring
-                ? 'Spring oscillator experiment'
-                : experiment.isDiffusion
-                ? 'Diffusion experiment'
-                : 'Data analysis experiment',
-          ),
-          subtitle: Text(
-            experiment.isEnzyme
-                ? 'S = ${experiment.enzyme!.substrate} mM · Km = ${experiment.enzyme!.km} mM\nVmax = ${experiment.enzyme!.vmax} mM/s · range ${experiment.enzyme!.range} mM'
-                : experiment.isKinetics
-                ? '${experiment.kinetics!.order.label} · A0 = ${experiment.kinetics!.initialConcentration} mol/L\nk = ${experiment.kinetics!.rateConstant} ${experiment.kinetics!.order.rateConstantUnit} · t = ${experiment.kinetics!.atFraction(experiment.fraction!).time} s'
-                : experiment.isIntegral
-                ? '${experiment.source}\n${experiment.integral!.formula.axis}: ${experiment.integral!.start} to ${experiment.integral!.end} · ${experiment.integral!.rectangles} rectangles'
-                : experiment.isBinomial
-                ? '${experiment.source}\n n = ${experiment.binomial!.trials} · p = ${experiment.binomial!.probability} · interval ${experiment.binomial!.lower}–${experiment.binomial!.upper}'
-                : experiment.isPh
-                ? '${experiment.source}\n${experiment.ph!.kind.label} · ${experiment.ph!.concentration} mol/L · factor ${experiment.ph!.dilution}'
-                : experiment.isGas
-                ? '${experiment.source}\nn = ${experiment.gas!.amount} mol · T = ${experiment.gas!.temperature} K · V = ${experiment.gas!.volume} L'
-                : experiment.isRc
-                ? '${experiment.source}\nV = ${experiment.rc!.voltage} V · R = ${experiment.rc!.resistance} ohm · C = ${experiment.rc!.capacitanceUf} uF'
-                : experiment.isSpring
-                ? '${experiment.source}\nm = ${experiment.spring!.mass} kg · k = ${experiment.spring!.stiffness} N/m · A = ${experiment.spring!.amplitude} m'
-                : experiment.isDiffusion
-                ? '${experiment.source}\nStep ${experiment.step} · exchange ${experiment.diffusion!.exchange * 100}%'
-                : '${experiment.xLabel} / ${experiment.yLabel}\n${experiment.source}',
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-          ),
-          onTap: () => _openExperiment(experiment),
-          trailing: IconButton(
-            tooltip: 'Remove saved visualization',
-            onPressed: _removing ? null : () => _remove(pin.id),
-            icon: const Icon(Icons.delete_outline),
-          ),
-        ),
-      );
-    }
-    if (chemistry != null) {
-      final unit = chemistry.amountUnit == AmountUnit.grams ? 'g' : 'mol';
-      return Card(
-        child: ListTile(
-          title: Text(
-            chemistry.isDilution
-                ? 'Dilution · ${chemistry.composition.formula}'
-                : 'Composition · ${chemistry.composition.formula}',
-          ),
-          subtitle: Text(
-            '${chemistry.source}\nAmount: ${chemistry.amount} $unit',
-          ),
-          onTap: () => _openChemistry(chemistry),
-          trailing: IconButton(
-            tooltip: 'Remove saved visualization',
-            onPressed: _removing ? null : () => _remove(pin.id),
-            icon: const Icon(Icons.delete_outline),
-          ),
-        ),
-      );
-    }
-    if (vector != null) {
-      final v = vector.model;
-      return Card(
-        child: ListTile(
-          title: const Text('Cartesian vector study'),
-          subtitle: Text(
-            '${vector.source}\nA = (${vectorNumber(v.a.x)}, ${vectorNumber(v.a.y)}) · B = (${vectorNumber(v.b.x)}, ${vectorNumber(v.b.y)})',
-          ),
-          onTap: () => _openVector(vector),
-          trailing: IconButton(
-            tooltip: 'Remove saved visualization',
-            onPressed: _removing ? null : () => _remove(pin.id),
-            icon: const Icon(Icons.delete_outline),
-          ),
-        ),
-      );
-    }
-    return Card(
-      child: ListTile(
-        title: Text(
-          snapshot?.model.equation ?? 'Unavailable saved visualization',
-        ),
-        subtitle: Text(
-          snapshot == null
-              ? 'Unsupported or invalid saved data. You can remove this item.'
-              : '${snapshot.model.title}\n${snapshot.values.entries.map((v) => '${v.key} = ${v.value}').join(' · ')}\nGraph: ${snapshot.axis} · ${snapshot.domainMin}–${snapshot.domainMax}',
-        ),
-        isThreeLine: true,
-        onTap: snapshot == null ? null : () => _open(snapshot),
-        trailing: IconButton(
-          tooltip: 'Remove saved visualization',
-          onPressed: _removing ? null : () => _remove(pin.id),
-          icon: const Icon(Icons.delete_outline),
-        ),
-      ),
     );
   }
 }
