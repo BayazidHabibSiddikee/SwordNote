@@ -1048,6 +1048,121 @@ void main() {
     expect(model.calls,1);
   });
 
+  testWidgets('Canceled accepted pen drag preserves saved ink and recognition', (tester) async {
+    final model = _FakeModelService(text:'F = mg');
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390,844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    Widget host({String? noteId}) => ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:MaterialApp(home:CanvasScreen(noteId:noteId)));
+    StrokePainter painter() => tester.widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((p)=>p.painter).whereType<StrokePainter>().first;
+    await tester.pumpWidget(host());
+    await tester.pump();
+    await tester.dragFrom(const Offset(100,310),const Offset(60,25));
+    await tester.pump(const Duration(milliseconds:901)); await tester.pump();
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    final original = repository.savedNote!;
+    final originalInk = original.strokes.map((s)=>s.toJson()).toList();
+    expect(original.recognizedText,'F = mg');
+    expect(model.calls,1);
+    final gesture = await tester.startGesture(const Offset(230,350));
+    await gesture.moveBy(const Offset(30,10)); await gesture.moveBy(const Offset(45,20));
+    await gesture.moveBy(const Offset(15,5));
+    await tester.pump();
+    expect(painter().currentPoints.length,greaterThan(1));
+    await gesture.cancel();
+    await tester.pump();
+    expect(painter().currentPoints,isEmpty);
+    expect(painter().strokes,hasLength(1));
+    expect(find.text('F = mg'),findsOneWidget);
+    await tester.pump(const Duration(milliseconds:901)); await tester.pumpAndSettle();
+    expect(model.calls,1);
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    expect(repository.savedNote!.strokes.map((s)=>s.toJson()).toList(),originalInk);
+    expect(repository.savedNote!.recognizedText,'F = mg');
+    // The next live pointer after a raw cancellation still writes normally.
+    await tester.tapAt(const Offset(220,330)); await tester.pump();
+    expect(painter().strokes,hasLength(2));
+    expect(painter().strokes.last.points,hasLength(1));
+    await tester.tap(find.byTooltip('Undo stroke edit')); await tester.pumpAndSettle();
+    expect(painter().strokes,hasLength(1));
+    await tester.tap(find.byTooltip('Undo stroke edit')); await tester.pumpAndSettle();
+    expect(painter().strokes,isEmpty);
+    await tester.tap(find.byTooltip('Redo stroke edit')); await tester.pumpAndSettle();
+    expect(painter().strokes,hasLength(1));
+    await tester.pump(const Duration(milliseconds:901)); await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    await tester.pumpWidget(const SizedBox.shrink()); await tester.pump();
+    await tester.pumpWidget(host(noteId:original.id)); await tester.pumpAndSettle();
+    expect(painter().strokes,hasLength(1));
+    expect(repository.savedNote!.strokes.map((s)=>s.toJson()).toList(),originalInk);
+    expect(find.text('F = mg'),findsOneWidget);
+  });
+
+  testWidgets('Canceled provisional ink does not invalidate in-flight recognition of committed ink', (tester) async {
+    final pending = Completer<RecognitionResult>();
+    final model = _FakeModelService(firstResult:pending);
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390,844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:const MaterialApp(home:CanvasScreen())));
+    await tester.pump();
+    await tester.dragFrom(const Offset(100,310),const Offset(60,25));
+    await tester.pump(const Duration(milliseconds:901)); await tester.pump();
+    expect(model.calls,1);
+    final gesture = await tester.startGesture(const Offset(230,350));
+    await gesture.moveBy(const Offset(30,10)); await gesture.moveBy(const Offset(45,20));
+    await gesture.moveBy(const Offset(15,5));
+    await tester.pump();
+    await gesture.cancel(); await tester.pump();
+    pending.complete(const RecognitionResult(text:'F = mg'));
+    await tester.pumpAndSettle();
+    expect(find.text('F = mg'),findsOneWidget);
+    await tester.pump(const Duration(milliseconds:901)); await tester.pumpAndSettle();
+    expect(model.calls,1);
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    expect(repository.savedNote!.strokes,hasLength(1));
+    expect(repository.savedNote!.recognizedText,'F = mg');
+  });
+
+  testWidgets('Canceled selected-ink marquee does not become a usable region', (tester) async {
+    final model = _FakeModelService(text:'F = mg');
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390,844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:const MaterialApp(home:CanvasScreen())));
+    await tester.pump();
+    await tester.dragFrom(const Offset(100,310),const Offset(60,25));
+    await tester.pump(const Duration(milliseconds:901)); await tester.pump();
+    final select = find.byKey(const ValueKey('recognize-selected-ink'));
+    await tester.ensureVisible(select); await tester.tap(select); await tester.pump();
+    final gesture = await tester.startGesture(const Offset(50,280));
+    await gesture.moveBy(const Offset(70,40)); await gesture.moveBy(const Offset(80,70));
+    await tester.pump();
+    await gesture.cancel(); await tester.pump();
+    expect(find.text('Recognize selection'),findsNothing);
+    await tester.dragFrom(const Offset(50,280),const Offset(150,110)); await tester.pump();
+    expect(find.text('Recognize selection'),findsOneWidget);
+    await tester.tap(find.text('Recognize selection')); await tester.pumpAndSettle();
+    expect(model.calls,2);
+    expect(model.lastStrokes,hasLength(1));
+  });
+
   testWidgets('A pen dot invalidates a recognition already in flight', (tester) async {
     final old = Completer<RecognitionResult>();
     final model = _FakeModelService(text:'y = 0.5x', firstResult:old);

@@ -335,6 +335,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   Color _currentColor = const Color(0xFF38BDF8);
   double _strokeWidth = 2.5;
   double _opacity = 1;
+  final Set<int> _inkPointerIds = {};
+  bool _discardedInkGesture = false;
   double _pointerPressure = 1;
   double _tapPressure = 1;
   int? _tapTimestamp;
@@ -393,9 +395,44 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   }
 
   void _onInkPointerDown(PointerDownEvent event) {
+    if (_inkPointerIds.isEmpty) _discardedInkGesture = false;
+    _inkPointerIds.add(event.pointer);
     _updatePointerPressure(event);
     _tapPressure = _pointerPressure;
     _tapTimestamp = DateTime.now().millisecondsSinceEpoch;
+  }
+
+  void _onInkPointerUp(PointerUpEvent event) {
+    _inkPointerIds.remove(event.pointer);
+    _pointerPressure = 1;
+  }
+
+  void _onInkPointerCancel(PointerCancelEvent event) {
+    _inkPointerIds.remove(event.pointer);
+    _pointerPressure = 1;
+    // A platform cancellation can call onPanEnd for an accepted drag.
+    // Discard the provisional gesture before the recognizer receives it.
+    // Pan callbacks do not identify individual pointers, so a mixed-pointer
+    // gesture with a cancellation is conservatively discarded as a whole.
+    _discardedInkGesture = true;
+    _tapPressure = 1;
+    _tapTimestamp = null;
+    _discardProvisionalInk();
+  }
+
+  void _discardProvisionalInk() {
+    if (_currentPoints.isEmpty && _cadSelectionStart == null) return;
+    setState(() {
+      _paintRevision++;
+      _currentPoints.clear();
+      _currentPressures.clear();
+      _currentTimestamps.clear();
+      if (_cadSelectionStart != null) {
+        _cadSelectionStart = null;
+        _cadSelectionRect = null;
+        _isSelectingCadRegion = true;
+      }
+    });
   }
 
   @override
@@ -863,8 +900,14 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     _markDirty();
   }
 
+  bool get _blockedProvisionalGesture =>
+      _discardedInkGesture &&
+      (_mode == ToolMode.pen ||
+          _isSelectingCadRegion ||
+          _cadSelectionRect != null);
+
   void _onPanStart(DragStartDetails details) {
-    if (_selectedRecognitionBusy) return;
+    if (_selectedRecognitionBusy || _blockedProvisionalGesture) return;
     if (_isSelectingCadRegion || _cadSelectionRect != null) {
       setState(() {
         _paintRevision++;
@@ -903,6 +946,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     if (!_loaded ||
         _loadFailed ||
         _mode != ToolMode.pen ||
+        _discardedInkGesture ||
         _isSelectingCadRegion ||
         _cadSelectionRect != null ||
         _cadSelectionStart != null) {
@@ -917,18 +961,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   }
 
   void _beginPenStroke(Offset position, double pressure, int timestamp) {
-    _recognitionTimer?.cancel();
-    _analysisRequestId++;
+    // Recognition describes committed ink, not a provisional gesture.
     setState(() {
-      _isAnalyzing = false;
-      _recognitionResult = null;
-      _recognitionError = null;
-      _recognitionAlternatives = const [];
-      _clearCompoundLookup();
-      _plotSpots = null;
-      _plotExpression = null;
-      _mathOcrResult = null;
-      _equationSolution = null;
       _currentPoints
         ..clear()
         ..add(position);
@@ -959,7 +993,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _eraseAlongGesture(details.localPosition);
       return;
     }
-    if (_mode != ToolMode.pen) return;
+    if (_mode != ToolMode.pen ||
+        _discardedInkGesture ||
+        _currentPoints.isEmpty) {
+      return;
+    }
     setState(() {
       _paintRevision++;
       _currentPoints.add(details.localPosition);
@@ -972,7 +1010,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   }
 
   void _onPanEnd(DragEndDetails details) {
-    if (_selectedRecognitionBusy) return;
+    if (_selectedRecognitionBusy || _blockedProvisionalGesture) return;
     final selectionStart = _cadSelectionStart;
     if (selectionStart != null) {
       final selection = Rect.fromPoints(selectionStart, details.localPosition);
@@ -995,16 +1033,23 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   }
 
   void _commitPenStroke() {
-    if (_currentPoints.isEmpty) return;
+    if (_currentPoints.isEmpty || _discardedInkGesture) return;
+    _recognitionTimer?.cancel();
+    _analysisRequestId++;
     _checkpointStrokeHistory();
     setState(() {
       _paintRevision++;
+      _isAnalyzing = false;
       _recognitionResult = null;
       _recognitionError = null;
       _recognitionAlternatives = const [];
       _clearCompoundLookup();
       _plotSpots = null;
       _plotExpression = null;
+      _mathOcrResult = null;
+      _equationSolution = null;
+      _biologyTopic = null;
+      _biologyError = null;
       _strokes.add(
         PenStroke(
           points: List.from(_currentPoints),
@@ -2465,20 +2510,12 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                               ? _onPanUpdate
                               : null,
                           onPanEnd: _loaded && !_loadFailed ? _onPanEnd : null,
-                          onPanCancel: () {
-                            if (_cadSelectionStart == null) return;
-                            setState(() {
-                              _paintRevision++;
-                              _cadSelectionStart = null;
-                              _cadSelectionRect = null;
-                              _isSelectingCadRegion = true;
-                            });
-                          },
+                          onPanCancel: _discardProvisionalInk,
                           child: Listener(
                             onPointerDown: _onInkPointerDown,
                             onPointerMove: _updatePointerPressure,
-                            onPointerUp: (_) => _pointerPressure = 1,
-                            onPointerCancel: (_) => _pointerPressure = 1,
+                            onPointerUp: _onInkPointerUp,
+                            onPointerCancel: _onInkPointerCancel,
                             child: CustomPaint(
                               size: const Size(_boardSize, _boardSize),
                               painter: StrokePainter(
