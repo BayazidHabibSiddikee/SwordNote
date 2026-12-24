@@ -332,6 +332,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   BrushType _brushType = BrushType.pen;
   ToolMode _mode = ToolMode.pen;
   String? _recognitionResult;
+  String? _recognitionError;
+  List<String> _recognitionAlternatives = const [];
   bool _isAnalyzing = false;
   bool _isMathOcrBusy = false;
   bool _isMoleculeOcrBusy = false;
@@ -732,6 +734,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _analysisRequestId++;
       _isAnalyzing = false;
       _recognitionResult = null;
+      _recognitionError = null;
+      _recognitionAlternatives = const [];
       _plotSpots = null;
       _plotExpression = null;
       _mathOcrResult = null;
@@ -791,6 +795,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _strokeIndex.clear();
       _paintRevision++;
       _recognitionResult = null;
+      _recognitionError = null;
+      _recognitionAlternatives = const [];
       _plotSpots = null;
       _plotExpression = null;
       _mathOcrResult = null;
@@ -860,6 +866,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     setState(() {
       _isAnalyzing = false;
       _recognitionResult = null;
+      _recognitionError = null;
+      _recognitionAlternatives = const [];
       _plotSpots = null;
       _plotExpression = null;
       _mathOcrResult = null;
@@ -929,6 +937,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     setState(() {
       _paintRevision++;
       _recognitionResult = null;
+      _recognitionError = null;
+      _recognitionAlternatives = const [];
       _plotSpots = null;
       _plotExpression = null;
       _strokes.add(
@@ -982,6 +992,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _strokes.removeWhere(removedStrokes.contains);
       _paintRevision++;
       _recognitionResult = null;
+      _recognitionError = null;
+      _recognitionAlternatives = const [];
       _plotSpots = null;
       _plotExpression = null;
     });
@@ -1037,6 +1049,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     setState(() {
       _isAnalyzing = true;
       _recognitionResult = null;
+      _recognitionError = null;
+      _recognitionAlternatives = const [];
       _plotSpots = null;
       _plotExpression = null;
       _mathOcrResult = null;
@@ -1078,6 +1092,13 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       writingHeight: inkBounds.height,
     );
     if (!mounted || requestId != _analysisRequestId) return;
+    if (result.error != null || result.text.trim().isEmpty) {
+      setState(() {
+        _recognitionError = result.error ?? 'No handwriting was recognized.';
+        _isAnalyzing = false;
+      });
+      return;
+    }
     final graph = ref.read(subscriptionStatusProvider).isPro
         ? ref.read(mathFeatureProvider).graphRecognizedText(result.text)
         : null;
@@ -1089,6 +1110,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         .detectTopic(result.text);
     setState(() {
       _recognitionResult = result.text;
+      _recognitionAlternatives = List.unmodifiable(result.alternatives);
       _plotSpots = graph?.chart.spots
           .map((spot) => FlSpot(spot.x, spot.y))
           .toList(growable: false);
@@ -1340,6 +1362,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       MaterialPageRoute<void>(
         builder: (_) => TextVisualizationScreen(
           initialText: _recognitionResult ?? '',
+          recognitionAlternatives: _recognitionAlternatives,
           onSaveFormula: _saveFormulaSnapshot,
           onSaveVector: _saveVectorSnapshot,
           onSaveChemistry: _saveChemistrySnapshot,
@@ -2346,6 +2369,18 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                 trailing: const Icon(Icons.chevron_right),
                                 onTap: _openConnections,
                               ),
+                              if (_recognitionError != null)
+                                ListTile(
+                                  key: const ValueKey('recognition-error'),
+                                  leading: const Icon(Icons.info_outline),
+                                  title: const Text('Handwriting unavailable'),
+                                  subtitle: Text(_recognitionError!),
+                                  trailing: IconButton(
+                                    tooltip: 'Enter text manually',
+                                    icon: const Icon(Icons.edit_outlined),
+                                    onPressed: _openVisualization,
+                                  ),
+                                ),
                               if (_recognitionResult != null ||
                                   _plotSpots != null ||
                                   (canUseCad && _strokes.isNotEmpty))

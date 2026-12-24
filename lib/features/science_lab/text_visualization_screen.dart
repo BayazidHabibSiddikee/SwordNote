@@ -36,12 +36,14 @@ class TextVisualizationScreen extends StatefulWidget {
   const TextVisualizationScreen({
     super.key,
     this.initialText = '',
+    this.recognitionAlternatives = const [],
     this.onSaveFormula,
     this.onSaveVector,
     this.onSaveChemistry,
     this.onSaveExperiment,
   });
   final String initialText;
+  final List<String> recognitionAlternatives;
   final Future<void> Function(FormulaSnapshot)? onSaveFormula;
   final Future<void> Function(VectorSnapshot)? onSaveVector;
   final Future<void> Function(ChemistrySnapshot)? onSaveChemistry;
@@ -221,6 +223,42 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
         selection: TextSelection.collapsed(offset: exactText.length),
       );
       _validate();
+    });
+  }
+
+  Future<void> _chooseAlternative(String text) async {
+    if (text == _text.text) return;
+    // Do not erase a student-edited draft without their explicit choice.
+    if (_text.text.trim().isNotEmpty) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('Use this recognition alternative?'),
+          content: const Text(
+            'Only the temporary visualization input will change. The notebook and original ink are unchanged.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('Keep input'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('Use alternative'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || replace != true) return;
+    }
+    _choose(text);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _composerKey.currentContext;
+      if (mounted && target != null)
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 200),
+        );
     });
   }
 
@@ -474,6 +512,28 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                 const Text(
                   'Type, paste, or review recognized text before creating a local model.',
                 ),
+                if (widget.recognitionAlternatives.isNotEmpty)
+                  ExpansionTile(
+                    key: const ValueKey('recognition-alternatives'),
+                    title: const Text('Other handwriting interpretations'),
+                    subtitle: const Text(
+                      'Review the recognizer’s alternatives, not verified equations.',
+                    ),
+                    children: [
+                      for (final (index, alternative)
+                          in widget.recognitionAlternatives.take(4).indexed)
+                        ListTile(
+                          key: ValueKey('recognition-alternative-$index'),
+                          title: Text(
+                            alternative,
+                            maxLines: 4,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: const Icon(Icons.arrow_forward),
+                          onTap: () => _chooseAlternative(alternative),
+                        ),
+                    ],
+                  ),
                 if (_candidates.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Text(

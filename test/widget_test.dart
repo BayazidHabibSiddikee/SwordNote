@@ -1032,6 +1032,67 @@ void main() {
     expect(find.text('Projectile motion'), findsOneWidget);
   });
 
+  testWidgets('Recognition alternate requires review and preserves original ink and text', (tester) async {
+    final model = _FakeModelService(text: 'F = rn g', alternatives: ['F = mg']);
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390,844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:const MaterialApp(home:CanvasScreen())));
+    await tester.pump();
+    await tester.drag(find.descendant(of:find.byType(InteractiveViewer),matching:find.byType(GestureDetector)).first,const Offset(100,40));
+    await tester.pump(const Duration(milliseconds:901));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Visualize recognized text'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('recognition-alternatives')));
+    await tester.pumpAndSettle();
+    final alternate = find.byKey(const ValueKey('recognition-alternative-0'));
+    await tester.ensureVisible(alternate); await tester.tap(alternate); await tester.pumpAndSettle();
+    await tester.tap(find.text('Keep input')); await tester.pumpAndSettle();
+    final input = find.byType(TextField);
+    expect(tester.widget<TextField>(input).controller!.text,'F = rn g');
+    await tester.tap(alternate); await tester.pumpAndSettle();
+    await tester.tap(find.text('Use alternative')); await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(input).controller!.text,'F = mg');
+    final submit = find.byKey(const ValueKey('visualize-submit'));
+    await tester.ensureVisible(submit); await tester.tap(submit); await tester.pumpAndSettle();
+    expect(find.text('49.05 N'),findsOneWidget);
+    await tester.pageBack(); await tester.pumpAndSettle();
+    await tester.pageBack(); await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    expect(repository.savedNote?.recognizedText,'F = rn g');
+    expect(repository.savedNote?.strokes.length,1);
+    expect(tester.takeException(),isNull);
+  });
+
+  testWidgets('Missing handwriting model leaves ink saveable and offers manual input', (tester) async {
+    final model = _FakeModelService(text:'',error:'Set up handwriting on Wi-Fi');
+    final repository = _FakeCanvasRepository();
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:const MaterialApp(home:CanvasScreen())));
+    await tester.pump();
+    await tester.drag(find.descendant(of:find.byType(InteractiveViewer),matching:find.byType(GestureDetector)).first,const Offset(100,40));
+    await tester.pump(const Duration(milliseconds:901));
+    await tester.pump();
+    final tile=find.byKey(const ValueKey('recognition-error'));
+    await tester.ensureVisible(tile);
+    expect(tile,findsOneWidget);
+    expect(find.byTooltip('Visualize recognized text'),findsNothing);
+    await tester.tap(find.byTooltip('Enter text manually')); await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,isEmpty);
+    await tester.pageBack(); await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    expect(repository.savedNote?.recognizedText,isEmpty);
+    expect(repository.savedNote?.strokes.length,1);
+  });
+
   testWidgets('Handwritten F = mg can visualize a real force result while preserving the note', (tester) async {
     final model=_FakeModelService(text:'F = mg');
     final repository=_FakeCanvasRepository();
@@ -1522,9 +1583,11 @@ class _FakeOnboardingRepository implements OnboardingRepository {
 }
 
 class _FakeModelService implements ModelService {
-  _FakeModelService({this.text = 'y = x^2'});
+  _FakeModelService({this.text = 'y = x^2', this.alternatives = const [], this.error});
 
   final String text;
+  final List<String> alternatives;
+  final String? error;
   int calls = 0;
 
   @override
@@ -1535,7 +1598,7 @@ class _FakeModelService implements ModelService {
     String preContext = '',
   }) async {
     calls++;
-    return RecognitionResult(text: text);
+    return RecognitionResult(text: text, alternatives: alternatives, error: error);
   }
 
   @override

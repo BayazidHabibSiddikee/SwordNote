@@ -7,11 +7,43 @@ class InkSample {
   const InkSample(this.x, this.y, this.timestamp);
 }
 
-/// Model output: recognized text plus optional chart data
+/// Model output: recognized text, alternative hypotheses or a separate error.
 class RecognitionResult {
   final String text;
   final ChartOutput? chart;
-  const RecognitionResult({required this.text, this.chart});
+  final List<String> alternatives;
+  final String? error;
+  const RecognitionResult({
+    required this.text,
+    this.chart,
+    this.alternatives = const [],
+    this.error,
+  });
+  const RecognitionResult.failure(String message)
+    : text = '',
+      chart = null,
+      alternatives = const [],
+      error = message;
+
+  /// Preserve the SDK ranking and exact strings; scores are not confidence percentages.
+  factory RecognitionResult.fromCandidates(Iterable<String> candidates) {
+    final usable = <String>[];
+    final seen = <String>{};
+    for (final text in candidates) {
+      if (text.trim().isEmpty || text.length > 12000 || !seen.add(text))
+        continue;
+      usable.add(text);
+      if (usable.length == 5) break;
+    }
+    if (usable.isEmpty)
+      return const RecognitionResult.failure(
+        'No usable handwriting was recognized. Try a smaller or clearer sample.',
+      );
+    return RecognitionResult(
+      text: usable.first,
+      alternatives: List.unmodifiable(usable.skip(1)),
+    );
+  }
 }
 
 /// Data class for rendered chart output

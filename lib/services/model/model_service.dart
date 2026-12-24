@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:google_mlkit_digital_ink_recognition/google_mlkit_digital_ink_recognition.dart';
+
 import 'models.dart';
 
 /// Offline handwriting recognition backed by Google's Digital Ink model.
@@ -11,8 +12,9 @@ class ModelService {
 
   final DigitalInkRecognizerModelManager _modelManager =
       DigitalInkRecognizerModelManager();
-  final DigitalInkRecognizer _recognizer =
-      DigitalInkRecognizer(languageCode: _languageCode);
+  final DigitalInkRecognizer _recognizer = DigitalInkRecognizer(
+    languageCode: _languageCode,
+  );
 
   bool _closed = false;
   String? _errorMessage;
@@ -40,7 +42,7 @@ class ModelService {
       if (await _modelManager.isModelDownloaded(_languageCode)) return true;
       final downloaded = await _modelManager.downloadModel(
         _languageCode,
-        isWifiRequired: false,
+        isWifiRequired: true,
       );
       if (!downloaded) {
         _errorMessage = 'Could not download the English handwriting model.';
@@ -59,16 +61,22 @@ class ModelService {
     String preContext = '',
   }) async {
     if (_closed) {
-      return const RecognitionResult(text: 'Handwriting recognizer is closed.');
+      return const RecognitionResult.failure(
+        'Handwriting recognizer is closed.',
+      );
     }
     if (strokes.isEmpty || strokes.every((stroke) => stroke.isEmpty)) {
-      return const RecognitionResult(text: 'Write something before analyzing.');
+      return const RecognitionResult.failure(
+        'Write something before analyzing.',
+      );
     }
 
     try {
-      if (!await load()) {
-        return RecognitionResult(
-          text: _errorMessage ?? 'Handwriting model is unavailable.',
+      // Automatic ink analysis must not start a network download. Settings
+      // provides an explicit one-time setup action instead.
+      if (!await isModelReady()) {
+        return const RecognitionResult.failure(
+          'Handwriting model unavailable. Open Settings and set up handwriting on Wi-Fi.',
         );
       }
 
@@ -78,11 +86,13 @@ class ModelService {
           .map((samples) {
             final stroke = Stroke();
             stroke.points = samples
-                .map((sample) => StrokePoint(
-                      x: sample.x,
-                      y: sample.y,
-                      t: sample.timestamp,
-                    ))
+                .map(
+                  (sample) => StrokePoint(
+                    x: sample.x,
+                    y: sample.y,
+                    t: sample.timestamp,
+                  ),
+                )
                 .toList(growable: false);
             return stroke;
           })
@@ -93,14 +103,15 @@ class ModelService {
         writingArea: WritingArea(width: writingWidth, height: writingHeight),
       );
       final candidates = await _recognizer.recognize(ink, context: context);
-      if (candidates.isEmpty) {
-        return const RecognitionResult(text: 'No handwriting was recognized.');
-      }
-      return RecognitionResult(text: candidates.first.text);
+      return RecognitionResult.fromCandidates(
+        candidates.map((candidate) => candidate.text),
+      );
     } catch (error, stackTrace) {
       debugPrint('Digital Ink recognition failed: $error\n$stackTrace');
       _errorMessage = 'Handwriting recognition failed: $error';
-      return RecognitionResult(text: _errorMessage!);
+      return const RecognitionResult.failure(
+        'Handwriting recognition failed. Try again or enter the text manually.',
+      );
     }
   }
 
