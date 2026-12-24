@@ -25,6 +25,8 @@ import 'spring_oscillator_screen.dart';
 import 'rc_charge_study.dart';
 import 'rc_charge_study_screen.dart';
 import 'visualization_catalog_screen.dart';
+import 'ideal_gas_study.dart';
+import 'ideal_gas_study_screen.dart';
 
 class TextVisualizationScreen extends StatefulWidget {
   const TextVisualizationScreen({
@@ -60,6 +62,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   DataStudy? _data;
   SpringOscillator? _spring;
   RcChargeStudy? _rc;
+  IdealGasStudy? _gas;
   String? _error;
   VisualizationRequest? _request;
 
@@ -87,9 +90,19 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _data = null;
     _spring = null;
     _rc = null;
+    _gas = null;
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
+      return;
+    }
+    if (IdealGasStudy.looksLikeRequest(_text.text)) {
+      try {
+        _gas = IdealGasStudy.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
       return;
     }
     if (RcChargeStudy.looksLikeRequest(_text.text)) {
@@ -227,6 +240,21 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _visualize() {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
+    final gas = _gas;
+    if (gas != null) {
+      final source = _text.text;
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => IdealGasStudyScreen(
+            initial: gas,
+            source: source,
+            onSave: widget.onSaveExperiment,
+          ),
+        ),
+      );
+      return;
+    }
     final rc = _rc;
     if (rc != null) {
       final source = _text.text;
@@ -458,7 +486,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _diffusion != null ||
                             _data != null ||
                             _spring != null ||
-                            _rc != null) ...[
+                            _rc != null ||
+                            _gas != null) ...[
                           const SizedBox(height: 8),
                           Container(
                             decoration: BoxDecoration(
@@ -488,7 +517,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
-                                  _rc != null
+                                  _gas != null
+                                      ? 'Ideal gas equilibrium'
+                                      : _rc != null
                                       ? 'Ideal series RC charging'
                                       : _spring != null
                                       ? 'Ideal spring oscillator'
@@ -507,7 +538,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  _rc != null
+                                  _gas != null
+                                      ? 'Calculated pressure against volume, amount and temperature.'
+                                      : _rc != null
                                       ? 'Calculated capacitor voltage, current and time constant.'
                                       : _spring != null
                                       ? 'Computed motion and energy exchange.'
@@ -544,7 +577,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _diffusion != null ||
                                   _data != null ||
                                   _spring != null ||
-                                  _rc != null
+                                  _rc != null ||
+                                  _gas != null
                               ? _visualize
                               : null,
                           icon: const Icon(Icons.play_circle_outline),
@@ -558,7 +592,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _diffusion == null &&
                             _data == null &&
                             _spring == null &&
-                            _rc == null)
+                            _rc == null &&
+                            _gas == null)
                           const Padding(
                             padding: EdgeInsets.only(top: 8),
                             child: Text(
@@ -600,7 +635,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                 ),
                 const SizedBox(height: 12),
                 const Text(
-                  'Supported physics and chemistry formulas and explicit mathematical equations produce real editable models and plots. Unknown physical meanings remain unspecified. Vector addition, motion, molecule geometry, formula composition, balanced reactions, spring oscillation, RC charging, a two-compartment diffusion model and paired-observation data analysis are also supported.',
+                  'Supported physics and chemistry formulas and explicit mathematical equations produce real editable models and plots. Unknown physical meanings remain unspecified. Vector addition, motion, molecule geometry, formula composition, balanced reactions, spring oscillation, RC charging, ideal gas, a two-compartment diffusion model and paired-observation data analysis are also supported.',
                   style: TextStyle(color: AppTheme.muted),
                 ),
               ],

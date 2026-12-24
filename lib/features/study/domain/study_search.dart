@@ -173,7 +173,9 @@ class StudySearch {
               unavailable++;
               continue;
             }
-            final searchable = experiment?.isRc == true
+            final searchable = experiment?.isGas == true
+                ? '$source\nIdeal gas n = ${experiment!.gas!.amount} mol, T = ${experiment.gas!.temperature} K, V = ${experiment.gas!.volume} L'
+                : experiment?.isRc == true
                 ? '$source\nRC charging V = ${experiment!.rc!.voltage} V, R = ${experiment.rc!.resistance} ohm, C = ${experiment.rc!.capacitanceUf} uF'
                 : experiment?.isSpring == true
                 ? '$source\nSpring oscillator m = ${experiment!.spring!.mass} kg, k = ${experiment.spring!.stiffness} N/m, A = ${experiment.spring!.amplitude} m'

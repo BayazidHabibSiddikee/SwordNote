@@ -20,7 +20,19 @@ class StudyReport {
     final formula = pin.snapshot;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isRc) {
+    if (experiment != null && experiment.isGas) {
+      title = 'Ideal gas study';
+      source = experiment.source;
+      final gas = experiment.gas!;
+      lines.addAll([
+        'Saved amount: ${_n(gas.amount)} mol',
+        'Saved temperature: ${_n(gas.temperature)} K',
+        'Saved volume: ${_n(gas.volume)} L',
+        'Computed absolute pressure: ${_n(gas.pressure)} kPa',
+        'Graph variable: ${experiment.gasAxis!.label} (${experiment.gasAxis!.unit})',
+        'Assumptions: PV = nRT, absolute temperature, ideal equilibrium, negligible molecular volume/interactions. No real gas process implied.',
+      ]);
+    } else if (experiment != null && experiment.isRc) {
       title = 'RC charging study';
       source = experiment.source;
       final rc = experiment.rc!;

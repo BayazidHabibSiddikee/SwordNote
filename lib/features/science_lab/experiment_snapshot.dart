@@ -4,6 +4,7 @@ import '../biology/diffusion_study.dart';
 import '../study/data_analysis/data_study.dart';
 import 'spring_oscillator.dart';
 import 'rc_charge_study.dart';
+import 'ideal_gas_study.dart';
 
 /// Source and exact learner inputs only. No recorded outputs or executable code.
 class ExperimentSnapshot {
@@ -12,6 +13,8 @@ class ExperimentSnapshot {
     this.diffusion,
     this.spring,
     this.rc,
+    this.gas,
+    this.gasAxis,
     this.fraction,
     this.phase,
     this.step,
@@ -26,6 +29,8 @@ class ExperimentSnapshot {
   final DiffusionStudy? diffusion;
   final SpringOscillator? spring;
   final RcChargeStudy? rc;
+  final IdealGasStudy? gas;
+  final GasAxis? gasAxis;
   final double? fraction;
   final double? phase;
   final int? step;
@@ -34,6 +39,7 @@ class ExperimentSnapshot {
   bool get isDiffusion => diffusion != null;
   bool get isSpring => spring != null;
   bool get isRc => rc != null;
+  bool get isGas => gas != null;
 
   factory ExperimentSnapshot.diffusion({
     required String source,
@@ -63,6 +69,14 @@ class ExperimentSnapshot {
     ).encode(),
   );
 
+  factory ExperimentSnapshot.gas({
+    required String source,
+    required IdealGasStudy study,
+    required GasAxis axis,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, gas: study, gasAxis: axis).encode(),
+  );
+
   factory ExperimentSnapshot.data({
     required String source,
     required String pairs,
@@ -88,6 +102,8 @@ class ExperimentSnapshot {
         ? 'spring'
         : isRc
         ? 'rc'
+        : isGas
+        ? 'gas'
         : 'data',
     'source': source,
     if (isDiffusion) ...{
@@ -105,6 +121,11 @@ class ExperimentSnapshot {
       'resistance': rc!.resistance.toString(),
       'capacitanceUf': rc!.capacitanceUf.toString(),
       'fraction': fraction.toString(),
+    } else if (isGas) ...{
+      'amount': gas!.amount.toString(),
+      'temperature': gas!.temperature.toString(),
+      'volume': gas!.volume.toString(),
+      'axis': gasAxis!.name,
     } else ...{
       'pairs': pairs,
       'xLabel': xLabel,
@@ -127,7 +148,8 @@ class ExperimentSnapshot {
     if (worksheet != 'diffusion' &&
         worksheet != 'data' &&
         worksheet != 'spring' &&
-        worksheet != 'rc')
+        worksheet != 'rc' &&
+        worksheet != 'gas')
       invalid();
     final common = {
       'version',
@@ -149,6 +171,11 @@ class ExperimentSnapshot {
         'resistance',
         'capacitanceUf',
         'fraction',
+      } else if (worksheet == 'gas') ...{
+        'amount',
+        'temperature',
+        'volume',
+        'axis',
       } else ...{
         'pairs',
         'xLabel',
@@ -168,6 +195,19 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'gas') {
+      IdealGasStudy.parse(source);
+      final study = IdealGasStudy(
+        amount: number('amount'),
+        temperature: number('temperature'),
+        volume: number('volume'),
+      );
+      final axis = GasAxis.values
+          .where((a) => a.name == data['axis'])
+          .firstOrNull;
+      if (axis == null) invalid();
+      return ExperimentSnapshot._(source: source, gas: study, gasAxis: axis);
+    }
     if (worksheet == 'rc') {
       RcChargeStudy.parse(source);
       final study = RcChargeStudy(

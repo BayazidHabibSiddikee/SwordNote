@@ -13,6 +13,7 @@ import 'chemistry_snapshot.dart';
 import 'experiment_snapshot.dart';
 import 'spring_oscillator_screen.dart';
 import 'rc_charge_study_screen.dart';
+import 'ideal_gas_study_screen.dart';
 import '../biology/diffusion_study_screen.dart';
 import '../study/data_analysis/data_study_screen.dart';
 import 'chemical_composition_screen.dart';
@@ -123,7 +124,14 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isRc
+        builder: (_) => snapshot.isGas
+            ? IdealGasStudyScreen(
+                initial: snapshot.gas!,
+                source: snapshot.source,
+                initialAxis: snapshot.gasAxis!,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isRc
             ? RcChargeStudyScreen(
                 initial: snapshot.rc!,
                 source: snapshot.source,
@@ -208,7 +216,7 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Keep experiments with this note. Saved equations, vector, chemistry, diffusion, spring, RC and data studies stay on this device. Other science animations can be explored but not saved yet.',
+                  'Keep experiments with this note. Saved equations, vector, chemistry, diffusion, spring, RC, ideal gas and data studies stay on this device. Other science animations can be explored but not saved yet.',
                 ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
@@ -291,7 +299,9 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
       return Card(
         child: ListTile(
           title: Text(
-            experiment.isRc
+            experiment.isGas
+                ? 'Ideal gas experiment'
+                : experiment.isRc
                 ? 'RC charging experiment'
                 : experiment.isSpring
                 ? 'Spring oscillator experiment'
@@ -300,7 +310,9 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                 : 'Data analysis experiment',
           ),
           subtitle: Text(
-            experiment.isRc
+            experiment.isGas
+                ? '${experiment.source}\nn = ${experiment.gas!.amount} mol · T = ${experiment.gas!.temperature} K · V = ${experiment.gas!.volume} L'
+                : experiment.isRc
                 ? '${experiment.source}\nV = ${experiment.rc!.voltage} V · R = ${experiment.rc!.resistance} ohm · C = ${experiment.rc!.capacitanceUf} uF'
                 : experiment.isSpring
                 ? '${experiment.source}\nm = ${experiment.spring!.mass} kg · k = ${experiment.spring!.stiffness} N/m · A = ${experiment.spring!.amplitude} m'

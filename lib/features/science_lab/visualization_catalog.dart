@@ -2,6 +2,7 @@ import '../biology/diffusion_study.dart';
 import '../study/data_analysis/data_study.dart';
 import 'rc_charge_study.dart';
 import 'spring_oscillator.dart';
+import 'ideal_gas_study.dart';
 
 enum VisualSubject {
   physics('Physics'),
@@ -186,6 +187,14 @@ class VisualizationCatalog {
       RcChargeStudy.example,
       'Voltage, current, charge, stored energy and time constant.',
       keywords: 'resistor capacitor circuit electronics',
+    ),
+    VisualModelEntry(
+      'ideal-gas',
+      VisualSubject.chemistry,
+      'Ideal gas law',
+      IdealGasStudy.example,
+      'Pressure as volume, temperature and amount change.',
+      keywords: 'physics thermodynamics Boyle Charles Avogadro PV nRT',
     ),
     VisualModelEntry(
       'molarity',
