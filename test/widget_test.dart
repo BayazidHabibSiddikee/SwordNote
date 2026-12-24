@@ -959,6 +959,121 @@ void main() {
     expect(opacitySlider, findsNothing);
   });
 
+  testWidgets('Stationary pen dot is recognized, saved and undoable', (tester) async {
+    final model = _FakeModelService(text:'y = 0.5x');
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390,844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    Widget host({String? noteId}) => ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:MaterialApp(home:CanvasScreen(noteId:noteId)));
+    await tester.pumpWidget(host());
+    await tester.pump();
+    await tester.tapAt(const Offset(195,300));
+    await tester.pump(const Duration(milliseconds:901));
+    await tester.pump();
+    expect(model.calls,1);
+    expect(model.lastStrokes!.single,hasLength(1));
+    final sample = model.lastStrokes!.single.single;
+    expect(sample.x,closeTo(24,1e-8));
+    expect(sample.y,closeTo(24,1e-8));
+    expect(sample.timestamp,greaterThan(0));
+    await tester.pump(const Duration(milliseconds:1900));
+    await tester.pumpAndSettle();
+    final original = repository.savedNote!;
+    final dot = original.strokes.single.points.single;
+    expect(dot.timestamp,sample.timestamp);
+    expect(original.recognizedText,'y = 0.5x');
+    await tester.tap(find.byTooltip('Undo stroke edit')); await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    expect(repository.savedNote!.strokes,isEmpty);
+    await tester.tap(find.byTooltip('Redo stroke edit')); await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    expect(repository.savedNote!.strokes.single.points.single.toJson(),dot.toJson());
+    await tester.pumpWidget(const SizedBox.shrink()); await tester.pump();
+    await tester.pumpWidget(host(noteId:original.id)); await tester.pumpAndSettle();
+    final painter = tester.widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((p)=>p.painter).whereType<StrokePainter>().first;
+    expect(painter.strokes.single.points.single,Offset(dot.x,dot.y));
+  });
+
+  testWidgets('Tap and drag commit once each; pan, eraser, CAD taps add no ink', (tester) async {
+    final model = _FakeModelService();
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390,844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+      subscriptionStatusProvider.overrideWithValue(const SubscriptionStatus(isPro:true)),
+    ],child:const MaterialApp(home:CanvasScreen())));
+    await tester.pump();
+    final canceled = await tester.startGesture(const Offset(195,300));
+    await canceled.cancel();
+    await tester.pump(const Duration(milliseconds:901));
+    expect(model.calls,0);
+    await tester.tapAt(const Offset(195,300));
+    await tester.dragFrom(const Offset(100,330),const Offset(90,30));
+    await tester.pump(const Duration(milliseconds:901)); await tester.pump();
+    expect(model.lastStrokes,hasLength(2));
+    expect(model.lastStrokes!.first,hasLength(1));
+    expect(model.lastStrokes!.last.length,greaterThan(1));
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    final original = repository.savedNote!.strokes.map((s)=>s.toJson()).toList();
+    await tester.tap(find.byTooltip('pan')); await tester.pump();
+    await tester.tapAt(const Offset(195,300)); await tester.pump();
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    expect(repository.savedNote!.strokes.map((s)=>s.toJson()).toList(),original);
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip,'Eraser'));
+    await tester.tap(find.widgetWithText(ChoiceChip,'Eraser')); await tester.pump();
+    await tester.tapAt(const Offset(280,300)); await tester.pump();
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    expect(repository.savedNote!.strokes.map((s)=>s.toJson()).toList(),original);
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip,'Pen'));
+    await tester.tap(find.widgetWithText(ChoiceChip,'Pen')); await tester.pump();
+    await tester.ensureVisible(find.text('Generate CAD from this sketch'));
+    await tester.tap(find.text('Generate CAD from this sketch')); await tester.pump();
+    expect(find.text('Draw a rectangle around the sketch area to send to CAD.'),findsOneWidget);
+    await tester.tapAt(const Offset(195,330)); await tester.pump();
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    expect(repository.savedNote!.strokes.map((s)=>s.toJson()).toList(),original);
+    expect(model.calls,1);
+  });
+
+  testWidgets('A pen dot invalidates a recognition already in flight', (tester) async {
+    final old = Completer<RecognitionResult>();
+    final model = _FakeModelService(text:'y = 0.5x', firstResult:old);
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390,844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:const MaterialApp(home:CanvasScreen())));
+    await tester.pump();
+    await tester.dragFrom(const Offset(130,300),const Offset(60,30));
+    await tester.pump(const Duration(milliseconds:901)); await tester.pump();
+    expect(model.calls,1);
+    await tester.tapAt(const Offset(220,330)); await tester.pump();
+    old.complete(const RecognitionResult(text:'y = 05x'));
+    await tester.pump();
+    expect(find.text('y = 05x'),findsNothing);
+    await tester.pump(const Duration(milliseconds:901)); await tester.pumpAndSettle();
+    expect(model.calls,2);
+    expect(model.lastStrokes!.last,hasLength(1));
+    expect(find.text('y = 0.5x'),findsOneWidget);
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    expect(repository.savedNote!.strokes,hasLength(2));
+    expect(repository.savedNote!.recognizedText,'y = 0.5x');
+  });
+
   testWidgets('Canvas reruns local recognition after writing pauses', (
     tester,
   ) async {
@@ -1694,12 +1809,14 @@ class _FakeOnboardingRepository implements OnboardingRepository {
 }
 
 class _FakeModelService implements ModelService {
-  _FakeModelService({this.text = 'y = x^2', this.alternatives = const [], this.error});
+  _FakeModelService({this.text = 'y = x^2', this.alternatives = const [], this.error,this.firstResult});
 
   final String text;
   final List<String> alternatives;
   final String? error;
+  final Completer<RecognitionResult>? firstResult;
   int calls = 0;
+  List<List<InkSample>>? lastStrokes;
 
   @override
   Future<RecognitionResult> recognizeContent(
@@ -1709,6 +1826,8 @@ class _FakeModelService implements ModelService {
     String preContext = '',
   }) async {
     calls++;
+    lastStrokes = strokes.map((stroke) => List<InkSample>.of(stroke)).toList();
+    if (calls == 1 && firstResult != null) return firstResult!.future;
     return RecognitionResult(text: text, alternatives: alternatives, error: error);
   }
 

@@ -326,6 +326,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   double _strokeWidth = 2.5;
   double _opacity = 1;
   double _pointerPressure = 1;
+  double _tapPressure = 1;
+  int? _tapTimestamp;
   bool _showGrid = true;
   bool _lightPaper = false;
   bool _studyTrayExpanded = true;
@@ -378,6 +380,12 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
 
   void _updatePointerPressure(PointerEvent event) {
     _pointerPressure = (event.pressure * 2).clamp(0.5, 2.0).toDouble();
+  }
+
+  void _onInkPointerDown(PointerDownEvent event) {
+    _updatePointerPressure(event);
+    _tapPressure = _pointerPressure;
+    _tapTimestamp = DateTime.now().millisecondsSinceEpoch;
   }
 
   @override
@@ -856,9 +864,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       return;
     }
     if (_mode == ToolMode.pan) return;
-    _recognitionTimer?.cancel();
-    _analysisRequestId++;
     if (_mode != ToolMode.pen) {
+      _recognitionTimer?.cancel();
+      _analysisRequestId++;
       setState(() => _isAnalyzing = false);
       if (_mode == ToolMode.eraser) {
         _eraserChanged = false;
@@ -867,6 +875,35 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       }
       return;
     }
+    _beginPenStroke(
+      details.localPosition,
+      _pointerPressure,
+      DateTime.now().millisecondsSinceEpoch,
+    );
+  }
+
+  // Only a winning tap commits a point. A canceled gesture or a drag never
+  // creates a second stroke, and selection/pan/eraser modes cannot write ink.
+  void _onPenTapUp(TapUpDetails details) {
+    if (!_loaded ||
+        _loadFailed ||
+        _mode != ToolMode.pen ||
+        _isSelectingCadRegion ||
+        _cadSelectionRect != null ||
+        _cadSelectionStart != null) {
+      return;
+    }
+    _beginPenStroke(
+      details.localPosition,
+      _tapPressure,
+      _tapTimestamp ?? DateTime.now().millisecondsSinceEpoch,
+    );
+    _commitPenStroke();
+  }
+
+  void _beginPenStroke(Offset position, double pressure, int timestamp) {
+    _recognitionTimer?.cancel();
+    _analysisRequestId++;
     setState(() {
       _isAnalyzing = false;
       _recognitionResult = null;
@@ -879,14 +916,14 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _equationSolution = null;
       _currentPoints
         ..clear()
-        ..add(details.localPosition);
+        ..add(position);
       _currentPressures
         ..clear()
-        ..add(_pointerPressure);
+        ..add(pressure);
       _paintRevision++;
       _currentTimestamps
         ..clear()
-        ..add(DateTime.now().millisecondsSinceEpoch);
+        ..add(timestamp);
     });
   }
 
@@ -937,6 +974,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _finishEraserGesture();
       return;
     }
+    _commitPenStroke();
+  }
+
+  void _commitPenStroke() {
     if (_currentPoints.isEmpty) return;
     _checkpointStrokeHistory();
     setState(() {
@@ -2236,6 +2277,14 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                         minScale: 0.2,
                         maxScale: 5,
                         child: GestureDetector(
+                          onTapUp:
+                              _loaded &&
+                                  !_loadFailed &&
+                                  _mode == ToolMode.pen &&
+                                  !_isSelectingCadRegion &&
+                                  _cadSelectionRect == null
+                              ? _onPenTapUp
+                              : null,
                           onPanStart: _loaded && !_loadFailed
                               ? _onPanStart
                               : null,
@@ -2244,7 +2293,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                               : null,
                           onPanEnd: _loaded && !_loadFailed ? _onPanEnd : null,
                           child: Listener(
-                            onPointerDown: _updatePointerPressure,
+                            onPointerDown: _onInkPointerDown,
                             onPointerMove: _updatePointerPressure,
                             onPointerUp: (_) => _pointerPressure = 1,
                             onPointerCancel: (_) => _pointerPressure = 1,
