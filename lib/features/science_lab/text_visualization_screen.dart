@@ -36,6 +36,8 @@ import 'binomial_study.dart';
 import 'binomial_study_screen.dart';
 import 'measurement_uncertainty.dart';
 import 'arithmetic_study.dart';
+import 'fraction_study.dart';
+import 'fraction_study_screen.dart';
 import 'arithmetic_study_screen.dart';
 import 'measurement_uncertainty_screen.dart';
 import 'unit_conversion.dart';
@@ -100,6 +102,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   UnitConversion? _units;
   MeasurementUncertainty? _uncertainty;
   ArithmeticStudy? _arithmetic;
+  FractionStudy? _fractions;
   String? _error;
   VisualizationRequest? _request;
 
@@ -138,6 +141,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _units = null;
     _uncertainty = null;
     _arithmetic = null;
+    _fractions = null;
     if (_text.text.length > 512) {
       _error = 'Choose one complete problem under 512 characters; the note has not been truncated.';
       return;
@@ -145,6 +149,15 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
+      return;
+    }
+    if (FractionStudy.looksLikeRequest(_text.text)) {
+      try {
+        _fractions = FractionStudy.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
       return;
     }
     if (ArithmeticStudy.looksLikeRequest(_text.text)) {
@@ -474,6 +487,21 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _visualize() {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
+    final fractions = _fractions;
+    if (fractions != null) {
+      final source = _text.text;
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => FractionStudyScreen(
+            initial: fractions,
+            source: source,
+            onSave: widget.onSaveExperiment,
+          ),
+        ),
+      );
+      return;
+    }
     final arithmetic = _arithmetic;
     if (arithmetic != null) {
       final source = _text.text;
@@ -916,7 +944,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _waves != null ||
                             _units != null ||
                             _uncertainty != null ||
-                            _arithmetic != null) ...[
+                            _arithmetic != null ||
+                            _fractions != null) ...[
                           const SizedBox(height: 8),
                           Container(
                             decoration: BoxDecoration(
@@ -948,7 +977,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
-                                  _arithmetic != null
+                                  _fractions != null
+                                      ? 'Fractions: ${_fractions!.operation.label}'
+                                      : _arithmetic != null
                                       ? 'Whole-number arithmetic: ${_arithmetic!.operation.label}'
                                       : _uncertainty != null
                                       ? 'Measurement uncertainty propagation'
@@ -987,7 +1018,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  _arithmetic != null
+                                  _fractions != null
+                                      ? 'Compare equal parts of the same whole, with exact rational arithmetic.'
+                                      : _arithmetic != null
                                       ? 'Explore the exact result with counting objects, arrays and equal groups.'
                                       : _uncertainty != null
                                       ? 'Calculated first-order standard uncertainty from supplied values, units and correlation.'
@@ -1054,7 +1087,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _waves != null ||
                                   _units != null ||
                                   _uncertainty != null ||
-                                  _arithmetic != null
+                                  _arithmetic != null ||
+                                  _fractions != null
                               ? _visualize
                               : null,
                           icon: const Icon(Icons.play_circle_outline),
@@ -1084,7 +1118,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _waves == null &&
                             _units == null &&
                             _uncertainty == null &&
-                            _arithmetic == null)
+                            _arithmetic == null &&
+                            _fractions == null)
                           const Padding(
                             padding: EdgeInsets.only(top: 8),
                             child: Text(

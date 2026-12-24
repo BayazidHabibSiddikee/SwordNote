@@ -112,6 +112,32 @@ class StudyMetricSet {
     }
     final e = entry.experiment;
     if (e == null) return null;
+    if (e.isFractions) {
+      final f = e.fractions!;
+      input('an', 'First numerator', f.a.numerator);
+      input('ad', 'First denominator', f.a.denominator);
+      if (f.b != null) {
+        input('bn', 'Second numerator', f.b!.numerator);
+        input('bd', 'Second denominator', f.b!.denominator);
+      }
+      if (f.result != null) {
+        output(
+          'result',
+          'Computed fraction as ratio',
+          f.result!.numerator / f.result!.denominator,
+        );
+      } else {
+        output(
+          'compare',
+          'First minus second ratio',
+          f.commonA / f.commonDenominator - f.commonB! / f.commonDenominator,
+        );
+      }
+      return finish(
+        ['fractions', f.operation.name],
+        'Same operation; numerical comparison uses ratios, while each saved worksheet retains exact fractions.',
+      );
+    }
     if (e.isArithmetic) {
       final a = e.arithmetic!;
       input('a', 'First whole number', a.a);

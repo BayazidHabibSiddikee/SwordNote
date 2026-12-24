@@ -26,7 +26,21 @@ class StudyReport {
     final formula = entry.formula;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isArithmetic) {
+    if (experiment != null && experiment.isFractions) {
+      title = 'Fraction study';
+      source = experiment.source;
+      final f = experiment.fractions!;
+      lines.addAll([
+        'Operation: ${f.operation.label}',
+        'Saved first fraction: ${f.a.text}',
+        if (f.b != null) 'Saved second fraction: ${f.b!.text}',
+        if (f.b != null)
+          'Common denominator: ${f.commonDenominator}; equivalent numerators ${f.commonA}, ${f.commonB}',
+        'Computed result: ${f.equation}',
+        if (f.result != null) 'Simplest form: ${f.result!.reduced.text}',
+        'Assumptions: exact integer ratios of equal wholes, proper nonnegative input fractions, denominator 1–12.',
+      ]);
+    } else if (experiment != null && experiment.isArithmetic) {
       title = 'Whole-number arithmetic study';
       source = experiment.source;
       final a = experiment.arithmetic!;

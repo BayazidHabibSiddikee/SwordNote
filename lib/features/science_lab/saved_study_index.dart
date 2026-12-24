@@ -143,6 +143,15 @@ class SavedStudyEntry {
             String extra = '',
           }) =>
               entry(s, title, subtitle, e.source, extra: extra, experiment: e);
+          if (e.isFractions) {
+            final f = e.fractions!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Fraction study',
+              f.equation,
+              extra: f.operation.label,
+            );
+          }
           if (e.isArithmetic) {
             final a = e.arithmetic!;
             return exp(

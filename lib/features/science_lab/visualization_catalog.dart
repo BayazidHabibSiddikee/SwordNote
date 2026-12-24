@@ -11,6 +11,7 @@ import 'wave_superposition.dart';
 import 'unit_conversion.dart';
 import 'measurement_uncertainty.dart';
 import 'arithmetic_study.dart';
+import 'fraction_study.dart';
 import '../biology/enzyme_study.dart';
 
 enum VisualSubject {
@@ -58,6 +59,39 @@ class VisualModelEntry {
 /// equation, changes a student's input, or claims to parse natural language.
 class VisualizationCatalog {
   static const entries = <VisualModelEntry>[
+    VisualModelEntry(
+      'fraction-show',
+      VisualSubject.mathematics,
+      'Equal parts of a whole',
+      FractionStudy.showExample,
+      'Explore the numerator and denominator using equal-sized strips.',
+      keywords: 'primary fraction numerator denominator',
+    ),
+    VisualModelEntry(
+      'fraction-compare',
+      VisualSubject.mathematics,
+      'Compare fractions',
+      FractionStudy.compareExample,
+      'Compare equal wholes and exact common denominators.',
+      keywords: 'fraction equivalent ratio compare',
+    ),
+    VisualModelEntry(
+      'fraction-add',
+      VisualSubject.mathematics,
+      'Add fractions',
+      FractionStudy.addExample,
+      'Find the common denominator and add the parts.',
+      keywords: 'fraction add LCM',
+    ),
+    VisualModelEntry(
+      'fraction-subtract',
+      VisualSubject.mathematics,
+      'Subtract fractions',
+      FractionStudy.subtractExample,
+      'Find the exact difference of two nonnegative fractions.',
+      keywords: 'fraction subtract common denominator',
+    ),
+
     VisualModelEntry(
       'arithmetic-add',
       VisualSubject.mathematics,

@@ -15,6 +15,7 @@ import 'wave_superposition.dart';
 import 'unit_conversion.dart';
 import 'measurement_uncertainty.dart';
 import 'arithmetic_study.dart';
+import 'fraction_study.dart';
 import '../biology/enzyme_study.dart';
 
 /// Source and exact learner inputs only. No recorded outputs or executable code.
@@ -35,6 +36,7 @@ class ExperimentSnapshot {
     this.units,
     this.uncertainty,
     this.arithmetic,
+    this.fractions,
     this.probe,
     this.gasAxis,
     this.fraction,
@@ -63,6 +65,7 @@ class ExperimentSnapshot {
   final UnitConversion? units;
   final MeasurementUncertainty? uncertainty;
   final ArithmeticStudy? arithmetic;
+  final FractionStudy? fractions;
   final double? probe;
   final GasAxis? gasAxis;
   final double? fraction;
@@ -84,6 +87,7 @@ class ExperimentSnapshot {
   bool get isThermal => thermal != null;
   bool get isWaves => waves != null;
   bool get isUnits => units != null;
+  bool get isFractions => fractions != null;
   bool get isArithmetic => arithmetic != null;
   bool get isUncertainty => uncertainty != null;
 
@@ -150,6 +154,13 @@ class ExperimentSnapshot {
       kinetics: study,
       fraction: fraction,
     ).encode(),
+  );
+
+  factory ExperimentSnapshot.fractions({
+    required String source,
+    required FractionStudy study,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, fractions: study).encode(),
   );
 
   factory ExperimentSnapshot.arithmetic({
@@ -227,7 +238,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isArithmetic
+    'worksheet': isFractions
+        ? 'fractions'
+        : isArithmetic
         ? 'arithmetic'
         : isUncertainty
         ? 'uncertainty'
@@ -257,7 +270,13 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isArithmetic) ...{
+    if (isFractions) ...{
+      'operation': fractions!.operation.name,
+      'an': fractions!.a.numerator,
+      'ad': fractions!.a.denominator,
+      'bn': fractions!.b?.numerator,
+      'bd': fractions!.b?.denominator,
+    } else if (isArithmetic) ...{
       'operation': arithmetic!.operation.name,
       'a': arithmetic!.a,
       'b': arithmetic!.b,
@@ -367,14 +386,21 @@ class ExperimentSnapshot {
         worksheet != 'waves' &&
         worksheet != 'units' &&
         worksheet != 'uncertainty' &&
-        worksheet != 'arithmetic')
+        worksheet != 'arithmetic' &&
+        worksheet != 'fractions')
       invalid();
     final common = {
       'version',
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'arithmetic') ...{
+      if (worksheet == 'fractions') ...{
+        'operation',
+        'an',
+        'ad',
+        'bn',
+        'bd',
+      } else if (worksheet == 'arithmetic') ...{
         'operation',
         'a',
         'b',
@@ -473,6 +499,30 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'fractions') {
+      FractionStudy.parse(source);
+      final op = FractionOperation.values
+          .where((v) => v.name == data['operation'])
+          .firstOrNull;
+      final an = data['an'], ad = data['ad'], bn = data['bn'], bd = data['bd'];
+      if (op == null ||
+          an is! int ||
+          ad is! int ||
+          (op == FractionOperation.show
+              ? (bn != null || bd != null)
+              : (bn is! int || bd is! int)))
+        invalid();
+      return ExperimentSnapshot._(
+        source: source,
+        fractions: FractionStudy(
+          operation: op,
+          a: StudyFraction(an, ad),
+          b: op == FractionOperation.show
+              ? null
+              : StudyFraction(bn as int, bd as int),
+        ),
+      );
+    }
     if (worksheet == 'arithmetic') {
       ArithmeticStudy.parse(source);
       final operation = ArithmeticOperation.values

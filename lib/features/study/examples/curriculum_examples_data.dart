@@ -156,6 +156,8 @@ const _curriculumExamples = <CurriculumExample>[
         "A square is split into two equal parts. What fraction is one part?",
     worked: "One of two equal parts is 1/2. The pieces must have equal area.",
     keywords: "fraction half equal share",
+    modelInput: "Fraction: 1/2",
+    modelInstruction: "Shade one of two equal parts.",
   ),
   CurriculumExample(
     id: "g2-clock",
@@ -236,6 +238,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A strip is divided into 8 equal parts. Three are shaded. What fraction is shaded?",
     worked: "3 of 8 equal parts are shaded, so the fraction is 3/8.",
     keywords: "fraction numerator denominator equal parts",
+    modelInput: "Fraction: 3/8",
+    modelInstruction: "Shade three of eight equal parts of the strip.",
   ),
   CurriculumExample(
     id: "g3-perimeter",
@@ -324,6 +328,8 @@ const _curriculumExamples = <CurriculumExample>[
     worked:
         "The parts are the same size, so add the numerators: (3 + 2)/8 = 5/8.",
     keywords: "fraction common denominator addition",
+    modelInput: "Fraction: 3/8 + 2/8",
+    modelInstruction: "Add fractions that have a common denominator.",
   ),
   CurriculumExample(
     id: "g4-decimal",
@@ -411,6 +417,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Find 1/3 + 1/4.",
     worked: "Use denominator 12: 4/12 + 3/12 = 7/12.",
     keywords: "fractions common denominator lcm",
+    modelInput: "Fraction: 1/3 + 1/4",
+    modelInstruction: "Use the common denominator 12 to add the two fractions.",
   ),
   CurriculumExample(
     id: "g5-decimal",
