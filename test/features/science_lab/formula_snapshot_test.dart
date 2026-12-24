@@ -56,10 +56,34 @@ void main() {
     );
   });
 
+  test('a corrected zero-product source persists and legacy false work presets fail closed', () {
+    const source = 'W = 0 × .5 × m × v²';
+    final saved = capture(source, {'m': 2, 'v': 3}, 'v', 0, 10);
+    final restored = FormulaSnapshot.decode(saved.encode());
+    expect(restored.source, source);
+    expect(restored.model.scene, FormulaScene.generic);
+    expect(restored.model.evaluate(restored.values), 0);
+    final legacy = jsonDecode(
+      capture('W=0.5*m*v^2', {'m': 2, 'v': 3}, 'v', 0, 10).encode(),
+    ) as Map<String, dynamic>;
+    legacy['source'] = source;
+    // Don't reopen an older corrupt interpretation as 9 J or silently rewrite it.
+    final payload = jsonEncode(legacy);
+    expect(() => FormulaSnapshot.decode(payload), throwsFormatException);
+    expect(
+      SavedFormulaPin(
+        id: 'legacy',
+        payload: payload,
+        createdAt: DateTime(2026),
+      ).snapshot,
+      isNull,
+    );
+  });
+
   test('unsupported or malformed data cannot reopen as a different model', () {
-    final valid =
-        jsonDecode(capture('F=mg', {'m': 4, 'g': 9.81}, 'm', 1, 10).encode())
-            as Map<String, dynamic>;
+    final valid = jsonDecode(
+      capture('F=mg', {'m': 4, 'g': 9.81}, 'm', 1, 10).encode(),
+    ) as Map<String, dynamic>;
     for (final change in <Map<String, Object?>>[
       {'version': 2},
       {'kind': 'script'},

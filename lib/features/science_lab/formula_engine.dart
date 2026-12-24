@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:math_expressions/math_expressions.dart';
 
 enum FormulaScene {
@@ -212,25 +213,23 @@ class FormulaParser {
         })
       >[
         (
-          forms: {'F=mg', 'F=gm', 'Fg=mg', 'F_g=mg'},
+          forms: {'F=m*g', 'F=g*m', 'Fg=m*g', 'F_g=m*g'},
           equation: 'F = mg',
           output: 'F',
           title: 'Weight & gravity',
           unit: 'N',
-          info:
-              'Interpret F as gravitational weight acting downward. Values below are editable samples.',
+          info: 'Interpret F as gravitational weight acting downward. Values below are editable samples.',
           scene: FormulaScene.weight,
           variables: [_mass, _gravity],
           rhs: 'm*g',
         ),
         (
-          forms: {'F=ma', 'F=am'},
+          forms: {'F=m*a', 'F=a*m'},
           equation: 'F = ma',
           output: 'F',
           title: 'Newton’s second law',
           unit: 'N',
-          info:
-              'Net force magnitude for a mass and acceleration in the illustrated direction.',
+          info: 'Net force magnitude for a mass and acceleration in the illustrated direction.',
           scene: FormulaScene.force,
           variables: [
             _mass,
@@ -240,22 +239,24 @@ class FormulaParser {
         ),
         (
           forms: {
-            'K=1/2mv^2',
-            'K=(1/2)mv^2',
-            'K=0.5mv^2',
-            'K=mv^2/2',
-            'KE=1/2mv^2',
-            'KE=0.5mv^2',
-            'KE=mv^2/2',
-            'E_k=1/2mv^2',
-            'Ek=1/2mv^2',
+            'K=1/2*m*v^2',
+            'K=(1/2)*m*v^2',
+            'K=0.5*m*v^2',
+            'K=m*v^2/2',
+            'KE=1/2*m*v^2',
+            'KE=(1/2)*m*v^2',
+            'KE=0.5*m*v^2',
+            'KE=m*v^2/2',
+            'E_k=1/2*m*v^2',
+            'E_k=(1/2)*m*v^2',
+            'Ek=1/2*m*v^2',
+            'Ek=(1/2)*m*v^2',
           },
           equation: 'K = ½mv²',
           output: 'K',
           title: 'Kinetic energy',
           unit: 'J',
-          info:
-              'Translational kinetic energy. The graph shows energy versus speed at the chosen mass.',
+          info: 'Translational kinetic energy. The graph shows energy versus speed at the chosen mass.',
           scene: FormulaScene.kinetic,
           variables: [
             const FormulaVariable('m', 'Mass', 'kg', 2, .1, 20),
@@ -264,13 +265,12 @@ class FormulaParser {
           rhs: '0.5*m*v^2',
         ),
         (
-          forms: {'W=1/2mv^2', 'W=(1/2)mv^2', 'W=0.5mv^2', 'W=mv^2/2'},
+          forms: {'W=1/2*m*v^2', 'W=(1/2)*m*v^2', 'W=0.5*m*v^2', 'W=m*v^2/2'},
           equation: 'W = ½mv²',
           output: 'W',
           title: 'Net work from rest',
           unit: 'J',
-          info:
-              'This is a conditional interpretation: net work equals the change in kinetic energy only if the initial speed is zero. It is not a general work formula.',
+          info: 'This is a conditional interpretation: net work equals the change in kinetic energy only if the initial speed is zero. It is not a general work formula.',
           scene: FormulaScene.kinetic,
           variables: [
             const FormulaVariable('m', 'Mass', 'kg', 2, .1, 20),
@@ -279,13 +279,12 @@ class FormulaParser {
           rhs: '0.5*m*v^2',
         ),
         (
-          forms: {'E=mgh', 'U=mgh', 'PE=mgh'},
+          forms: {'E=m*g*h', 'U=m*g*h', 'PE=m*g*h'},
           equation: 'E = mgh',
           output: 'E',
           title: 'Gravitational potential energy',
           unit: 'J',
-          info:
-              'Near-surface potential energy relative to the chosen zero-height reference.',
+          info: 'Near-surface potential energy relative to the chosen zero-height reference.',
           scene: FormulaScene.potential,
           variables: [
             _mass,
@@ -295,13 +294,12 @@ class FormulaParser {
           rhs: 'm*g*h',
         ),
         (
-          forms: {'V=IR', 'V=RI'},
+          forms: {'V=I*R', 'V=R*I'},
           equation: 'V = IR',
           output: 'V',
           title: 'Ohm’s law',
           unit: 'V',
-          info:
-              'Ideal resistance relationship at constant conditions; not a circuit design or safety rating.',
+          info: 'Ideal resistance relationship at constant conditions; not a circuit design or safety rating.',
           scene: FormulaScene.circuit,
           variables: [
             _current,
@@ -310,19 +308,18 @@ class FormulaParser {
           rhs: 'I*R',
         ),
         (
-          forms: {'P=VI', 'P=IV'},
+          forms: {'P=V*I', 'P=I*V'},
           equation: 'P = VI',
           output: 'P',
           title: 'Electrical power',
           unit: 'W',
-          info:
-              'DC electrical power from potential difference and current; ideal relationship.',
+          info: 'DC electrical power from potential difference and current; ideal relationship.',
           scene: FormulaScene.power,
           variables: [_voltage, _current],
           rhs: 'V*I',
         ),
         (
-          forms: {'p=mv', 'p=vm'},
+          forms: {'p=m*v', 'p=v*m'},
           equation: 'p = mv',
           output: 'p',
           title: 'Linear momentum',
@@ -352,8 +349,7 @@ class FormulaParser {
           output: 'v',
           title: 'Average speed',
           unit: 'm/s',
-          info:
-              'Distance divided by elapsed positive time; a magnitude, not a directed velocity.',
+          info: 'Distance divided by elapsed positive time; a magnitude, not a directed velocity.',
           scene: FormulaScene.speed,
           variables: [
             const FormulaVariable('d', 'Distance', 'm', 12, 0, 100),
@@ -362,13 +358,12 @@ class FormulaParser {
           rhs: 'd/t',
         ),
         (
-          forms: {'F=kx', 'F=xk'},
+          forms: {'F=k*x', 'F=x*k'},
           equation: 'F = kx',
           output: 'F',
           title: 'Spring force magnitude',
           unit: 'N',
-          info:
-              'Ideal Hooke-law magnitude for nonnegative displacement; the restoring force opposes displacement.',
+          info: 'Ideal Hooke-law magnitude for nonnegative displacement; the restoring force opposes displacement.',
           scene: FormulaScene.elastic,
           variables: [
             const FormulaVariable('k', 'Spring constant', 'N/m', 10, .1, 100),
@@ -382,8 +377,7 @@ class FormulaParser {
           output: 'P',
           title: 'Average contact pressure',
           unit: 'Pa',
-          info:
-              'Normal force spread uniformly over a positive contact area. Pressure is force per unit area, not a structural safety rating.',
+          info: 'Normal force spread uniformly over a positive contact area. Pressure is force per unit area, not a structural safety rating.',
           scene: FormulaScene.pressure,
           variables: [
             const FormulaVariable('F', 'Normal force', 'N', 20, 0, 200),
@@ -392,13 +386,12 @@ class FormulaParser {
           rhs: 'F/A',
         ),
         (
-          forms: {'v=fλ', 'v=λf', 'v=flambda', 'v=lambdaf', 'v=fL'},
+          forms: {'v=f*λ', 'v=λ*f', 'v=f*lambda', 'v=lambda*f', 'v=f*L'},
           equation: 'v = fλ',
           output: 'v',
           title: 'Wave speed',
           unit: 'm/s',
-          info:
-              'For a periodic traveling wave, speed equals frequency times wavelength. The diagram is a schematic spatial wave, not wave propagation over time.',
+          info: 'For a periodic traveling wave, speed equals frequency times wavelength. The diagram is a schematic spatial wave, not wave propagation over time.',
           scene: FormulaScene.wave,
           variables: [
             const FormulaVariable('f', 'Frequency', 'Hz', 5, .1, 100),
@@ -412,8 +405,7 @@ class FormulaParser {
           output: 'f',
           title: 'Frequency and period',
           unit: 'Hz',
-          info:
-              'Period is the positive duration of one cycle. Frequency is cycles per second.',
+          info: 'Period is the positive duration of one cycle. Frequency is cycles per second.',
           scene: FormulaScene.frequency,
           variables: [const FormulaVariable('T', 'Period', 's', .5, .01, 10)],
           rhs: '1/T',
@@ -424,8 +416,7 @@ class FormulaParser {
           output: 'c',
           title: 'Molar concentration',
           unit: 'mol/L',
-          info:
-              'Amount of solute in moles divided by total solution volume in liters. This is analytical concentration, not activity or chemical equilibrium.',
+          info: 'Amount of solute in moles divided by total solution volume in liters. This is analytical concentration, not activity or chemical equilibrium.',
           scene: FormulaScene.concentration,
           variables: [
             const FormulaVariable('n', 'Solute amount', 'mol', .5, 0, 5),
@@ -439,8 +430,7 @@ class FormulaParser {
           output: 'n',
           title: 'Amount of substance',
           unit: 'mol',
-          info:
-              'Mass in grams divided by the positive molar mass in grams per mole. Enter a molar mass from your textbook; no element identification is inferred.',
+          info: 'Mass in grams divided by the positive molar mass in grams per mole. Enter a molar mass from your textbook; no element identification is inferred.',
           scene: FormulaScene.amount,
           variables: [
             const FormulaVariable('m', 'Mass', 'g', 18, 0, 500),
@@ -449,13 +439,12 @@ class FormulaParser {
           rhs: 'm/M',
         ),
         (
-          forms: {'m=nM', 'm=Mn'},
+          forms: {'m=n*M', 'm=M*n'},
           equation: 'm = nM',
           output: 'm',
           title: 'Mass from moles',
           unit: 'g',
-          info:
-              'Amount in moles times molar mass in grams per mole. Use a known molar mass; this example does not identify a substance.',
+          info: 'Amount in moles times molar mass in grams per mole. Use a known molar mass; this example does not identify a substance.',
           scene: FormulaScene.amount,
           variables: [
             const FormulaVariable('n', 'Amount', 'mol', 2, 0, 10),
@@ -465,14 +454,37 @@ class FormulaParser {
         ),
       ];
 
+  // A star in a declared catalog form marks one genuine factor boundary.
+  // It is optional for familiar textbook implicit products, but not allowed
+  // inside a number, identifier, exponent or the output variable.
+  static RegExp _catalogPattern(String form) {
+    final pattern = StringBuffer('^');
+    for (final character in form.split('')) {
+      if (character == '*') {
+        pattern.write(r'\s*\*?\s*');
+      } else if ('=/^()'.contains(character)) {
+        pattern.write(r'\s*');
+        pattern.write(RegExp.escape(character));
+        pattern.write(r'\s*');
+      } else {
+        pattern.write(RegExp.escape(character));
+      }
+    }
+    pattern.write(r'$');
+    return RegExp(pattern.toString());
+  }
+
+  static final _catalogPatterns = [
+    for (final entry in _catalog) entry.forms.map(_catalogPattern).toList(),
+  ];
+
   bool looksLikeFormula(String input) {
     final s = input.trim().replaceFirst(
       RegExp(r'^(?:plot|graph|visualize|show)\s+', caseSensitive: false),
       '',
     );
-    return RegExp(
-      r'^(?:[A-Za-zρ][A-Za-z0-9_]*|f\s*\(\s*x\s*\))\s*=',
-    ).hasMatch(s);
+    return RegExp(r'^(?:[A-Za-zρ][A-Za-z0-9_]*|f\s*\(\s*x\s*\))\s*=')
+        .hasMatch(s);
   }
 
   FormulaParseResult parse(String input) {
@@ -481,17 +493,25 @@ class FormulaParser {
         null,
         'Keep one explicit formula under 160 characters.',
       );
-    var s = input
-        .trim()
-        .replaceFirst(
-          RegExp(r'^(?:plot|graph|visualize|show)\s+', caseSensitive: false),
-          '',
-        )
+    var s = input.trim().replaceFirst(
+      RegExp(r'^(?:plot|graph|visualize|show)\s+', caseSensitive: false),
+      '',
+    );
+    if (RegExp(r'[0-9.]\s*½|½\s*[0-9.]').hasMatch(s)) {
+      return const FormulaParseResult(
+        null,
+        'Write mixed numbers explicitly, for example (2 + 1/2).',
+      );
+    }
+    s = s
         .replaceAll('×', '*')
         .replaceAll('·', '*')
         .replaceAll('÷', '/')
         .replaceAll('−', '-')
-        .replaceAll('½', '1/2')
+        // A fraction glyph is an atomic number. Keep its grouping so that
+        // e.g. 2 / ½ remains 2 / (1/2), not 2 / 1 / 2.
+        .replaceAll(RegExp(r'\(\s*½\s*\)'), '(1/2)')
+        .replaceAll('½', '(1/2)')
         .replaceAll('²', '^2')
         .replaceAll('³', '^3')
         .replaceAll('π', 'pi');
@@ -499,6 +519,18 @@ class FormulaParser {
       RegExp(r'([A-Za-z])\s+squared?\b', caseSensitive: false),
       (m) => '${m[1]}^2',
     );
+    // Writing .5 and 0.5 is equivalent; an explicit multiplication sign
+    // preceding either must survive normalization.
+    s = s.replaceAllMapped(
+      RegExp(r'(^|[=+\-*/^(]\s*)\.(?=[0-9])'),
+      (m) => '${m[1]}0.',
+    );
+    if (RegExp(r'[0-9.]\s+[0-9.]').hasMatch(s)) {
+      return const FormulaParseResult(
+        null,
+        'Separate numbers with an explicit arithmetic operator.',
+      );
+    }
     final noSpace = s.replaceAll(RegExp(r'\s+'), '');
     if (RegExp(r'\*\*|/\*|\*/|=\*|\*$').hasMatch(noSpace)) {
       return const FormulaParseResult(
@@ -506,9 +538,8 @@ class FormulaParser {
         'Check multiplication syntax; use a single * between factors.',
       );
     }
-    final compact = noSpace.replaceAll('*', '');
-    for (final entry in _catalog) {
-      if (entry.forms.contains(compact)) {
+    for (final (index, entry) in _catalog.indexed) {
+      if (_catalogPatterns[index].any((pattern) => pattern.hasMatch(s))) {
         return FormulaParseResult(
           FormulaModel(
             equation: entry.equation,
@@ -535,9 +566,20 @@ class FormulaParser {
         'Use one explicit equation, for example y = x^2 or F = mg.',
       );
     final output = match[1]!.replaceAll(RegExp(r'\s+'), '');
+    // Outside explicitly declared physics notation, never join separate
+    // symbol tokens (p i is not pi; s in(x) is not sin(x)).
+    if (RegExp(r'[A-Za-z_]\s+[A-Za-z0-9_]').hasMatch(match[2]!)) {
+      return const FormulaParseResult(
+        null,
+        'Separate symbols with explicit operators, for example x*y.',
+      );
+    }
     var rhs = match[2]!
         .replaceAll(RegExp(r'\s+'), '')
-        .replaceAllMapped(RegExp(r'(\d)([A-Za-z])'), (m) => '${m[1]}*${m[2]}')
+        .replaceAllMapped(
+          RegExp(r'(\d|\))([A-Za-z])'),
+          (m) => '${m[1]}*${m[2]}',
+        )
         .replaceAllMapped(RegExp(r'(\d|\))\('), (m) => '${m[1]}*(');
     if (!RegExp(r'^[A-Za-z0-9_+\-*/^().]+$').hasMatch(rhs) ||
         rhs.length > 160) {
@@ -626,8 +668,7 @@ class FormulaParser {
         output: output,
         title: 'Function relationship',
         unit: '',
-        description:
-            'Pure mathematics with unspecified units. Choose the horizontal-axis variable and set the other values. No physical meaning is inferred.',
+        description: 'Pure mathematics with unspecified units. Choose the horizontal-axis variable and set the other values. No physical meaning is inferred.',
         scene: FormulaScene.generic,
         variables: variables,
         expression: expression,
