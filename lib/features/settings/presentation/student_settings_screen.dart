@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:swordnote/core/theme/theme.dart';
 import 'package:swordnote/features/auth/providers/auth_providers.dart';
 import 'package:swordnote/providers/model_providers.dart';
+
 import '../../archive/presentation/archive_screen.dart';
+import 'handwriting_diagnostics_screen.dart';
 
 class StudentSettingsScreen extends ConsumerStatefulWidget {
   const StudentSettingsScreen({super.key});
@@ -47,9 +49,7 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
       if (!mounted) return;
       setState(() {
         _ready = ready;
-        if (!ready)
-          _error =
-              'The model could not be downloaded. Check your connection and try again.';
+        if (!ready) _error = 'The model could not be downloaded. Check your connection and try again.';
       });
     } catch (_) {
       if (mounted)
@@ -119,6 +119,21 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
                     ),
                   ],
                 ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              title: const Text('Handwriting diagnostics'),
+              subtitle: const Text(
+                'Test the local recognizer without changing your notes.',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const HandwritingDiagnosticsScreen(),
+                ),
               ),
             ),
           ),
