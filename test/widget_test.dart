@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:swordnote/app.dart';
 import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
 import 'package:swordnote/features/science_lab/formula_snapshot.dart';
+import 'package:swordnote/features/science_lab/formula_engine.dart';
 import 'package:swordnote/features/science_lab/vector_snapshot.dart';
 import 'package:swordnote/features/science_lab/chemistry_snapshot.dart';
 import 'package:swordnote/features/science_lab/experiment_snapshot.dart';
@@ -1654,6 +1655,70 @@ void main() {
     expect(repository.savedNote!.recognizedText,'Whole transcript');
     expect(repository.savedPins,isEmpty);
   });
+
+  for (final switchProfile in [false, true]) {
+    testWidgets('Saved comparison report ${switchProfile ? 'rejects a changed profile' : 'appends to actual notebook flow'}', (tester) async {
+      final users = StreamController<User?>();
+      final repository = _FakeCanvasRepository();
+      addTearDown(users.close);
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(ProviderScope(overrides: [
+        authUserProvider.overrideWith((_) => users.stream),
+        modelServiceProvider.overrideWithValue(_FakeModelService(text: 'F=mg')),
+        canvasRepositoryProvider.overrideWithValue(repository),
+      ], child: const MaterialApp(home: CanvasScreen())));
+      users.add(null); await tester.pump();
+      await tester.dragFrom(const Offset(100,310), const Offset(60,25));
+      await tester.pump(const Duration(milliseconds: 901));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Save note'));
+      await tester.pumpAndSettle();
+      final model = FormulaParser().parse('F=mg').model!;
+      for (final mass in [5.0, 7.125]) {
+        await repository.saveFormulaPin(repository.savedNote!.id, null,
+          FormulaSnapshot.capture(source: 'F=mg', model: model,
+            values: {'m': mass, 'g': 8}, axis: 'm', domainMin: 1, domainMax: 10));
+      }
+      await repository.appendStudySection(repository.savedNote!.id, null,
+        const StudySection(title: 'Earlier notes', text: 'Keep me.'));
+      final pins = List.of(repository.savedPins);
+      await tester.tap(find.byTooltip('Saved visualizations'));
+      await tester.pumpAndSettle();
+      Future<void> tap(String key) async {
+        final target = find.byKey(ValueKey(key));
+        await tester.ensureVisible(target);
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+      await tap('compare-saved-studies');
+      await tap('compare-select-A'); await tap('compare-choice-${pins[0].id}');
+      await tap('compare-select-B'); await tap('compare-choice-${pins[1].id}');
+      await tap('create-comparison-report');
+      await tester.enterText(find.byKey(const ValueKey('report-reflection')), 'Gravity held constant.');
+      tester.testTextInput.hide(); await tester.pumpAndSettle();
+      if (switchProfile) {
+        users.add(const User(id:'different-profile',appMetadata:{},userMetadata:{},aud:'authenticated',createdAt:'2026-12-25'));
+        await tester.pumpAndSettle();
+      }
+      await tap('save-study-report');
+      final sections = repository.savedStudy.values.single.sections;
+      expect(sections.first.text, 'Keep me.');
+      if (switchProfile) {
+        expect(sections, hasLength(1));
+        expect(find.textContaining('Could not add report'), findsOneWidget);
+      } else {
+        expect(sections, hasLength(2));
+        expect(sections.last.text, contains('B − A: 17.0 N'));
+        expect(sections.last.text, endsWith('Gravity held constant.'));
+      }
+      expect(repository.savedNote!.strokes, hasLength(1));
+      expect(repository.savedPins, pins);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('Missing handwriting model leaves ink saveable and offers manual input', (tester) async {
     final model = _FakeModelService(text:'',error:'Set up handwriting on Wi-Fi');

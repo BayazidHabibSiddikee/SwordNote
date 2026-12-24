@@ -29,13 +29,22 @@ class _StudyReportScreenState extends State<StudyReportScreen> {
   }
 
   Future<void> _save() async {
-    if (_saving) return;
+    if (_saving || !widget.report.fitsSection) return;
+    final StudySection section;
+    try {
+      section = widget.report.section(_reflection.text);
+    } on FormatException {
+      setState(
+        () => _error = 'The report is too long for one section. Shorten your reflection; the evidence is retained.',
+      );
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
     });
     try {
-      await widget.onSave(widget.report.section(_reflection.text));
+      await widget.onSave(section);
       if (!mounted) return;
       setState(() => _saving = false);
       Navigator.of(context).pop(true);
@@ -99,10 +108,12 @@ class _StudyReportScreenState extends State<StudyReportScreen> {
                   key: const ValueKey('report-reflection'),
                   controller: _reflection,
                   onChanged: (_) => setState(() {}),
-                  enabled: !_saving,
+                  enabled: !_saving && widget.report.fitsSection,
                   minLines: 3,
                   maxLines: 6,
-                  maxLength: StudyReport.maxReflection,
+                  maxLength: widget.report.reflectionLimit == 0
+                      ? null
+                      : widget.report.reflectionLimit,
                   decoration: const InputDecoration(
                     labelText: 'Your observations and conclusion',
                     hintText: 'What changed? Why? What would you test next?',
@@ -112,10 +123,16 @@ class _StudyReportScreenState extends State<StudyReportScreen> {
                 const SizedBox(height: 8),
                 FilledButton.icon(
                   key: const ValueKey('save-study-report'),
-                  onPressed: _saving ? null : _save,
+                  onPressed: _saving || !widget.report.fitsSection
+                      ? null
+                      : _save,
                   icon: const Icon(Icons.note_add_outlined),
                   label: Text(_saving ? 'Adding…' : 'Add to notebook'),
                 ),
+                if (!widget.report.fitsSection)
+                  const Text(
+                    'The full evidence cannot fit one notebook section. Create reports for each study separately; nothing has been shortened or saved.',
+                  ),
                 if (_error != null)
                   Semantics(
                     liveRegion: true,

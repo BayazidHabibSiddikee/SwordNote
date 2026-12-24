@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:swordnote/features/canvas/models/study_content.dart';
+import 'package:swordnote/features/science_lab/study_report.dart';
 import 'package:swordnote/features/biology/diffusion_study.dart';
 import 'package:swordnote/features/biology/enzyme_study.dart';
 import 'package:swordnote/features/science_lab/binomial_study.dart';
@@ -255,6 +257,143 @@ void main() {
         ).comparable,
         true,
       );
+    },
+  );
+
+  test(
+    'comparison report preserves exact evidence and direction without guessing',
+    () {
+      final a = weight('a', 5), b = weight('b', 7.125);
+      final report = StudyReport.fromComparison(
+        SavedStudyComparison.compare(a, b),
+      );
+      expect(report.title, 'Saved study comparison');
+      expect(
+        report.evidence,
+        contains('Computed F: A 40.0 N; B 57.0 N; B − A: 17.0 N'),
+      );
+      expect(report.evidence, contains('Study A: Formula study'));
+      expect(report.evidence, contains('Study B: Formula study'));
+      expect(report.evidence, contains(StudyReport.fromEntry(a)!.evidence));
+      expect(report.evidence, contains(StudyReport.fromEntry(b)!.evidence));
+      expect(report.evidence, contains('does not isolate cause'));
+      expect(
+        report.section('More mass, same g.').text,
+        endsWith('More mass, same g.'),
+      );
+      final reverse = StudyReport.fromComparison(
+        SavedStudyComparison.compare(b, a),
+      );
+      expect(reverse.evidence, contains('B − A: -17.0 N'));
+      final incompatible = StudyReport.fromComparison(
+        SavedStudyComparison.compare(a, enzyme('e', 2)),
+      );
+      expect(incompatible.evidence, contains('No numeric difference:'));
+      expect(incompatible.evidence, isNot(contains('B − A:')));
+      expect(
+        incompatible.evidence,
+        contains('Computed initial rate: 4.0 mM/s'),
+      );
+      final undefined = StudyReport.fromComparison(
+        SavedStudyComparison.compare(
+          entry('zero', formula('y=1/x', {'x': 0}, 'x').encode()),
+          entry('two', formula('y=1/x', {'x': 2}, 'x').encode()),
+        ),
+      );
+      expect(
+        undefined.evidence,
+        contains('A unavailable; B 0.5; B − A: unavailable'),
+      );
+    },
+  );
+
+  test('oversized evidence is not silently truncated or saved', () {
+    final snapshot = ExperimentSnapshot.data(
+      source: 'Data: (1, 2), (2, 4)' + ' ' * 470,
+      pairs: 'Data: (1, 2),${' ' * 4050}(2, 4)',
+      xLabel: 'Time',
+      yLabel: 'Distance',
+      showFit: true,
+    );
+    final a = entry('a', snapshot.encode()), b = entry('b', snapshot.encode());
+    final report = StudyReport.fromComparison(
+      SavedStudyComparison.compare(a, b),
+    );
+    expect(report.fitsSection, false);
+    expect(report.evidence.length, greaterThan(StudyContent.maxSectionText));
+    expect(() => report.section(''), throwsFormatException);
+    expect(StudyReport.fromEntry(a)!.fitsSection, true);
+  });
+
+  testWidgets(
+    'comparison report saves through the notebook callback after explicit retry',
+    (t) async {
+      t.view.physicalSize = const Size(360, 760);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      final entries = [weight('a', 5), weight('b', 7.125)];
+      final original = entries.map((e) => e.pin.payload).toList();
+      final saved = <StudySection>[];
+      var attempts = 0, pinWrites = 0;
+      await t.pumpWidget(
+        MaterialApp(
+          home: VisualStudyLibraryScreen(
+            noteTitle: 'Force notebook',
+            load: () async => entries.map((e) => e.pin).toList(),
+            save: (_) async {
+              pinWrites++;
+            },
+            remove: (_) async {
+              pinWrites++;
+            },
+            onAddReport: (section) async {
+              attempts++;
+              if (attempts == 1) throw StateError('disk full');
+              saved.add(section);
+            },
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      Future<void> tap(String key) async {
+        final f = find.byKey(ValueKey(key));
+        await reveal(t, f);
+        await t.tap(f);
+        await t.pumpAndSettle();
+      }
+
+      await tap('compare-saved-studies');
+      expect(
+        find.byKey(const ValueKey('create-comparison-report')),
+        findsNothing,
+      );
+      await tap('compare-select-A');
+      await tap('compare-choice-a');
+      await tap('compare-select-B');
+      await tap('compare-choice-b');
+      await tap('create-comparison-report');
+      expect(saved, isEmpty);
+      final reflection = find.byKey(const ValueKey('report-reflection'));
+      await t.enterText(reflection, 'Same gravity, larger mass.');
+      t.testTextInput.hide();
+      await t.pumpAndSettle();
+      await tap('save-study-report');
+      expect(saved, isEmpty);
+      expect(find.textContaining('Could not add report'), findsOneWidget);
+      await reveal(t, reflection);
+      expect(
+        t.widget<TextField>(reflection).controller!.text,
+        'Same gravity, larger mass.',
+      );
+      await tap('save-study-report');
+      expect(attempts, 2);
+      expect(saved.single.text, contains('B − A: 17.0 N'));
+      expect(saved.single.text, endsWith('Same gravity, larger mass.'));
+      expect(find.text('Compare saved studies'), findsOneWidget);
+      expect(pinWrites, 0);
+      expect(entries.map((e) => e.pin.payload), original);
+      expect(t.takeException(), isNull);
     },
   );
 

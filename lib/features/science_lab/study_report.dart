@@ -4,6 +4,7 @@ import 'atomic_weight_reference.dart';
 import 'concentration_study.dart';
 import 'formula_snapshot.dart';
 import 'saved_study_index.dart';
+import 'saved_study_comparison.dart';
 
 /// A static, reproducible reading of a validated saved visualization.
 class StudyReport {
@@ -268,12 +269,62 @@ class StudyReport {
     );
   }
 
+  /// Freeze both validated saved states in a static, editable report.
+  static StudyReport fromComparison(SavedStudyComparison comparison) {
+    final a = fromEntry(comparison.a)!;
+    final b = fromEntry(comparison.b)!;
+    String measurement(double? value, String unit) => value == null
+        ? 'unavailable'
+        : '${_n(value)}${unit.isEmpty ? '' : ' $unit'}';
+    String metric(StudyComparisonRow row) =>
+        '${row.a.label}: A ${measurement(row.a.value, row.a.unit)}; '
+        'B ${measurement(row.b.value, row.b.unit)}; '
+        'B − A: ${measurement(row.delta, row.a.unit)}';
+    return StudyReport._(
+      'Saved study comparison',
+      [
+        comparison.explanation,
+        if (comparison.comparable) ...[
+          'Differences are B minus A; several inputs can change at once. A difference does not isolate cause or prove a relationship.',
+          '',
+          'Compared saved inputs:',
+          for (final row in comparison.rows.where((r) => !r.a.output))
+            metric(row),
+          '',
+          'Compared calculated results:',
+          for (final row in comparison.rows.where((r) => r.a.output))
+            metric(row),
+        ],
+        '',
+        'Study A: ${a.title}',
+        a.evidence,
+        '',
+        'Study B: ${b.title}',
+        b.evidence,
+      ].join('\n'),
+    );
+  }
+
+  static const _reflectionHeading = '\n\nStudent reflection:\n';
+  static const _emptyReflection = '(Not yet recorded)';
+
+  // Never silently truncate the evidence or the learner’s reflection. A long
+  // pair of studies may need separate reports instead.
+  bool get fitsSection =>
+      evidence.length + _reflectionHeading.length + _emptyReflection.length <=
+      StudyContent.maxSectionText;
+  int get reflectionLimit =>
+      (StudyContent.maxSectionText -
+              evidence.length -
+              _reflectionHeading.length)
+          .clamp(0, maxReflection);
+
   StudySection section(String reflection) {
     if (reflection.length > maxReflection) {
       throw const FormatException('Your reflection is too long.');
     }
     final text =
-        '$evidence\n\nStudent reflection:\n${reflection.trim().isEmpty ? '(Not yet recorded)' : reflection.trim()}';
+        '$evidence$_reflectionHeading${reflection.trim().isEmpty ? _emptyReflection : reflection.trim()}';
     if (text.length > StudyContent.maxSectionText) {
       throw const FormatException('Report exceeds the study section limit.');
     }

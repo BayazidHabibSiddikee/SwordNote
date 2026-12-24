@@ -402,6 +402,7 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                             onPressed: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (_) => SavedStudyComparisonScreen(
+                                  onAddReport: widget.onAddReport,
                                   entries: all
                                       .where((e) => e.available)
                                       .toList(growable: false),

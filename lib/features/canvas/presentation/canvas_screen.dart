@@ -459,6 +459,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Keep the authentication stream current while a nested study screen is
+    // visible: Riverpod pauses build-time watches on offstage routes.
+    ref.listenManual(authUserProvider, (_, _) {});
     _noteId = widget.noteId ?? CanvasNote.createId();
     if (widget.noteId == null) {
       _ownerUserId = _activeOwner();
@@ -1546,23 +1549,43 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
 
   Future<void> _openVisualStudyLibrary() async {
     if (!_loaded || _loadFailed) return;
+    final libraryOwner = _activeOwner();
+    void checkLibraryOwner() {
+      if (_currentVisualOwner() != libraryOwner) {
+        throw StateError('Notebook profile changed. Reopen saved studies.');
+      }
+    }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => VisualStudyLibraryScreen(
           noteTitle: _title,
           initialText: _recognitionResult ?? '',
           load: () async {
-            final owner = _currentVisualOwner();
+            checkLibraryOwner();
+            final owner = libraryOwner;
             return ref
                 .read(canvasRepositoryProvider)
                 .listFormulaPins(_noteId, owner);
           },
-          save: _saveFormulaSnapshot,
-          saveVector: _saveVectorSnapshot,
-          saveChemistry: _saveChemistrySnapshot,
-          saveExperiment: _saveExperimentSnapshot,
+          save: (snapshot) {
+            checkLibraryOwner();
+            return _saveFormulaSnapshot(snapshot);
+          },
+          saveVector: (snapshot) {
+            checkLibraryOwner();
+            return _saveVectorSnapshot(snapshot);
+          },
+          saveChemistry: (snapshot) {
+            checkLibraryOwner();
+            return _saveChemistrySnapshot(snapshot);
+          },
+          saveExperiment: (snapshot) {
+            checkLibraryOwner();
+            return _saveExperimentSnapshot(snapshot);
+          },
           onAddReport: (section) async {
-            final owner = _currentVisualOwner();
+            checkLibraryOwner();
+            final owner = libraryOwner;
             if (!await _saveNote(force: true) ||
                 !mounted ||
                 _currentVisualOwner() != owner) {
@@ -1570,13 +1593,14 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
             }
             final updated = await ref.read(canvasRepositoryProvider)
                 .appendStudySection(_noteId, owner, section);
-            if (mounted && _currentVisualOwner() == owner) {
+            if (mounted && _activeOwner() == owner) {
               setState(() => _studyContent = updated);
               ref.invalidate(savedNotesProvider);
             }
           },
           remove: (id) async {
-            final owner = _currentVisualOwner();
+            checkLibraryOwner();
+            final owner = libraryOwner;
             await ref
                 .read(canvasRepositoryProvider)
                 .removeFormulaPin(_noteId, owner, id);

@@ -3,12 +3,19 @@ import 'package:flutter/material.dart';
 import 'saved_study_index.dart';
 import 'saved_study_comparison.dart';
 import 'study_report.dart';
+import 'study_report_screen.dart';
+import '../canvas/models/study_content.dart';
 
 String _number(double? value) => value == null ? 'Undefined' : value.toString();
 
 class SavedStudyComparisonScreen extends StatefulWidget {
-  const SavedStudyComparisonScreen({super.key, required this.entries});
+  const SavedStudyComparisonScreen({
+    super.key,
+    required this.entries,
+    this.onAddReport,
+  });
   final List<SavedStudyEntry> entries;
+  final Future<void> Function(StudySection)? onAddReport;
   @override
   State<SavedStudyComparisonScreen> createState() =>
       _SavedStudyComparisonScreenState();
@@ -48,6 +55,24 @@ class _SavedStudyComparisonScreenState
       }
       _update();
     });
+  }
+
+  Future<void> _createReport(SavedStudyComparison comparison) async {
+    final onSave = widget.onAddReport;
+    if (onSave == null) return;
+    final report = StudyReport.fromComparison(comparison);
+    final added = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => StudyReportScreen(report: report, onSave: onSave),
+      ),
+    );
+    if (mounted && added == true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Comparison report added to typed study sections.'),
+        ),
+      );
+    }
   }
 
   Widget _selection(String label, SavedStudyEntry? entry, bool first) => Card(
@@ -197,6 +222,13 @@ class _SavedStudyComparisonScreenState
                         ),
                       ),
                     ),
+                    if (widget.onAddReport != null)
+                      FilledButton.icon(
+                        key: const ValueKey('create-comparison-report'),
+                        onPressed: () => _createReport(c),
+                        icon: const Icon(Icons.description_outlined),
+                        label: const Text('Create comparison report'),
+                      ),
                     if (c.comparable) ...[
                       const Text(
                         'Differences are B minus A. Several inputs can change at once; a difference does not isolate cause or prove a relationship. Values are calculated at each saved state.',
