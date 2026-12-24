@@ -29,6 +29,8 @@ import 'ideal_gas_study.dart';
 import 'ideal_gas_study_screen.dart';
 import 'ph_study.dart';
 import 'ph_study_screen.dart';
+import 'binomial_study.dart';
+import 'binomial_study_screen.dart';
 
 class TextVisualizationScreen extends StatefulWidget {
   const TextVisualizationScreen({
@@ -66,6 +68,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   RcChargeStudy? _rc;
   IdealGasStudy? _gas;
   PhStudy? _ph;
+  BinomialStudy? _binomial;
   String? _error;
   VisualizationRequest? _request;
 
@@ -95,9 +98,19 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _rc = null;
     _gas = null;
     _ph = null;
+    _binomial = null;
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
+      return;
+    }
+    if (BinomialStudy.looksLikeRequest(_text.text)) {
+      try {
+        _binomial = BinomialStudy.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
       return;
     }
     if (PhStudy.looksLikeRequest(_text.text)) {
@@ -253,6 +266,21 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _visualize() {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
+    final binomial = _binomial;
+    if (binomial != null) {
+      final source = _text.text;
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => BinomialStudyScreen(
+            initial: binomial,
+            source: source,
+            onSave: widget.onSaveExperiment,
+          ),
+        ),
+      );
+      return;
+    }
     final ph = _ph;
     if (ph != null) {
       final source = _text.text;
@@ -516,7 +544,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _spring != null ||
                             _rc != null ||
                             _gas != null ||
-                            _ph != null) ...[
+                            _ph != null ||
+                            _binomial != null) ...[
                           const SizedBox(height: 8),
                           Container(
                             decoration: BoxDecoration(
@@ -546,7 +575,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
-                                  _ph != null
+                                  _binomial != null
+                                      ? 'Binomial probability distribution'
+                                      : _ph != null
                                       ? 'Ideal strong acid/base pH'
                                       : _gas != null
                                       ? 'Ideal gas equilibrium'
@@ -569,7 +600,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  _ph != null
+                                  _binomial != null
+                                      ? 'Theoretical probabilities, expected value, variance and interval probabilities.'
+                                      : _ph != null
                                       ? 'Calculated pH, pOH and water equilibrium during dilution.'
                                       : _gas != null
                                       ? 'Calculated pressure against volume, amount and temperature.'
@@ -612,7 +645,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _spring != null ||
                                   _rc != null ||
                                   _gas != null ||
-                                  _ph != null
+                                  _ph != null ||
+                                  _binomial != null
                               ? _visualize
                               : null,
                           icon: const Icon(Icons.play_circle_outline),
@@ -628,7 +662,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _spring == null &&
                             _rc == null &&
                             _gas == null &&
-                            _ph == null)
+                            _ph == null &&
+                            _binomial == null)
                           const Padding(
                             padding: EdgeInsets.only(top: 8),
                             child: Text(
@@ -670,7 +705,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                 ),
                 const SizedBox(height: 12),
                 const Text(
-                  'Supported physics and chemistry formulas and explicit mathematical equations produce real editable models and plots. Unknown physical meanings remain unspecified. Vector addition, motion, molecule geometry, formula composition, balanced reactions, spring oscillation, RC charging, ideal gas, pH and dilution, a two-compartment diffusion model and paired-observation data analysis are also supported.',
+                  'Supported physics and chemistry formulas and explicit mathematical equations produce real editable models and plots. Unknown physical meanings remain unspecified. Vector addition, motion, molecule geometry, formula composition, balanced reactions, spring oscillation, RC charging, ideal gas, pH and dilution, a two-compartment diffusion model, paired-observation data analysis and binomial probability are also supported.',
                   style: TextStyle(color: AppTheme.muted),
                 ),
               ],

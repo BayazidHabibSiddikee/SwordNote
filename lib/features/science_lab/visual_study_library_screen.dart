@@ -15,6 +15,7 @@ import 'spring_oscillator_screen.dart';
 import 'rc_charge_study_screen.dart';
 import 'ideal_gas_study_screen.dart';
 import 'ph_study_screen.dart';
+import 'binomial_study_screen.dart';
 import '../biology/diffusion_study_screen.dart';
 import '../study/data_analysis/data_study_screen.dart';
 import 'chemical_composition_screen.dart';
@@ -125,7 +126,13 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isPh
+        builder: (_) => snapshot.isBinomial
+            ? BinomialStudyScreen(
+                initial: snapshot.binomial!,
+                source: snapshot.source,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isPh
             ? PhStudyScreen(
                 initial: snapshot.ph!,
                 source: snapshot.source,
@@ -223,7 +230,7 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Keep experiments with this note. Saved equations, vector, chemistry, diffusion, spring, RC, ideal gas, pH and data studies stay on this device. Other science animations can be explored but not saved yet.',
+                  'Keep experiments with this note. Saved equations, vector, chemistry, diffusion, spring, RC, ideal gas, pH, probability and data studies stay on this device. Other science animations can be explored but not saved yet.',
                 ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
@@ -306,7 +313,9 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
       return Card(
         child: ListTile(
           title: Text(
-            experiment.isPh
+            experiment.isBinomial
+                ? 'Binomial probability experiment'
+                : experiment.isPh
                 ? 'pH dilution experiment'
                 : experiment.isGas
                 ? 'Ideal gas experiment'
@@ -319,7 +328,9 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                 : 'Data analysis experiment',
           ),
           subtitle: Text(
-            experiment.isPh
+            experiment.isBinomial
+                ? '${experiment.source}\n n = ${experiment.binomial!.trials} · p = ${experiment.binomial!.probability} · interval ${experiment.binomial!.lower}–${experiment.binomial!.upper}'
+                : experiment.isPh
                 ? '${experiment.source}\n${experiment.ph!.kind.label} · ${experiment.ph!.concentration} mol/L · factor ${experiment.ph!.dilution}'
                 : experiment.isGas
                 ? '${experiment.source}\nn = ${experiment.gas!.amount} mol · T = ${experiment.gas!.temperature} K · V = ${experiment.gas!.volume} L'

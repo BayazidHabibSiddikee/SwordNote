@@ -6,6 +6,7 @@ import 'spring_oscillator.dart';
 import 'rc_charge_study.dart';
 import 'ideal_gas_study.dart';
 import 'ph_study.dart';
+import 'binomial_study.dart';
 
 /// Source and exact learner inputs only. No recorded outputs or executable code.
 class ExperimentSnapshot {
@@ -16,6 +17,7 @@ class ExperimentSnapshot {
     this.rc,
     this.gas,
     this.ph,
+    this.binomial,
     this.gasAxis,
     this.fraction,
     this.phase,
@@ -33,6 +35,7 @@ class ExperimentSnapshot {
   final RcChargeStudy? rc;
   final IdealGasStudy? gas;
   final PhStudy? ph;
+  final BinomialStudy? binomial;
   final GasAxis? gasAxis;
   final double? fraction;
   final double? phase;
@@ -44,6 +47,7 @@ class ExperimentSnapshot {
   bool get isRc => rc != null;
   bool get isGas => gas != null;
   bool get isPh => ph != null;
+  bool get isBinomial => binomial != null;
 
   factory ExperimentSnapshot.diffusion({
     required String source,
@@ -88,6 +92,13 @@ class ExperimentSnapshot {
     ExperimentSnapshot._(source: source, ph: study).encode(),
   );
 
+  factory ExperimentSnapshot.binomial({
+    required String source,
+    required BinomialStudy study,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, binomial: study).encode(),
+  );
+
   factory ExperimentSnapshot.data({
     required String source,
     required String pairs,
@@ -117,6 +128,8 @@ class ExperimentSnapshot {
         ? 'gas'
         : isPh
         ? 'ph'
+        : isBinomial
+        ? 'binomial'
         : 'data',
     'source': source,
     if (isDiffusion) ...{
@@ -143,6 +156,11 @@ class ExperimentSnapshot {
       'acidBase': ph!.kind.name,
       'concentration': ph!.concentration.toString(),
       'dilution': ph!.dilution.toString(),
+    } else if (isBinomial) ...{
+      'trials': binomial!.trials,
+      'probability': binomial!.probability.toString(),
+      'lower': binomial!.lower,
+      'upper': binomial!.upper,
     } else ...{
       'pairs': pairs,
       'xLabel': xLabel,
@@ -167,7 +185,8 @@ class ExperimentSnapshot {
         worksheet != 'spring' &&
         worksheet != 'rc' &&
         worksheet != 'gas' &&
-        worksheet != 'ph')
+        worksheet != 'ph' &&
+        worksheet != 'binomial')
       invalid();
     final common = {
       'version',
@@ -198,6 +217,11 @@ class ExperimentSnapshot {
         'acidBase',
         'concentration',
         'dilution',
+      } else if (worksheet == 'binomial') ...{
+        'trials',
+        'probability',
+        'lower',
+        'upper',
       } else ...{
         'pairs',
         'xLabel',
@@ -217,6 +241,20 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'binomial') {
+      BinomialStudy.parse(source);
+      final n = data['trials'], lower = data['lower'], upper = data['upper'];
+      if (n is! int || lower is! int || upper is! int) invalid();
+      return ExperimentSnapshot._(
+        source: source,
+        binomial: BinomialStudy(
+          trials: n,
+          probability: number('probability'),
+          lower: lower,
+          upper: upper,
+        ),
+      );
+    }
     if (worksheet == 'ph') {
       PhStudy.parse(source);
       final kind = PhKind.values

@@ -173,7 +173,9 @@ class StudySearch {
               unavailable++;
               continue;
             }
-            final searchable = experiment?.isPh == true
+            final searchable = experiment?.isBinomial == true
+                ? '$source\nbinomial probability n = ${experiment!.binomial!.trials}, p = ${experiment.binomial!.probability}, interval ${experiment.binomial!.lower}–${experiment.binomial!.upper}'
+                : experiment?.isPh == true
                 ? '$source\npH dilution ${experiment!.ph!.kind.label}, c = ${experiment.ph!.concentration} mol/L, factor = ${experiment.ph!.dilution}'
                 : experiment?.isGas == true
                 ? '$source\nIdeal gas n = ${experiment!.gas!.amount} mol, T = ${experiment.gas!.temperature} K, V = ${experiment.gas!.volume} L'

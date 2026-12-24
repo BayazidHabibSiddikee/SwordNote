@@ -20,7 +20,19 @@ class StudyReport {
     final formula = pin.snapshot;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isPh) {
+    if (experiment != null && experiment.isBinomial) {
+      title = 'Binomial probability study';
+      source = experiment.source;
+      final b = experiment.binomial!;
+      lines.addAll([
+        'Saved trials: ${b.trials}',
+        'Saved success probability: ${_n(b.probability)}',
+        'Selected inclusive interval: ${b.lower}–${b.upper}',
+        'Computed interval probability: ${_n(b.intervalProbability)}',
+        'Mean: ${_n(b.mean)}; variance: ${_n(b.variance)}',
+        'Assumptions: independent Bernoulli trials with constant p and fixed n. Theoretical probability, not observed data.',
+      ]);
+    } else if (experiment != null && experiment.isPh) {
       title = 'pH dilution study';
       source = experiment.source;
       final ph = experiment.ph!,

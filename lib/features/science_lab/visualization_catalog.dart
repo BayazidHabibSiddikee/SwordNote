@@ -4,6 +4,7 @@ import 'rc_charge_study.dart';
 import 'spring_oscillator.dart';
 import 'ideal_gas_study.dart';
 import 'ph_study.dart';
+import 'binomial_study.dart';
 
 enum VisualSubject {
   physics('Physics'),
@@ -196,6 +197,14 @@ class VisualizationCatalog {
       IdealGasStudy.example,
       'Pressure as volume, temperature and amount change.',
       keywords: 'physics thermodynamics Boyle Charles Avogadro PV nRT',
+    ),
+    VisualModelEntry(
+      'binomial',
+      VisualSubject.mathematics,
+      'Binomial probability',
+      BinomialStudy.example,
+      'Explore the distribution and inclusive interval probabilities.',
+      keywords: 'statistics Bernoulli probability mass mean variance coin toss',
     ),
     VisualModelEntry(
       'ph',
