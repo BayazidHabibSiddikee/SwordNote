@@ -249,8 +249,9 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A rectangle is 7 cm long and 4 cm wide. Find its perimeter.",
     worked: "Add all sides: 7 + 4 + 7 + 4 = 22 cm.",
     keywords: "rectangle perimeter length width geometry",
-    modelInput: "Arithmetic: 11 + 11",
-    modelInstruction: "After adding length and width to get 11, double that total; this illustrates only the arithmetic.",
+    modelInput: "Geometry: rectangle 7 cm by 4 cm",
+    modelInstruction:
+        "Inspect a rectangle with these sides and calculate the perimeter.",
   ),
   CurriculumExample(
     id: "g3-area",
@@ -260,8 +261,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A rectangle contains 5 rows of 3 unit squares. Find its area.",
     worked: "5 × 3 = 15 square units. Area counts the squares that cover the surface.",
     keywords: "area rectangle square units arrays",
-    modelInput: "Arithmetic: 5 × 3",
-    modelInstruction: "Count tiles in a five-by-three array.",
+    modelInput: "Geometry: rectangle 5 cm by 3 cm",
+    modelInstruction: "Use centimeter sides to illustrate the same 5 by 3 area in square centimeters.",
   ),
   CurriculumExample(
     id: "g3-volume",
@@ -348,6 +349,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "An angle measures 120 degrees. Is it acute, right or obtuse?",
     worked: "It is obtuse because 120° is greater than 90° and less than 180°.",
     keywords: "angles geometry degrees obtuse",
+    modelInput: "Geometry: angle 120 degrees",
+    modelInstruction: "Draw a 120-degree angle and see its classification.",
   ),
   CurriculumExample(
     id: "g4-area",
@@ -357,8 +360,9 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A rectangle has a fixed width of 4 cm. What is its area at length 6 cm?",
     worked: "Area = length × width. At 6 cm, area = 24 cm².",
     keywords: "area length rectangle multiply graph relation",
-    modelInput: "y=4*x",
-    modelInstruction: "In the graph use x = 6; interpret x as length in cm and y as area in cm² yourself.",
+    modelInput: "Geometry: rectangle 6 cm by 4 cm",
+    modelInstruction:
+        "Keep width at 4 cm and adjust the length to explore the area.",
   ),
   CurriculumExample(
     id: "g4-mass",
@@ -650,6 +654,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A circle has radius 4 cm. Find its circumference in terms of π.",
     worked: "Circumference = 2πr = 8π cm, about 25.13 cm.",
     keywords: "circle radius circumference pi geometry",
+    modelInput: "Geometry: circle radius 4 cm",
+    modelInstruction: "Explore a 4 cm circle circumference and area.",
   ),
   CurriculumExample(
     id: "g7-pressure",
@@ -732,6 +738,9 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A right triangle has legs 6 cm and 8 cm. Find its hypotenuse.",
     worked: "c² = 6² + 8² = 100. Hence c = 10 cm.",
     keywords: "pythagorean theorem right triangle geometry",
+    modelInput: "Geometry: right triangle 6 cm by 8 cm",
+    modelInstruction:
+        "Change the legs and verify the Pythagorean relationship.",
   ),
   CurriculumExample(
     id: "g8-exponents",

@@ -12,6 +12,7 @@ import 'unit_conversion.dart';
 import 'measurement_uncertainty.dart';
 import 'arithmetic_study.dart';
 import 'fraction_study.dart';
+import 'geometry_study.dart';
 import '../biology/enzyme_study.dart';
 
 enum VisualSubject {
@@ -59,6 +60,39 @@ class VisualModelEntry {
 /// equation, changes a student's input, or claims to parse natural language.
 class VisualizationCatalog {
   static const entries = <VisualModelEntry>[
+    VisualModelEntry(
+      'geometry-rectangle',
+      VisualSubject.mathematics,
+      'Rectangle area and perimeter',
+      GeometryStudy.rectangleExample,
+      'Edit two sides and see the shape, area and perimeter.',
+      keywords: 'geometry area rectangle perimeter',
+    ),
+    VisualModelEntry(
+      'geometry-right-triangle',
+      VisualSubject.mathematics,
+      'Right-triangle geometry',
+      GeometryStudy.triangleExample,
+      'Explore the Pythagorean relation, area and perimeter.',
+      keywords: 'geometry triangle hypotenuse Pythagorean theorem',
+    ),
+    VisualModelEntry(
+      'geometry-circle',
+      VisualSubject.mathematics,
+      'Circle geometry',
+      GeometryStudy.circleExample,
+      'Calculate the area and circumference from the radius.',
+      keywords: 'geometry circle radius pi',
+    ),
+    VisualModelEntry(
+      'geometry-angle',
+      VisualSubject.mathematics,
+      'Angles and turns',
+      GeometryStudy.angleExample,
+      'Explore degrees from zero to a full turn.',
+      keywords: 'geometry acute obtuse right reflex angle',
+    ),
+
     VisualModelEntry(
       'fraction-show',
       VisualSubject.mathematics,

@@ -143,6 +143,19 @@ class SavedStudyEntry {
             String extra = '',
           }) =>
               entry(s, title, subtitle, e.source, extra: extra, experiment: e);
+          if (e.isGeometry) {
+            final g = e.geometry!;
+            return exp(
+              SavedStudySubject.mathematics,
+              '${g.kind.label} geometry study',
+              g.angleType != null
+                  ? '${g.a}° · ${g.angleType}'
+                  : '${g.a} cm${g.b == null ? '' : ' by ${g.b} cm'}',
+              extra:
+                  g.angleType ??
+                  'Area ${g.area} cm² perimeter ${g.perimeter} cm',
+            );
+          }
           if (e.isFractions) {
             final f = e.fractions!;
             return exp(

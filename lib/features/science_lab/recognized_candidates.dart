@@ -4,6 +4,7 @@ import 'unit_conversion.dart';
 import 'measurement_uncertainty.dart';
 import 'arithmetic_study.dart';
 import 'fraction_study.dart';
+import 'geometry_study.dart';
 import 'chemical_composition.dart';
 import 'concentration_study.dart';
 import '../biology/diffusion_study.dart';
@@ -30,6 +31,7 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
         science ||
         VectorStudy.looksLikeRequest(line) ||
         UnitConversion.looksLikeRequest(line) ||
+        GeometryStudy.looksLikeRequest(line) ||
         FractionStudy.looksLikeRequest(line) ||
         ArithmeticStudy.looksLikeRequest(line) ||
         MeasurementUncertainty.looksLikeRequest(line) ||

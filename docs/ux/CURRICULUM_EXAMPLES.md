@@ -24,8 +24,8 @@ The initial bank contains 140 original worked examples: ten for each of
 grades 1–12 and twenty at introductory college. Eleven subject categories
 cover mathematics, general science, physics, chemistry, biology, earth/space,
 measurement/data, computing, engineering, humanities/language and economics.
-82 have explicit model requests with instructions for the currently available
-worksheet. The other 58 are worked-only and never present a fake visualizer.
+85 have explicit model requests with instructions for the currently available
+worksheet. The other 55 are worked-only and never present a fake visualizer.
 Examples are deliberately short and original, with invented teaching data
 labelled as such. Grade mapping and country-specific book editions (including
 Bangladesh NCTB and regional syllabi) still require localized review; this

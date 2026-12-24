@@ -23,7 +23,7 @@ void main() {
         greaterThanOrEqualTo(10),
       );
     }
-    expect(entries.where((e) => e.hasModel).length, 82);
+    expect(entries.where((e) => e.hasModel).length, 85);
     for (final e in entries) {
       expect(e.problem.trim(), isNotEmpty);
       expect(e.worked.trim(), isNotEmpty);
@@ -212,7 +212,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('140 examples · 82 with model links'), findsOneWidget);
+      expect(find.text('140 examples · 85 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );

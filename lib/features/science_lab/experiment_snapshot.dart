@@ -16,6 +16,7 @@ import 'unit_conversion.dart';
 import 'measurement_uncertainty.dart';
 import 'arithmetic_study.dart';
 import 'fraction_study.dart';
+import 'geometry_study.dart';
 import '../biology/enzyme_study.dart';
 
 /// Source and exact learner inputs only. No recorded outputs or executable code.
@@ -37,6 +38,7 @@ class ExperimentSnapshot {
     this.uncertainty,
     this.arithmetic,
     this.fractions,
+    this.geometry,
     this.probe,
     this.gasAxis,
     this.fraction,
@@ -66,6 +68,7 @@ class ExperimentSnapshot {
   final MeasurementUncertainty? uncertainty;
   final ArithmeticStudy? arithmetic;
   final FractionStudy? fractions;
+  final GeometryStudy? geometry;
   final double? probe;
   final GasAxis? gasAxis;
   final double? fraction;
@@ -87,6 +90,7 @@ class ExperimentSnapshot {
   bool get isThermal => thermal != null;
   bool get isWaves => waves != null;
   bool get isUnits => units != null;
+  bool get isGeometry => geometry != null;
   bool get isFractions => fractions != null;
   bool get isArithmetic => arithmetic != null;
   bool get isUncertainty => uncertainty != null;
@@ -154,6 +158,13 @@ class ExperimentSnapshot {
       kinetics: study,
       fraction: fraction,
     ).encode(),
+  );
+
+  factory ExperimentSnapshot.geometry({
+    required String source,
+    required GeometryStudy study,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, geometry: study).encode(),
   );
 
   factory ExperimentSnapshot.fractions({
@@ -238,7 +249,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isFractions
+    'worksheet': isGeometry
+        ? 'planeGeometry'
+        : isFractions
         ? 'fractions'
         : isArithmetic
         ? 'arithmetic'
@@ -270,7 +283,11 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isFractions) ...{
+    if (isGeometry) ...{
+      'shape': geometry!.kind.name,
+      'a': geometry!.a.toString(),
+      'b': geometry!.b?.toString(),
+    } else if (isFractions) ...{
       'operation': fractions!.operation.name,
       'an': fractions!.a.numerator,
       'ad': fractions!.a.denominator,
@@ -387,14 +404,19 @@ class ExperimentSnapshot {
         worksheet != 'units' &&
         worksheet != 'uncertainty' &&
         worksheet != 'arithmetic' &&
-        worksheet != 'fractions')
+        worksheet != 'fractions' &&
+        worksheet != 'planeGeometry')
       invalid();
     final common = {
       'version',
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'fractions') ...{
+      if (worksheet == 'planeGeometry') ...{
+        'shape',
+        'a',
+        'b',
+      } else if (worksheet == 'fractions') ...{
         'operation',
         'an',
         'ad',
@@ -499,6 +521,25 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'planeGeometry') {
+      GeometryStudy.parse(source);
+      final shape = GeometryKind.values
+          .where((v) => v.name == data['shape'])
+          .firstOrNull;
+      if (shape == null) invalid();
+      final requiresB =
+          shape == GeometryKind.rectangle ||
+          shape == GeometryKind.rightTriangle;
+      if (!requiresB && data['b'] != null) invalid();
+      return ExperimentSnapshot._(
+        source: source,
+        geometry: GeometryStudy(
+          kind: shape,
+          a: number('a'),
+          b: requiresB ? number('b') : null,
+        ),
+      );
+    }
     if (worksheet == 'fractions') {
       FractionStudy.parse(source);
       final op = FractionOperation.values

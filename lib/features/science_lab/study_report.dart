@@ -26,7 +26,23 @@ class StudyReport {
     final formula = entry.formula;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isFractions) {
+    if (experiment != null && experiment.isGeometry) {
+      title = '${experiment.geometry!.kind.label} geometry study';
+      source = experiment.source;
+      final g = experiment.geometry!;
+      lines.addAll([
+        if (g.angleType != null)
+          'Saved angle: ${g.a}°; classification: ${g.angleType}'
+        else ...[
+          'Saved first length: ${g.a} cm',
+          if (g.b != null) 'Saved second length: ${g.b} cm',
+          'Computed area: ${g.area} cm²',
+          'Computed perimeter: ${g.perimeter} cm',
+          if (g.hypotenuse != null) 'Computed hypotenuse: ${g.hypotenuse} cm',
+        ],
+        'Assumptions: Euclidean plane geometry; explicit centimeters or degrees, floating-point results. No physical measurement or automatic shape detection.',
+      ]);
+    } else if (experiment != null && experiment.isFractions) {
       title = 'Fraction study';
       source = experiment.source;
       final f = experiment.fractions!;

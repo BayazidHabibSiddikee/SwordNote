@@ -112,6 +112,27 @@ class StudyMetricSet {
     }
     final e = entry.experiment;
     if (e == null) return null;
+    if (e.isGeometry) {
+      final g = e.geometry!;
+      input(
+        'a',
+        g.angleType == null
+            ? (g.kind.name == 'circle' ? 'Radius' : 'First length')
+            : 'Angle',
+        g.a,
+        g.angleType == null ? 'cm' : 'degrees',
+      );
+      if (g.b != null) input('b', 'Second length', g.b, 'cm');
+      if (g.area != null) output('area', 'Area', g.area, 'cm²');
+      if (g.perimeter != null)
+        output('perimeter', 'Perimeter', g.perimeter, 'cm');
+      if (g.hypotenuse != null)
+        output('hypotenuse', 'Hypotenuse', g.hypotenuse, 'cm');
+      return finish(
+        ['planeGeometry', g.kind.name],
+        'Same shape with explicit measurements; calculated geometry, not physical measurement.',
+      );
+    }
     if (e.isFractions) {
       final f = e.fractions!;
       input('an', 'First numerator', f.a.numerator);

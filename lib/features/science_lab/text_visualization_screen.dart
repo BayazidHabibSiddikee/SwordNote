@@ -37,6 +37,8 @@ import 'binomial_study_screen.dart';
 import 'measurement_uncertainty.dart';
 import 'arithmetic_study.dart';
 import 'fraction_study.dart';
+import 'geometry_study.dart';
+import 'geometry_study_screen.dart';
 import 'fraction_study_screen.dart';
 import 'arithmetic_study_screen.dart';
 import 'measurement_uncertainty_screen.dart';
@@ -103,6 +105,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   MeasurementUncertainty? _uncertainty;
   ArithmeticStudy? _arithmetic;
   FractionStudy? _fractions;
+  GeometryStudy? _geometry;
   String? _error;
   VisualizationRequest? _request;
 
@@ -142,6 +145,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _uncertainty = null;
     _arithmetic = null;
     _fractions = null;
+    _geometry = null;
     if (_text.text.length > 512) {
       _error = 'Choose one complete problem under 512 characters; the note has not been truncated.';
       return;
@@ -149,6 +153,15 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
+      return;
+    }
+    if (GeometryStudy.looksLikeRequest(_text.text)) {
+      try {
+        _geometry = GeometryStudy.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
       return;
     }
     if (FractionStudy.looksLikeRequest(_text.text)) {
@@ -487,6 +500,21 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _visualize() {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
+    final geometry = _geometry;
+    if (geometry != null) {
+      final source = _text.text;
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => GeometryStudyScreen(
+            initial: geometry,
+            source: source,
+            onSave: widget.onSaveExperiment,
+          ),
+        ),
+      );
+      return;
+    }
     final fractions = _fractions;
     if (fractions != null) {
       final source = _text.text;
@@ -945,7 +973,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _units != null ||
                             _uncertainty != null ||
                             _arithmetic != null ||
-                            _fractions != null) ...[
+                            _fractions != null ||
+                            _geometry != null) ...[
                           const SizedBox(height: 8),
                           Container(
                             decoration: BoxDecoration(
@@ -977,7 +1006,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
-                                  _fractions != null
+                                  _geometry != null
+                                      ? 'Plane geometry: ${_geometry!.kind.label}'
+                                      : _fractions != null
                                       ? 'Fractions: ${_fractions!.operation.label}'
                                       : _arithmetic != null
                                       ? 'Whole-number arithmetic: ${_arithmetic!.operation.label}'
@@ -1018,7 +1049,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  _fractions != null
+                                  _geometry != null
+                                      ? 'Explore scaled diagrams and calculated measurements.'
+                                      : _fractions != null
                                       ? 'Compare equal parts of the same whole, with exact rational arithmetic.'
                                       : _arithmetic != null
                                       ? 'Explore the exact result with counting objects, arrays and equal groups.'
@@ -1088,7 +1121,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _units != null ||
                                   _uncertainty != null ||
                                   _arithmetic != null ||
-                                  _fractions != null
+                                  _fractions != null ||
+                                  _geometry != null
                               ? _visualize
                               : null,
                           icon: const Icon(Icons.play_circle_outline),
@@ -1119,7 +1153,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _units == null &&
                             _uncertainty == null &&
                             _arithmetic == null &&
-                            _fractions == null)
+                            _fractions == null &&
+                            _geometry == null)
                           const Padding(
                             padding: EdgeInsets.only(top: 8),
                             child: Text(
