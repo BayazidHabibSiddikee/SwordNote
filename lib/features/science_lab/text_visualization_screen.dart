@@ -33,6 +33,8 @@ import 'ph_study.dart';
 import 'ph_study_screen.dart';
 import 'binomial_study.dart';
 import 'binomial_study_screen.dart';
+import 'measurement_uncertainty.dart';
+import 'measurement_uncertainty_screen.dart';
 import 'unit_conversion.dart';
 import 'unit_conversion_screen.dart';
 import 'wave_superposition.dart';
@@ -93,6 +95,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   ThermalStudy? _thermal;
   WaveSuperposition? _waves;
   UnitConversion? _units;
+  MeasurementUncertainty? _uncertainty;
   String? _error;
   VisualizationRequest? _request;
 
@@ -129,6 +132,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _thermal = null;
     _waves = null;
     _units = null;
+    _uncertainty = null;
     if (_text.text.length > 512) {
       _error = 'Choose one complete problem under 512 characters; the note has not been truncated.';
       return;
@@ -136,6 +140,15 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
+      return;
+    }
+    if (MeasurementUncertainty.looksLikeRequest(_text.text)) {
+      try {
+        _uncertainty = MeasurementUncertainty.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
       return;
     }
     if (UnitConversion.looksLikeRequest(_text.text)) {
@@ -433,6 +446,21 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _visualize() {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
+    final uncertainty = _uncertainty;
+    if (uncertainty != null) {
+      final source = _text.text;
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => MeasurementUncertaintyScreen(
+            initial: uncertainty,
+            source: source,
+            onSave: widget.onSaveExperiment,
+          ),
+        ),
+      );
+      return;
+    }
     final units = _units;
     if (units != null) {
       final source = _text.text;
@@ -843,7 +871,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _enzyme != null ||
                             _thermal != null ||
                             _waves != null ||
-                            _units != null) ...[
+                            _units != null ||
+                            _uncertainty != null) ...[
                           const SizedBox(height: 8),
                           Container(
                             decoration: BoxDecoration(
@@ -873,7 +902,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
-                                  _units != null
+                                  _uncertainty != null
+                                      ? 'Measurement uncertainty propagation'
+                                      : _units != null
                                       ? '${_units!.quantity.label} conversion'
                                       : _waves != null
                                       ? 'Linear wave superposition'
@@ -908,7 +939,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  _units != null
+                                  _uncertainty != null
+                                      ? 'Calculated first-order standard uncertainty from supplied values, units and correlation.'
+                                      : _units != null
                                       ? 'Convert compatible units through the canonical quantity with explicit factors.'
                                       : _waves != null
                                       ? 'Calculated component waves, resultant amplitude and phase interference.'
@@ -969,7 +1002,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _enzyme != null ||
                                   _thermal != null ||
                                   _waves != null ||
-                                  _units != null
+                                  _units != null ||
+                                  _uncertainty != null
                               ? _visualize
                               : null,
                           icon: const Icon(Icons.play_circle_outline),
@@ -991,7 +1025,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _enzyme == null &&
                             _thermal == null &&
                             _waves == null &&
-                            _units == null)
+                            _units == null &&
+                            _uncertainty == null)
                           const Padding(
                             padding: EdgeInsets.only(top: 8),
                             child: Text(

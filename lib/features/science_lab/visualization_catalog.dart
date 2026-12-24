@@ -9,6 +9,7 @@ import 'kinetics_study.dart';
 import 'thermal_study.dart';
 import 'wave_superposition.dart';
 import 'unit_conversion.dart';
+import 'measurement_uncertainty.dart';
 import '../biology/enzyme_study.dart';
 
 enum VisualSubject {
@@ -155,6 +156,30 @@ class VisualizationCatalog {
       SpringOscillator.example,
       'Ideal harmonic motion with energy and time plots.',
       keywords: 'SHM oscillation kinetic potential',
+    ),
+    VisualModelEntry(
+      'uncertainty-product',
+      VisualSubject.measurement,
+      'Product measurement uncertainty',
+      MeasurementUncertainty.example,
+      'First-order uncertainty of a product with explicitly supplied standard uncertainties and correlation.',
+      keywords: 'error propagation standard uncertainty measurement covariance',
+    ),
+    VisualModelEntry(
+      'uncertainty-addition',
+      VisualSubject.measurement,
+      'Addition measurement uncertainty',
+      MeasurementUncertainty.additionExample,
+      'Normalize compatible units and combine supplied standard uncertainties.',
+      keywords: 'error propagation standard uncertainty measurement covariance',
+    ),
+    VisualModelEntry(
+      'uncertainty-correlated',
+      VisualSubject.measurement,
+      'Correlated subtraction uncertainty',
+      MeasurementUncertainty.correlatedExample,
+      'Explore a supplied correlation and the signed covariance term.',
+      keywords: 'error propagation standard uncertainty measurement covariance',
     ),
     VisualModelEntry(
       'unit-speed',

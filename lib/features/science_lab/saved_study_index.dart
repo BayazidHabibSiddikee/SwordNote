@@ -143,6 +143,16 @@ class SavedStudyEntry {
             String extra = '',
           }) =>
               entry(s, title, subtitle, e.source, extra: extra, experiment: e);
+          if (e.isUncertainty) {
+            final u = e.uncertainty!;
+            return exp(
+              SavedStudySubject.measurement,
+              'Measurement uncertainty study',
+              '${u.operation.label} · a = ${u.a} ± ${u.ua} ${u.unitA.symbol} · b = ${u.b} ± ${u.ub} ${u.unitB.symbol}',
+              extra:
+                  'rho = ${u.rho} · result ${u.result} ± ${u.combinedUncertainty} ${u.resultUnit}',
+            );
+          }
           if (e.isUnits) {
             final u = e.units!;
             return exp(

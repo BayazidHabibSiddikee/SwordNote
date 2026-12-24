@@ -26,7 +26,22 @@ class StudyReport {
     final formula = entry.formula;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isUnits) {
+    if (experiment != null && experiment.isUncertainty) {
+      title = 'Measurement uncertainty study';
+      source = experiment.source;
+      final u = experiment.uncertainty!;
+      lines.addAll([
+        'Operation: ${u.operation.expression}',
+        'Saved a: ${_n(u.a)} ± ${_n(u.ua)} ${u.unitA.symbol}; b: ${_n(u.b)} ± ${_n(u.ub)} ${u.unitB.symbol}',
+        'Canonical a: ${_n(u.canonicalA)} ± ${_n(u.canonicalUa)} ${u.unitA.quantity.canonicalSymbol}; b: ${_n(u.canonicalB)} ± ${_n(u.canonicalUb)} ${u.unitB.quantity.canonicalSymbol}',
+        'Supplied correlation ρ: ${_n(u.rho)}',
+        'Sensitivity ∂f/∂a: ${_n(u.sensitivityA)}; ∂f/∂b: ${_n(u.sensitivityB)} (canonical units)',
+        'Variance terms: a = ${_n(u.varianceA)}; b = ${_n(u.varianceB)}; covariance = ${_n(u.covarianceTerm)}',
+        'Computed result: ${_n(u.result)} ± ${_n(u.combinedUncertainty)} ${u.resultUnit} (standard uncertainty)',
+        'Relative standard uncertainty: ${_n(u.relativePercent)} %',
+        'Assumptions: supplied standard uncertainties and correlation; first-order local linear model, bounded inputs. No instrument uncertainty, coverage interval, or measured accuracy inferred. Products/quotients require each relative input uncertainty at most 20%; this is a worksheet restriction, not assurance of accuracy. A zero result uncertainty from first-order cancellation need not be physically exact.',
+      ]);
+    } else if (experiment != null && experiment.isUnits) {
       title = 'Unit conversion study';
       source = experiment.source;
       final u = experiment.units!;

@@ -112,6 +112,56 @@ class StudyMetricSet {
     }
     final e = entry.experiment;
     if (e == null) return null;
+    if (e.isUncertainty) {
+      final u = e.uncertainty!;
+      input(
+        'a',
+        'Canonical input a',
+        u.canonicalA,
+        u.unitA.quantity.canonicalSymbol,
+      );
+      input(
+        'ua',
+        'Standard uncertainty a',
+        u.canonicalUa,
+        u.unitA.quantity.canonicalSymbol,
+      );
+      input(
+        'b',
+        'Canonical input b',
+        u.canonicalB,
+        u.unitB.quantity.canonicalSymbol,
+      );
+      input(
+        'ub',
+        'Standard uncertainty b',
+        u.canonicalUb,
+        u.unitB.quantity.canonicalSymbol,
+      );
+      input('rho', 'Supplied correlation', u.rho);
+      output('result', 'Computed result', u.result, u.resultUnit);
+      output(
+        'uncertainty',
+        'Combined standard uncertainty',
+        u.combinedUncertainty,
+        u.resultUnit,
+      );
+      output(
+        'relative',
+        'Relative standard uncertainty',
+        u.relativePercent,
+        '%',
+      );
+      return finish(
+        [
+          'uncertainty',
+          u.operation.name,
+          u.unitA.quantity.name,
+          u.unitB.quantity.name,
+        ],
+        'Same operation and operand quantity groups, using canonical units. Combined standard uncertainties rely on the supplied correlation and first-order approximation, not an inferred confidence interval.',
+      );
+    }
     if (e.isUnits) {
       final u = e.units!;
       output(
