@@ -3,6 +3,7 @@ import '../study/data_analysis/data_study.dart';
 import 'rc_charge_study.dart';
 import 'spring_oscillator.dart';
 import 'ideal_gas_study.dart';
+import 'ph_study.dart';
 
 enum VisualSubject {
   physics('Physics'),
@@ -195,6 +196,14 @@ class VisualizationCatalog {
       IdealGasStudy.example,
       'Pressure as volume, temperature and amount change.',
       keywords: 'physics thermodynamics Boyle Charles Avogadro PV nRT',
+    ),
+    VisualModelEntry(
+      'ph',
+      VisualSubject.chemistry,
+      'pH and dilution',
+      PhStudy.example,
+      'Ideal strong acids/bases, water equilibrium and logarithmic dilution.',
+      keywords: 'acidity alkalinity hydrogen hydroxide pOH',
     ),
     VisualModelEntry(
       'molarity',

@@ -5,6 +5,7 @@ import '../study/data_analysis/data_study.dart';
 import 'spring_oscillator.dart';
 import 'rc_charge_study.dart';
 import 'ideal_gas_study.dart';
+import 'ph_study.dart';
 
 /// Source and exact learner inputs only. No recorded outputs or executable code.
 class ExperimentSnapshot {
@@ -14,6 +15,7 @@ class ExperimentSnapshot {
     this.spring,
     this.rc,
     this.gas,
+    this.ph,
     this.gasAxis,
     this.fraction,
     this.phase,
@@ -30,6 +32,7 @@ class ExperimentSnapshot {
   final SpringOscillator? spring;
   final RcChargeStudy? rc;
   final IdealGasStudy? gas;
+  final PhStudy? ph;
   final GasAxis? gasAxis;
   final double? fraction;
   final double? phase;
@@ -40,6 +43,7 @@ class ExperimentSnapshot {
   bool get isSpring => spring != null;
   bool get isRc => rc != null;
   bool get isGas => gas != null;
+  bool get isPh => ph != null;
 
   factory ExperimentSnapshot.diffusion({
     required String source,
@@ -77,6 +81,13 @@ class ExperimentSnapshot {
     ExperimentSnapshot._(source: source, gas: study, gasAxis: axis).encode(),
   );
 
+  factory ExperimentSnapshot.ph({
+    required String source,
+    required PhStudy study,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, ph: study).encode(),
+  );
+
   factory ExperimentSnapshot.data({
     required String source,
     required String pairs,
@@ -104,6 +115,8 @@ class ExperimentSnapshot {
         ? 'rc'
         : isGas
         ? 'gas'
+        : isPh
+        ? 'ph'
         : 'data',
     'source': source,
     if (isDiffusion) ...{
@@ -126,6 +139,10 @@ class ExperimentSnapshot {
       'temperature': gas!.temperature.toString(),
       'volume': gas!.volume.toString(),
       'axis': gasAxis!.name,
+    } else if (isPh) ...{
+      'acidBase': ph!.kind.name,
+      'concentration': ph!.concentration.toString(),
+      'dilution': ph!.dilution.toString(),
     } else ...{
       'pairs': pairs,
       'xLabel': xLabel,
@@ -149,7 +166,8 @@ class ExperimentSnapshot {
         worksheet != 'data' &&
         worksheet != 'spring' &&
         worksheet != 'rc' &&
-        worksheet != 'gas')
+        worksheet != 'gas' &&
+        worksheet != 'ph')
       invalid();
     final common = {
       'version',
@@ -176,6 +194,10 @@ class ExperimentSnapshot {
         'temperature',
         'volume',
         'axis',
+      } else if (worksheet == 'ph') ...{
+        'acidBase',
+        'concentration',
+        'dilution',
       } else ...{
         'pairs',
         'xLabel',
@@ -195,6 +217,19 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'ph') {
+      PhStudy.parse(source);
+      final kind = PhKind.values
+          .where((k) => k.name == data['acidBase'])
+          .firstOrNull;
+      if (kind == null) invalid();
+      final study = PhStudy(
+        kind: kind,
+        concentration: number('concentration'),
+        dilution: number('dilution'),
+      );
+      return ExperimentSnapshot._(source: source, ph: study);
+    }
     if (worksheet == 'gas') {
       IdealGasStudy.parse(source);
       final study = IdealGasStudy(

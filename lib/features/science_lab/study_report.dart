@@ -20,7 +20,23 @@ class StudyReport {
     final formula = pin.snapshot;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isGas) {
+    if (experiment != null && experiment.isPh) {
+      title = 'pH dilution study';
+      source = experiment.source;
+      final ph = experiment.ph!,
+          initial = ph.at(1),
+          finalState = ph.at(ph.dilution);
+      lines.addAll([
+        'Saved model: ${ph.kind.label}',
+        'Saved starting formal concentration: ${_n(ph.concentration)} mol/L',
+        'Saved dilution factor: ${_n(ph.dilution)}',
+        'Final formal concentration: ${_n(ph.finalConcentration)} mol/L',
+        'Initial pH: ${_n(initial.ph)}; final pH: ${_n(finalState.ph)}',
+        'Final pOH: ${_n(finalState.poh)}',
+        '[H⁺]: ${_n(finalState.hydrogen)} mol/L; [OH⁻]: ${_n(finalState.hydroxide)} mol/L',
+        'Assumptions: fully dissociated ideal monoprotic acid or monobasic base at 25 °C, Kw = 1e-14, activity approximated by concentration. No mixtures, weak acids, buffers or lab procedure.',
+      ]);
+    } else if (experiment != null && experiment.isGas) {
       title = 'Ideal gas study';
       source = experiment.source;
       final gas = experiment.gas!;

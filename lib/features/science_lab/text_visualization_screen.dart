@@ -27,6 +27,8 @@ import 'rc_charge_study_screen.dart';
 import 'visualization_catalog_screen.dart';
 import 'ideal_gas_study.dart';
 import 'ideal_gas_study_screen.dart';
+import 'ph_study.dart';
+import 'ph_study_screen.dart';
 
 class TextVisualizationScreen extends StatefulWidget {
   const TextVisualizationScreen({
@@ -63,6 +65,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   SpringOscillator? _spring;
   RcChargeStudy? _rc;
   IdealGasStudy? _gas;
+  PhStudy? _ph;
   String? _error;
   VisualizationRequest? _request;
 
@@ -91,9 +94,19 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _spring = null;
     _rc = null;
     _gas = null;
+    _ph = null;
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
+      return;
+    }
+    if (PhStudy.looksLikeRequest(_text.text)) {
+      try {
+        _ph = PhStudy.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
       return;
     }
     if (IdealGasStudy.looksLikeRequest(_text.text)) {
@@ -240,6 +253,21 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _visualize() {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
+    final ph = _ph;
+    if (ph != null) {
+      final source = _text.text;
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PhStudyScreen(
+            initial: ph,
+            source: source,
+            onSave: widget.onSaveExperiment,
+          ),
+        ),
+      );
+      return;
+    }
     final gas = _gas;
     if (gas != null) {
       final source = _text.text;
@@ -487,7 +515,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _data != null ||
                             _spring != null ||
                             _rc != null ||
-                            _gas != null) ...[
+                            _gas != null ||
+                            _ph != null) ...[
                           const SizedBox(height: 8),
                           Container(
                             decoration: BoxDecoration(
@@ -517,7 +546,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
-                                  _gas != null
+                                  _ph != null
+                                      ? 'Ideal strong acid/base pH'
+                                      : _gas != null
                                       ? 'Ideal gas equilibrium'
                                       : _rc != null
                                       ? 'Ideal series RC charging'
@@ -538,7 +569,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  _gas != null
+                                  _ph != null
+                                      ? 'Calculated pH, pOH and water equilibrium during dilution.'
+                                      : _gas != null
                                       ? 'Calculated pressure against volume, amount and temperature.'
                                       : _rc != null
                                       ? 'Calculated capacitor voltage, current and time constant.'
@@ -578,7 +611,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _data != null ||
                                   _spring != null ||
                                   _rc != null ||
-                                  _gas != null
+                                  _gas != null ||
+                                  _ph != null
                               ? _visualize
                               : null,
                           icon: const Icon(Icons.play_circle_outline),
@@ -593,7 +627,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _data == null &&
                             _spring == null &&
                             _rc == null &&
-                            _gas == null)
+                            _gas == null &&
+                            _ph == null)
                           const Padding(
                             padding: EdgeInsets.only(top: 8),
                             child: Text(
@@ -635,7 +670,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                 ),
                 const SizedBox(height: 12),
                 const Text(
-                  'Supported physics and chemistry formulas and explicit mathematical equations produce real editable models and plots. Unknown physical meanings remain unspecified. Vector addition, motion, molecule geometry, formula composition, balanced reactions, spring oscillation, RC charging, ideal gas, a two-compartment diffusion model and paired-observation data analysis are also supported.',
+                  'Supported physics and chemistry formulas and explicit mathematical equations produce real editable models and plots. Unknown physical meanings remain unspecified. Vector addition, motion, molecule geometry, formula composition, balanced reactions, spring oscillation, RC charging, ideal gas, pH and dilution, a two-compartment diffusion model and paired-observation data analysis are also supported.',
                   style: TextStyle(color: AppTheme.muted),
                 ),
               ],

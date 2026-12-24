@@ -173,7 +173,9 @@ class StudySearch {
               unavailable++;
               continue;
             }
-            final searchable = experiment?.isGas == true
+            final searchable = experiment?.isPh == true
+                ? '$source\npH dilution ${experiment!.ph!.kind.label}, c = ${experiment.ph!.concentration} mol/L, factor = ${experiment.ph!.dilution}'
+                : experiment?.isGas == true
                 ? '$source\nIdeal gas n = ${experiment!.gas!.amount} mol, T = ${experiment.gas!.temperature} K, V = ${experiment.gas!.volume} L'
                 : experiment?.isRc == true
                 ? '$source\nRC charging V = ${experiment!.rc!.voltage} V, R = ${experiment.rc!.resistance} ohm, C = ${experiment.rc!.capacitanceUf} uF'
