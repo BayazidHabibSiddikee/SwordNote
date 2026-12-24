@@ -1236,6 +1236,96 @@ void main() {
     expect(repository.savedNote!.strokes,hasLength(1));
   });
 
+  testWidgets('Selected ink recognizes one equation and its dot without changing the notebook', (tester) async {
+    final model = _FakeModelService(
+      text: 'Full notebook transcript',
+      laterResult: const RecognitionResult(text: 'F = mg', alternatives: ['F = ma']),
+    );
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390,844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:const MaterialApp(home:CanvasScreen())));
+    await tester.pump();
+    await tester.dragFrom(const Offset(95,300),const Offset(60,25));
+    await tester.tapAt(const Offset(165,310));
+    await tester.dragFrom(const Offset(260,310),const Offset(65,25));
+    await tester.pump(const Duration(milliseconds:901)); await tester.pump();
+    expect(model.calls,1);
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    final original = repository.savedNote!;
+    final originalStrokes = original.strokes.map((s)=>s.toJson()).toList();
+    final select = find.byKey(const ValueKey('recognize-selected-ink'));
+    await tester.ensureVisible(select); await tester.tap(select); await tester.pump();
+    expect(find.text('Draw a rectangle around one handwritten equation.'),findsOneWidget);
+    // A region covering only part of the first stroke must not call the model.
+    await tester.dragFrom(const Offset(150,280),const Offset(70,100)); await tester.pump();
+    await tester.tap(find.text('Recognize selection')); await tester.pump();
+    expect(find.byKey(const ValueKey('selected-ink-error')),findsOneWidget);
+    expect(model.calls,1);
+    // Full first equation, including its dot, but not the neighboring line.
+    await tester.dragFrom(const Offset(50,280),const Offset(150,110)); await tester.pump();
+    await tester.tap(find.text('Recognize selection')); await tester.pumpAndSettle();
+    expect(model.calls,2);
+    expect(model.lastStrokes,hasLength(2));
+    final selected = model.lastStrokes!;
+    expect(selected.last,hasLength(1));
+    for (var i=0; i<2; i++) {
+      expect(selected[i].map((p)=>p.timestamp),original.strokes[i].points.map((p)=>p.timestamp));
+    }
+    expect(selected.last.single.x-selected.first.first.x,
+      closeTo(original.strokes[1].points.single.x-original.strokes[0].points.first.x,1e-8));
+    final input=find.byKey(const ValueKey('visualization-input'));
+    expect(tester.widget<TextField>(input).controller!.text,'F = mg');
+    final submit=find.byKey(const ValueKey('visualize-submit'));
+    await tester.ensureVisible(submit); await tester.tap(submit); await tester.pumpAndSettle();
+    expect(find.text('49.05 N'),findsOneWidget);
+    await tester.tap(find.byTooltip('Save visualization to notebook'));
+    await tester.pumpAndSettle();
+    expect(repository.savedPins,hasLength(1));
+    expect(repository.savedPins.single.snapshot!.values,{'m':5.0,'g':9.81});
+    await tester.pageBack(); await tester.pumpAndSettle();
+    await tester.pageBack(); await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    expect(repository.savedNote!.recognizedText,'Full notebook transcript');
+    expect(repository.savedNote!.strokes.map((s)=>s.toJson()).toList(),originalStrokes);
+  });
+
+  testWidgets('Canceled selected recognition cannot open a late visualizer', (tester) async {
+    final late = Completer<RecognitionResult>();
+    final model = _FakeModelService(text: 'Full transcript', laterFuture: late);
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390,844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:const MaterialApp(home:CanvasScreen())));
+    await tester.pump();
+    await tester.dragFrom(const Offset(100,310),const Offset(60,25));
+    await tester.pump(const Duration(milliseconds:901)); await tester.pump();
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    final select = find.byKey(const ValueKey('recognize-selected-ink'));
+    await tester.ensureVisible(select); await tester.tap(select); await tester.pump();
+    await tester.dragFrom(const Offset(50,280),const Offset(150,110)); await tester.pump();
+    await tester.tap(find.text('Recognize selection')); await tester.pump();
+    expect(model.calls,2);
+    expect(find.text('Recognizing selected handwriting locally…'),findsOneWidget);
+    await tester.tap(find.text('Cancel')); await tester.pump();
+    late.complete(const RecognitionResult(text:'F = mg'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('visualization-input')),findsNothing);
+    expect(find.byTooltip('Visualize recognized text'),findsOneWidget);
+    expect(repository.savedNote!.recognizedText,'Full transcript');
+    expect(repository.savedNote!.strokes,hasLength(1));
+  });
+
   testWidgets('Missing handwriting model leaves ink saveable and offers manual input', (tester) async {
     final model = _FakeModelService(text:'',error:'Set up handwriting on Wi-Fi');
     final repository = _FakeCanvasRepository();
@@ -1860,12 +1950,14 @@ class _FakeOnboardingRepository implements OnboardingRepository {
 }
 
 class _FakeModelService implements ModelService {
-  _FakeModelService({this.text = 'y = x^2', this.alternatives = const [], this.error,this.firstResult});
+  _FakeModelService({this.text = 'y = x^2', this.alternatives = const [], this.error,this.firstResult,this.laterResult,this.laterFuture});
 
   final String text;
   final List<String> alternatives;
   final String? error;
   final Completer<RecognitionResult>? firstResult;
+  final RecognitionResult? laterResult;
+  final Completer<RecognitionResult>? laterFuture;
   int calls = 0;
   List<List<InkSample>>? lastStrokes;
 
@@ -1879,6 +1971,8 @@ class _FakeModelService implements ModelService {
     calls++;
     lastStrokes = strokes.map((stroke) => List<InkSample>.of(stroke)).toList();
     if (calls == 1 && firstResult != null) return firstResult!.future;
+    if (calls > 1 && laterFuture != null) return laterFuture!.future;
+    if (calls > 1 && laterResult != null) return laterResult!;
     return RecognitionResult(text: text, alternatives: alternatives, error: error);
   }
 
