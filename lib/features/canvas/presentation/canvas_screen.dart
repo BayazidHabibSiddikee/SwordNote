@@ -344,6 +344,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   String? _plotExpression;
   PubChemCompound? _compound;
   String? _chemistryStatus;
+  String? _detectedCompoundName;
+  bool _isCompoundLookupBusy = false;
+  int _compoundLookupGeneration = 0;
   BiologyTopic? _biologyTopic;
   String? _biologyError;
   Size _viewportSize = Size.zero;
@@ -429,6 +432,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         _recognitionResult = note.recognizedText.isEmpty
             ? null
             : note.recognizedText;
+        _detectedCompoundName = ref
+            .read(chemistryFeatureProvider)
+            .detectCompoundName(note.recognizedText);
         _ownerUserId = note.ownerUserId;
         _studyContent = note.studyContent;
         _createdAt = note.createdAt;
@@ -736,12 +742,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _recognitionResult = null;
       _recognitionError = null;
       _recognitionAlternatives = const [];
+      _clearCompoundLookup();
       _plotSpots = null;
       _plotExpression = null;
       _mathOcrResult = null;
       _equationSolution = null;
-      _compound = null;
-      _chemistryStatus = null;
       _biologyTopic = null;
       _biologyError = null;
     });
@@ -797,12 +802,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _recognitionResult = null;
       _recognitionError = null;
       _recognitionAlternatives = const [];
+      _clearCompoundLookup();
       _plotSpots = null;
       _plotExpression = null;
       _mathOcrResult = null;
       _equationSolution = null;
-      _compound = null;
-      _chemistryStatus = null;
       _biologyTopic = null;
       _biologyError = null;
       _diagrams.clear();
@@ -868,6 +872,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _recognitionResult = null;
       _recognitionError = null;
       _recognitionAlternatives = const [];
+      _clearCompoundLookup();
       _plotSpots = null;
       _plotExpression = null;
       _mathOcrResult = null;
@@ -939,6 +944,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _recognitionResult = null;
       _recognitionError = null;
       _recognitionAlternatives = const [];
+      _clearCompoundLookup();
       _plotSpots = null;
       _plotExpression = null;
       _strokes.add(
@@ -994,6 +1000,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _recognitionResult = null;
       _recognitionError = null;
       _recognitionAlternatives = const [];
+      _clearCompoundLookup();
       _plotSpots = null;
       _plotExpression = null;
     });
@@ -1010,8 +1017,6 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       return;
     }
     setState(() {
-      _compound = null;
-      _chemistryStatus = null;
       _biologyTopic = null;
       _biologyError = null;
     });
@@ -1051,12 +1056,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _recognitionResult = null;
       _recognitionError = null;
       _recognitionAlternatives = const [];
+      _clearCompoundLookup();
       _plotSpots = null;
       _plotExpression = null;
       _mathOcrResult = null;
       _equationSolution = null;
-      _compound = null;
-      _chemistryStatus = null;
       _biologyTopic = null;
     });
     final service = ref.read(modelServiceProvider);
@@ -1115,35 +1119,62 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
           .map((spot) => FlSpot(spot.x, spot.y))
           .toList(growable: false);
       _plotExpression = graph?.expression;
-      _compound = null;
-      _chemistryStatus = compoundName == null
-          ? null
-          : 'Looking up $compoundName in PubChem…';
+      _detectedCompoundName = compoundName;
       _biologyTopic = biologyTopic;
       _biologyError = null;
+      _isAnalyzing = false;
     });
     _markDirty();
+  }
 
-    if (compoundName != null) {
-      try {
-        final compound = await ref
-            .read(pubChemServiceProvider)
-            .lookup(compoundName);
-        if (!mounted || requestId != _analysisRequestId) return;
-        setState(() {
-          _compound = compound;
-          _chemistryStatus = compound == null
-              ? 'No PubChem compound found for $compoundName.'
-              : null;
-        });
-      } catch (error) {
-        if (!mounted || requestId != _analysisRequestId) return;
-        setState(() => _chemistryStatus = error.toString());
-      }
+  // Invalidate enrichment when the recognized ink changes.
+  void _clearCompoundLookup() {
+    _compoundLookupGeneration++;
+    _detectedCompoundName = null;
+    _isCompoundLookupBusy = false;
+    _compound = null;
+    _chemistryStatus = null;
+  }
+
+  // Called only by the explicit online lookup button.
+  Future<void> _lookupDetectedCompound() async {
+    if (!mounted || !_loaded || _loadFailed) return;
+    final name = _detectedCompoundName;
+    final owner = _activeOwner();
+    if ((_ownerUserId != null && owner != _ownerUserId) ||
+        name == null ||
+        _isCompoundLookupBusy ||
+        _isMoleculeOcrBusy) {
+      return;
     }
-
-    if (!mounted || requestId != _analysisRequestId) return;
-    setState(() => _isAnalyzing = false);
+    final generation = ++_compoundLookupGeneration;
+    bool current() =>
+        mounted &&
+        generation == _compoundLookupGeneration &&
+        _detectedCompoundName == name &&
+        _activeOwner() == owner;
+    setState(() {
+      _isCompoundLookupBusy = true;
+      _compound = null;
+      _chemistryStatus = null;
+    });
+    try {
+      final compound = await ref.read(pubChemServiceProvider).lookup(name);
+      if (!current()) return;
+      setState(() {
+        _compound = compound;
+        _chemistryStatus = compound == null
+            ? 'No matching PubChem compound. Check the recognized term.'
+            : null;
+        _isCompoundLookupBusy = false;
+      });
+    } catch (_) {
+      if (!current()) return;
+      setState(() {
+        _chemistryStatus = 'Online lookup failed. Your handwriting and local visualizations are still available.';
+        _isCompoundLookupBusy = false;
+      });
+    }
   }
 
   Future<Uint8List> _captureInkPng({Rect? cropRect}) async {
@@ -1240,21 +1271,29 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
 
   Future<void> _recognizeMoleculeWithMathpix() async {
     if (_isMoleculeOcrBusy || _strokes.isEmpty) return;
+    final owner = _activeOwner();
     setState(() {
       _isMoleculeOcrBusy = true;
-      _compound = null;
+      _clearCompoundLookup();
       _chemistryStatus = 'Recognizing molecule drawing…';
     });
+    final generation = _compoundLookupGeneration;
+    bool current() =>
+        mounted &&
+        generation == _compoundLookupGeneration &&
+        _activeOwner() == owner;
     try {
       final capture = ref.read(mathInkImageCaptureProvider);
       final image = await (capture?.call() ?? _captureInkPng());
+      if (!current()) return;
       final smiles = await ref
           .read(mathpixServiceProvider)
           .recognizeMoleculeImage(image);
+      if (!current()) return;
       final compound = await ref
           .read(pubChemServiceProvider)
           .lookupSmiles(smiles);
-      if (!mounted) return;
+      if (!current()) return;
       setState(() {
         _compound = compound;
         _chemistryStatus = compound == null
@@ -1262,7 +1301,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
             : null;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!current()) return;
       setState(
         () => _chemistryStatus = 'Molecule recognition failed. Check your connection and backend setup.',
       );
@@ -2401,7 +2440,28 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                       canUseCad && _strokes.isNotEmpty,
                                   onGenerateCad: _sendSketchToCad,
                                 ),
-                              if (_compound != null || _chemistryStatus != null)
+                              if (_detectedCompoundName != null && _compound == null)
+                                Card(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(12),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      children: [
+                                        Text('Detected compound: ${_detectedCompoundName!}'),
+                                        const Text('Online lookup sends only this shown term to PubChem, not the full note or ink.'),
+                                        OutlinedButton.icon(
+                                          key: const ValueKey('pubchem-lookup'),
+                                          onPressed: _isCompoundLookupBusy || _isMoleculeOcrBusy ? null : _lookupDetectedCompound,
+                                          icon: const Icon(Icons.public),
+                                          label: Text(_isCompoundLookupBusy ? 'Looking up…' : 'Look up in PubChem · online'),
+                                        ),
+                                        if (_chemistryStatus != null)
+                                          Text(_chemistryStatus!),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              if (_compound != null || (_chemistryStatus != null && _detectedCompoundName == null))
                                 _MoleculePanel(
                                   compound: _compound,
                                   status: _chemistryStatus,

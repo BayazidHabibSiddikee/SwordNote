@@ -1487,11 +1487,12 @@ void main() {
     expect(find.text('CAD input received'), findsOneWidget);
   });
 
-  testWidgets('Recognized molecule can be placed offline on the canvas', (
+  testWidgets('Explicit online molecule lookup can insert a saved 2D diagram', (
     tester,
   ) async {
     final model = _FakeModelService(text: 'Caffeine');
     final pubChem = _FakePubChemService();
+    final repository = _FakeCanvasRepository();
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -1501,6 +1502,7 @@ void main() {
         overrides: [
           modelServiceProvider.overrideWithValue(model),
           pubChemServiceProvider.overrideWithValue(pubChem),
+          canvasRepositoryProvider.overrideWithValue(repository),
         ],
         child: const MaterialApp(home: CanvasScreen()),
       ),
@@ -1518,18 +1520,48 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 901));
     await tester.pump();
+    expect(pubChem.lookupNames, isEmpty);
     expect(pubChem.fetch3dCalls, 0);
+    expect(find.text('Caffeine'), findsOneWidget);
+    final lookup = find.byKey(const ValueKey('pubchem-lookup'));
+    await tester.ensureVisible(lookup);
+    await tester.tap(lookup);
+    await tester.pumpAndSettle();
+    expect(pubChem.lookupNames, ['caffeine']);
     expect(find.text('3D molecular models are a Pro feature.'), findsOneWidget);
     expect(find.text('Add 2D structure to canvas'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Add 2D structure to canvas'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add 2D structure to canvas'));
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Add 2D structure to canvas'));
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    });
     await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 400));
     expect(pubChem.fetch2dCalls, 1);
     expect(find.textContaining('Could not load diagram'), findsNothing);
     expect(find.text('Unsaved changes'), findsOneWidget);
+    await tester.tap(find.byTooltip('Save note'));
+    await tester.pumpAndSettle();
+    final note = repository.savedNote!;
+    expect(note.diagrams.single.imageBase64,isNotEmpty);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model),
+      pubChemServiceProvider.overrideWithValue(pubChem),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:MaterialApp(home:CanvasScreen(noteId:note.id))));
+    await tester.pump();
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    });
+    await tester.pump();
+    expect(pubChem.lookupNames,['caffeine']);
+    expect(pubChem.fetch2dCalls,1);
+    expect(pubChem.fetch3dCalls,0);
+    expect(find.textContaining('Could not load diagram'),findsNothing);
   });
 
   testWidgets('Pro molecule lookup requests a 3D structure', (tester) async {
@@ -1565,9 +1597,88 @@ void main() {
     await tester.pump(const Duration(milliseconds: 901));
     await tester.pump();
 
+    expect(pubChem.lookupNames, isEmpty);
+    expect(pubChem.fetch3dCalls, 0);
+    final lookup = find.byKey(const ValueKey('pubchem-lookup'));
+    await tester.ensureVisible(lookup);
+    await tester.tap(lookup);
+    await tester.pumpAndSettle();
+    expect(pubChem.lookupNames, ['caffeine']);
     expect(pubChem.fetch3dCalls, 1);
     expect(find.text('3D molecular models are a Pro feature.'), findsNothing);
   });
+
+  testWidgets('Ink-only reopen recognizes locally, lookup failure preserves manual retry', (tester) async {
+    final model = _FakeModelService(text:'Compound: Sample A 17');
+    final pubChem = _FakePubChemService();
+    final repository = _FakeCanvasRepository()
+      ..savedNote = CanvasNote(
+        id:'chemistry-reopen', title:'Chemistry',
+        strokes: const [CanvasStroke(points:[CanvasPoint(x:20,y:30,timestamp:10),CanvasPoint(x:70,y:50,timestamp:20)], colorValue:0xff000000,width:2)],
+        createdAt:DateTime.utc(2026),updatedAt:DateTime.utc(2026),
+      );
+    final pending = Completer<PubChemCompound?>();
+    pubChem.deferredLookup = pending;
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model),
+      pubChemServiceProvider.overrideWithValue(pubChem),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:const MaterialApp(home:CanvasScreen(noteId:'chemistry-reopen'))));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds:901));
+    await tester.pump();
+    final lookup=find.byKey(const ValueKey('pubchem-lookup'));
+    await tester.ensureVisible(lookup);
+    expect(pubChem.lookupNames,isEmpty);
+    expect(find.text('Detected compound: Sample A 17'),findsOneWidget);
+    await tester.tap(lookup);
+    await tester.pump();
+    expect(pubChem.lookupNames,['Sample A 17']);
+    expect(tester.widget<OutlinedButton>(lookup).onPressed,isNull);
+    final analyze = find.widgetWithIcon(IconButton, Icons.auto_awesome).first;
+    expect(tester.widget<IconButton>(analyze).onPressed,isNotNull);
+    // Local recognition is complete even with the network lookup stalled.
+    await tester.tap(find.byTooltip('Visualize recognized text'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,'Compound: Sample A 17');
+    await tester.pageBack(); await tester.pumpAndSettle();
+    pending.completeError(StateError('network unavailable'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(lookup);
+    expect(tester.widget<OutlinedButton>(lookup).onPressed,isNotNull);
+    expect(find.textContaining('Online lookup failed'),findsOneWidget);
+    await tester.tap(find.byTooltip('Save note'));
+    await tester.pumpAndSettle();
+    expect(repository.savedNote!.recognizedText,'Compound: Sample A 17');
+    expect(repository.savedNote!.strokes.length,1);
+    expect(pubChem.lookupNames,['Sample A 17']);
+  });
+
+  testWidgets('Old PubChem response cannot repopulate changed ink', (tester) async {
+    final model = _FakeModelService(text:'Caffeine');
+    final pubChem = _FakePubChemService();
+    final pending = Completer<PubChemCompound?>();
+    pubChem.deferredLookup = pending;
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model), pubChemServiceProvider.overrideWithValue(pubChem),
+    ],child:const MaterialApp(home:CanvasScreen())));
+    await tester.pump();
+    final canvas = find.descendant(of:find.byType(InteractiveViewer),matching:find.byType(GestureDetector)).first;
+    await tester.drag(canvas,const Offset(80,40));
+    await tester.pump(const Duration(milliseconds:901)); await tester.pump();
+    final lookup = find.byKey(const ValueKey('pubchem-lookup'));
+    await tester.ensureVisible(lookup); await tester.tap(lookup); await tester.pump();
+    expect(pubChem.lookupNames,['caffeine']);
+    await tester.drag(canvas,const Offset(100,25));
+    await tester.pump(const Duration(milliseconds:901)); await tester.pump();
+    pending.complete(pubChem.sample);
+    await tester.pumpAndSettle();
+    expect(pubChem.lookupNames,['caffeine']);
+    expect(find.text('Add 2D structure to canvas'),findsNothing);
+    await tester.ensureVisible(lookup);
+    expect(tester.widget<OutlinedButton>(lookup).onPressed,isNotNull);
+  });
+
 }
 
 class _FakeOnboardingRepository implements OnboardingRepository {
@@ -1609,8 +1720,15 @@ class _FakePubChemService implements PubChemService {
   int fetch2dCalls = 0;
   int fetch3dCalls = 0;
 
+  final lookupNames = <String>[];
+  Completer<PubChemCompound?>? deferredLookup;
   @override
-  Future<PubChemCompound?> lookup(String compoundName) async => PubChemCompound(
+  Future<PubChemCompound?> lookup(String compoundName) async {
+    lookupNames.add(compoundName);
+    return deferredLookup == null ? sample : await deferredLookup!.future;
+  }
+
+  PubChemCompound get sample => PubChemCompound(
     cid: 2519,
     title: 'Caffeine',
     molecularFormula: 'C8H10N4O2',
