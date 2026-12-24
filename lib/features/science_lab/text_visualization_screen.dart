@@ -31,6 +31,8 @@ import 'ph_study.dart';
 import 'ph_study_screen.dart';
 import 'binomial_study.dart';
 import 'binomial_study_screen.dart';
+import 'kinetics_study.dart';
+import 'kinetics_study_screen.dart';
 
 class TextVisualizationScreen extends StatefulWidget {
   const TextVisualizationScreen({
@@ -76,6 +78,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   IdealGasStudy? _gas;
   PhStudy? _ph;
   BinomialStudy? _binomial;
+  KineticsStudy? _kinetics;
   String? _error;
   VisualizationRequest? _request;
 
@@ -107,6 +110,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _gas = null;
     _ph = null;
     _binomial = null;
+    _kinetics = null;
     if (_text.text.length > 512) {
       _error = 'Choose one complete problem under 512 characters; the note has not been truncated.';
       return;
@@ -114,6 +118,15 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
+      return;
+    }
+    if (KineticsStudy.looksLikeRequest(_text.text)) {
+      try {
+        _kinetics = KineticsStudy.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
       return;
     }
     if (BinomialStudy.looksLikeRequest(_text.text)) {
@@ -349,6 +362,21 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _visualize() {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
+    final kinetics = _kinetics;
+    if (kinetics != null) {
+      final source = _text.text;
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => KineticsStudyScreen(
+            initial: kinetics,
+            source: source,
+            onSave: widget.onSaveExperiment,
+          ),
+        ),
+      );
+      return;
+    }
     final binomial = _binomial;
     if (binomial != null) {
       final source = _text.text;
@@ -679,7 +707,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _rc != null ||
                             _gas != null ||
                             _ph != null ||
-                            _binomial != null) ...[
+                            _binomial != null ||
+                            _kinetics != null) ...[
                           const SizedBox(height: 8),
                           Container(
                             decoration: BoxDecoration(
@@ -709,7 +738,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
-                                  _binomial != null
+                                  _kinetics != null
+                                      ? 'Abstract reaction kinetics'
+                                      : _binomial != null
                                       ? 'Binomial probability distribution'
                                       : _ph != null
                                       ? 'Ideal strong acid/base pH'
@@ -734,7 +765,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 3),
                                 Text(
-                                  _binomial != null
+                                  _kinetics != null
+                                      ? 'Calculated concentration, reaction rate and half-life.'
+                                      : _binomial != null
                                       ? 'Theoretical probabilities, expected value, variance and interval probabilities.'
                                       : _ph != null
                                       ? 'Calculated pH, pOH and water equilibrium during dilution.'
@@ -780,7 +813,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _rc != null ||
                                   _gas != null ||
                                   _ph != null ||
-                                  _binomial != null
+                                  _binomial != null ||
+                                  _kinetics != null
                               ? _visualize
                               : null,
                           icon: const Icon(Icons.play_circle_outline),
@@ -797,7 +831,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _rc == null &&
                             _gas == null &&
                             _ph == null &&
-                            _binomial == null)
+                            _binomial == null &&
+                            _kinetics == null)
                           const Padding(
                             padding: EdgeInsets.only(top: 8),
                             child: Text(

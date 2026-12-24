@@ -5,6 +5,7 @@ import 'spring_oscillator.dart';
 import 'ideal_gas_study.dart';
 import 'ph_study.dart';
 import 'binomial_study.dart';
+import 'kinetics_study.dart';
 
 enum VisualSubject {
   physics('Physics'),
@@ -213,6 +214,30 @@ class VisualizationCatalog {
       PhStudy.example,
       'Ideal strong acids/bases, water equilibrium and logarithmic dilution.',
       keywords: 'acidity alkalinity hydrogen hydroxide pOH',
+    ),
+    VisualModelEntry(
+      'kinetics-zero',
+      VisualSubject.chemistry,
+      'Zero-order reaction kinetics',
+      KineticsStudy.zeroExample,
+      'Constant rate until depletion, with concentration and half-life.',
+      keywords: 'reaction order rate kinetics',
+    ),
+    VisualModelEntry(
+      'kinetics-first',
+      VisualSubject.chemistry,
+      'First-order reaction kinetics',
+      KineticsStudy.example,
+      'Exponential concentration decay and concentration-independent half-life.',
+      keywords: 'reaction order rate kinetics',
+    ),
+    VisualModelEntry(
+      'kinetics-second',
+      VisualSubject.chemistry,
+      'Second-order reaction kinetics',
+      KineticsStudy.secondExample,
+      'Inverse concentration evolution and concentration-dependent half-life.',
+      keywords: 'reaction order rate kinetics',
     ),
     VisualModelEntry(
       'molarity',

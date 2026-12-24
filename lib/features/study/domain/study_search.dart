@@ -173,7 +173,9 @@ class StudySearch {
               unavailable++;
               continue;
             }
-            final searchable = experiment?.isIntegral == true
+            final searchable = experiment?.isKinetics == true
+                ? '$source\nReaction kinetics ${experiment!.kinetics!.order.label} A0 = ${experiment.kinetics!.initialConcentration} mol/L, k = ${experiment.kinetics!.rateConstant} ${experiment.kinetics!.order.rateConstantUnit}, time = ${experiment.kinetics!.duration} s'
+                : experiment?.isIntegral == true
                 ? '$source\nDefinite integral study ${experiment!.integral!.formula.axis}: ${experiment.integral!.start} to ${experiment.integral!.end} · ${experiment.integral!.rectangles} rectangles\n${experiment.integral!.formula.values.entries.map((v) => '${v.key} = ${v.value}').join(' · ')}'
                 : experiment?.isBinomial == true
                 ? '$source\nbinomial probability n = ${experiment!.binomial!.trials}, p = ${experiment.binomial!.probability}, interval ${experiment.binomial!.lower}–${experiment.binomial!.upper}'

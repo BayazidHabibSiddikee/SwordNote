@@ -8,6 +8,7 @@ import 'ideal_gas_study.dart';
 import 'ph_study.dart';
 import 'binomial_study.dart';
 import 'integral_snapshot.dart';
+import 'kinetics_study.dart';
 
 /// Source and exact learner inputs only. No recorded outputs or executable code.
 class ExperimentSnapshot {
@@ -20,6 +21,7 @@ class ExperimentSnapshot {
     this.ph,
     this.binomial,
     this.integral,
+    this.kinetics,
     this.gasAxis,
     this.fraction,
     this.phase,
@@ -39,6 +41,7 @@ class ExperimentSnapshot {
   final PhStudy? ph;
   final BinomialStudy? binomial;
   final IntegralStudySnapshot? integral;
+  final KineticsStudy? kinetics;
   final GasAxis? gasAxis;
   final double? fraction;
   final double? phase;
@@ -52,6 +55,7 @@ class ExperimentSnapshot {
   bool get isPh => ph != null;
   bool get isBinomial => binomial != null;
   bool get isIntegral => integral != null;
+  bool get isKinetics => kinetics != null;
 
   factory ExperimentSnapshot.diffusion({
     required String source,
@@ -106,6 +110,18 @@ class ExperimentSnapshot {
   factory ExperimentSnapshot.integral({required IntegralStudySnapshot study}) =>
       ExperimentSnapshot._(source: study.formula.source, integral: study);
 
+  factory ExperimentSnapshot.kinetics({
+    required String source,
+    required KineticsStudy study,
+    required double fraction,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(
+      source: source,
+      kinetics: study,
+      fraction: fraction,
+    ).encode(),
+  );
+
   factory ExperimentSnapshot.data({
     required String source,
     required String pairs,
@@ -125,7 +141,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isIntegral
+    'worksheet': isKinetics
+        ? 'kinetics'
+        : isIntegral
         ? 'integral'
         : isDiffusion
         ? 'diffusion'
@@ -141,7 +159,13 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isIntegral) ...{
+    if (isKinetics) ...{
+      'order': kinetics!.order.number,
+      'initialConcentration': kinetics!.initialConcentration.toString(),
+      'rateConstant': kinetics!.rateConstant.toString(),
+      'duration': kinetics!.duration.toString(),
+      'fraction': fraction.toString(),
+    } else if (isIntegral) ...{
       'formula': integral!.formula.encode(),
       'start': integral!.start.toString(),
       'end': integral!.end.toString(),
@@ -201,14 +225,21 @@ class ExperimentSnapshot {
         worksheet != 'gas' &&
         worksheet != 'ph' &&
         worksheet != 'binomial' &&
-        worksheet != 'integral')
+        worksheet != 'integral' &&
+        worksheet != 'kinetics')
       invalid();
     final common = {
       'version',
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'integral') ...{
+      if (worksheet == 'kinetics') ...{
+        'order',
+        'initialConcentration',
+        'rateConstant',
+        'duration',
+        'fraction',
+      } else if (worksheet == 'integral') ...{
         'formula',
         'start',
         'end',
@@ -261,6 +292,24 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'kinetics') {
+      KineticsStudy.parse(source);
+      final order = data['order'];
+      if (order is! int || order < 0 || order > 2) invalid();
+      final study = KineticsStudy(
+        order: KineticsOrder.values[order],
+        initialConcentration: number('initialConcentration'),
+        rateConstant: number('rateConstant'),
+        duration: number('duration'),
+      );
+      final fraction = number('fraction');
+      study.atFraction(fraction);
+      return ExperimentSnapshot._(
+        source: source,
+        kinetics: study,
+        fraction: fraction,
+      );
+    }
     if (worksheet == 'integral') {
       final formula = IntegralStudySnapshot.decodeFormula(data['formula']);
       final rectangles = data['rectangles'];

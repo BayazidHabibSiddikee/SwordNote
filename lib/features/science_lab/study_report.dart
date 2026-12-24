@@ -20,7 +20,22 @@ class StudyReport {
     final formula = pin.snapshot;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isIntegral) {
+    if (experiment != null && experiment.isKinetics) {
+      title = 'Reaction kinetics study';
+      source = experiment.source;
+      final k = experiment.kinetics!, s = k.atFraction(experiment.fraction!);
+      lines.addAll([
+        'Saved reaction order: ${k.order.number} (${k.order.label})',
+        'Integrated law: ${k.order.equation}',
+        'Saved initial A: ${_n(k.initialConcentration)} mol/L',
+        'Saved k: ${_n(k.rateConstant)} ${k.order.rateConstantUnit}',
+        'Observation time: ${_n(k.duration)} s; selected time: ${_n(s.time)} s',
+        'Half-life: ${_n(k.halfLife)} s',
+        'Calculated remaining A: ${_n(s.reactant)} mol/L; product B: ${_n(s.product)} mol/L',
+        'Calculated disappearance rate: ${_n(s.rate)} mol/L/s',
+        'Assumptions: abstract irreversible A → B, 1:1, constant k and fixed volume, no reverse or parallel reactions or transport limitations. Zero order stops at depletion. Calculated model, not measured data or a chemical-specific procedure.',
+      ]);
+    } else if (experiment != null && experiment.isIntegral) {
       title = 'Definite integral study';
       source = experiment.source;
       final integral = experiment.integral!,
