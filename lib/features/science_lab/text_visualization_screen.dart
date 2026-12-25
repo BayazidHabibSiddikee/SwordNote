@@ -12,6 +12,7 @@ import 'science_lab_screen.dart';
 import 'visualization_request.dart';
 import 'recognized_candidates.dart';
 import 'written_math_problem.dart';
+import 'written_physics_problem.dart';
 import 'formula_engine.dart';
 import 'bangla_numerals.dart';
 import 'formula_visualization_screen.dart';
@@ -115,6 +116,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   NumeracyStudy? _numeracy;
   CategoryCounts? _categoryCounts;
   WrittenMathProblem? _written;
+  WrittenPhysicsProblem? _writtenPhysics;
   String? _error;
   VisualizationRequest? _request;
 
@@ -166,6 +168,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _numeracy = null;
     _categoryCounts = null;
     _written = null;
+    _writtenPhysics = null;
     if (_text.text.length > 512) {
       _error = 'Choose one complete problem under 512 characters; the note has not been truncated.';
       return;
@@ -381,6 +384,11 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       _error = null;
       return;
     }
+    _writtenPhysics = WrittenPhysicsProblem.tryParse(_text.text);
+    if (_writtenPhysics != null) {
+      _error = null;
+      return;
+    }
     final result = _parser.parse(_text.text);
     _request = result.request;
     _error = result.error;
@@ -543,6 +551,29 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _visualize({bool acceptWritten = false}) {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
+    final physics = acceptWritten ? _writtenPhysics : null;
+    if (physics != null) {
+      final axis = physics.model.variables.firstWhere(
+        (v) => v.symbol == physics.axis,
+      );
+      final snapshot = FormulaSnapshot.capture(
+        source: physics.source, model: physics.model, values: physics.values,
+        axis: axis.symbol, domainMin: axis.min, domainMax: axis.max,
+      );
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => FormulaVisualizationScreen(
+            model: physics.model,
+            source: physics.source,
+            initialSnapshot: snapshot,
+            onSave: widget.onSaveFormula,
+            onSaveExperiment: widget.onSaveExperiment,
+          ),
+        ),
+      );
+      return;
+    }
     final counts = _categoryCounts;
     if (counts != null) {
       final source = _text.text;
@@ -1198,6 +1229,39 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             ),
                           ),
                         ],
+                        if (_writtenPhysics case final physics?) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            key: const ValueKey('written-physics-preview'),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppTheme.elevated,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text('Review interpreted physics question',
+                                  style: Theme.of(context).textTheme.titleMedium),
+                                Text(physics.model.title),
+                                const SizedBox(height: 4),
+                                SelectableText(
+                                  physics.request,
+                                  key: const ValueKey('written-physics-request'),
+                                ),
+                                Text('Requested output: ${physics.model.output} (${physics.model.unit}). ${physics.model.description}'),
+                                const Text('Check the quantities, SI units and assumptions against the writing. No missing values are inferred.'),
+                                const SizedBox(height: 8),
+                                FilledButton.icon(
+                                  key: const ValueKey('open-written-physics-worksheet'),
+                                  onPressed: () => _visualize(acceptWritten: true),
+                                  icon: const Icon(Icons.check_circle_outline),
+                                  label: const Text('Accept and open formula'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         if (_written case final interpretation?) ...[
                           const SizedBox(height: 8),
                           Container(
@@ -1293,7 +1357,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _numeracy == null &&
                             _categoryCounts == null &&
                             _geometry == null &&
-                            _written == null)
+                            _written == null &&
+                            _writtenPhysics == null)
                           const Padding(
                             padding: EdgeInsets.only(top: 8),
                             child: Text(

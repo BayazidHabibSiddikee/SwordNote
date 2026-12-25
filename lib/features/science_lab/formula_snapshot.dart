@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'formula_engine.dart';
+import 'written_physics_problem.dart';
 import 'vector_snapshot.dart';
 import 'chemistry_snapshot.dart';
 import 'experiment_snapshot.dart';
@@ -61,7 +62,9 @@ class FormulaSnapshot {
     if (source is! String || source.isEmpty || source.length > 512) {
       throw const FormatException('Invalid saved formula source.');
     }
-    final model = FormulaParser().parse(source).model;
+    final model =
+        WrittenPhysicsProblem.tryParse(source)?.model ??
+        FormulaParser().parse(source).model;
     if (model == null ||
         model.equation != data['equation'] ||
         model.scene.name != data['scene'] ||

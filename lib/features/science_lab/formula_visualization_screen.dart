@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:swordnote/core/theme/theme.dart';
 
 import 'formula_engine.dart';
+import 'written_physics_problem.dart';
 import 'bangla_numerals.dart';
 import 'formula_change.dart';
 import 'formula_change_screen.dart';
@@ -45,10 +46,19 @@ class _FormulaVisualizationScreenState
   late final Map<String, TextEditingController> _controllers;
   final Map<String, String> _errors = {};
   bool _saving = false;
+  late final WrittenPhysicsProblem? _originalPhysics;
   FormulaModel get model => widget.initialSnapshot?.model ?? widget.model;
   @override
   void initState() {
     super.initState();
+    final original = WrittenPhysicsProblem.tryParse(
+      widget.source ?? widget.initialSnapshot?.source ?? '',
+    );
+    _originalPhysics = original != null &&
+            original.model.equation == model.equation &&
+            original.model.scene == model.scene
+        ? original
+        : null;
     _values = model.samples;
     _axis = switch (model.scene) {
       FormulaScene.kinetic || FormulaScene.momentum => 'v',
@@ -111,10 +121,14 @@ class _FormulaVisualizationScreenState
   void _reset() {
     setState(() {
       _errors.clear();
-      _values = model.samples;
+      _values = _originalPhysics == null
+          ? model.samples
+          : Map.of(_originalPhysics.values);
       _resetDomain();
       for (final v in model.variables) {
-        _controllers[v.symbol]!.text = _number(v.initial);
+        _controllers[v.symbol]!.text = _originalPhysics == null
+            ? _number(v.initial)
+            : _values[v.symbol]!.toString();
       }
     });
   }
@@ -251,6 +265,23 @@ class _FormulaVisualizationScreenState
                 ),
                 const SizedBox(height: 8),
                 Text(model.description),
+                if (_originalPhysics case final original?) ...[
+                  const SizedBox(height: 12),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text('Original question', style: Theme.of(context).textTheme.titleMedium),
+                          SelectableText(original.source, key: const ValueKey('original-physics-question')),
+                          Text(original.request, key: const ValueKey('original-physics-values')),
+                          const Text('The live result uses the editable values below. Reset question values to return to these original inputs.'),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 Card(
                   child: Padding(
@@ -330,14 +361,23 @@ class _FormulaVisualizationScreenState
                                 style: Theme.of(context).textTheme.titleLarge,
                               ),
                             ),
-                            TextButton(
-                              onPressed: _reset,
-                              child: const Text('Reset samples'),
+                            Flexible(
+                              child: TextButton(
+                                onPressed: _reset,
+                                child: Text(
+                                  _originalPhysics == null
+                                      ? 'Reset samples'
+                                      : 'Reset question values',
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
                             ),
                           ],
                         ),
                         Text(
-                          widget.initialSnapshot == null
+                          _originalPhysics != null
+                              ? 'These are editable study values. Reset to the original question at any time.'
+                              : widget.initialSnapshot == null
                               ? 'Starting values are samples. Edit them to match your problem.'
                               : 'Restored your saved values. Edit or reset to samples.',
                         ),
