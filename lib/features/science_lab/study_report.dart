@@ -188,6 +188,10 @@ class StudyReport {
           'Balance condition: left side − right side = 0 (fixed)'
         else
           'Target: ${s.target} ${f.model.unit}'.trimRight(),
+        if (s.isBalance) 'Exact rational polynomial algebra determines the balance; plotted values and numerical candidates use floating-point evaluation.',
+        if (s.result.balanceDenominator != null &&
+            s.result.balanceDenominator! > 1)
+          'Exact polynomial: multiply the difference by ${s.result.balanceDenominator} to clear constant denominators.',
         'Saved interval: ${s.lower} to ${s.upper}',
         for (final fixed in f.model.variables.where(
           (v) => v.symbol != s.unknown,

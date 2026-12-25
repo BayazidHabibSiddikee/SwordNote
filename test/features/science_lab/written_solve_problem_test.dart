@@ -174,9 +174,17 @@ void main() {
     for (final source in [
       'solve x+10000000000000000+1=x+10000000000000000',
       'solve x+999999*999999+1=x+999999*999999',
-      'solve x/2=(x+1)/3',
-      'solve x+0.1=x',
       'solve x/x=x',
+      'solve x/(0.1+0.2-0.3)=x',
+      'solve x/0=x',
+      'solve x/1000000=x',
+      'solve x/999999/999999=x',
+      'solve 0.0000001x=x',
+      'solve 0.10000000000000000000001x=0.1x',
+      'solve x^0.5=x',
+      'solve 999999x+0.1=x',
+      'solve x+2½=x',
+
       'solve 2x/(x-x+2)=x',
       'solve x^0=x',
       'solve x^3=x^3',
@@ -193,6 +201,145 @@ void main() {
       expect(WrittenSolveProblem.tryParse(source), isNull, reason: source);
     }
   });
+
+  test('fractional and decimal balances use exact normalized coefficients', () {
+    for (final (source, roots, status, scale, coefficients) in [
+      (
+        'solve x/2=(x+1)/3',
+        [2.0],
+        FormulaSolveStatus.unique,
+        6,
+        [-2.0, 1.0, 0.0],
+      ),
+      (
+        'solve .25x=.5x-1',
+        [4.0],
+        FormulaSolveStatus.unique,
+        4,
+        [4.0, -1.0, 0.0],
+      ),
+      (
+        'solve ০.১x²=০.২x-০.১',
+        [1.0],
+        FormulaSolveStatus.unique,
+        10,
+        [1.0, -2.0, 1.0],
+      ),
+      ('solve ½x= x-2', [4.0], FormulaSolveStatus.unique, 2, [4.0, -1.0, 0.0]),
+      (
+        'solve .1x+.2x=.3x',
+        <double>[],
+        FormulaSolveStatus.identity,
+        1,
+        [0.0, 0.0, 0.0],
+      ),
+      (
+        'solve .1x+.2x=.3x+.000001',
+        <double>[],
+        FormulaSolveStatus.none,
+        1000000,
+        [-1.0, 0.0, 0.0],
+      ),
+      (
+        'solve x/(1/3)=3x',
+        <double>[],
+        FormulaSolveStatus.identity,
+        1,
+        [0.0, 0.0, 0.0],
+      ),
+      (
+        'solve x+0.1=x',
+        <double>[],
+        FormulaSolveStatus.none,
+        10,
+        [1.0, 0.0, 0.0],
+      ),
+      (
+        'solve x²/3+x=x+1/3',
+        [-1.0, 1.0],
+        FormulaSolveStatus.multiple,
+        3,
+        [-1.0, 0.0, 1.0],
+      ),
+    ]) {
+      final q = WrittenSolveProblem.tryParse(source);
+      expect(q, isNotNull, reason: source);
+      final result = solve(q!);
+      expect(result.status, status, reason: source);
+      expect(result.balanceDenominator, scale, reason: source);
+      expect(result.coefficients, coefficients, reason: source);
+      expect(result.solutions.length, roots.length);
+      for (var i = 0; i < roots.length; i++) {
+        expect(result.solutions[i].value, closeTo(roots[i], 1e-10));
+        expect(result.solutions[i].output, closeTo(0, 1e-10));
+      }
+      final restored = ExperimentSnapshot.decode(snapshot(q).encode());
+      expect(restored.source, source);
+      expect(restored.solve!.result.status, status);
+      expect(restored.solve!.result.coefficients, coefficients);
+    }
+  });
+
+  test('rational balance endpoints use exact scaled coefficients rather than rounded equality', () {
+    final q = WrittenSolveProblem.tryParse('solve .1x+.2x=.3+x*0')!;
+    FormulaSolveResult bounded(double lo, double hi) => FormulaSolver.solve(
+      model: q.model,
+      axis: q.unknown,
+      values: q.values,
+      target: 0,
+      lower: lo,
+      upper: hi,
+    );
+    final endpoint = bounded(1, 3);
+    expect(endpoint.status, FormulaSolveStatus.unique);
+    expect(endpoint.solutions.single.value, 1);
+    expect(bounded(1.000000000000001, 3).status, FormulaSolveStatus.uncertain);
+    final third = WrittenSolveProblem.tryParse('solve x/2=x/3+1/18')!;
+    final ambiguous = FormulaSolver.solve(
+      model: third.model,
+      axis: third.unknown,
+      values: third.values,
+      target: 0,
+      lower: 1 / 3,
+      upper: 2,
+    );
+    expect(ambiguous.status, FormulaSolveStatus.uncertain);
+  });
+
+  testWidgets(
+    'fractional written solver explains cleared denominators and preserves exact question',
+    (t) async {
+      const source = 'solve x/2=(x+1)/3';
+      final saved = <ExperimentSnapshot>[];
+      await t.pumpWidget(
+        MaterialApp(
+          home: TextVisualizationScreen(
+            initialText: source,
+            onSaveExperiment: (s) async => saved.add(s),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await tap(t, key('open-written-solver'));
+      await reveal(t, key('solve-coefficients'));
+      expect(
+        find.text(
+          'Exact integer coefficients after multiplying the difference by 6:',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        t.widget<Text>(key('solve-coefficients')).data,
+        'c₀ = -2.0 · c₁ = 1.0 · c₂ = 0',
+      );
+      await reveal(t, key('solve-root-0'));
+      expect(t.widget<SelectableText>(key('solve-root-0')).data, 'x ≈ 2.0');
+      await tap(t, key('save-experiment-study'));
+      expect(saved.single.source, source);
+      expect(saved.single.solve!.result.balanceDenominator, 6);
+      expect(t.takeException(), isNull);
+    },
+  );
 
   test('balance target is locked across capture and archive decode', () async {
     const source = 'solve x²=2x+3';

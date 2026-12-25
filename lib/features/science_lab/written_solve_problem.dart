@@ -126,9 +126,9 @@ class WrittenSolveProblem {
         rightNumber = numeric.hasMatch(right);
     if (leftNumber && rightNumber) return null;
     if (!leftNumber && !rightNumber) {
-      // Start with bounded integer polynomial balances. Do not shift
+      // Bounded rational polynomial balances. Do not shift
       // denominators or silently lose a small term during subtraction.
-      final allowed = RegExp(r'^[xXyYzZ0-9+\-*/^() ²×÷·]+$');
+      final allowed = RegExp(r'^[xXyYzZ0-9+.\-*/^() ²½×÷·]+$');
       final symbol = RegExp(r'[xXyYzZ]');
       bool balanced(String side) {
         var depth = 0;
@@ -155,15 +155,15 @@ class WrittenSolveProblem {
           model.variables.length != 1)
         return null;
       final axis = model.variables.single.symbol;
-      if (!model.isExactIntegerQuadratic(axis)) return null;
+      if (model.exactQuadratic(axis) == null) return null;
       // Parse each original side separately using exactly the same grammar.
       // Never recover sides by splitting the normalized residual at a minus.
       final a = FormulaParser().parse('leftSide=$left').model;
       final b = FormulaParser().parse('rightSide=$right').model;
       if (a == null ||
           b == null ||
-          !a.isExactIntegerQuadratic(axis) ||
-          !b.isExactIntegerQuadratic(axis))
+          a.exactQuadratic(axis) == null ||
+          b.exactQuadratic(axis) == null)
         return null;
       return build(
         equation,

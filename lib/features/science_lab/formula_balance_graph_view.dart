@@ -66,7 +66,7 @@ class FormulaBalanceGraphView extends StatelessWidget {
           ),
         if (graph.solver.result.status == FormulaSolveStatus.identity)
           const Text(
-            'Identity: both sides coincide. There are no isolated intersection markers.',
+            'Identity: both sides are algebraically equal. Tiny numerical differences may come from rounding; there are no isolated intersection markers.',
           )
         else
           Text(

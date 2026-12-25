@@ -89,9 +89,7 @@ class FormulaBalanceGraph {
     // input evidence, so a narrow extremum cannot disappear between samples.
     final sides = problem.sides!;
     for (final model in [sides.left, sides.right]) {
-      final c = model
-          .rationalQuadratic(problem.unknown, problem.values)!
-          .numerator;
+      final c = model.exactQuadratic(problem.unknown)!.scaled;
       if (c[2] == 0) continue;
       final x = -c[1] / (2 * c[2]);
       if (x.isFinite && x >= solver.lower && x <= solver.upper)

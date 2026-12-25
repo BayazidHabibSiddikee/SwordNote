@@ -104,10 +104,22 @@ class FormulaModel {
     return _domain.rationalQuadratic(_expression, axis, values);
   }
 
-  bool isExactIntegerQuadratic(String axis) =>
-      variables.length == 1 &&
-      variables.single.symbol == axis &&
-      _domain.isExactIntegerQuadratic(_expression, axis);
+  ExactPolynomial? exactQuadratic(String axis) {
+    if (scene != FormulaScene.generic ||
+        variables.length != 1 ||
+        variables.single.symbol != axis)
+      return null;
+    final rhs = equation.split(' = ').last;
+    if (!RegExp(r'^[xXyYzZ0-9+.\-*/^()]+$').hasMatch(rhs)) return null;
+    // Check the actual normalized literal tokens, not only their binary64
+    // values. Longer decimals may round to a short representable value.
+    for (final token in RegExp(
+      r'[0-9]+(?:\.[0-9]*)?|\.[0-9]+',
+    ).allMatches(rhs)) {
+      if (token[0]!.split('.').any((part) => part.length > 6)) return null;
+    }
+    return _domain.exactQuadratic(_expression, axis);
+  }
 
   /// Detect known domain breaks before connecting a curve or estimating
   /// an ordinary integral/rate. Bounded evidence, not symbolic proof.

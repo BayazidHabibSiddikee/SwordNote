@@ -4,6 +4,45 @@ import 'package:math_expressions/math_expressions.dart';
 
 typedef _Range = ({double low, double high});
 
+/// Bounded exact rational polynomial, multiplied by a common positive
+/// denominator so the existing numeric solver can use exact small integers.
+class ExactPolynomial {
+  ExactPolynomial(this.denominator, List<double> scaled, List<double> reference)
+    : scaled = List.unmodifiable(scaled),
+      reference = List.unmodifiable(reference);
+  final int denominator;
+  final List<double> scaled, reference;
+  List<double> get coefficients => scaled.map((n) => n / denominator).toList();
+  double magnitudeAt(double x) =>
+      reference[0] + reference[1] * x.abs() + reference[2] * x * x;
+}
+
+class _Rational {
+  factory _Rational(BigInt n, BigInt d) {
+    if (d == BigInt.zero) throw const FormatException('Zero denominator');
+    if (d.isNegative) {
+      n = -n;
+      d = -d;
+    }
+    final gcd = n.gcd(d);
+    return _Rational._(n ~/ gcd, d ~/ gcd);
+  }
+  const _Rational._(this.n, this.d);
+  final BigInt n, d;
+  static final zero = _Rational(BigInt.zero, BigInt.one);
+  static final one = _Rational(BigInt.one, BigInt.one);
+  static final limit = BigInt.from(1000000);
+  bool get isZero => n == BigInt.zero;
+  bool get bounded => d <= limit && n.abs() <= limit * d;
+  double get value => n.toDouble() / d.toDouble();
+  _Rational operator -() => _Rational(-n, d);
+  _Rational operator +(_Rational other) =>
+      _Rational(n * other.d + other.n * d, d * other.d);
+  _Rational operator -(_Rational other) => this + (-other);
+  _Rational operator *(_Rational other) => _Rational(n * other.n, d * other.d);
+  _Rational operator /(_Rational other) => _Rational(n * other.d, d * other.n);
+}
+
 /// Real-domain guards inspect the existing parsed tree without simplifying it.
 /// In particular, cancellation must not erase a forbidden denominator.
 class FormulaDomain {
@@ -155,40 +194,40 @@ class FormulaDomain {
     return null;
   }
 
-  /// Conservative exact subset for balancing two written expressions.
-  /// Each intermediate coefficient is a bounded integer. Reject divisions
-  /// that introduce fractional coefficients, variable denominators, and
-  /// high-degree terms before they could be canceled by floating arithmetic.
-  /// The bound also keeps all products and discriminants exactly representable.
-  bool isExactIntegerQuadratic(Expression expression, String axis) {
-    final limit = BigInt.from(1000000);
-    List<BigInt>? check(List<BigInt> p) =>
-        p.every((n) => n.abs() <= limit) ? p : null;
-    final zero = BigInt.zero, one = BigInt.one;
-    bool constant(List<BigInt> p) => p[1] == zero && p[2] == zero;
-    List<BigInt>? product(List<BigInt> a, List<BigInt> b) {
-      final p = List<BigInt>.filled(5, zero);
+  /// For the written balance grammar (bounded decimal literals checked by
+  /// FormulaModel), recover decimal literals exactly, not their binary64
+  /// approximations. Each literal has at most six fractional digits, so
+  /// toStringAsFixed(6) unambiguously recovers its decimal value. Subsequent
+  /// operations use reduced BigInt fractions. Variable denominators and
+  /// exponents, forbidden powers, and high-degree terms stay unsupported.
+  ExactPolynomial? exactQuadratic(Expression expression, String axis) {
+    final zero = _Rational.zero, one = _Rational.one;
+    final limit = _Rational.limit;
+    List<_Rational>? check(List<_Rational> p) =>
+        p.every((n) => n.bounded) ? p : null;
+    bool constant(List<_Rational> p) => p[1].isZero && p[2].isZero;
+    List<_Rational>? product(List<_Rational> a, List<_Rational> b) {
+      final p = List<_Rational>.filled(5, zero);
       for (var i = 0; i < 3; i++) {
         for (var j = 0; j < 3; j++) {
-          p[i + j] += a[i] * b[j];
+          p[i + j] = p[i + j] + a[i] * b[j];
         }
       }
-      return p[3] == zero && p[4] == zero ? check(p.take(3).toList()) : null;
+      return p[3].isZero && p[4].isZero ? check(p.take(3).toList()) : null;
     }
 
-    List<BigInt>? visit(Expression input) {
+    List<_Rational>? visit(Expression input) {
       final e = _unwrap(input);
       if (e is Number) {
         final n = e.getConstantValue();
-        if (!n.isFinite || n.abs() > 1000000 || n != n.truncateToDouble()) {
-          return null;
-        }
-        return [BigInt.from(n), zero, zero];
+        if (!n.isFinite || n.abs() > 1000000) return null;
+        final text = n.toStringAsFixed(6);
+        if (double.parse(text) != n) return null;
+        final value = _Rational(BigInt.parse(text.replaceAll('.', '')), limit);
+        return [value, zero, zero];
       }
       if (e is Variable) return e.name == axis ? [zero, one, zero] : null;
-      if (e is UnaryMinus) {
-        return visit(e.exp)?.map((n) => -n).toList();
-      }
+      if (e is UnaryMinus) return visit(e.exp)?.map((n) => -n).toList();
       if (e is BinaryOperator) {
         final a = visit(e.first), b = visit(e.second);
         if (a == null || b == null) return null;
@@ -200,29 +239,43 @@ class FormulaDomain {
         if (e is Times) return product(a, b);
         if (e is Divide &&
             constant(b) &&
-            b[0] != zero &&
-            // A structurally constant denominator must not conceal an
-            // unknown-dependent cancellation (e.g. x-x+2).
-            !_containsVariable(e.second) &&
-            a.every((n) => n.remainder(b[0]) == zero)) {
-          return check(a.map((n) => n ~/ b[0]).toList());
+            !b[0].isZero &&
+            !_containsVariable(e.second)) {
+          return check(a.map((n) => n / b[0]).toList());
         }
         if (e is Power && constant(b) && !_containsVariable(e.second)) {
-          if (b[0] == one) return a;
-          if (b[0] == BigInt.two) return product(a, a);
+          if (b[0].n == b[0].d) return a;
+          if (b[0].n == BigInt.two * b[0].d) return product(a, a);
         }
       }
       return null;
     }
 
     final exact = visit(expression);
-    final floating = _quadratic(expression, axis, {});
-    return exact != null &&
-        floating != null &&
-        List.generate(
-          3,
-          (i) => exact[i].toDouble() == floating[i],
-        ).every((n) => n);
+    if (exact == null) return null;
+    var denominator = BigInt.one;
+    for (final c in exact) {
+      denominator = denominator ~/ denominator.gcd(c.d) * c.d;
+    }
+    if (denominator > limit) return null;
+    final scaled = [for (final c in exact) c.n * (denominator ~/ c.d)];
+    if (scaled.any((n) => n.abs() > limit)) return null;
+    // At a balance root the raw residual is evaluated in floating point.
+    // Include the sizes of the original two polynomials before subtraction;
+    // their cancellation is not a reason to certify extra roots.
+    final e = _unwrap(expression);
+    final a = e is Minus ? visit(e.first) : null;
+    final b = e is Minus ? visit(e.second) : null;
+    return ExactPolynomial(
+      denominator.toInt(),
+      scaled.map((n) => n.toDouble()).toList(),
+      [
+        for (var i = 0; i < 3; i++)
+          a != null && b != null
+              ? a[i].value.abs() + b[i].value.abs()
+              : exact[i].value.abs(),
+      ],
+    );
   }
 
   bool _containsVariable(Expression expression) {

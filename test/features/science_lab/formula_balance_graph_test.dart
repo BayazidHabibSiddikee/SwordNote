@@ -130,6 +130,24 @@ void main() {
     },
   );
 
+  test('fractional and decimal identities use exact algebra and plot raw evaluations', () {
+    final g = graph('solve x/2=(x+1)/3');
+    expect(g.intersections.single.x, 2);
+    expect(g.intersections.single.left, 1);
+    expect(g.intersections.single.right, 1);
+    expect(g.points.any((p) => p.x == 2), isTrue);
+    final q = graph('solve .1x+.2x=.3x');
+    expect(q.solver.result.status, FormulaSolveStatus.identity);
+    expect(q.intersections, isEmpty);
+    expect(q.probe(1)!.left, .1 + .2);
+    expect(q.probe(1)!.right, .3);
+    final noRoot = graph('solve .1x+.2x=.3x+.000001');
+    expect(noRoot.solver.result.status, FormulaSolveStatus.none);
+    expect(noRoot.intersections, isEmpty);
+    final vertex = graph('solve .3x²-.2x=x-x');
+    expect(vertex.points.any((p) => p.x == 1 / 3), isTrue);
+  });
+
   testWidgets(
     'both sides and residual share the probe, save and reopen preserve original equality',
     (t) async {

@@ -21,6 +21,7 @@ class FormulaSolveResult {
     this.message, {
     List<FormulaSolution> solutions = const [],
     this.coefficients,
+    this.balanceDenominator,
   }) : solutions = List.unmodifiable(solutions);
   final FormulaSolveStatus status;
   final String message;
@@ -29,6 +30,7 @@ class FormulaSolveResult {
   /// Coefficients in order constant, linear, quadratic, after moving target
   /// to the left and (for a rational equation) multiplying by the denominator.
   final List<double>? coefficients;
+  final int? balanceDenominator;
 }
 
 /// Solve a structurally recognized polynomial of degree <=2, or one quotient
@@ -77,13 +79,21 @@ class FormulaSolver {
     required double lower,
     required double upper,
   }) {
+    final exact = model.output == 'difference' && target == 0
+        ? model.exactQuadratic(axis)
+        : null;
     FormulaSolveResult result(
       FormulaSolveStatus s,
       String m, {
       List<FormulaSolution> roots = const [],
       List<double>? coefficients,
-    }) =>
-        FormulaSolveResult(s, m, solutions: roots, coefficients: coefficients);
+    }) => FormulaSolveResult(
+      s,
+      m,
+      solutions: roots,
+      coefficients: coefficients,
+      balanceDenominator: exact?.denominator,
+    );
 
     final variable = model.variables.where((v) => v.symbol == axis).firstOrNull;
     if (variable == null ||
@@ -109,7 +119,9 @@ class FormulaSolver {
         FormulaSolveStatus.invalid,
         'Correct the fixed input values in the original worksheet.',
       );
-    final form = model.rationalQuadratic(axis, values);
+    final form = exact == null
+        ? model.rationalQuadratic(axis, values)
+        : (numerator: exact.coefficients, denominator: const [1.0, 0.0, 0.0]);
     if (form == null) {
       return result(
         FormulaSolveStatus.unsupported,
@@ -125,6 +137,10 @@ class FormulaSolver {
     }
     final c = <double>[];
     for (var i = 0; i < 3; i++) {
+      if (exact != null) {
+        c.add(exact.scaled[i]);
+        continue;
+      }
       final product = target * d[i], delta = n[i] - product;
       if (!product.isFinite ||
           !delta.isFinite ||
@@ -243,8 +259,13 @@ class FormulaSolver {
       // Cross multiplication can create roots at a zero denominator. Verify
       // the original equation and its domain; never accept these candidates.
       final output = evaluate(x);
-      if (output == null) continue;
-      if ((x == lower || x == upper) && output != target) {
+      if (output == null) {
+        // Accepted exact balances have no variable-dependent domain holes.
+        // A failed original evaluation is uncertainty, not proof of no root.
+        if (exact != null) uncertain = true;
+        continue;
+      }
+      if (exact == null && (x == lower || x == upper) && output != target) {
         uncertain = true;
         continue;
       }
@@ -258,7 +279,7 @@ class FormulaSolver {
       final numMagnitude = n[0].abs() + n[1].abs() * ax + n[2].abs() * ax * ax;
       final outputScale = math.max(
         math.max(output.abs(), target.abs()),
-        numMagnitude / den.abs(),
+        math.max(numMagnitude / den.abs(), exact?.magnitudeAt(x) ?? 0),
       );
       final tolerance = 128 * _eps * outputScale;
       if (!tolerance.isFinite || (output - target).abs() > tolerance) {

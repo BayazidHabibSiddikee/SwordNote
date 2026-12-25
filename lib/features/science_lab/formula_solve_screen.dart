@@ -257,7 +257,10 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
                         if (solved.coefficients case final c?) ...[
                           const SizedBox(height: 8),
                           Text(
-                            _written?.isBalance == true
+                            solved.balanceDenominator != null &&
+                                    solved.balanceDenominator! > 1
+                                ? 'Exact integer coefficients after multiplying the difference by ${solved.balanceDenominator}:'
+                                : _written?.isBalance == true
                                 ? 'Polynomial coefficients of left side minus right side:'
                                 : 'Equation coefficients after moving target to the left (a quadratic or cross-multiplied quotient):',
                           ),

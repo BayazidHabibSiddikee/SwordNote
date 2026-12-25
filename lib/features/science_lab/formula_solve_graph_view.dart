@@ -294,8 +294,10 @@ class _FormulaSolveGraphViewState extends State<FormulaSolveGraphView>
             ],
             if (graph.result.status == FormulaSolveStatus.identity &&
                 !showSides)
-              const Text(
-                'Identity: the curve coincides with the target only where the original formula is defined; there is no isolated root marker.',
+              Text(
+                balance == null
+                    ? 'Identity: the curve coincides with the target only where the original formula is defined; there is no isolated root marker.'
+                    : 'Exact algebra gives a zero difference throughout the interval. Tiny displayed residuals may come from rounding; there is no isolated root marker.',
               ),
             if (graph.result.status == FormulaSolveStatus.uncertain ||
                 graph.result.status == FormulaSolveStatus.unsupported)

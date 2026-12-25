@@ -194,7 +194,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       return;
     }
     if (WrittenSolveProblem.looksLikeRequest(_text.text)) {
-      _error = 'Use one supported equation with a single x, y or z, e.g. solve x² = 4 or solve 2x+3=x+7. Two-sided balances currently support bounded integer polynomial coefficients only.';
+      _error = 'Use one supported equation with a single x, y or z, e.g. solve x² = 4 or solve 2x+3=x+7. Two-sided balances support bounded rational polynomial coefficients, including fractions and decimals; denominators must be constant.';
       return;
     }
     if (CategoryCounts.looksLikeRequest(_text.text)) {
