@@ -90,6 +90,20 @@ class FormulaModel {
     }
   }
 
+  /// Real input structural coefficients for supported inverse solving.
+  /// Fixed values are checked against the same model bounds as evaluation.
+  ({List<double> numerator, List<double> denominator})? rationalQuadratic(
+    String axis,
+    Map<String, double> values,
+  ) {
+    if (!variables.any((v) => v.symbol == axis)) return null;
+    for (final v in variables.where((v) => v.symbol != axis)) {
+      final n = values[v.symbol];
+      if (n == null || !n.isFinite || n < v.min || n > v.max) return null;
+    }
+    return _domain.rationalQuadratic(_expression, axis, values);
+  }
+
   /// Detect known domain breaks before connecting a curve or estimating
   /// an ordinary integral/rate. Bounded evidence, not symbolic proof.
   bool crossesKnownDomainBreak(

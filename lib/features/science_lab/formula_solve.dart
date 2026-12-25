@@ -1,0 +1,235 @@
+import 'dart:math' as math;
+
+import 'formula_engine.dart';
+
+enum FormulaSolveStatus {
+  invalid,
+  unsupported,
+  uncertain,
+  none,
+  unique,
+  multiple,
+  identity,
+}
+
+typedef FormulaSolution = ({double value, double output});
+
+class FormulaSolveResult {
+  FormulaSolveResult(
+    this.status,
+    this.message, {
+    List<FormulaSolution> solutions = const [],
+    this.coefficients,
+  }) : solutions = List.unmodifiable(solutions);
+  final FormulaSolveStatus status;
+  final String message;
+  final List<FormulaSolution> solutions;
+
+  /// Coefficients in order constant, linear, quadratic, after moving target
+  /// to the left and (for a rational equation) multiplying by the denominator.
+  final List<double>? coefficients;
+}
+
+/// Solve a structurally recognized polynomial of degree <=2, or one quotient
+/// of such polynomials. Never infer polynomial degree from sampled points.
+class FormulaSolver {
+  static const _eps = 2.220446049250313e-16;
+
+  static FormulaSolveResult solve({
+    required FormulaModel model,
+    required String axis,
+    required Map<String, double> values,
+    required double target,
+    required double lower,
+    required double upper,
+  }) {
+    FormulaSolveResult result(
+      FormulaSolveStatus s,
+      String m, {
+      List<FormulaSolution> roots = const [],
+      List<double>? coefficients,
+    }) =>
+        FormulaSolveResult(s, m, solutions: roots, coefficients: coefficients);
+
+    final variable = model.variables.where((v) => v.symbol == axis).firstOrNull;
+    if (variable == null ||
+        !target.isFinite ||
+        !lower.isFinite ||
+        !upper.isFinite ||
+        lower < variable.min ||
+        upper > variable.max ||
+        lower >= upper) {
+      return result(
+        FormulaSolveStatus.invalid,
+        'Enter a finite target and a valid interval within the model bounds.',
+      );
+    }
+    final fixedValid = model.variables.where((v) => v.symbol != axis).every((
+      v,
+    ) {
+      final n = values[v.symbol];
+      return n != null && n.isFinite && n >= v.min && n <= v.max;
+    });
+    if (!fixedValid)
+      return result(
+        FormulaSolveStatus.invalid,
+        'Correct the fixed input values in the original worksheet.',
+      );
+    final form = model.rationalQuadratic(axis, values);
+    if (form == null) {
+      return result(
+        FormulaSolveStatus.unsupported,
+        'This solver handles polynomial relationships up to degree two, or one quotient of them. No roots are guessed for other expressions.',
+      );
+    }
+    final n = form.numerator, d = form.denominator;
+    if (d.every((x) => x == 0)) {
+      return result(
+        FormulaSolveStatus.invalid,
+        'The denominator is zero throughout this interval.',
+      );
+    }
+    final c = <double>[];
+    for (var i = 0; i < 3; i++) {
+      final product = target * d[i], delta = n[i] - product;
+      if (!product.isFinite ||
+          !delta.isFinite ||
+          (target != 0 && d[i] != 0 && product == 0) ||
+          (product != 0 && delta == n[i]) ||
+          (n[i] != 0 && delta == -product)) {
+        return result(
+          FormulaSolveStatus.uncertain,
+          'The coefficients lose significant information at this numerical scale.',
+        );
+      }
+      c.add(delta);
+    }
+    final coefficients = List<double>.unmodifiable(c);
+    double? evaluate(double x) => model.evaluate({...values, axis: x});
+    if (c.every((x) => x == 0)) {
+      if (![
+        lower,
+        (lower + upper) / 2,
+        upper,
+      ].any((x) => evaluate(x) != null)) {
+        return result(
+          FormulaSolveStatus.uncertain,
+          'The algebraic identity has no verified defined sample in this interval.',
+          coefficients: coefficients,
+        );
+      }
+      return result(
+        FormulaSolveStatus.identity,
+        'The equation is an identity for admissible inputs in this interval; there is no unique solution. Original domain restrictions still apply.',
+        coefficients: coefficients,
+      );
+    }
+    final scale = c.map((x) => x.abs()).reduce(math.max);
+    final a = c[2] / scale, b = c[1] / scale, k = c[0] / scale;
+    if (![a, b, k].every((x) => x.isFinite) ||
+        (a == 0 && c[2] != 0) ||
+        (b == 0 && c[1] != 0) ||
+        (k == 0 && c[0] != 0)) {
+      return result(
+        FormulaSolveStatus.uncertain,
+        'The scaled equation is below supported numerical precision.',
+        coefficients: coefficients,
+      );
+    }
+    final candidates = <double>[];
+    if (a == 0) {
+      if (b != 0) candidates.add(-k / b);
+    } else {
+      final bb = b * b, fourac = 4 * a * k;
+      final discriminant = bb - fourac;
+      if ((b != 0 && bb == 0) ||
+          (a != 0 && k != 0 && fourac == 0) ||
+          !discriminant.isFinite ||
+          (discriminant != 0 &&
+              discriminant.abs() <= 8 * _eps * (bb.abs() + fourac.abs()))) {
+        return result(
+          FormulaSolveStatus.uncertain,
+          'The discriminant is too close to numerical cancellation to distinguish the roots reliably.',
+          coefficients: coefficients,
+        );
+      }
+      if (discriminant == 0) {
+        candidates.add(-b / (2 * a));
+      } else if (discriminant > 0) {
+        final root = math.sqrt(discriminant);
+        final q = -.5 * (b + (b < 0 ? -root : root));
+        if (q == 0) {
+          return result(
+            FormulaSolveStatus.uncertain,
+            'The roots are below supported numerical precision.',
+            coefficients: coefficients,
+          );
+        }
+        candidates.addAll([q / a, k / q]);
+      }
+    }
+    if (candidates.any((x) => !x.isFinite)) {
+      return result(
+        FormulaSolveStatus.uncertain,
+        'A candidate lies outside finite numerical precision.',
+        coefficients: coefficients,
+      );
+    }
+    candidates.sort();
+    final solutions = <FormulaSolution>[];
+    var uncertain = false;
+    for (final candidate in candidates) {
+      final margin = 16 * _eps * math.max(1.0, candidate.abs());
+      if (candidate < lower - margin || candidate > upper + margin) continue;
+      final x = candidate.clamp(lower, upper).toDouble();
+      // Cross multiplication can create roots at a zero denominator. Verify
+      // the original equation and its domain; never accept these candidates.
+      final output = evaluate(x);
+      if (output == null) continue;
+      if (model.crossesKnownDomainBreak(axis, values, x, x)) {
+        uncertain = true;
+        continue;
+      }
+      // Verify the original (not cross-multiplied) relation; polynomial
+      // cancellation tolerance comes from numerator term scale and denominator.
+      final ax = x.abs(), den = (d[2] * x + d[1]) * x + d[0];
+      final numMagnitude = n[0].abs() + n[1].abs() * ax + n[2].abs() * ax * ax;
+      final outputScale = math.max(
+        math.max(output.abs(), target.abs()),
+        numMagnitude / den.abs(),
+      );
+      final tolerance = 128 * _eps * outputScale;
+      if (!tolerance.isFinite || (output - target).abs() > tolerance) {
+        uncertain = true;
+        continue;
+      }
+      if (solutions.any((s) => s.value == x)) {
+        uncertain = true;
+        continue;
+      }
+      solutions.add((value: x, output: output));
+    }
+    if (uncertain)
+      return result(
+        FormulaSolveStatus.uncertain,
+        'Numerical verification could not reliably resolve every candidate.',
+        coefficients: coefficients,
+      );
+    if (solutions.isEmpty)
+      return result(
+        FormulaSolveStatus.none,
+        'No admissible root in the selected bounded interval for this supported equation.',
+        coefficients: coefficients,
+      );
+    return result(
+      solutions.length == 1
+          ? FormulaSolveStatus.unique
+          : FormulaSolveStatus.multiple,
+      solutions.length == 1
+          ? 'One verified numerical solution in the selected interval.'
+          : '${solutions.length} verified numerical solutions in the selected interval.',
+      roots: solutions,
+      coefficients: coefficients,
+    );
+  }
+}

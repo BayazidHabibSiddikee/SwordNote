@@ -1,0 +1,217 @@
+import 'package:flutter/material.dart';
+
+import 'formula_engine.dart';
+import 'formula_solve.dart';
+import 'unit_conversion.dart';
+
+typedef FormulaSolveSelection = ({String symbol, double value});
+
+String _fmt(double v) {
+  if (v == 0) return '0';
+  return double.parse(v.toStringAsPrecision(10)).toString();
+}
+
+String _unit(String unit) => unit.isEmpty ? '' : ' $unit';
+
+class FormulaSolveScreen extends StatefulWidget {
+  const FormulaSolveScreen({
+    super.key,
+    required this.model,
+    required this.axis,
+    required this.values,
+    required this.lower,
+    required this.upper,
+  });
+  final FormulaModel model;
+  final String axis;
+  final Map<String, double> values;
+  final double lower, upper;
+
+  @override
+  State<FormulaSolveScreen> createState() => _FormulaSolveScreenState();
+}
+
+class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
+  late final Map<String, double> _fixed = Map.unmodifiable(widget.values);
+  late String _axis = widget.axis;
+  late final _target = TextEditingController(
+    text: widget.model.evaluate(_fixed)?.toString() ?? '',
+  );
+  late final _lower = TextEditingController(text: widget.lower.toString());
+  late final _upper = TextEditingController(text: widget.upper.toString());
+
+  FormulaVariable get _unknown =>
+      widget.model.variables.firstWhere((v) => v.symbol == _axis);
+
+  @override
+  void dispose() {
+    _target.dispose();
+    _lower.dispose();
+    _upper.dispose();
+    super.dispose();
+  }
+
+  void _choose(String symbol) => setState(() {
+    _axis = symbol;
+    _lower.text = _unknown.min.toString();
+    _upper.text = _unknown.max.toString();
+  });
+
+  Widget _field(String key, TextEditingController controller, String label) =>
+      TextField(
+        key: ValueKey(key),
+        controller: controller,
+        keyboardType: const TextInputType.numberWithOptions(
+          decimal: true,
+          signed: true,
+        ),
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
+        onChanged: (_) => setState(() {}),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.model, v = _unknown;
+    FormulaSolveResult solved;
+    try {
+      solved = FormulaSolver.solve(
+        model: m,
+        axis: _axis,
+        values: _fixed,
+        target: UnitConversion.parseNumber(_target.text),
+        lower: UnitConversion.parseNumber(_lower.text),
+        upper: UnitConversion.parseNumber(_upper.text),
+      );
+    } on FormatException catch (e) {
+      solved = FormulaSolveResult(FormulaSolveStatus.invalid, e.message);
+    }
+    return Scaffold(
+      appBar: AppBar(title: const Text('Solve for an unknown')),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              children: [
+                Text(
+                  m.equation,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Choose one unknown and give the required output. Other inputs stay fixed at the values from your formula. This bounded solver supports linear/quadratic equations and a single quotient of them; it is not a general symbolic solver.',
+                ),
+                const SizedBox(height: 12),
+                InputDecorator(
+                  decoration: const InputDecoration(
+                    labelText: 'Unknown input',
+                    border: OutlineInputBorder(),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      key: const ValueKey('solve-unknown'),
+                      isExpanded: true,
+                      value: _axis,
+                      items: [
+                        for (final x in m.variables)
+                          DropdownMenuItem(
+                            value: x.symbol,
+                            child: Text(
+                              '${x.symbol} · ${x.label}${_unit(x.unit)}',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: (s) {
+                        if (s != null) _choose(s);
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _field(
+                  'solve-target',
+                  _target,
+                  'Required ${m.output}${_unit(m.unit)}',
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Search interval for ${v.symbol}${_unit(v.unit)} (model: ${_fmt(v.min)} to ${_fmt(v.max)})',
+                ),
+                const SizedBox(height: 8),
+                _field('solve-lower', _lower, 'Lower bound'),
+                const SizedBox(height: 8),
+                _field('solve-upper', _upper, 'Upper bound'),
+                const SizedBox(height: 12),
+                const Text('Other inputs (fixed)'),
+                for (final x in m.variables.where((x) => x.symbol != _axis))
+                  Text(
+                    '${x.symbol} = ${_fmt(_fixed[x.symbol]!)}${_unit(x.unit)}',
+                  ),
+                if (m.variables.length == 1) const Text('No other inputs.'),
+                const SizedBox(height: 12),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Result',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        Text(
+                          solved.message,
+                          key: const ValueKey('solve-status'),
+                        ),
+                        if (solved.coefficients case final c?) ...[
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Equation coefficients after moving target to the left (a quadratic or cross-multiplied quotient):',
+                          ),
+                          Text(
+                            'c₀ = ${_fmt(c[0])} · c₁ = ${_fmt(c[1])} · c₂ = ${_fmt(c[2])}',
+                            key: const ValueKey('solve-coefficients'),
+                          ),
+                          const Text(
+                            'c₂x² + c₁x + c₀ = 0, where x stands for the selected unknown. Each candidate is checked in the original formula.',
+                          ),
+                        ],
+                        for (final (i, root) in solved.solutions.indexed) ...[
+                          const SizedBox(height: 12),
+                          SelectableText(
+                            '${v.symbol} ≈ ${_fmt(root.value)}${_unit(v.unit)}',
+                            key: ValueKey('solve-root-$i'),
+                          ),
+                          Text(
+                            'Check: ${m.output} ≈ ${_fmt(root.output)}${_unit(m.unit)}',
+                          ),
+                          OutlinedButton(
+                            key: ValueKey('solve-use-$i'),
+                            onPressed: () => Navigator.pop(context, (
+                              symbol: v.symbol,
+                              value: root.value,
+                            )),
+                            child: const Text('Use this value in formula'),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const Text(
+                  'Approximate real numeric solutions within the chosen interval; no change is made until you choose a value.',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

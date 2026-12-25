@@ -155,6 +155,26 @@ class FormulaDomain {
     return null;
   }
 
+  /// Structural polynomial or a single rational quotient. No sampled
+  /// fitting or cancellation through original denominators.
+  ({List<double> numerator, List<double> denominator})? rationalQuadratic(
+    Expression expression,
+    String axis,
+    Map<String, double> values,
+  ) {
+    final p = _quadratic(expression, axis, values);
+    if (p != null) {
+      return (numerator: List.unmodifiable(p), denominator: const [1, 0, 0]);
+    }
+    final e = _unwrap(expression);
+    if (e is! Divide) return null;
+    final a = _quadratic(e.first, axis, values);
+    final b = _quadratic(e.second, axis, values);
+    return a == null || b == null
+        ? null
+        : (numerator: List.unmodifiable(a), denominator: List.unmodifiable(b));
+  }
+
   _Range? _range(
     Expression e,
     String axis,

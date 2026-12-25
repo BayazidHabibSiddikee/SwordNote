@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:swordnote/core/theme/theme.dart';
 
 import 'formula_engine.dart';
+import 'formula_solve_screen.dart';
 import 'written_physics_problem.dart';
 import 'bangla_numerals.dart';
 import 'formula_change.dart';
@@ -131,6 +132,21 @@ class _FormulaVisualizationScreenState
             : _values[v.symbol]!.toString();
       }
     });
+  }
+
+  Future<void> _solve() async {
+    if (_errors.isNotEmpty) return;
+    final selected = await Navigator.of(context).push<FormulaSolveSelection>(
+      MaterialPageRoute(builder: (_) => FormulaSolveScreen(
+        model: model, axis: _axis, values: Map.of(_values),
+        lower: _domain.start, upper: _domain.end,
+      )),
+    );
+    if (!mounted || selected == null) return;
+    final v = model.variables.firstWhere((v) => v.symbol == selected.symbol);
+    final raw = selected.value.toString();
+    _controllers[v.symbol]!.text = raw;
+    _exact(v, raw);
   }
 
   Future<void> _save() async {
@@ -484,6 +500,13 @@ class _FormulaVisualizationScreenState
                                 (axis.max - axis.min) / 1000)
                               setState(() => _domain = next);
                           },
+                        ),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          key: const ValueKey('solve-formula-input'),
+                          onPressed: _errors.isNotEmpty ? null : _solve,
+                          icon: const Icon(Icons.calculate_outlined),
+                          label: const Text('Solve for an unknown'),
                         ),
                         const SizedBox(height: 12),
                         OutlinedButton.icon(
