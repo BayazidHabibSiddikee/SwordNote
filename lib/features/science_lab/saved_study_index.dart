@@ -146,6 +146,15 @@ class SavedStudyEntry {
             String extra = '',
           }) =>
               entry(s, title, subtitle, e.source, extra: extra, experiment: e);
+          if (e.isTransferResponse) {
+            final s = e.transferResponse!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Transfer function and response',
+              s.summary,
+              extra: s.request,
+            );
+          }
           if (e.isControlState) {
             final s = e.controlState!;
             return exp(

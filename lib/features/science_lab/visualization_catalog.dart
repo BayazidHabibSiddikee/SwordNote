@@ -19,6 +19,7 @@ import 'vector_span_study.dart';
 import 'matrix_study.dart';
 import 'matrix_elimination.dart';
 import 'control_state_study.dart';
+import 'transfer_response_study.dart';
 import '../biology/enzyme_study.dart';
 
 enum VisualSubject {
@@ -603,6 +604,49 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      'control-transfer-first',
+      VisualSubject.mathematics,
+      'First-order transfer and step response',
+      TransferResponseStudy.firstExample,
+      'Derive the Laplace model, pole, DC gain and time response.',
+      keywords: 'control systems Laplace first order transfer function step response RC',
+    ),
+    VisualModelEntry(
+      'control-transfer-second',
+      VisualSubject.mathematics,
+      'Second-order underdamped step',
+      TransferResponseStudy.secondExample,
+      'Inspect complex poles and separate forced and free outputs.',
+      keywords:
+          'control systems Laplace second order damping response oscillation',
+    ),
+    VisualModelEntry(
+      'control-transfer-impulse',
+      VisualSubject.mathematics,
+      'Critical damping and impulse response',
+      TransferResponseStudy.criticalExample,
+      'Explore a repeated pole and inverse Laplace impulse expression.',
+      keywords:
+          'control system critically damped impulse Laplace repeated pole',
+    ),
+    VisualModelEntry(
+      'control-transfer-cancellation',
+      VisualSubject.mathematics,
+      'Pole-zero cancellation and hidden free modes',
+      TransferResponseStudy.cancellationExample,
+      'Compare reduced external stability with original ODE free modes.',
+      keywords:
+          'transfer function cancellation BIBO internal stability poles zeros',
+    ),
+    VisualModelEntry(
+      'control-transfer-free',
+      VisualSubject.mathematics,
+      'Free undamped oscillation',
+      TransferResponseStudy.freeExample,
+      'Use nonzero initial conditions without an external input.',
+      keywords: 'ordinary differential equation free response initial conditions Laplace',
     ),
     VisualModelEntry(
       'control-state-stable',

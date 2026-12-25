@@ -30,7 +30,31 @@ class StudyReport {
     final formula = entry.formula;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isControlState) {
+    if (experiment != null && experiment.isTransferResponse) {
+      final s = experiment.transferResponse!, curve = s.curve;
+      title = 'Transfer function and response';
+      source = experiment.source;
+      lines.addAll([
+        s.summary,
+        'Edited model: ${s.request}',
+        s.ode,
+        s.laplaceInitial,
+        s.inputTransform,
+        s.transfer,
+        s.impulseExpression,
+        if (s.canceled || s.zeroTransfer)
+          'Reduced: ${s.reducedTransfer}; original free modes retained.',
+        'Original poles: ${s.original.poles.map((p) => p.expression).join(", ")}; ${s.original.stabilityLabel}',
+        'External poles: ${s.external.poles.map((p) => p.expression).join(", ")}; ${s.biboStable ? "BIBO stable" : "not BIBO stable"}',
+        'DC gain: ${s.dcGain ?? "undefined"}',
+        if (s.stepFinal != null) 'Zero-state step limit: ${s.stepFinal}',
+        if (curve.issue != null)
+          curve.issue!
+        else
+          'Final sample: forced ${curve.points.last.forced}, free ${curve.points.last.free}, total ${curve.points.last.total}',
+        'Exact canonical decimal transfer algebra; finite-horizon response uses a numerical matrix exponential, not hardware validation.',
+      ]);
+    } else if (experiment != null && experiment.isControlState) {
       final s = experiment.controlState!, t = s.trajectory;
       title = 'Eigenvalues and state stability';
       source = experiment.source;

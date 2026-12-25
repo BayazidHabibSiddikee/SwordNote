@@ -1370,6 +1370,69 @@ const _curriculumExamples = <CurriculumExample>[
     modelInstruction: "Inspect the component plot, select different projection axes, and compare with the full vector cosine similarity.",
   ),
   CurriculumExample(
+    id: "college-control-transfer-first",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "First-order transfer step",
+    problem: "Solve y′+2y=u for a unit step and y(0)=0. Find the transfer function and limiting output.",
+    worked: "With zero initial condition, (s+2)Y=U, so G=1/(s+2). The step response is (1−e^(−2t))/2 and tends to 1/2.",
+    keywords: "control Laplace transfer function first order step response",
+    modelInput:
+        "Transfer: [1] / [1,2]; input=step; amplitude=1; initial=[0]; t=5",
+    modelInstruction:
+        "Scrub the actual response and compare the exact DC gain.",
+  ),
+  CurriculumExample(
+    id: "college-control-transfer-second",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Underdamped second-order response",
+    problem: "For y″+2y′+4y=4u with zero initial conditions, classify poles and find the unit-step final value.",
+    worked: "G=4/(s²+2s+4), poles −1±i√3. Both have negative real parts. The step final value is G(0)=1, with an oscillatory transient.",
+    keywords: "control systems underdamped second order Laplace step",
+    modelInput:
+        "Transfer: [4] / [1,2,4]; input=step; amplitude=1; initial=[0,0]; t=8",
+    modelInstruction: "Inspect the pole diagram and actual response.",
+  ),
+  CurriculumExample(
+    id: "college-control-transfer-impulse",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Repeated-pole impulse response",
+    problem:
+        "Invert G(s)=1/(s+1)² for a unit impulse with zero initial conditions.",
+    worked: "The double pole at −1 gives h(t)=t e^(−t) for t≥0. The response is zero at time zero and peaks at t=1.",
+    keywords: "Laplace impulse response repeated root critical damping",
+    modelInput: "Transfer: [1] / [1,2,1]; input=impulse; amplitude=1; initial=[0,0]; t=6",
+    modelInstruction:
+        "Inspect the inverse-Laplace expression and response near t=1.",
+  ),
+  CurriculumExample(
+    id: "college-control-transfer-cancel",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Canceled external pole and internal free mode",
+    problem: "The transfer expression (s−1)/(s²+s−2) comes from an ODE. Does cancellation make every initial-condition response stable?",
+    worked: "The expression reduces to 1/(s+2), which is BIBO stable. The original denominator also has root +1, so certain nonzero initial conditions excite a growing free mode.",
+    keywords: "control transfer cancellation internal BIBO stability",
+    modelInput: "Transfer: [1,-1] / [1,1,-2]; input=step; amplitude=1; initial=[1,0]; t=4",
+    modelInstruction:
+        "Compare the bounded forced response and growing free response.",
+  ),
+  CurriculumExample(
+    id: "college-control-transfer-free",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Free response from initial conditions",
+    problem: "Solve y″+4y=0 with y(0)=1 and y′(0)=0. What contribution does external input make?",
+    worked: "With U=0, Y=s/(s²+4). The inverse transform is cos(2t). All of the output is zero-input response; no external input is applied.",
+    keywords: "differential equations free response Laplace initial conditions",
+    modelInput:
+        "Transfer: [1] / [1,0,4]; input=free; amplitude=0; initial=[1,0]; t=6",
+    modelInstruction:
+        "Inspect the initial-condition polynomial and forced/free curves.",
+  ),
+  CurriculumExample(
     id: "college-control-state-stable",
     level: ExampleLevel.college,
     subject: ExampleSubject.mathematics,

@@ -20,11 +20,11 @@ The worksheets below are original examples, not imported textbook exercises.
    rational eigenvalues/eigenvectors, radical and complex roots, repeated
    and defective roots. Exact continuous Hurwitz and discrete Schur
    boundary classification, autonomous sample response and phase plane.
-2. **Differential equations and transfer functions.** Model linear
-   first-/second-order ODEs for classroom thermal, spring and RC examples.
+2. **Implemented in Stage 108: differential equations and transfer functions.** Model linear
+   first-/second-order linear ODEs with original classroom examples.
    Initial conditions vs zero-state response, Laplace transforms and
    inverse transforms of bounded rational functions, poles/zeros,
-   transfer function and block algebra. Distinguish cancellation and
+   transfer functions (block algebra follows in a later stage). Distinguish cancellation and
    internal modes, properness, variable units.
 3. **Time domain.** First/second order step, impulse and free response,
    damping ratio, natural frequency, time constants, overshoot, rise/

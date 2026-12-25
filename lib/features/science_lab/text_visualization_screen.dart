@@ -38,6 +38,8 @@ import 'matrix_elimination.dart';
 import 'matrix_elimination_screen.dart';
 import 'control_state_study.dart';
 import 'control_state_screen.dart';
+import 'transfer_response_study.dart';
+import 'transfer_response_screen.dart';
 import 'vector_study_screen.dart';
 import 'vector_snapshot.dart';
 import 'concentration_study.dart';
@@ -118,6 +120,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   MatrixStudy? _matrix;
   MatrixElimination? _elimination;
   ControlStateStudy? _controlState;
+  TransferResponseStudy? _transferResponse;
   ConcentrationStudy? _concentration;
   DiffusionStudy? _diffusion;
   DataStudy? _data;
@@ -177,6 +180,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _matrix = null;
     _elimination = null;
     _controlState = null;
+    _transferResponse = null;
     _concentration = null;
     _diffusion = null;
     _data = null;
@@ -206,7 +210,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     final matrixInput = MatrixStudy.looksLikeRequest(_text.text);
     final eliminationInput = MatrixElimination.looksLikeRequest(_text.text);
     final stateInput=ControlStateStudy.looksLikeRequest(_text.text);
-    final inputLimit = stateInput ? ControlStateStudy.maxSourceLength : eliminationInput ? MatrixElimination.maxSourceLength : matrixInput ? MatrixStudy.maxSourceLength : spanInput
+    final transferInput=TransferResponseStudy.looksLikeRequest(_text.text);
+    final inputLimit = transferInput ? TransferResponseStudy.maxSourceLength : stateInput ? ControlStateStudy.maxSourceLength : eliminationInput ? MatrixElimination.maxSourceLength : matrixInput ? MatrixStudy.maxSourceLength : spanInput
         ? VectorSpanStudy.maxSourceLength
         : vectorInput
         ? VectorStudy.maxSourceLength
@@ -219,6 +224,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       _request = null;
       _error = null;
       return;
+    }
+    if(transferInput){
+      try{_transferResponse=TransferResponseStudy.parse(_text.text);_transferResponse!.original.poles;_error=null;} on FormatException catch(e){_transferResponse=null;_error=e.message;} return;
     }
     if(stateInput){
       try{_controlState=ControlStateStudy.parse(_text.text);_controlState!.eigenvalues;_error=null;} on FormatException catch(e){_controlState=null;_error=e.message;} return;
@@ -1015,6 +1023,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       );
       return;
     }
+    final transferResponse=_transferResponse;
+    if(transferResponse!=null){final source=_text.text;FocusScope.of(context).unfocus();Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>TransferResponseScreen(source:source,initial:transferResponse,onSave:widget.onSaveExperiment)));return;}
     final controlState=_controlState;
     if(controlState!=null){final source=_text.text;FocusScope.of(context).unfocus();Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>ControlStateScreen(source:source,initial:controlState,onSave:widget.onSaveExperiment)));return;}
     final elimination = _elimination;
@@ -1242,7 +1252,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           controller: _text,
                           minLines: 3,
                           maxLines: 5,
-                          maxLength: ControlStateStudy.looksLikeRequest(_text.text) ? ControlStateStudy.maxSourceLength : MatrixElimination.looksLikeRequest(_text.text) ? MatrixElimination.maxSourceLength : MatrixStudy.looksLikeRequest(_text.text) ? MatrixStudy.maxSourceLength : VectorSpanStudy.looksLikeRequest(_text.text)
+                          maxLength: TransferResponseStudy.looksLikeRequest(_text.text) ? TransferResponseStudy.maxSourceLength : ControlStateStudy.looksLikeRequest(_text.text) ? ControlStateStudy.maxSourceLength : MatrixElimination.looksLikeRequest(_text.text) ? MatrixElimination.maxSourceLength : MatrixStudy.looksLikeRequest(_text.text) ? MatrixStudy.maxSourceLength : VectorSpanStudy.looksLikeRequest(_text.text)
                               ? VectorSpanStudy.maxSourceLength
                               : VectorStudy.looksLikeRequest(_text.text)
                               ? VectorStudy.maxSourceLength : 512,
@@ -1260,7 +1270,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _formula != null ||
                             _composition != null ||
                             _vector != null ||
-                            _controlState != null || _elimination != null || _matrix != null || _span != null ||
+                            _transferResponse != null || _controlState != null || _elimination != null || _matrix != null || _span != null ||
                             _concentration != null ||
                             _diffusion != null ||
                             _data != null ||
@@ -1370,6 +1380,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Concentration of ${_concentration!.composition.formula}'
                                       : _vector != null
                                       ? '${_vector!.dimensions}-dimensional vector study'
+                                      : _transferResponse != null
+                                      ? _transferResponse!.summary
                                       : _controlState != null
                                       ? _controlState!.summary
                                       : _elimination != null
@@ -1425,6 +1437,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Local concentration, volume and dilution calculations.'
                                       : _vector != null
                                       ? 'Local vector arithmetic, projections, magnitude, products, angles and component plots.'
+                                      : _transferResponse != null
+                                      ? 'Laplace transformation, poles, zeros and actual zero-state/free responses.'
                                       : _controlState != null
                                       ? 'Eigenvalues, state stability, pole plane and autonomous response.'
                                       : _elimination != null
@@ -1705,7 +1719,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _formula != null ||
                                   _composition != null ||
                                   _vector != null ||
-                                  _controlState != null || _elimination != null || _matrix != null || _span != null ||
+                                  _transferResponse != null || _controlState != null || _elimination != null || _matrix != null || _span != null ||
                                   _concentration != null ||
                                   _diffusion != null ||
                                   _data != null ||

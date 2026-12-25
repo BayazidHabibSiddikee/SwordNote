@@ -153,6 +153,20 @@ class StudyMetricSet {
         'Same shape with explicit measurements; calculated geometry, not physical measurement.',
       );
     }
+    if (e.isTransferResponse) {
+      final s = e.transferResponse!, curve = s.curve;
+      input('horizon', 'Horizon', s.horizon, 's');
+      input('amplitude', 'Amplitude', s.amplitude);
+      if (curve.issue == null) {
+        output('forced', 'Final forced output', curve.points.last.forced);
+        output('free', 'Final free output', curve.points.last.free);
+        output('total', 'Final total output', curve.points.last.total);
+      }
+      return finish(
+        ['transferResponse', s.input.name, s.order],
+        'Same order and input type; compare finite-horizon samples, not stability or steady-state equality.',
+      );
+    }
     if (e.isControlState) {
       final s = e.controlState!, t = s.trajectory;
       input(
