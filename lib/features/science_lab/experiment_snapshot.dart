@@ -15,6 +15,7 @@ import 'wave_superposition.dart';
 import 'unit_conversion.dart';
 import 'measurement_uncertainty.dart';
 import 'arithmetic_study.dart';
+import 'written_math_problem.dart';
 import 'fraction_study.dart';
 import 'geometry_study.dart';
 import 'numeracy_study.dart';
@@ -572,7 +573,9 @@ class ExperimentSnapshot {
       return ExperimentSnapshot._(source: source, categoryCounts: study);
     }
     if (worksheet == 'numeracy') {
-      final original = NumeracyStudy.parse(source);
+      final original =
+          WrittenMathProblem.tryParse(source)?.numeracy ??
+          NumeracyStudy.parse(source);
       final op = NumeracyOperation.values
           .where((v) => v.name == data['operation'])
           .firstOrNull;
@@ -608,7 +611,8 @@ class ExperimentSnapshot {
       );
     }
     if (worksheet == 'fractions') {
-      FractionStudy.parse(source);
+      if (WrittenMathProblem.tryParse(source)?.fractions == null)
+        FractionStudy.parse(source);
       final op = FractionOperation.values
           .where((v) => v.name == data['operation'])
           .firstOrNull;
@@ -632,7 +636,8 @@ class ExperimentSnapshot {
       );
     }
     if (worksheet == 'arithmetic') {
-      ArithmeticStudy.parse(source);
+      if (WrittenMathProblem.tryParse(source)?.arithmetic == null)
+        ArithmeticStudy.parse(source);
       final operation = ArithmeticOperation.values
           .where((v) => v.name == data['operation'])
           .firstOrNull;

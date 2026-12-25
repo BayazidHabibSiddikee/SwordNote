@@ -11,6 +11,7 @@ import '../biology/diffusion_study_screen.dart';
 import 'science_lab_screen.dart';
 import 'visualization_request.dart';
 import 'recognized_candidates.dart';
+import 'written_math_problem.dart';
 import 'formula_engine.dart';
 import 'bangla_numerals.dart';
 import 'formula_visualization_screen.dart';
@@ -113,6 +114,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   GeometryStudy? _geometry;
   NumeracyStudy? _numeracy;
   CategoryCounts? _categoryCounts;
+  WrittenMathProblem? _written;
   String? _error;
   VisualizationRequest? _request;
 
@@ -163,6 +165,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _geometry = null;
     _numeracy = null;
     _categoryCounts = null;
+    _written = null;
     if (_text.text.length > 512) {
       _error = 'Choose one complete problem under 512 characters; the note has not been truncated.';
       return;
@@ -373,6 +376,11 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       _error = result.error;
       return;
     }
+    _written = WrittenMathProblem.tryParse(_text.text);
+    if (_written != null) {
+      _error = null;
+      return;
+    }
     final result = _parser.parse(_text.text);
     _request = result.request;
     _error = result.error;
@@ -532,7 +540,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     );
   }
 
-  void _visualize() {
+  void _visualize({bool acceptWritten = false}) {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
     final counts = _categoryCounts;
@@ -550,7 +558,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       );
       return;
     }
-    final numeracy = _numeracy;
+    final numeracy = _numeracy ?? (acceptWritten ? _written?.numeracy : null);
     if (numeracy != null) {
       final source = _text.text;
       FocusScope.of(context).unfocus();
@@ -580,7 +588,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       );
       return;
     }
-    final fractions = _fractions;
+    final fractions = _fractions ?? (acceptWritten ? _written?.fractions : null);
     if (fractions != null) {
       final source = _text.text;
       FocusScope.of(context).unfocus();
@@ -595,7 +603,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       );
       return;
     }
-    final arithmetic = _arithmetic;
+    final arithmetic = _arithmetic ?? (acceptWritten ? _written?.arithmetic : null);
     if (arithmetic != null) {
       final source = _text.text;
       FocusScope.of(context).unfocus();
@@ -1190,6 +1198,40 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             ),
                           ),
                         ],
+                        if (_written case final interpretation?) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            key: const ValueKey('written-math-preview'),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppTheme.elevated,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text('Review interpreted question',
+                                  style: Theme.of(context).textTheme.titleMedium),
+                                Text(interpretation.intent),
+                                const SizedBox(height: 4),
+                                SelectableText(
+                                  interpretation.request,
+                                  key: const ValueKey('written-math-request'),
+                                ),
+                                const Text(
+                                  'Check the numbers and operation against the original writing. Only simple supported wording is interpreted. The question stays unchanged; the worksheet can be edited separately.',
+                                ),
+                                const SizedBox(height: 8),
+                                FilledButton.icon(
+                                  key: const ValueKey('open-written-math-worksheet'),
+                                  onPressed: () => _visualize(acceptWritten: true),
+                                  icon: const Icon(Icons.check_circle_outline),
+                                  label: const Text('Accept and open worksheet'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 12),
                         FilledButton.icon(
                           key: const ValueKey('visualize-submit'),
@@ -1250,7 +1292,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _fractions == null &&
                             _numeracy == null &&
                             _categoryCounts == null &&
-                            _geometry == null)
+                            _geometry == null &&
+                            _written == null)
                           const Padding(
                             padding: EdgeInsets.only(top: 8),
                             child: Text(
