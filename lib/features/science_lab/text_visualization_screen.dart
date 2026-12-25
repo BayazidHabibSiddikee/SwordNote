@@ -42,6 +42,8 @@ import 'transfer_response_study.dart';
 import 'transfer_response_screen.dart';
 import 'step_performance_study.dart';
 import 'step_performance_screen.dart';
+import 'block_algebra_study.dart';
+import 'block_algebra_screen.dart';
 import 'vector_study_screen.dart';
 import 'vector_snapshot.dart';
 import 'concentration_study.dart';
@@ -124,6 +126,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   ControlStateStudy? _controlState;
   TransferResponseStudy? _transferResponse;
   StepPerformanceStudy? _stepPerformance;
+  BlockAlgebraStudy? _blockAlgebra;
   ConcentrationStudy? _concentration;
   DiffusionStudy? _diffusion;
   DataStudy? _data;
@@ -185,6 +188,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _controlState = null;
     _transferResponse = null;
     _stepPerformance = null;
+    _blockAlgebra = null;
     _concentration = null;
     _diffusion = null;
     _data = null;
@@ -216,7 +220,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     final stateInput=ControlStateStudy.looksLikeRequest(_text.text);
     final transferInput=TransferResponseStudy.looksLikeRequest(_text.text);
     final performanceInput=StepPerformanceStudy.looksLikeRequest(_text.text);
-    final inputLimit = performanceInput ? StepPerformanceStudy.maxSourceLength : transferInput ? TransferResponseStudy.maxSourceLength : stateInput ? ControlStateStudy.maxSourceLength : eliminationInput ? MatrixElimination.maxSourceLength : matrixInput ? MatrixStudy.maxSourceLength : spanInput
+    final blockInput=BlockAlgebraStudy.looksLikeRequest(_text.text);
+    final inputLimit = blockInput ? BlockAlgebraStudy.maxSourceLength : performanceInput ? StepPerformanceStudy.maxSourceLength : transferInput ? TransferResponseStudy.maxSourceLength : stateInput ? ControlStateStudy.maxSourceLength : eliminationInput ? MatrixElimination.maxSourceLength : matrixInput ? MatrixStudy.maxSourceLength : spanInput
         ? VectorSpanStudy.maxSourceLength
         : vectorInput
         ? VectorStudy.maxSourceLength
@@ -229,6 +234,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       _request = null;
       _error = null;
       return;
+    }
+    if(blockInput){
+      try{_blockAlgebra=BlockAlgebraStudy.parse(_text.text);_blockAlgebra!.reducedDenominator;_error=null;}on FormatException catch(e){_blockAlgebra=null;_error=e.message;}return;
     }
     if(performanceInput){
       try{_stepPerformance=StepPerformanceStudy.parse(_text.text);_stepPerformance!.metrics;_error=null;} on FormatException catch(e){_stepPerformance=null;_error=e.message;} return;
@@ -1031,6 +1039,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       );
       return;
     }
+    final blockAlgebra=_blockAlgebra;
+    if(blockAlgebra!=null){final source=_text.text;FocusScope.of(context).unfocus();Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>BlockAlgebraScreen(source:source,initial:blockAlgebra,onSave:widget.onSaveExperiment)));return;}
     final stepPerformance=_stepPerformance;
     if(stepPerformance!=null){final source=_text.text;FocusScope.of(context).unfocus();Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>StepPerformanceScreen(source:source,initial:stepPerformance,onSave:widget.onSaveExperiment)));return;}
     final transferResponse=_transferResponse;
@@ -1262,7 +1272,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           controller: _text,
                           minLines: 3,
                           maxLines: 5,
-                          maxLength: StepPerformanceStudy.looksLikeRequest(_text.text) ? StepPerformanceStudy.maxSourceLength : TransferResponseStudy.looksLikeRequest(_text.text) ? TransferResponseStudy.maxSourceLength : ControlStateStudy.looksLikeRequest(_text.text) ? ControlStateStudy.maxSourceLength : MatrixElimination.looksLikeRequest(_text.text) ? MatrixElimination.maxSourceLength : MatrixStudy.looksLikeRequest(_text.text) ? MatrixStudy.maxSourceLength : VectorSpanStudy.looksLikeRequest(_text.text)
+                          maxLength: BlockAlgebraStudy.looksLikeRequest(_text.text) ? BlockAlgebraStudy.maxSourceLength : StepPerformanceStudy.looksLikeRequest(_text.text) ? StepPerformanceStudy.maxSourceLength : TransferResponseStudy.looksLikeRequest(_text.text) ? TransferResponseStudy.maxSourceLength : ControlStateStudy.looksLikeRequest(_text.text) ? ControlStateStudy.maxSourceLength : MatrixElimination.looksLikeRequest(_text.text) ? MatrixElimination.maxSourceLength : MatrixStudy.looksLikeRequest(_text.text) ? MatrixStudy.maxSourceLength : VectorSpanStudy.looksLikeRequest(_text.text)
                               ? VectorSpanStudy.maxSourceLength
                               : VectorStudy.looksLikeRequest(_text.text)
                               ? VectorStudy.maxSourceLength : 512,
@@ -1280,7 +1290,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _formula != null ||
                             _composition != null ||
                             _vector != null ||
-                            _stepPerformance != null || _transferResponse != null || _controlState != null || _elimination != null || _matrix != null || _span != null ||
+                            _blockAlgebra != null || _stepPerformance != null || _transferResponse != null || _controlState != null || _elimination != null || _matrix != null || _span != null ||
                             _concentration != null ||
                             _diffusion != null ||
                             _data != null ||
@@ -1390,6 +1400,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Concentration of ${_concentration!.composition.formula}'
                                       : _vector != null
                                       ? '${_vector!.dimensions}-dimensional vector study'
+                                      : _blockAlgebra != null
+                                      ? _blockAlgebra!.summary
                                       : _stepPerformance != null
                                       ? _stepPerformance!.summary
                                       : _transferResponse != null
@@ -1449,6 +1461,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Local concentration, volume and dilution calculations.'
                                       : _vector != null
                                       ? 'Local vector arithmetic, projections, magnitude, products, angles and component plots.'
+                                      : _blockAlgebra != null
+                                      ? 'Exact series, parallel and feedback algebra, with block diagrams and probe checks.'
                                       : _stepPerformance != null
                                       ? 'Canonical step response: rise, peak, overshoot, settling and damping.'
                                       : _transferResponse != null
@@ -1733,7 +1747,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _formula != null ||
                                   _composition != null ||
                                   _vector != null ||
-                                  _stepPerformance != null || _transferResponse != null || _controlState != null || _elimination != null || _matrix != null || _span != null ||
+                                  _blockAlgebra != null || _stepPerformance != null || _transferResponse != null || _controlState != null || _elimination != null || _matrix != null || _span != null ||
                                   _concentration != null ||
                                   _diffusion != null ||
                                   _data != null ||

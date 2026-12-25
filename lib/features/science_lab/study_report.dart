@@ -30,7 +30,28 @@ class StudyReport {
     final formula = entry.formula;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isStepPerformance) {
+    if (experiment != null && experiment.isBlockAlgebra) {
+      final s = experiment.blockAlgebra!;
+      title = 'Block-diagram algebra';
+      String excerpt(String x, int n) => x.length <= n
+          ? x
+          : '${x.substring(0, n)}… [excerpt; full exact input and result in saved study]';
+      source = excerpt(experiment.source, 700);
+      lines.addAll([
+        s.summary,
+        'Edited study: ${excerpt(s.request, 800)}',
+        s.signalEquation,
+        'Y/R = ${s.connection.formula} = ${s.substitution}',
+        'Unreduced: ${excerpt(s.rawTransfer, 1800)}',
+        'Reduced: ${excerpt(s.reducedTransfer, 1800)}',
+        if (s.canceled)
+          'Exact factor: ${excerpt(s.common.text, 800)}; original candidate modes retained.',
+        'Original denominator order ${s.rawDenominator.degree}; reduced order ${s.reducedDenominator.degree}',
+        'DC gain: ${excerpt(s.dcGain?.toString() ?? "undefined", 400)}',
+        'Probe s=${s.probe}; direct=${excerpt(s.directAt?.toString() ?? "undefined", 800)}; reduced=${excerpt(s.reducedAt?.toString() ?? "undefined", 800)}',
+        'Exact canonical decimal rational algebra; high-order stability not determined; reduced external stability is not internal stability.',
+      ]);
+    } else if (experiment != null && experiment.isStepPerformance) {
       final s = experiment.stepPerformance!, m = s.metrics;
       title = 'Step response measurements';
       source = experiment.source;

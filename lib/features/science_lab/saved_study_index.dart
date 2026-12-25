@@ -146,6 +146,15 @@ class SavedStudyEntry {
             String extra = '',
           }) =>
               entry(s, title, subtitle, e.source, extra: extra, experiment: e);
+          if (e.isBlockAlgebra) {
+            final s = e.blockAlgebra!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Block-diagram algebra',
+              s.summary,
+              extra: s.request,
+            );
+          }
           if (e.isStepPerformance) {
             final s = e.stepPerformance!;
             return exp(

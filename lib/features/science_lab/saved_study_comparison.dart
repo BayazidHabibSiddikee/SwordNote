@@ -153,6 +153,16 @@ class StudyMetricSet {
         'Same shape with explicit measurements; calculated geometry, not physical measurement.',
       );
     }
+    if (e.isBlockAlgebra) {
+      final s = e.blockAlgebra!;
+      output('rawOrder', 'Unreduced order', s.rawDenominator.degree);
+      output('reducedOrder', 'Reduced order', s.reducedDenominator.degree);
+      output('cancelDegree', 'Common factor degree', s.common.degree);
+      return finish(
+        ['blockAlgebra', s.connection.name],
+        'Same topology. Degree summaries do not establish equal transfer functions or stability.',
+      );
+    }
     if (e.isStepPerformance) {
       final s = e.stepPerformance!, m = s.metrics;
       input('horizon', 'Horizon', s.transfer.horizon, 's');

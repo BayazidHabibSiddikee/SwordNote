@@ -21,6 +21,7 @@ import 'matrix_elimination.dart';
 import 'control_state_study.dart';
 import 'transfer_response_study.dart';
 import 'step_performance_study.dart';
+import 'block_algebra_study.dart';
 import '../biology/enzyme_study.dart';
 
 enum VisualSubject {
@@ -605,6 +606,47 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      'control-block-series',
+      VisualSubject.mathematics,
+      'Series block reduction',
+      BlockAlgebraStudy.seriesExample,
+      'Multiply two transfers, inspect shared polynomial products and exact probe.',
+      keywords: 'control system block diagrams series cascade transfer',
+    ),
+    VisualModelEntry(
+      'control-block-parallel',
+      VisualSubject.mathematics,
+      'Parallel block reduction',
+      BlockAlgebraStudy.parallelExample,
+      'Sum two paths with the common denominator and compare exact transfer values.',
+      keywords: 'control system block diagrams parallel summing transfer',
+    ),
+    VisualModelEntry(
+      'control-block-negative',
+      VisualSubject.mathematics,
+      'Negative feedback algebra',
+      BlockAlgebraStudy.negativeExample,
+      'Inspect the signal equation, characteristic polynomial and equivalent transfer.',
+      keywords: 'control systems negative feedback closed loop characteristic algebra',
+    ),
+    VisualModelEntry(
+      'control-block-positive',
+      VisualSubject.mathematics,
+      'Positive feedback algebra',
+      BlockAlgebraStudy.positiveExample,
+      'Inspect the changed sign and compare the resulting elementary pole.',
+      keywords: 'control systems positive feedback characteristic equation',
+    ),
+    VisualModelEntry(
+      'control-block-cancel',
+      VisualSubject.mathematics,
+      'Exact common-factor cancellation',
+      BlockAlgebraStudy.cancelExample,
+      'Distinguish original block composition singularity, candidate modes and reduced transfer.',
+      keywords:
+          'block algebra transfer pole zero cancellation internal stability',
     ),
     VisualModelEntry(
       'control-performance-first',

@@ -1370,6 +1370,67 @@ const _curriculumExamples = <CurriculumExample>[
     modelInstruction: "Inspect the component plot, select different projection axes, and compare with the full vector cosine similarity.",
   ),
   CurriculumExample(
+    id: "college-control-block-series",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Cascaded transfer blocks",
+    problem: "Two abstract blocks G=1/(s+1) and H=2/(s+2) are connected in series. Find Y/R.",
+    worked:
+        "Y=H(GR). The equivalent transfer is GH=2/((s+1)(s+2))=2/(s²+3s+2).",
+    keywords: "transfer functions block diagram series cascade",
+    modelInput: "Block: series [1] / [1,1]; [2] / [1,2]; probe=1",
+    modelInstruction:
+        "Inspect the two blocks, polynomial product and exact substitution.",
+  ),
+  CurriculumExample(
+    id: "college-control-block-parallel",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Parallel paths with a common denominator",
+    problem: "Find the summed output transfer when G=1/(s+1) and H=1/(s+2) share the same input.",
+    worked:
+        "Y=(G+H)R; summing with a common denominator gives (2s+3)/(s²+3s+2).",
+    keywords: "parallel transfer block algebra summing junction",
+    modelInput: "Block: parallel [1] / [1,1]; [1] / [1,2]; probe=1",
+    modelInstruction: "Compare each branch with the combined transfer at s=1.",
+  ),
+  CurriculumExample(
+    id: "college-control-block-negative",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Negative-feedback characteristic equation",
+    problem: "For G=2/(s+1) and H=1/(s+2), write the equivalent negative-feedback transfer and characteristic polynomial.",
+    worked: "E=R−HY and Y=GE, so Y/R=G/(1+GH)=(2s+4)/(s²+3s+4). The unreduced characteristic polynomial is s²+3s+4.",
+    keywords:
+        "negative feedback closed loop transfer characteristic polynomial",
+    modelInput: "Block: negative [2] / [1,1]; [1] / [1,2]; probe=1",
+    modelInstruction: "Follow the exact substitution in the block diagram.",
+  ),
+  CurriculumExample(
+    id: "college-control-block-positive",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Positive-feedback sign changes the denominator",
+    problem: "An abstract block G=2/(s+1) has unity positive feedback. What is its overall transfer?",
+    worked: "E=R+Y, hence Y/R=G/(1−G)=2/(s−1). The single pole is +1.",
+    keywords: "positive feedback sign characteristic transfer",
+    modelInput: "Block: positive [2] / [1,1]; [1] / [1]; probe=0",
+    modelInstruction:
+        "Compare the sign in the signal equation and the denominator.",
+  ),
+  CurriculumExample(
+    id: "college-control-block-cancel",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Canceled factor and singular substitution",
+    problem: "Combine G=(s−1)/(s²+s−2) with unity in series. Is direct substitution at s=1 defined?",
+    worked: "Exact factorization gives external transfer 1/(s+2). At s=1 the original expression is 0/0 and direct substitution is undefined; the reduced expression has a value 1/3. Cancellation does not prove internal stability.",
+    keywords: "block transfer cancellation common factor removable point",
+    modelInput: "Block: series [1,-1] / [1,1,-2]; [1] / [1]; probe=1",
+    modelInstruction:
+        "Inspect the common factor, original roots and reduced probe.",
+  ),
+  CurriculumExample(
     id: "college-control-performance-first",
     level: ExampleLevel.college,
     subject: ExampleSubject.mathematics,

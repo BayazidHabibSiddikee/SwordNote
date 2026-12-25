@@ -11,6 +11,7 @@ import 'matrix_elimination.dart';
 import 'control_state_study.dart';
 import 'transfer_response_study.dart';
 import 'step_performance_study.dart';
+import 'block_algebra_study.dart';
 import 'unit_conversion.dart';
 import 'measurement_uncertainty.dart';
 import 'arithmetic_study.dart';
@@ -44,9 +45,12 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
     final state = ControlStateStudy.looksLikeRequest(line);
     final transfer = TransferResponseStudy.looksLikeRequest(line);
     final performance = StepPerformanceStudy.looksLikeRequest(line);
+    final block = BlockAlgebraStudy.looksLikeRequest(line);
     if (line.isEmpty ||
         line.length >
-            (performance
+            (block
+                ? BlockAlgebraStudy.maxSourceLength
+                : performance
                 ? StepPerformanceStudy.maxSourceLength
                 : transfer
                 ? TransferResponseStudy.maxSourceLength
@@ -69,7 +73,8 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
         elimination ||
         state ||
         transfer ||
-        performance) {
+        performance ||
+        block) {
       result.add(RecognizedCandidate(i + 1, line));
       continue;
     }
