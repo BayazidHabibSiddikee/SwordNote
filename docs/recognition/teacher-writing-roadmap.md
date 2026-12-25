@@ -81,3 +81,14 @@ keeps cohorts and writer splits separate, and optionally verifies source
 batch identity and crop geometry. It emits aggregate metrics only and
 does not establish training readiness. Use independent real writers and
 actual native device measurements before making model-selection decisions.
+
+## Stage 79: private dataset packaging
+
+[Private dataset package](PRIVATE_DATASET_PACKAGE.md) converts explicitly
+reviewed raw stroke batches into reproducible writer-separated JSONL
+splits, with the original label (not the prompt) and a training-only
+per-script code-point vocabulary. Held-out unknowns are counted, not
+silently normalized or added to the training vocabulary. A separate
+classroom-outcome evaluation must later check expected worksheet operation
+and result, not merely transcript accuracy. Actual model training remains
+blocked on meaningful, consented independent writer data.

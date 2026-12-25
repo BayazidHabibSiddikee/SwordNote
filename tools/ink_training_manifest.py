@@ -66,7 +66,11 @@ def read_batch(path: Path) -> dict:
     with path.open("rb") as f:
         raw = f.read(MAX_BYTES + 1)
     require(0 < len(raw) <= MAX_BYTES, "Empty or oversized file.")
-    data = json.loads(raw, object_pairs_hook=unique_keys)
+    return validate_batch(json.loads(raw, object_pairs_hook=unique_keys))
+
+
+def validate_batch(data: object) -> dict:
+    """Validate an already decoded private Stage 74 batch without changing it."""
     require(exact_keys(data, {
         "version", "kind", "modality", "canvasWidth", "canvasHeight", "consent",
         "writerId", "samples",
