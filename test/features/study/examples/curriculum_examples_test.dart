@@ -78,6 +78,112 @@ void main() {
       hasLength(5),
     );
   });
+  test('exact written prompts and validated fractions do not need a worksheet prefix', () {
+    for (final query in [
+      '1/3 + 1/4',
+      'Fraction: 1/3 + 1/4',
+      'Find 1/3 + 1/4.',
+    ]) {
+      expect(CurriculumExamples.find(query).first.id, 'g5-fractions');
+    }
+    expect(CurriculumExamples.find('3/8 + 2/8').first.id, 'g4-fraction');
+    expect(CurriculumExamples.find('Find 15% of 80.').first.id, 'g5-percent');
+    expect(
+      CurriculumExamples.find('1/3 - 1/4').map((e) => e.id),
+      isNot(contains('g5-fractions')),
+    );
+    expect(CurriculumExamples.find('3 8'), isEmpty);
+    expect(
+      CurriculumExamples.find('1/3 + 1/4', level: ExampleLevel.grade4),
+      isEmpty,
+    );
+    expect(
+      CurriculumExamples.find('1/3 + 1/4', subject: ExampleSubject.physics),
+      isEmpty,
+    );
+    expect(
+      CurriculumExamples.find('1/3 + 1/4', modelOnly: true).first.id,
+      'g5-fractions',
+    );
+    final percent = CurriculumExamples.entries.singleWhere(
+      (e) => e.id == 'g5-percent',
+    );
+    expect(
+      CurriculumExamples.find(
+        'Find 15% of 80.',
+        modelOnly: true,
+      ).map((e) => e.id).contains('g5-percent'),
+      percent.hasModel,
+    );
+  });
+
+  test(
+    'all bank prompts retrieve their exact exercise and respect model filter',
+    () {
+      for (final e in CurriculumExamples.entries) {
+        final matches = CurriculumExamples.find(
+          e.problem,
+          level: e.level,
+          subject: e.subject,
+        );
+        expect(matches.first.id, e.id, reason: e.id);
+        final modelMatches = CurriculumExamples.find(
+          e.problem,
+          level: e.level,
+          subject: e.subject,
+          modelOnly: true,
+        );
+        expect(
+          modelMatches.any((item) => item.id == e.id),
+          e.hasModel,
+          reason: e.id,
+        );
+      }
+    },
+  );
+
+  testWidgets(
+    'actual composer opens matching fraction example and preserves draft on Back',
+    (t) async {
+      const draft = '1/3 + 1/4';
+      t.view.physicalSize = const Size(360, 760);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      await t.pumpWidget(
+        const MaterialApp(home: TextVisualizationScreen(initialText: draft)),
+      );
+      await t.pumpAndSettle();
+      Finder key(String name) => find.byKey(ValueKey(name));
+      Future<void> tap(Finder finder) async {
+        await reveal(t, finder);
+        await t.tap(finder);
+        await t.pumpAndSettle();
+      }
+
+      await tap(key('visualize-submit'));
+      expect(find.text('1/3 + 1/4 = 7/12'), findsOneWidget);
+      await t.pageBack();
+      await t.pumpAndSettle();
+      await tap(key('open-curriculum-examples'));
+      expect(
+        t.widget<TextField>(key('example-search')).controller!.text,
+        draft,
+      );
+      await reveal(t, key('example-count'));
+      expect(find.text('1 examples · 1 with model links'), findsOneWidget);
+      await reveal(t, key('example-g5-fractions'));
+      expect(find.text('Add unlike fractions'), findsOneWidget);
+      await t.pageBack();
+      await t.pumpAndSettle();
+      expect(
+        t.widget<TextField>(key('visualization-input')).controller!.text,
+        draft,
+      );
+      expect(t.takeException(), isNull);
+    },
+  );
+
   testWidgets('every model link is accepted by the actual composer', (t) async {
     for (final e in CurriculumExamples.entries.where((e) => e.hasModel)) {
       await t.pumpWidget(

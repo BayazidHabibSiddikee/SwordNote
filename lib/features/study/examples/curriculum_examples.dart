@@ -1,4 +1,5 @@
 import '../../canvas/domain/note_library.dart';
+import '../../science_lab/fraction_study.dart';
 
 part 'curriculum_examples_data.dart';
 
@@ -144,6 +145,27 @@ class CurriculumExamples {
           .replaceAll('×', '*')
           .replaceAll('÷', '/');
 
+  // Preserve both operands and operation; reduced equivalent fractions are
+  // not the identical exercise. Only parser-valid input qualifies.
+  static (FractionOperation, int, int, int?, int?)? _fractionKey(String text) {
+    if (!FractionStudy.looksLikeRequest(text)) return null;
+    try {
+      final f = FractionStudy.parse(text);
+      return (
+        f.operation,
+        f.a.numerator,
+        f.a.denominator,
+        f.b?.numerator,
+        f.b?.denominator,
+      );
+    } on FormatException {
+      return null;
+    }
+  }
+
+  static String _problemKey(String text) =>
+      normalizeNoteSearch(text).replaceFirst(RegExp(r'[.?!]$'), '').trim();
+
   /// Deterministic related-example search, not semantic question solving.
   /// Match exact model input or weighted title/keyword/phrase tokens. Do not
   /// invent a match for unrelated text or silently truncate long input.
@@ -167,13 +189,22 @@ class CurriculumExamples {
         .where((t) => RegExp(r'[a-z]').hasMatch(t) && t.length > 1)
         .toSet();
     final queryCompact = _compact(text);
+    final queryProblem = _problemKey(text);
+    final queryFraction = _fractionKey(text);
     final arithmetic = RegExp(
       r'^[-+]?\d+(?:\.\d+)?[+*/-]\d+(?:\.\d+)?(?:=[-+]?\d+(?:\.\d+)?)?$',
     ).hasMatch(queryCompact);
     final scores = <({CurriculumExample entry, int score})>[];
     for (final e in filtered) {
-      final exact =
+      final exactModel =
           e.modelInput != null && queryCompact == _compact(e.modelInput!);
+      final exactProblem =
+          queryProblem.isNotEmpty && queryProblem == _problemKey(e.problem);
+      final exactFraction =
+          queryFraction != null &&
+          e.modelInput != null &&
+          queryFraction == _fractionKey(e.modelInput!);
+      final exact = exactProblem || exactModel || exactFraction;
       final title = _words(e.title),
           tags = _words(e.keywords),
           problem = _words(e.problem),
@@ -183,8 +214,10 @@ class CurriculumExamples {
           arithmetic &&
           RegExp(r'(^|[^0-9.])' + RegExp.escape(queryCompact) + r'([^0-9.]|$)')
               .hasMatch(_compact(e.worked));
-      var score = exact
-              ? 100
+      var score = exactProblem
+              ? 300
+              : exact
+              ? 200
               : exactArithmetic
               ? 80
               : 0,

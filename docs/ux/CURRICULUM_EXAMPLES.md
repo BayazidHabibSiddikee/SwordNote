@@ -37,7 +37,11 @@ From Text to visualize choose **Find textbook-style examples**. Current
 written input is used as a search query, with no changes to original notebook
 ink or source. Filter by approximate learning level, subject or model link.
 Deterministic English keywords and exact known formula/arithmetic strings
-rank related exercises. Unmatched text explicitly returns no results; it
+rank related exercises. Normalized full-question matches also find worked-only
+prompts, and validated fraction requests match the same operation and original
+operands with or without the worksheet prefix (for example `1/3 + 1/4`).
+Different operations or isolated numbers do not count as exact matches.
+Unmatched text explicitly returns no results; it
 is not a general semantic solver, translation system or OCR model. Each
 example reveals a worked solution only when requested. An available linked
 model has an explicit request and any student-entered values/steps needed
