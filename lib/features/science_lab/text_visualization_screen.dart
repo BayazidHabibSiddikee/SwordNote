@@ -13,6 +13,8 @@ import 'visualization_request.dart';
 import 'recognized_candidates.dart';
 import 'written_math_problem.dart';
 import 'written_physics_problem.dart';
+import 'written_solve_problem.dart';
+import 'formula_solve_screen.dart';
 import 'written_chemistry_problem.dart';
 import 'written_measurement_problem.dart';
 import 'formula_engine.dart';
@@ -119,6 +121,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   CategoryCounts? _categoryCounts;
   WrittenMathProblem? _written;
   WrittenPhysicsProblem? _writtenPhysics;
+  WrittenSolveProblem? _writtenSolve;
   WrittenChemistryProblem? _writtenChemistry;
   WrittenMeasurementProblem? _writtenMeasurement;
   String? _error;
@@ -173,6 +176,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _categoryCounts = null;
     _written = null;
     _writtenPhysics = null;
+    _writtenSolve = null;
     _writtenChemistry = null;
     _writtenMeasurement = null;
     if (_text.text.length > 512) {
@@ -182,6 +186,15 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
+      return;
+    }
+    _writtenSolve = WrittenSolveProblem.tryParse(_text.text);
+    if (_writtenSolve != null) {
+      _error = null;
+      return;
+    }
+    if (WrittenSolveProblem.looksLikeRequest(_text.text)) {
+      _error = 'Use one supported equation with a single x, y or z and a numeric target, e.g. solve x² = 4.';
       return;
     }
     if (CategoryCounts.looksLikeRequest(_text.text)) {
@@ -567,14 +580,38 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _visualize({bool acceptWritten = false}) {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
+    final solving = acceptWritten ? _writtenSolve : null;
+    if (solving != null) {
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => FormulaSolveScreen(
+            model: solving.model,
+            axis: solving.unknown,
+            values: solving.values,
+            lower: solving.lower,
+            upper: solving.upper,
+            source: solving.formulaSource,
+            written: solving,
+            onSave: widget.onSaveExperiment,
+            allowApply: false,
+          ),
+        ),
+      );
+      return;
+    }
     final physics = acceptWritten ? _writtenPhysics : null;
     if (physics != null) {
       final axis = physics.model.variables.firstWhere(
         (v) => v.symbol == physics.axis,
       );
       final snapshot = FormulaSnapshot.capture(
-        source: physics.source, model: physics.model, values: physics.values,
-        axis: axis.symbol, domainMin: axis.min, domainMax: axis.max,
+        source: physics.source,
+        model: physics.model,
+        values: physics.values,
+        axis: axis.symbol,
+        domainMin: axis.min,
+        domainMax: axis.max,
       );
       FocusScope.of(context).unfocus();
       Navigator.of(context).push(
@@ -594,13 +631,17 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     if (chemistry != null) {
       final snapshot = chemistry.isConcentration
           ? ChemistrySnapshot.dilution(
-              source: chemistry.source, amount: chemistry.amount,
+              source: chemistry.source,
+              amount: chemistry.amount,
               amountUnit: chemistry.amountUnit,
-              initialVolume: chemistry.initialVolume!, initialUnit: chemistry.initialUnit!,
-              finalVolume: chemistry.finalVolume!, finalUnit: chemistry.finalUnit!,
+              initialVolume: chemistry.initialVolume!,
+              initialUnit: chemistry.initialUnit!,
+              finalVolume: chemistry.finalVolume!,
+              finalUnit: chemistry.finalUnit!,
             )
           : ChemistrySnapshot.composition(
-              source: chemistry.source, amount: chemistry.amount,
+              source: chemistry.source,
+              amount: chemistry.amount,
               amountUnit: chemistry.amountUnit,
             );
       FocusScope.of(context).unfocus();
@@ -609,12 +650,14 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
           builder: (_) => chemistry.isConcentration
               ? ConcentrationStudyScreen(
                   study: ConcentrationStudy(chemistry.composition),
-                  source: chemistry.source, initialSnapshot: snapshot,
+                  source: chemistry.source,
+                  initialSnapshot: snapshot,
                   onSave: widget.onSaveChemistry,
                 )
               : ChemicalCompositionScreen(
                   composition: chemistry.composition,
-                  source: chemistry.source, initialSnapshot: snapshot,
+                  source: chemistry.source,
+                  initialSnapshot: snapshot,
                   onSave: widget.onSaveChemistry,
                 ),
         ),
@@ -666,7 +709,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       );
       return;
     }
-    final fractions = _fractions ?? (acceptWritten ? _written?.fractions : null);
+    final fractions =
+        _fractions ?? (acceptWritten ? _written?.fractions : null);
     if (fractions != null) {
       final source = _text.text;
       FocusScope.of(context).unfocus();
@@ -681,7 +725,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       );
       return;
     }
-    final arithmetic = _arithmetic ?? (acceptWritten ? _written?.arithmetic : null);
+    final arithmetic =
+        _arithmetic ?? (acceptWritten ? _written?.arithmetic : null);
     if (arithmetic != null) {
       final source = _text.text;
       FocusScope.of(context).unfocus();
@@ -696,7 +741,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       );
       return;
     }
-    final uncertainty = _uncertainty ?? (acceptWritten ? _writtenMeasurement?.uncertainty : null);
+    final uncertainty =
+        _uncertainty ??
+        (acceptWritten ? _writtenMeasurement?.uncertainty : null);
     if (uncertainty != null) {
       final source = _text.text;
       FocusScope.of(context).unfocus();
@@ -711,7 +758,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       );
       return;
     }
-    final units = _units ?? (acceptWritten ? _writtenMeasurement?.conversion : null);
+    final units =
+        _units ?? (acceptWritten ? _writtenMeasurement?.conversion : null);
     if (units != null) {
       final source = _text.text;
       FocusScope.of(context).unfocus();
@@ -1160,7 +1208,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 const SizedBox(height: 4),
                                 const Text(
                                   'Validation checks the supported calculation, not whether the original writing was recognized correctly.',
-                                  key: ValueKey('calculation-validation-boundary'),
+                                  key: ValueKey(
+                                    'calculation-validation-boundary',
+                                  ),
                                 ),
                                 if (_usesBanglaNumerals) ...[
                                   const SizedBox(height: 8),
@@ -1276,6 +1326,43 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             ),
                           ),
                         ],
+                        if (_writtenSolve case final solving?) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            key: const ValueKey('written-solve-preview'),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppTheme.elevated,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  'Review interpreted solving question',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
+                                ),
+                                SelectableText(
+                                  solving.request,
+                                  key: const ValueKey('written-solve-request'),
+                                ),
+                                const Text(
+                                  'Review the unknown, target, fixed inputs and bounded interval. No missing physical quantities are inferred.',
+                                ),
+                                const SizedBox(height: 8),
+                                FilledButton.icon(
+                                  key: const ValueKey('open-written-solver'),
+                                  onPressed: () =>
+                                      _visualize(acceptWritten: true),
+                                  icon: const Icon(Icons.check_circle_outline),
+                                  label: const Text('Accept and open solver'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         if (_writtenMeasurement case final measurement?) ...[
                           const SizedBox(height: 8),
                           Container(
@@ -1288,21 +1375,34 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Text('Review interpreted measurement question',
-                                  style: Theme.of(context).textTheme.titleMedium),
+                                Text(
+                                  'Review interpreted measurement question',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
+                                ),
                                 Text(measurement.title),
                                 const SizedBox(height: 4),
                                 SelectableText(
                                   measurement.request,
-                                  key: const ValueKey('written-measurement-request'),
+                                  key: const ValueKey(
+                                    'written-measurement-request',
+                                  ),
                                 ),
-                                const Text('Check the quantity kind, case-sensitive units and stated uncertainties. A temperature reading is not a temperature change; standard uncertainty is not a tolerance.'),
+                                const Text(
+                                  'Check the quantity kind, case-sensitive units and stated uncertainties. A temperature reading is not a temperature change; standard uncertainty is not a tolerance.',
+                                ),
                                 const SizedBox(height: 8),
                                 FilledButton.icon(
-                                  key: const ValueKey('open-written-measurement-worksheet'),
-                                  onPressed: () => _visualize(acceptWritten: true),
+                                  key: const ValueKey(
+                                    'open-written-measurement-worksheet',
+                                  ),
+                                  onPressed: () =>
+                                      _visualize(acceptWritten: true),
                                   icon: const Icon(Icons.check_circle_outline),
-                                  label: const Text('Accept and open worksheet'),
+                                  label: const Text(
+                                    'Accept and open worksheet',
+                                  ),
                                 ),
                               ],
                             ),
@@ -1320,21 +1420,34 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Text('Review interpreted chemistry question',
-                                  style: Theme.of(context).textTheme.titleMedium),
+                                Text(
+                                  'Review interpreted chemistry question',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
+                                ),
                                 Text(chemistry.title),
                                 const SizedBox(height: 4),
                                 SelectableText(
                                   chemistry.request,
-                                  key: const ValueKey('written-chemistry-request'),
+                                  key: const ValueKey(
+                                    'written-chemistry-request',
+                                  ),
                                 ),
-                                const Text('Check formula case, amounts and units. This is theoretical arithmetic, not a lab procedure or proof of solubility.'),
+                                const Text(
+                                  'Check formula case, amounts and units. This is theoretical arithmetic, not a lab procedure or proof of solubility.',
+                                ),
                                 const SizedBox(height: 8),
                                 FilledButton.icon(
-                                  key: const ValueKey('open-written-chemistry-worksheet'),
-                                  onPressed: () => _visualize(acceptWritten: true),
+                                  key: const ValueKey(
+                                    'open-written-chemistry-worksheet',
+                                  ),
+                                  onPressed: () =>
+                                      _visualize(acceptWritten: true),
                                   icon: const Icon(Icons.check_circle_outline),
-                                  label: const Text('Accept and open worksheet'),
+                                  label: const Text(
+                                    'Accept and open worksheet',
+                                  ),
                                 ),
                               ],
                             ),
@@ -1352,20 +1465,33 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Text('Review interpreted physics question',
-                                  style: Theme.of(context).textTheme.titleMedium),
+                                Text(
+                                  'Review interpreted physics question',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
+                                ),
                                 Text(physics.model.title),
                                 const SizedBox(height: 4),
                                 SelectableText(
                                   physics.request,
-                                  key: const ValueKey('written-physics-request'),
+                                  key: const ValueKey(
+                                    'written-physics-request',
+                                  ),
                                 ),
-                                Text('Requested output: ${physics.model.output} (${physics.model.unit}). ${physics.model.description}'),
-                                const Text('Check the quantities, SI units and assumptions against the writing. No missing values are inferred.'),
+                                Text(
+                                  'Requested output: ${physics.model.output} (${physics.model.unit}). ${physics.model.description}',
+                                ),
+                                const Text(
+                                  'Check the quantities, SI units and assumptions against the writing. No missing values are inferred.',
+                                ),
                                 const SizedBox(height: 8),
                                 FilledButton.icon(
-                                  key: const ValueKey('open-written-physics-worksheet'),
-                                  onPressed: () => _visualize(acceptWritten: true),
+                                  key: const ValueKey(
+                                    'open-written-physics-worksheet',
+                                  ),
+                                  onPressed: () =>
+                                      _visualize(acceptWritten: true),
                                   icon: const Icon(Icons.check_circle_outline),
                                   label: const Text('Accept and open formula'),
                                 ),
@@ -1385,8 +1511,12 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Text('Review interpreted question',
-                                  style: Theme.of(context).textTheme.titleMedium),
+                                Text(
+                                  'Review interpreted question',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
+                                ),
                                 Text(interpretation.intent),
                                 const SizedBox(height: 4),
                                 SelectableText(
@@ -1398,10 +1528,15 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                 ),
                                 const SizedBox(height: 8),
                                 FilledButton.icon(
-                                  key: const ValueKey('open-written-math-worksheet'),
-                                  onPressed: () => _visualize(acceptWritten: true),
+                                  key: const ValueKey(
+                                    'open-written-math-worksheet',
+                                  ),
+                                  onPressed: () =>
+                                      _visualize(acceptWritten: true),
                                   icon: const Icon(Icons.check_circle_outline),
-                                  label: const Text('Accept and open worksheet'),
+                                  label: const Text(
+                                    'Accept and open worksheet',
+                                  ),
                                 ),
                               ],
                             ),
@@ -1470,6 +1605,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _geometry == null &&
                             _written == null &&
                             _writtenPhysics == null &&
+                            _writtenSolve == null &&
                             _writtenChemistry == null &&
                             _writtenMeasurement == null)
                           const Padding(

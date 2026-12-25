@@ -4,6 +4,7 @@ import 'formula_engine.dart';
 import 'formula_solve.dart';
 import 'formula_snapshot.dart';
 import 'solve_snapshot.dart';
+import 'written_solve_problem.dart';
 import 'experiment_snapshot.dart';
 import 'experiment_save_action.dart';
 import 'unit_conversion.dart';
@@ -27,6 +28,7 @@ class FormulaSolveScreen extends StatefulWidget {
     required this.upper,
     this.source,
     this.initialStudy,
+    this.written,
     this.onSave,
     this.allowApply = true,
   });
@@ -36,6 +38,7 @@ class FormulaSolveScreen extends StatefulWidget {
   final double lower, upper;
   final String? source;
   final SolveStudySnapshot? initialStudy;
+  final WrittenSolveProblem? written;
   final Future<void> Function(ExperimentSnapshot)? onSave;
   final bool allowApply;
 
@@ -44,11 +47,15 @@ class FormulaSolveScreen extends StatefulWidget {
 }
 
 class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
+  late final WrittenSolveProblem? _written =
+      widget.written ??
+      WrittenSolveProblem.tryParse(widget.initialStudy?.question ?? '');
   late final Map<String, double> _fixed = Map.unmodifiable(widget.values);
   late String _axis = widget.initialStudy?.unknown ?? widget.axis;
   late final _target = TextEditingController(
     text:
         widget.initialStudy?.target.toString() ??
+        _written?.target.toString() ??
         widget.model.evaluate(_fixed)?.toString() ??
         '',
   );
@@ -104,6 +111,7 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
             domainMax: widget.upper,
           ),
       unknown: _axis,
+      question: _written?.source,
       target: UnitConversion.parseNumber(_target.text),
       lower: UnitConversion.parseNumber(_lower.text),
       upper: UnitConversion.parseNumber(_upper.text),
@@ -140,6 +148,25 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
                   m.equation,
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
+                if (_written case final question?) ...[
+                  const SizedBox(height: 8),
+                  SelectableText(
+                    question.source,
+                    key: const ValueKey('solve-original-question'),
+                  ),
+                  const Text(
+                    'Original question stays unchanged. The target and interval below may be edited for further investigation.',
+                  ),
+                  TextButton(
+                    key: const ValueKey('solve-reset-question'),
+                    onPressed: () => setState(() {
+                      _target.text = question.target.toString();
+                      _lower.text = question.lower.toString();
+                      _upper.text = question.upper.toString();
+                    }),
+                    child: const Text('Reset to written question'),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 const Text(
                   'Choose one unknown and give the required output. Other inputs stay fixed at the values from your formula. This bounded solver supports linear/quadratic equations and a single quotient of them; it is not a general symbolic solver.',
@@ -165,9 +192,11 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
                             ),
                           ),
                       ],
-                      onChanged: (s) {
-                        if (s != null) _choose(s);
-                      },
+                      onChanged: _written != null
+                          ? null
+                          : (s) {
+                              if (s != null) _choose(s);
+                            },
                     ),
                   ),
                 ),

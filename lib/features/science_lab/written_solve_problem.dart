@@ -1,0 +1,137 @@
+import 'bangla_numerals.dart';
+import 'formula_engine.dart';
+import 'unit_conversion.dart';
+
+/// Reviewed, bounded equation-solving requests. Never infers missing fixed
+/// values, physical units, or an unknown from a multi-variable math expression.
+class WrittenSolveProblem {
+  WrittenSolveProblem._(
+    this.source,
+    this.formulaSource,
+    this.model,
+    this.unknown,
+    this.target,
+    Map<String, double> values,
+  ) : values = Map.unmodifiable(values);
+
+  final String source, formulaSource, unknown;
+  final FormulaModel model;
+  final double target;
+  final Map<String, double> values;
+  FormulaVariable get variable =>
+      model.variables.firstWhere((v) => v.symbol == unknown);
+  double get lower => variable.min;
+  double get upper => variable.max;
+  String get request =>
+      '${model.equation}\nSolve for $unknown · target ${model.output} = $target ${model.unit}\n'
+      '${model.variables.where((v) => v.symbol != unknown).map((v) => '${v.symbol} = ${values[v.symbol]} ${v.unit}').join(' · ')}'
+      '\nModel interval: $lower to $upper';
+
+  static bool looksLikeRequest(String source) =>
+      RegExp(r'^\s*solve\b', caseSensitive: false).hasMatch(source);
+  static const _number =
+      r'[+\-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+\-]?[0-9]+)?';
+  static const _n = r'([0-9]{1,6}(?:\.[0-9]{1,6})?)';
+  static const _acceleration = r'm/s(?:²|\^2)';
+
+  static WrittenSolveProblem? tryParse(String source) {
+    if (source.length > 256 ||
+        RegExp(r'[\r\n\x00-\x08\x0b-\x1f\x7f]').hasMatch(source))
+      return null;
+    final text = normalizeBanglaNumerals(source)
+        .trim()
+        .replaceAll('−', '-')
+        .replaceAll(RegExp(r'[ \t]+'), ' ');
+    WrittenSolveProblem? build(
+      String equation,
+      String unknown,
+      String rawTarget,
+      Map<String, String> fixed,
+      FormulaScene scene,
+    ) {
+      final model = FormulaParser().parse(equation).model;
+      if (model == null ||
+          model.scene != scene ||
+          !model.variables.any((v) => v.symbol == unknown) ||
+          fixed.length != model.variables.length - 1)
+        return null;
+      final values = Map<String, double>.of(model.samples);
+      for (final v in model.variables.where((v) => v.symbol != unknown)) {
+        final n = double.tryParse(fixed[v.symbol] ?? '');
+        if (n == null || !n.isFinite || n < v.min || n > v.max) return null;
+        values[v.symbol] = n;
+      }
+      try {
+        final target = UnitConversion.parseNumber(rawTarget);
+        if (model.rationalQuadratic(unknown, values) == null) return null;
+        return WrittenSolveProblem._(
+          source,
+          equation,
+          model,
+          unknown,
+          target,
+          values,
+        );
+      } on FormatException {
+        return null;
+      }
+    }
+
+    // Exact SI templates, with case-sensitive units and nonnegative magnitudes.
+    final prose = text.replaceFirst(RegExp(r'[.?]$'), '').trim();
+    RegExpMatch? match(String p) => RegExp('^$p\$').firstMatch(prose);
+    if (match(
+          '[Ff]ind the mass of an object with weight $_n N at gravitational acceleration $_n $_acceleration',
+        )
+        case final m?) {
+      return build('F=mg', 'm', m[1]!, {'g': m[2]!}, FormulaScene.weight);
+    }
+    if (match(
+          '[Ff]ind the acceleration of a $_n kg mass under a net force of $_n N',
+        )
+        case final m?) {
+      return build('F=ma', 'a', m[2]!, {'m': m[1]!}, FormulaScene.force);
+    }
+    if (match('[Ff]ind the speed of a $_n kg mass with kinetic energy $_n J')
+        case final m?) {
+      return build('K=1/2*m*v^2', 'v', m[2]!, {
+        'm': m[1]!,
+      }, FormulaScene.kinetic);
+    }
+    if (match(
+          '[Ff]ind the resistance of a resistor with voltage $_n V and current $_n A',
+        )
+        case final m?) {
+      return build('V=IR', 'R', m[1]!, {'I': m[2]!}, FormulaScene.circuit);
+    }
+
+    if (!looksLikeRequest(text)) return null;
+    final body = text
+        .replaceFirst(RegExp(r'^solve\s+', caseSensitive: false), '')
+        .trim();
+    final parts = body.split('=');
+    if (parts.length != 2) return null;
+    final left = parts[0].trim(), right = parts[1].trim();
+    final numeric = RegExp('^$_number\$');
+    // The expression must contain an actual symbol. Do not manufacture an
+    // unknown for constant equalities or treat units as variables.
+    final leftNumber = numeric.hasMatch(left),
+        rightNumber = numeric.hasMatch(right);
+    if (leftNumber == rightNumber) return null;
+    final expression = leftNumber ? right : left;
+    final target = leftNumber ? left : right;
+    // No free-form units, prose, hidden conditions or multiple symbols.
+    // Generic math parser supplies a bounded, unitless single-variable model.
+    if (!RegExp(r'^[xXyYzZ0-9+\-*/^(). ²³½×÷·]+$').hasMatch(expression) ||
+        !RegExp(r'[xXyYzZ]').hasMatch(expression))
+      return null;
+    final equation = 'result=$expression';
+    final model = FormulaParser().parse(equation).model;
+    if (model == null ||
+        model.scene != FormulaScene.generic ||
+        model.variables.length != 1)
+      return null;
+    final unknown = model.variables.single.symbol;
+    return build(equation, unknown, target, {}, FormulaScene.generic);
+  }
+}

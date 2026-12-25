@@ -1,0 +1,341 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:swordnote/features/science_lab/written_solve_problem.dart';
+import 'package:swordnote/features/science_lab/formula_solve.dart';
+import 'package:swordnote/features/science_lab/formula_snapshot.dart';
+import 'package:swordnote/features/science_lab/solve_snapshot.dart';
+import 'package:swordnote/features/science_lab/experiment_snapshot.dart';
+import 'package:swordnote/features/science_lab/recognized_candidates.dart';
+import 'package:swordnote/features/science_lab/study_report.dart';
+import 'package:swordnote/features/science_lab/visual_study_library_screen.dart';
+import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
+
+import 'chemical_composition_screen_test.dart' show reveal;
+
+import 'package:swordnote/features/archive/domain/study_archive.dart';
+import 'package:swordnote/features/study/domain/study_search.dart';
+
+import '../integration/learning_workspace_test.dart' show openHost, makeNote;
+
+FormulaSolveResult solve(WrittenSolveProblem q) => FormulaSolver.solve(
+  model: q.model,
+  axis: q.unknown,
+  values: q.values,
+  target: q.target,
+  lower: q.lower,
+  upper: q.upper,
+);
+ExperimentSnapshot snapshot(WrittenSolveProblem q, {double? target}) =>
+    ExperimentSnapshot.solve(
+      study: SolveStudySnapshot.capture(
+        formula: FormulaSnapshot.capture(
+          source: q.formulaSource,
+          model: q.model,
+          values: q.values,
+          axis: q.unknown,
+          domainMin: q.lower,
+          domainMax: q.upper,
+        ),
+        unknown: q.unknown,
+        target: target ?? q.target,
+        lower: q.lower,
+        upper: q.upper,
+        question: q.source,
+      ),
+    );
+Finder key(String k) => find.byKey(ValueKey(k));
+Future<void> tap(WidgetTester t, Finder f) async {
+  await reveal(t, f);
+  await t.tap(f);
+  await t.pumpAndSettle();
+}
+
+void main() {
+  test('written source survives owner-scoped archive and search', () async {
+    const source = 'Find the speed of a 3 kg mass with kinetic energy 24 J';
+    final saved = snapshot(WrittenSolveProblem.tryParse(source)!, target: 54);
+    final repo = await openHost();
+    await repo.save(makeNote('inverse', 'Physics notebook', 'alice'));
+    await repo.saveExperimentPin('inverse', 'alice', saved);
+    expect(await repo.listFormulaPins('inverse', 'bob'), isEmpty);
+    final archive = await repo.archive.capture('alice');
+    await repo.archive.restore(StudyArchive.parse(archive.bytes), 'bob');
+    final restored = (await repo.listNotesForUser('bob')).single;
+    final pin = (await repo.listFormulaPins(restored.id, 'bob')).single;
+    final study = pin.experimentSnapshot!.solve!;
+    expect(study.question, source);
+    expect(study.target, 54);
+    expect(study.result.solutions.single.value, 6);
+    expect(study.formula.values['m'], 3);
+    final search = await StudySearch(repo).run(
+      'kinetic energy 24 J',
+      'bob',
+      current: () => true,
+      kind: StudyMatchKind.visual,
+    );
+    expect(search!.matches.single.noteId, restored.id);
+    expect(
+      StudyReport.fromPin(pin)!.evidence,
+      contains('Original input: $source'),
+    );
+  });
+
+  testWidgets('written physics review uses given mass and energy with units', (
+    t,
+  ) async {
+    const source = 'Find the speed of a 3 kg mass with kinetic energy 24 J';
+    final saved = <ExperimentSnapshot>[];
+    await t.pumpWidget(
+      MaterialApp(
+        home: TextVisualizationScreen(
+          initialText: source,
+          onSaveExperiment: (s) async => saved.add(s),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await tap(t, key('open-written-solver'));
+    expect(t.widget<TextField>(key('solve-target')).controller!.text, '24.0');
+    expect(
+      t.widget<DropdownButton<String>>(key('solve-unknown')).onChanged,
+      isNull,
+    );
+    await reveal(t, key('solve-root-0'));
+    expect(t.widget<SelectableText>(key('solve-root-0')).data, 'v ≈ 4.0 m/s');
+    await tap(t, key('save-experiment-study'));
+    expect(saved.single.source, source);
+    expect(saved.single.solve!.formula.values['m'], 3);
+    expect(t.takeException(), isNull);
+  });
+
+  test(
+    'written math preserves operands, signed targets, direction, Bangla digits',
+    () {
+      for (final (source, roots) in [
+        ('solve x² = 4', [-2.0, 2.0]),
+        ('Solve 2x+3 = 7', [2.0]),
+        ('solve ৪ = y²', [-2.0, 2.0]),
+        ('solve z = -3', [-3.0]),
+        ('solve (x-1)^2=0', [1.0]),
+        ('solve 1/x = 2', [0.5]),
+        ('solve x² = -1', <double>[]),
+        ('solve x²-1 = 1e0', [-1.4142135623730951, 1.4142135623730951]),
+      ]) {
+        final q = WrittenSolveProblem.tryParse(source)!;
+        expect(q.source, source);
+        final result = solve(q);
+        expect(result.solutions.length, roots.length, reason: source);
+        for (var i = 0; i < roots.length; i++) {
+          expect(
+            result.solutions[i].value,
+            closeTo(roots[i], 1e-10),
+            reason: source,
+          );
+        }
+        if (roots.isEmpty) expect(result.status, FormulaSolveStatus.none);
+      }
+      final i = WrittenSolveProblem.tryParse('solve x-x=0')!;
+      expect(solve(i).status, FormulaSolveStatus.identity);
+    },
+  );
+
+  test('physics quantities retain actual fixed inputs and SI output, no guessed defaults', () {
+    for (final (source, unknown, unit, value) in [
+      (
+        'Find the mass of an object with weight 98.1 N at gravitational acceleration 9.81 m/s²',
+        'm',
+        'kg',
+        10.0,
+      ),
+      (
+        'Find the acceleration of a 3 kg mass under a net force of 12 N',
+        'a',
+        'm/s²',
+        4.0,
+      ),
+      (
+        'Find the speed of a 3 kg mass with kinetic energy 24 J',
+        'v',
+        'm/s',
+        4.0,
+      ),
+      (
+        'Find the resistance of a resistor with voltage 10 V and current 2 A',
+        'R',
+        'Ω',
+        5.0,
+      ),
+    ]) {
+      final q = WrittenSolveProblem.tryParse(source)!;
+      expect(q.unknown, unknown);
+      expect(q.variable.unit, unit);
+      expect(solve(q).solutions.single.value, closeTo(value, 1e-10));
+      expect(snapshot(q).source, source);
+    }
+  });
+
+  test('unsupported equations and ambiguous or incomplete questions never get a default answer', () {
+    for (final source in [
+      'solve 4=4',
+      'solve x+y=4',
+      'solve x^3=8',
+      'solve sin(x)=0',
+      'solve x²=4 and x>0',
+      'solve x² = 4 kg',
+      'solve x² = 4 = 5',
+      'solve x = 2\nx = 3',
+      'solve x=1e-99',
+      'solve x=NaN',
+      'solve xy=4',
+      'solve 1 2x=4',
+      'solve x* = 4',
+      'Find the mass of an object with weight 98.1 N',
+      'Find the resistance of a resistor with voltage 10 V and current 2 mA',
+      'Find the resistance of a resistor with voltage 10 V and current 200 A',
+      'Find the speed of a 3 kg mass with kinetic energy -24 J',
+    ]) {
+      expect(WrittenSolveProblem.tryParse(source), isNull, reason: source);
+    }
+    expect(
+      recognizedCandidates(
+        'Notes\nFind the speed of a 3 kg mass with kinetic energy 24 J\nsolve x² = 4',
+      ).map((c) => c.lineNumber),
+      [2, 3],
+    );
+  });
+
+  test('snapshot preserves original question and independently recomputes edited target; rejects mismatch', () {
+    final q = WrittenSolveProblem.tryParse('solve x² = 4')!;
+    final s = snapshot(q, target: 9);
+    final decoded = ExperimentSnapshot.decode(s.encode());
+    expect(decoded.source, q.source);
+    expect(decoded.solve!.formula.source, q.formulaSource);
+    expect(decoded.solve!.question, q.source);
+    expect(decoded.solve!.result.solutions.map((r) => r.value), [-3, 3]);
+    final report = StudyReport.fromPin(
+      SavedFormulaPin(
+        id: 'saved',
+        payload: s.encode(),
+        createdAt: DateTime.utc(2026),
+      ),
+    )!;
+    expect(report.evidence, contains('Target: 9.0'));
+    final raw = jsonDecode(s.encode()) as Map<String, dynamic>;
+    for (final edits in [
+      {'source': 'solve z² = 4'},
+      {'source': 'solve x+3 = 4'},
+      {'source': 'unrelated note'},
+      {'unknown': 'z'},
+    ]) {
+      expect(
+        () => ExperimentSnapshot.decode(jsonEncode({...raw, ...edits})),
+        throwsFormatException,
+      );
+    }
+    final physical = WrittenSolveProblem.tryParse(
+      'Find the speed of a 3 kg mass with kinetic energy 24 J',
+    )!;
+    final rawPhysical =
+        jsonDecode(snapshot(physical).encode()) as Map<String, dynamic>;
+    expect(
+      () => ExperimentSnapshot.decode(
+        jsonEncode({
+          ...rawPhysical,
+          'source': 'Find the speed of a 4 kg mass with kinetic energy 24 J',
+        }),
+      ),
+      throwsFormatException,
+    );
+  });
+
+  testWidgets(
+    'written question review opens actual target, save reopen and reset do not change draft',
+    (t) async {
+      t.view.physicalSize = const Size(360, 760);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      const source = 'solve x² = ৪';
+      final pins = <SavedFormulaPin>[];
+      await t.pumpWidget(
+        MaterialApp(
+          home: VisualStudyLibraryScreen(
+            noteTitle: 'Solving',
+            initialText: source,
+            load: () async => List.of(pins),
+            save: (_) async => throw StateError('Wrong route'),
+            saveExperiment: (s) async => pins.add(
+              SavedFormulaPin(
+                id: 's',
+                payload: s.encode(),
+                createdAt: DateTime.utc(2026),
+              ),
+            ),
+            remove: (id) async => pins.removeWhere((p) => p.id == id),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await tap(t, find.text('New visualization'));
+      await reveal(t, key('written-solve-preview'));
+      expect(
+        t.widget<SelectableText>(key('written-solve-request')).data,
+        contains('4.0'),
+      );
+      await tap(t, key('open-written-solver'));
+      expect(t.widget<TextField>(key('solve-target')).controller!.text, '4.0');
+      expect(
+        t.widget<SelectableText>(key('solve-original-question')).data,
+        source,
+      );
+      await reveal(t, key('solve-root-1'));
+      expect(t.widget<SelectableText>(key('solve-root-1')).data, 'x ≈ 2.0');
+      await reveal(t, key('solve-target'));
+      await t.enterText(key('solve-target'), '9');
+      t.testTextInput.hide();
+      await t.pumpAndSettle();
+      await tap(t, key('save-experiment-study'));
+      expect(
+        pins.single.experimentSnapshot!.solve!.result.solutions.map(
+          (r) => r.value,
+        ),
+        [-3, 3],
+      );
+      await t.pageBack();
+      await t.pumpAndSettle();
+      expect(
+        t.widget<TextField>(key('visualization-input')).controller!.text,
+        source,
+      );
+      await t.pageBack();
+      await t.pumpAndSettle();
+      await tap(t, find.text('Equation solving study'));
+      expect(t.widget<TextField>(key('solve-target')).controller!.text, '9.0');
+      await tap(t, key('solve-reset-question'));
+      expect(t.widget<TextField>(key('solve-target')).controller!.text, '4.0');
+      expect(pins.single.experimentSnapshot!.solve!.target, 9);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'editing unsupported written question clears review instead of plotting as a formula',
+    (t) async {
+      await t.pumpWidget(
+        const MaterialApp(
+          home: TextVisualizationScreen(initialText: 'solve x²=4'),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(key('open-written-solver'), findsOneWidget);
+      await reveal(t, key('visualization-input'));
+      await t.enterText(key('visualization-input'), 'solve x+y=4');
+      await t.pumpAndSettle();
+      expect(key('open-written-solver'), findsNothing);
+      expect(t.widget<FilledButton>(key('visualize-submit')).onPressed, isNull);
+    },
+  );
+}

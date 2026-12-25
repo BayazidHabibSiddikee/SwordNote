@@ -160,7 +160,7 @@ class ExperimentSnapshot {
   );
 
   factory ExperimentSnapshot.solve({required SolveStudySnapshot study}) =>
-      ExperimentSnapshot._(source: study.formula.source, solve: study);
+      ExperimentSnapshot._(source: study.source, solve: study);
 
   factory ExperimentSnapshot.integral({required IntegralStudySnapshot study}) =>
       ExperimentSnapshot._(source: study.formula.source, integral: study);
@@ -780,11 +780,12 @@ class ExperimentSnapshot {
     if (worksheet == 'formulaSolve') {
       final formula = IntegralStudySnapshot.decodeFormula(data['formula']);
       final unknown = data['unknown'];
-      if (formula.source != source || unknown is! String) invalid();
+      if (unknown is! String) invalid();
       return ExperimentSnapshot.solve(
         study: SolveStudySnapshot.capture(
           formula: formula,
           unknown: unknown,
+          question: source == formula.source ? null : source,
           target: number('target'),
           lower: number('lower'),
           upper: number('upper'),
