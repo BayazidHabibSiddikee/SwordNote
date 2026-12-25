@@ -1071,6 +1071,11 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                     ),
                                   ],
                                 ),
+                                const SizedBox(height: 4),
+                                const Text(
+                                  'Validation checks the supported calculation, not whether the original writing was recognized correctly.',
+                                  key: ValueKey('calculation-validation-boundary'),
+                                ),
                                 if (_usesBanglaNumerals) ...[
                                   const SizedBox(height: 8),
                                   Text(
