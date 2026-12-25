@@ -1,6 +1,8 @@
 import '../canvas/models/study_content.dart';
 import '../study/data_analysis/data_study.dart';
 import 'atomic_weight_reference.dart';
+import 'balance_derivation.dart';
+import 'written_solve_problem.dart';
 import 'concentration_study.dart';
 import 'formula_snapshot.dart';
 import 'saved_study_index.dart';
@@ -181,6 +183,12 @@ class StudyReport {
       source = experiment.source;
       final s = experiment.solve!, f = s.formula;
       final v = f.model.variables.firstWhere((v) => v.symbol == s.unknown);
+      final derivation = BalanceDerivation.tryBuild(
+        problem: WrittenSolveProblem.tryParse(s.question ?? ''),
+        result: s.result,
+        lower: s.lower,
+        upper: s.upper,
+      );
       lines.addAll([
         'Equation: ${f.model.equation}',
         'Unknown: ${s.unknown} ${v.unit}'.trimRight(),
@@ -202,6 +210,7 @@ class StudyReport {
         for (final r in s.result.solutions)
           '${s.unknown} ≈ ${r.value} ${v.unit}; check ${f.model.output} ≈ ${r.output} ${f.model.unit}'
               .trimRight(),
+        if (derivation != null) ...derivation.reportLines,
         'Assumptions: bounded real numerical solving for structurally recognized quadratic/linear equations or one quotient; not a general symbolic proof. No alternative is applied automatically.',
       ]);
     } else if (experiment != null && experiment.isIntegral) {

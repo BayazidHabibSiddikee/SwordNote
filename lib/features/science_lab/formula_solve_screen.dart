@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'balance_derivation.dart';
 import 'formula_engine.dart';
 import 'formula_solve.dart';
 import 'formula_solve_graph.dart';
@@ -54,6 +55,7 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
       WrittenSolveProblem.tryParse(widget.initialStudy?.question ?? '');
   late final Map<String, double> _fixed = Map.unmodifiable(widget.values);
   bool _fitGraph = false;
+  bool _showAlgebra = false;
   late String _axis = widget.initialStudy?.unknown ?? widget.axis;
   late final _target = TextEditingController(
     text:
@@ -146,6 +148,14 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
     } on FormatException catch (e) {
       solved = FormulaSolveResult(FormulaSolveStatus.invalid, e.message);
     }
+    final derivation = graph == null
+        ? null
+        : BalanceDerivation.tryBuild(
+            problem: _written,
+            result: solved,
+            lower: graph.lower,
+            upper: graph.upper,
+          );
     return Scaffold(
       appBar: AppBar(title: const Text('Solve for an unknown')),
       body: SafeArea(
@@ -297,6 +307,59 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
                     ),
                   ),
                 ),
+                if (derivation != null)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          OutlinedButton.icon(
+                            key: const ValueKey('solve-algebra-steps'),
+                            icon: Icon(
+                              _showAlgebra
+                                  ? Icons.expand_less
+                                  : Icons.expand_more,
+                            ),
+                            label: Text(
+                              _showAlgebra
+                                  ? 'Hide algebraic steps'
+                                  : 'Show algebraic steps',
+                            ),
+                            onPressed: () =>
+                                setState(() => _showAlgebra = !_showAlgebra),
+                          ),
+                          const Text(
+                            'Exact transformations, then interval verification',
+                          ),
+                          if (_showAlgebra)
+                            for (final (i, step) in derivation.steps.indexed)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 12),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text(
+                                      '${i + 1}. ${step.title}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium,
+                                    ),
+                                    SelectableText(
+                                      step.expression,
+                                      key: ValueKey(
+                                        'solve-algebra-expression-$i',
+                                      ),
+                                    ),
+                                    Text(step.explanation),
+                                  ],
+                                ),
+                              ),
+                        ],
+                      ),
+                    ),
+                  ),
                 if (graph != null &&
                     solved.status != FormulaSolveStatus.invalid)
                   FormulaSolveGraphView(
