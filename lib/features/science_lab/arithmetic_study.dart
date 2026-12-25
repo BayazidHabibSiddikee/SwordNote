@@ -1,3 +1,5 @@
+import 'bangla_numerals.dart';
+
 enum ArithmeticOperation {
   add('+', 'Add'),
   subtract('−', 'Subtract'),
@@ -53,9 +55,9 @@ class ArithmeticStudy {
     r'^\s*\d{1,3}\s*[+−\-×x*÷]\s*\d{1,3}(?:\s*=\s*\d{1,3})?\s*$',
   );
   static bool looksLikeRequest(String text) =>
-      _explicit.hasMatch(text) || _bare.hasMatch(text);
+      _explicit.hasMatch(text) || _bare.hasMatch(normalizeBanglaNumerals(text));
   static int parseNumber(String raw) {
-    final text = raw.trim();
+    final text = normalizeBanglaNumerals(raw).trim();
     if (!RegExp(r'^\d{1,3}$').hasMatch(text))
       throw const FormatException('Enter a whole number from 0 to 100.');
     final n = int.parse(text);
@@ -69,7 +71,7 @@ class ArithmeticStudy {
       throw const FormatException(
         'Use Arithmetic: 8 + 4, or a single whole-number operation.',
       );
-    final body = text.replaceFirst(_explicit, '');
+    final body = normalizeBanglaNumerals(text).replaceFirst(_explicit, '');
     final m = RegExp(
       r'^\s*(\d{1,3})\s*([+−\-×x*÷/])\s*(\d{1,3})(?:\s*=\s*(\d{1,3}))?\s*$',
     ).firstMatch(body);

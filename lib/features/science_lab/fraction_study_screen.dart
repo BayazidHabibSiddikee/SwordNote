@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'fraction_study.dart';
+import 'bangla_numerals.dart';
 import 'experiment_snapshot.dart';
 import 'experiment_save_action.dart';
 
@@ -41,7 +42,7 @@ class _FractionStudyScreenState extends State<FractionStudyScreen> {
   }
 
   int _integer(TextEditingController c) {
-    final s = c.text.trim();
+    final s = normalizeBanglaNumerals(c.text).trim();
     if (!RegExp(r'^\d{1,2}$').hasMatch(s))
       throw const FormatException('Enter a whole number from 0 to 12.');
     return int.parse(s);

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:swordnote/core/theme/theme.dart';
 
 import 'formula_engine.dart';
+import 'bangla_numerals.dart';
 import 'formula_change.dart';
 import 'formula_change_screen.dart';
 import 'formula_integral_screen.dart';
@@ -85,7 +86,9 @@ class _FormulaVisualizationScreenState
   }
 
   void _exact(FormulaVariable v, String text) {
-    final value = double.tryParse(text.trim());
+    final value = double.tryParse(
+      normalizeBanglaNumerals(text).trim().replaceAll('−', '-'),
+    );
     setState(() {
       if (value == null || !value.isFinite || value < v.min || value > v.max) {
         _errors[v.symbol] = 'Use ${_number(v.min)} to ${_number(v.max)}';

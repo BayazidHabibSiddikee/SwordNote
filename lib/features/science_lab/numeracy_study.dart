@@ -1,3 +1,5 @@
+import 'bangla_numerals.dart';
+
 /// Exact, bounded decimal and proportional reasoning. All input digits are
 /// retained; only diagram proportions use floating-point values.
 enum NumeracyOperation {
@@ -187,15 +189,18 @@ class NumeracyStudy {
     '^$_n\\s*%\\s+of\\s+$_n\$',
     caseSensitive: false,
   );
-  static String _clean(String source) => source
-      .trim()
-      .replaceFirst(RegExp(r'^find\s+', caseSensitive: false), '')
-      .replaceFirst(RegExp(r'[.?]$'), '')
-      .trim();
+  static final _writtenComparison = RegExp('^$_n\\s*([<>=])\\s*$_n\$');
+  static String _clean(String source) =>
+      normalizeBanglaNumerals(source)
+          .trim()
+          .replaceFirst(RegExp(r'^find\s+', caseSensitive: false), '')
+          .replaceFirst(RegExp(r'[.?]$'), '')
+          .trim();
   static bool looksLikeRequest(String source) {
     final t = _clean(source);
     return _prefix.hasMatch(t) ||
         _percent.hasMatch(t) ||
+        _writtenComparison.hasMatch(t) ||
         (_multiply.hasMatch(t) && t.contains('.'));
   }
 
@@ -224,6 +229,20 @@ class NumeracyStudy {
             );
     }
 
+    final comparison = _writtenComparison.firstMatch(body);
+    if (comparison != null && (prefix == null || prefix.contains('decimal'))) {
+      final study = NumeracyStudy(
+        operation: NumeracyOperation.compare,
+        a: comparison[1]!,
+        b: comparison[3]!,
+      );
+      if (comparison[2] != study.relation) {
+        throw FormatException(
+          'The written comparison does not match the calculation. Review ${study.equation}, or use Decimal: compare the two numbers.',
+        );
+      }
+      return study;
+    }
     NumeracyStudy? result;
     if (prefix?.contains('decimal') == true) {
       result =

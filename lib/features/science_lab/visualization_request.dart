@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'science_models.dart';
 
 enum VisualizationKind { projectile, pendulum, molecule, reaction }
@@ -211,9 +212,8 @@ class BalancedReaction {
         final atoms = <String>[];
         var offset = 0;
         while (offset < formula.length) {
-          final element = RegExp(
-            r'([A-Z][a-z]?)(\d{0,2})',
-          ).matchAsPrefix(formula, offset);
+          final element = RegExp(r'([A-Z][a-z]?)(\d{0,2})')
+              .matchAsPrefix(formula, offset);
           if (element == null || !_elements.contains(element[1])) {
             throw const FormatException(
               'Unknown or unsupported chemical symbol. Preserve formula capitalization.',
@@ -332,6 +332,14 @@ class VisualizationParser {
   ];
 
   VisualizationParseResult parse(String input) {
+    // This older English prose parser extracts numeric values and could
+    // otherwise ignore unrecognized Bangla words or extra Bangla digits.
+    // Only the specifically validated math worksheets support those digits.
+    if (RegExp(r'[\u0980-\u09FF]').hasMatch(input)) {
+      return const VisualizationParseResult.failure(
+        'Bangla prose and numerals in this science request are not supported yet. Use an explicit supported math equation, or English science wording and digits.',
+      );
+    }
     final raw = _asciiDigits(input.trim());
     if (raw.isEmpty)
       return const VisualizationParseResult.failure(
@@ -393,9 +401,9 @@ class VisualizationParser {
           'This model supports ideal Earth gravity and level-ground launches or small-angle pendulums only. Remove unsupported conditions.',
         );
       }
-      final angleMatches = RegExp(
-        r'(-?\d+(?:\.\d+)?)\s*(?:°|degrees?\b|deg\b)',
-      ).allMatches(text).toList();
+      final angleMatches = RegExp(r'(-?\d+(?:\.\d+)?)\s*(?:°|degrees?\b|deg\b)')
+          .allMatches(text)
+          .toList();
       if (angleMatches.length != 1)
         return const VisualizationParseResult.failure(
           'Specify exactly one angle in degrees.',

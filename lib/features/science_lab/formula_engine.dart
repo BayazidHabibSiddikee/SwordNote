@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:math_expressions/math_expressions.dart';
 
+import 'bangla_numerals.dart';
+
 enum FormulaScene {
   weight,
   force,
@@ -479,7 +481,7 @@ class FormulaParser {
   ];
 
   bool looksLikeFormula(String input) {
-    final s = input.trim().replaceFirst(
+    final s = normalizeBanglaNumerals(input).trim().replaceFirst(
       RegExp(r'^(?:plot|graph|visualize|show)\s+', caseSensitive: false),
       '',
     );
@@ -493,7 +495,7 @@ class FormulaParser {
         null,
         'Keep one explicit formula under 160 characters.',
       );
-    var s = input.trim().replaceFirst(
+    var s = normalizeBanglaNumerals(input).trim().replaceFirst(
       RegExp(r'^(?:plot|graph|visualize|show)\s+', caseSensitive: false),
       '',
     );

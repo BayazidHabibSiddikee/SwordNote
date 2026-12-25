@@ -1,3 +1,5 @@
+import 'bangla_numerals.dart';
+
 /// Exact, bounded nonnegative rational arithmetic for a visual worksheet.
 /// A part is always a fraction of one common whole.
 enum FractionOperation {
@@ -89,15 +91,20 @@ class FractionStudy {
   static final _prefix = RegExp(r'^\s*fractions?\s*:', caseSensitive: false);
   static const _pair = r'(\d{1,3})\s*/\s*(\d{1,3})';
   static final _binary = RegExp('^\\s*$_pair\\s*([+−-])\\s*$_pair\\s*\$');
-  static bool looksLikeRequest(String text) =>
-      _prefix.hasMatch(text) ||
-      _binary.hasMatch(text) ||
-      RegExp('^$_pair\$').hasMatch(text.trim());
+  static bool looksLikeRequest(String text) {
+    final normalized = normalizeBanglaNumerals(text);
+    return _prefix.hasMatch(normalized) ||
+        _binary.hasMatch(normalized) ||
+        RegExp('^$_pair\$').hasMatch(normalized.trim());
+  }
+
   factory FractionStudy.parse(String source) {
     if (source.length > 128 || !looksLikeRequest(source)) {
       throw const FormatException('Use Fraction: 3/8 or Fraction: 1/3 + 1/4.');
     }
-    final text = source.replaceFirst(_prefix, '').trim();
+    final text = normalizeBanglaNumerals(source)
+        .replaceFirst(_prefix, '')
+        .trim();
     StudyFraction read(RegExpMatch m, int i) =>
         StudyFraction(int.parse(m[i]!), int.parse(m[i + 1]!));
     final single = RegExp('^$_pair\$').firstMatch(text);

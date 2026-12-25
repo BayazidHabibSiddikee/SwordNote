@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'experiment_snapshot.dart';
 import 'experiment_save_action.dart';
 import 'geometry_study.dart';
+import 'bangla_numerals.dart';
 
 class GeometryStudyScreen extends StatefulWidget {
   const GeometryStudyScreen({
@@ -34,7 +35,7 @@ class _GeometryStudyScreenState extends State<GeometryStudyScreen> {
   }
 
   double _read(TextEditingController c) {
-    final text = c.text.trim();
+    final text = normalizeBanglaNumerals(c.text).trim();
     if (!RegExp(r'^\d{1,4}(?:\.\d{1,6})?$').hasMatch(text))
       throw const FormatException('Enter a nonnegative decimal number.');
     return double.parse(text);

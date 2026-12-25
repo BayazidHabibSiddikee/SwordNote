@@ -53,3 +53,13 @@ explicitly imported Stage 74 stroke batches through English `en` or Bangla
 Exact candidate and code-point scoring are separate from scientific routing.
 The device must perform actual recognition to obtain measurements. No training
 or ordinary notebook recognition changes have occurred.
+
+## Stage 76: Bangla numerals in reviewed math
+
+[Digit routing](BANGLA_NUMERAL_ROUTING.md) adds an explicit calculation copy
+for supported math worksheets and curriculum search. Original source and
+recognized text stay unchanged; exact recognition scoring remains separate.
+Before choosing a fine-tune, compare the fixed-area Stage 75 replay against
+the actual notebook's padded bounding-box preprocessing using identical
+reviewed strokes, installed model and device. Verify whole-page versus
+selected-line preprocessing separately.

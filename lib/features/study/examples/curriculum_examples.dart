@@ -1,5 +1,6 @@
 import '../../canvas/domain/note_library.dart';
 import '../../science_lab/fraction_study.dart';
+import '../../science_lab/bangla_numerals.dart';
 import '../../science_lab/numeracy_study.dart';
 import '../../science_lab/category_counts.dart';
 
@@ -137,12 +138,12 @@ class CurriculumExamples {
   };
   static Set<String> _words(String raw) =>
       RegExp(r'[a-z0-9]+')
-          .allMatches(normalizeNoteSearch(raw))
+          .allMatches(normalizeNoteSearch(normalizeBanglaNumerals(raw)))
           .map((m) => m[0]!)
           .where((t) => !_stop.contains(t))
           .toSet();
   static String _compact(String raw) =>
-      normalizeNoteSearch(raw)
+      normalizeNoteSearch(normalizeBanglaNumerals(raw))
           .replaceAll(RegExp(r'\s+'), '')
           .replaceAll('×', '*')
           .replaceAll('÷', '/');
@@ -196,7 +197,9 @@ class CurriculumExamples {
   }
 
   static String _problemKey(String text) =>
-      normalizeNoteSearch(text).replaceFirst(RegExp(r'[.?!]$'), '').trim();
+      normalizeNoteSearch(normalizeBanglaNumerals(text))
+          .replaceFirst(RegExp(r'[.?!]$'), '')
+          .trim();
 
   /// Deterministic related-example search, not semantic question solving.
   /// Match exact model input or weighted title/keyword/phrase tokens. Do not

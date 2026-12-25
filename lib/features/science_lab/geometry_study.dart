@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'bangla_numerals.dart';
+
 enum GeometryKind {
   rectangle('Rectangle'),
   rightTriangle('Right triangle'),
@@ -73,7 +75,9 @@ class GeometryStudy {
       throw const FormatException(
         'Use Geometry: rectangle 7 cm by 4 cm, or another supported shape.',
       );
-    final text = source.replaceFirst(_prefix, '').trim();
+    final text = normalizeBanglaNumerals(source)
+        .replaceFirst(_prefix, '')
+        .trim();
     final pair = RegExp(
       '^(rectangle|right triangle)\\s+$_num\\s*cm\\s+by\\s+$_num\\s*cm\$',
       caseSensitive: false,

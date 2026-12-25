@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'arithmetic_study.dart';
+import 'bangla_numerals.dart';
 import 'experiment_snapshot.dart';
 import 'experiment_save_action.dart';
 
@@ -32,7 +33,7 @@ class _ArithmeticStudyScreenState extends State<ArithmeticStudyScreen> {
   }
 
   void _step(TextEditingController c, int amount) {
-    final value = int.tryParse(c.text);
+    final value = int.tryParse(normalizeBanglaNumerals(c.text));
     if (value == null) return;
     setState(() => c.text = (value + amount).clamp(0, 100).toString());
   }

@@ -12,6 +12,7 @@ import 'science_lab_screen.dart';
 import 'visualization_request.dart';
 import 'recognized_candidates.dart';
 import 'formula_engine.dart';
+import 'bangla_numerals.dart';
 import 'formula_visualization_screen.dart';
 import 'formula_snapshot.dart';
 import 'chemical_composition.dart';
@@ -114,6 +115,14 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   CategoryCounts? _categoryCounts;
   String? _error;
   VisualizationRequest? _request;
+
+  bool get _usesBanglaNumerals =>
+      (_formula != null ||
+          _numeracy != null ||
+          _fractions != null ||
+          _arithmetic != null ||
+          _geometry != null) &&
+      normalizeBanglaNumerals(_text.text) != _text.text;
 
   @override
   void initState() {
@@ -1062,6 +1071,18 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                     ),
                                   ],
                                 ),
+                                if (_usesBanglaNumerals) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'Bangla digit interpretation: ${normalizeBanglaNumerals(_text.text)}',
+                                    key: const ValueKey(
+                                      'bangla-numeral-preview',
+                                    ),
+                                  ),
+                                  const Text(
+                                    'Original text is unchanged. Review the equation before visualizing.',
+                                  ),
+                                ],
                                 const SizedBox(height: 5),
                                 Text(
                                   _categoryCounts != null

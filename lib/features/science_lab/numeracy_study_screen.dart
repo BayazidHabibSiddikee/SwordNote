@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'experiment_save_action.dart';
 import 'experiment_snapshot.dart';
 import 'numeracy_study.dart';
+import 'bangla_numerals.dart';
 
 class NumeracyStudyScreen extends StatefulWidget {
   const NumeracyStudyScreen({
@@ -55,9 +56,9 @@ class _NumeracyStudyScreenState extends State<NumeracyStudyScreen> {
     try {
       study = NumeracyStudy(
         operation: op,
-        a: _a.text.trim(),
-        b: _b.text.trim(),
-        c: needsC ? _c.text.trim() : null,
+        a: normalizeBanglaNumerals(_a.text).trim(),
+        b: normalizeBanglaNumerals(_b.text).trim(),
+        c: needsC ? normalizeBanglaNumerals(_c.text).trim() : null,
       );
     } on FormatException catch (e) {
       error = e.message;
