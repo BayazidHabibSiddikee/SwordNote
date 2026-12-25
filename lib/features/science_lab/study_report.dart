@@ -29,7 +29,31 @@ class StudyReport {
     final formula = entry.formula;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isCategoryCounts) {
+    if (experiment != null && experiment.isVectorSpan) {
+      final study = experiment.vectorSpan!, a = study.analysis;
+      title = 'Vector span and basis';
+      source = experiment.source.length > 700
+          ? '${experiment.source.substring(0, 700)}… [excerpt; full source retained in saved study]'
+          : experiment.source;
+      lines.addAll([
+        'Ambient dimension: ${study.dimensions}; generators: ${study.count}; rank: ${a.rank}',
+        for (final (i, v) in study.generators.indexed)
+          'v${i + 1} = ${vectorText(v.values, exact: true)}',
+        'Target: ${vectorText(study.target.values, exact: true)}',
+        'Coefficients: ${study.coefficients.join(", ")}',
+        'Computed linear combination: ${vectorText(study.combination, exact: true)}',
+        'Original basis generators: ${a.basisIndices.isEmpty ? "none (zero span)" : a.basisIndices.map((i) => "v${i + 1}").join(", ")}',
+        'Exact membership: ${a.inSpan ? "target in span" : "target outside span"}',
+        if (a.solution != null)
+          'One exact coefficient solution (free coordinates zero): ${a.solution!.join(", ")}',
+        'Current combination equals target: ${study.combinationMatchesTarget ? "yes" : "no"}',
+        if (a.orthonormal == null)
+          'Numerical orthogonalization unavailable: directions too close for stable normalization.'
+        else
+          'Approximate orthogonal-projection residual norm: ${_n(study.residualNorm)}',
+        'Rank, dependencies and membership use exact canonical stored decimals. Projections are approximate, computed over all coordinates. Component previews are abbreviated; full inputs remain in the saved study.',
+      ]);
+    } else if (experiment != null && experiment.isCategoryCounts) {
       final c = experiment.categoryCounts!;
       title = 'Category counts';
       source = experiment.source;

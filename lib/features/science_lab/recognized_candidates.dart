@@ -5,6 +5,7 @@ import 'written_solve_problem.dart';
 import 'written_chemistry_problem.dart';
 import 'written_measurement_problem.dart';
 import 'vector_study.dart';
+import 'vector_span_study.dart';
 import 'unit_conversion.dart';
 import 'measurement_uncertainty.dart';
 import 'arithmetic_study.dart';
@@ -32,11 +33,17 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
   for (var i = 0; i < lines.length && result.length < 20; i++) {
     final line = lines[i].trim();
     final vector = VectorStudy.looksLikeRequest(line);
+    final span = VectorSpanStudy.looksLikeRequest(line);
     if (line.isEmpty ||
-        line.length > (vector ? VectorStudy.maxSourceLength : 512) ||
+        line.length >
+            (span
+                ? VectorSpanStudy.maxSourceLength
+                : vector
+                ? VectorStudy.maxSourceLength
+                : 512) ||
         !seen.add(line))
       continue;
-    if (vector) {
+    if (vector || span) {
       result.add(RecognizedCandidate(i + 1, line));
       continue;
     }

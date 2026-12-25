@@ -30,6 +30,8 @@ import 'formula_snapshot.dart';
 import 'chemical_composition.dart';
 import 'chemical_composition_screen.dart';
 import 'vector_study.dart';
+import 'vector_span_study.dart';
+import 'vector_span_screen.dart';
 import 'vector_study_screen.dart';
 import 'vector_snapshot.dart';
 import 'concentration_study.dart';
@@ -106,6 +108,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   FormulaModel? _formula;
   ChemicalComposition? _composition;
   VectorStudy? _vector;
+  VectorSpanStudy? _span;
   ConcentrationStudy? _concentration;
   DiffusionStudy? _diffusion;
   DataStudy? _data;
@@ -161,6 +164,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _formula = null;
     _composition = null;
     _vector = null;
+    _span = null;
     _concentration = null;
     _diffusion = null;
     _data = null;
@@ -186,7 +190,12 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _writtenChemistry = null;
     _writtenMeasurement = null;
     final vectorInput = VectorStudy.looksLikeRequest(_text.text);
-    final inputLimit = vectorInput ? VectorStudy.maxSourceLength : 512;
+    final spanInput = VectorSpanStudy.looksLikeRequest(_text.text);
+    final inputLimit = spanInput
+        ? VectorSpanStudy.maxSourceLength
+        : vectorInput
+        ? VectorStudy.maxSourceLength
+        : 512;
     if (_text.text.length > inputLimit) {
       _error = 'Choose one complete problem under $inputLimit characters; the note has not been truncated.';
       return;
@@ -194,6 +203,15 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
+      return;
+    }
+    if (spanInput) {
+      try {
+        _span = VectorSpanStudy.parse(_text.text);
+        _error = null;
+      } on FormatException catch (e) {
+        _error = e.message;
+      }
       return;
     }
     _writtenSolve = WrittenSolveProblem.tryParse(_text.text);
@@ -964,6 +982,21 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       );
       return;
     }
+    final span = _span;
+    if (span != null) {
+      final source = _text.text;
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => VectorSpanScreen(
+            initial: span,
+            source: source,
+            onSave: widget.onSaveExperiment,
+          ),
+        ),
+      );
+      return;
+    }
     final vector = _vector;
     if (vector != null) {
       FocusScope.of(context).unfocus();
@@ -973,6 +1006,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
             initial: vector,
             source: _text.text,
             onSave: widget.onSaveVector,
+            onSaveSpan: widget.onSaveExperiment,
           ),
         ),
       );
@@ -1159,7 +1193,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           controller: _text,
                           minLines: 3,
                           maxLines: 5,
-                          maxLength: VectorStudy.looksLikeRequest(_text.text)
+                          maxLength: VectorSpanStudy.looksLikeRequest(_text.text)
+                              ? VectorSpanStudy.maxSourceLength
+                              : VectorStudy.looksLikeRequest(_text.text)
                               ? VectorStudy.maxSourceLength : 512,
                           maxLengthEnforcement: MaxLengthEnforcement.none,
                           decoration: InputDecoration(
@@ -1175,6 +1211,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _formula != null ||
                             _composition != null ||
                             _vector != null ||
+                            _span != null ||
                             _concentration != null ||
                             _diffusion != null ||
                             _data != null ||
@@ -1284,6 +1321,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Concentration of ${_concentration!.composition.formula}'
                                       : _vector != null
                                       ? '${_vector!.dimensions}-dimensional vector study'
+                                      : _span != null
+                                      ? '${_span!.dimensions}D vector span and basis'
                                       : _composition != null
                                       ? 'Composition of ${_composition!.formula}'
                                       : _formula?.equation ??
@@ -1331,6 +1370,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Local concentration, volume and dilution calculations.'
                                       : _vector != null
                                       ? 'Local vector arithmetic, projections, magnitude, products, angles and component plots.'
+                                      : _span != null
+                                      ? 'Exact linear independence, basis and target membership with coordinate projections.'
                                       : _composition != null
                                       ? 'Local formula-unit atom counts, estimated molar mass and mass percentages.'
                                       : _formula?.description ??
@@ -1603,6 +1644,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _formula != null ||
                                   _composition != null ||
                                   _vector != null ||
+                                  _span != null ||
                                   _concentration != null ||
                                   _diffusion != null ||
                                   _data != null ||

@@ -5,6 +5,9 @@ import 'package:flutter/services.dart';
 
 import 'vector_study.dart';
 import 'vector_snapshot.dart';
+import 'experiment_snapshot.dart';
+import 'vector_span_study.dart';
+import 'vector_span_screen.dart';
 
 class VectorStudyScreen extends StatefulWidget {
   const VectorStudyScreen({
@@ -12,9 +15,11 @@ class VectorStudyScreen extends StatefulWidget {
     required this.initial,
     this.source,
     this.onSave,
+    this.onSaveSpan,
   });
   final String? source;
   final Future<void> Function(VectorSnapshot)? onSave;
+  final Future<void> Function(ExperimentSnapshot)? onSaveSpan;
   final VectorStudy initial;
   @override
   State<VectorStudyScreen> createState() => _VectorStudyScreenState();
@@ -250,6 +255,28 @@ class _VectorStudyScreenState extends State<VectorStudyScreen> {
                       icon: const Icon(Icons.bookmark_add_outlined),
                       label: Text(
                         _saving ? 'Saving…' : 'Save vector study to notebook',
+                      ),
+                    ),
+                  if (v != null)
+                    OutlinedButton.icon(
+                      key: const ValueKey('open-vector-span'),
+                      onPressed: _saving
+                          ? null
+                          : () {
+                              final span = VectorSpanStudy.fromPair(v);
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => VectorSpanScreen(
+                                    source: span.request,
+                                    initial: span,
+                                    onSave: widget.onSaveSpan,
+                                  ),
+                                ),
+                              );
+                            },
+                      icon: const Icon(Icons.school_outlined),
+                      label: const Text(
+                        'Explore span and basis from these vectors',
                       ),
                     ),
                   if (v == null)

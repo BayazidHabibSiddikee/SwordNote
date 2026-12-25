@@ -13,6 +13,7 @@ import 'practice_attempt_review_screen.dart';
 import 'text_visualization_screen.dart';
 import 'vector_snapshot.dart';
 import 'vector_study_screen.dart';
+import 'vector_span_screen.dart';
 import 'chemistry_snapshot.dart';
 import 'experiment_snapshot.dart';
 import 'spring_oscillator_screen.dart';
@@ -138,6 +139,7 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
           initial: snapshot.model,
           source: snapshot.source,
           onSave: widget.saveVector,
+          onSaveSpan: widget.saveExperiment,
         ),
       ),
     );
@@ -166,7 +168,13 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isCategoryCounts
+        builder: (_) => snapshot.isVectorSpan
+            ? VectorSpanScreen(
+                source: snapshot.source,
+                initial: snapshot.vectorSpan!,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isCategoryCounts
             ? CategoryCountsScreen(
                 initial: snapshot.categoryCounts!,
                 source: snapshot.source,

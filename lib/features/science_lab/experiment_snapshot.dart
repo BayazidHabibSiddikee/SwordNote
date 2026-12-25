@@ -23,6 +23,7 @@ import 'fraction_study.dart';
 import 'geometry_study.dart';
 import 'numeracy_study.dart';
 import 'category_counts.dart';
+import 'vector_span_study.dart';
 import '../biology/enzyme_study.dart';
 
 /// Source and exact learner inputs only. No recorded outputs or executable code.
@@ -49,6 +50,7 @@ class ExperimentSnapshot {
     this.geometry,
     this.numeracy,
     this.categoryCounts,
+    this.vectorSpan,
     this.probe,
     this.gasAxis,
     this.fraction,
@@ -62,6 +64,9 @@ class ExperimentSnapshot {
   });
 
   static const maxPayloadLength = 12000;
+  // Only the explicitly bounded vector span format may exceed the older
+  // experiment payload limit. Every other worksheet keeps its existing cap.
+  static const maxAcceptedPayloadLength = VectorSpanStudy.maxSnapshotLength;
   final String source;
   final DiffusionStudy? diffusion;
   final SpringOscillator? spring;
@@ -83,6 +88,7 @@ class ExperimentSnapshot {
   final GeometryStudy? geometry;
   final NumeracyStudy? numeracy;
   final CategoryCounts? categoryCounts;
+  final VectorSpanStudy? vectorSpan;
   final double? probe;
   final GasAxis? gasAxis;
   final double? fraction;
@@ -109,9 +115,17 @@ class ExperimentSnapshot {
   bool get isGeometry => geometry != null;
   bool get isNumeracy => numeracy != null;
   bool get isCategoryCounts => categoryCounts != null;
+  bool get isVectorSpan => vectorSpan != null;
   bool get isFractions => fractions != null;
   bool get isArithmetic => arithmetic != null;
   bool get isUncertainty => uncertainty != null;
+
+  factory ExperimentSnapshot.vectorSpan({
+    required String source,
+    required VectorSpanStudy study,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, vectorSpan: study).encode(),
+  );
 
   factory ExperimentSnapshot.diffusion({
     required String source,
@@ -288,7 +302,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isCategoryCounts
+    'worksheet': isVectorSpan
+        ? 'vectorSpan'
+        : isCategoryCounts
         ? 'categoryCounts'
         : isNumeracy
         ? 'numeracy'
@@ -330,7 +346,9 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isCategoryCounts) ...{
+    if (isVectorSpan) ...{
+      'vectors': vectorSpan!.request,
+    } else if (isCategoryCounts) ...{
       'counts': categoryCounts!.request,
     } else if (isNumeracy) ...{
       'operation': numeracy!.operation.name,
@@ -444,7 +462,7 @@ class ExperimentSnapshot {
   static ExperimentSnapshot decode(String payload) {
     Never invalid() =>
         throw const FormatException('Unsupported or invalid saved experiment.');
-    if (payload.length > maxPayloadLength) invalid();
+    if (payload.length > maxAcceptedPayloadLength) invalid();
     final data = jsonDecode(payload);
     if (data is! Map<String, dynamic> ||
         data['version'] is! int ||
@@ -452,6 +470,8 @@ class ExperimentSnapshot {
         data['kind'] != 'experiment')
       invalid();
     final worksheet = data['worksheet'];
+    if (worksheet != 'vectorSpan' && payload.length > maxPayloadLength)
+      invalid();
     if (worksheet != 'diffusion' &&
         worksheet != 'data' &&
         worksheet != 'spring' &&
@@ -473,14 +493,17 @@ class ExperimentSnapshot {
         worksheet != 'fractions' &&
         worksheet != 'planeGeometry' &&
         worksheet != 'numeracy' &&
-        worksheet != 'categoryCounts')
+        worksheet != 'categoryCounts' &&
+        worksheet != 'vectorSpan')
       invalid();
     final common = {
       'version',
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'categoryCounts') ...{
+      if (worksheet == 'vectorSpan') ...{
+        'vectors',
+      } else if (worksheet == 'categoryCounts') ...{
         'counts',
       } else if (worksheet == 'numeracy') ...{
         'operation',
@@ -596,7 +619,13 @@ class ExperimentSnapshot {
     final source = data['source'];
     if (source is! String) invalid();
     final csv = worksheet == 'data' && data.containsKey('csvHeader');
-    if (source.length > (csv ? DataCsvImport.maxChars : 512)) invalid();
+    if (source.length >
+        (worksheet == 'vectorSpan'
+            ? VectorSpanStudy.maxSourceLength
+            : csv
+            ? DataCsvImport.maxChars
+            : 512))
+      invalid();
     if (csv && data['csvHeader'] is! bool) invalid();
     double number(String key) {
       final raw = data[key];
@@ -606,6 +635,17 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'vectorSpan') {
+      VectorSpanStudy.parse(source);
+      final vectors = data['vectors'];
+      if (vectors is! String) invalid();
+      final study = VectorSpanStudy.parse(vectors);
+      if (study.request != vectors) invalid();
+      // Recompute and verify the exact elimination on validation; never
+      // persist a claimed rank, membership result or orthogonal basis.
+      study.analysis;
+      return ExperimentSnapshot._(source: source, vectorSpan: study);
+    }
     if (worksheet == 'categoryCounts') {
       CategoryCounts.parse(source);
       final counts = data['counts'];

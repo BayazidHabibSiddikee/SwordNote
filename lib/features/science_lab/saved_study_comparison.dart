@@ -153,6 +153,21 @@ class StudyMetricSet {
         'Same shape with explicit measurements; calculated geometry, not physical measurement.',
       );
     }
+    if (e.isVectorSpan) {
+      final v = e.vectorSpan!;
+      input('generators', 'Generator count', v.count);
+      output('rank', 'Span dimension', v.analysis.rank);
+      output('targetNorm', 'Target norm', v.target.magnitude);
+      output(
+        'residual',
+        'Approximate projection residual norm',
+        v.residualNorm,
+      );
+      return finish(
+        ['span', v.dimensions],
+        'Same ambient dimension; exact rank and approximate residual are separate results. Full coordinate differences are not displayed.',
+      );
+    }
     if (e.isCategoryCounts) {
       final c = e.categoryCounts!;
       final ordered = c.rows.toList()

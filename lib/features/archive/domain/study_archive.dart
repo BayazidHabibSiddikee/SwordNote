@@ -243,7 +243,10 @@ class StudyArchive {
       unique('pin', [_id(r['id'])]);
       limit('pin', note(r['note_id']), 100);
       _time(r['created_at']);
-      final payload = _string(r['payload'], VectorSnapshot.maxPayloadLength);
+      final payload = _string(
+        r['payload'],
+        ExperimentSnapshot.maxAcceptedPayloadLength,
+      );
       final decoded = jsonDecode(payload);
       if (decoded is Map<String, dynamic> && decoded['kind'] == 'experiment') {
         ExperimentSnapshot.decode(payload);

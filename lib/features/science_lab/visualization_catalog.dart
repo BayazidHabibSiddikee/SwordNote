@@ -15,6 +15,7 @@ import 'fraction_study.dart';
 import 'geometry_study.dart';
 import 'numeracy_study.dart';
 import 'category_counts.dart';
+import 'vector_span_study.dart';
 import '../biology/enzyme_study.dart';
 
 enum VisualSubject {
@@ -599,6 +600,22 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      'vector-span',
+      VisualSubject.mathematics,
+      'Vector span and basis',
+      VectorSpanStudy.example,
+      'Explore linear combination, exact span membership, dimension and an orthonormal basis.',
+      keywords: 'linear algebra vector space basis independence projection gram schmidt',
+    ),
+    VisualModelEntry(
+      'vector-dependent',
+      VisualSubject.mathematics,
+      'Dependent vectors and target outside span',
+      VectorSpanStudy.dependentExample,
+      'Find redundant generators and distinguish exact rank from projected geometry.',
+      keywords: 'linear dependence rank inconsistent equations',
     ),
     VisualModelEntry(
       'quadratic',

@@ -78,7 +78,7 @@ class SavedStudyEntry {
       experiment: experiment,
     );
     try {
-      if (pin.payload.length > VectorSnapshot.maxPayloadLength)
+      if (pin.payload.length > ExperimentSnapshot.maxAcceptedPayloadLength)
         throw const FormatException('Too large');
       final data = jsonDecode(pin.payload);
       if (data is! Map<String, dynamic>)
@@ -146,6 +146,15 @@ class SavedStudyEntry {
             String extra = '',
           }) =>
               entry(s, title, subtitle, e.source, extra: extra, experiment: e);
+          if (e.isVectorSpan) {
+            final v = e.vectorSpan!;
+            return exp(
+              SavedStudySubject.mathematics,
+              '${v.dimensions}D vector span and basis',
+              '${v.count} generators · rank ${v.analysis.rank} · target ${v.analysis.inSpan ? "in span" : "outside span"}',
+              extra: v.request,
+            );
+          }
           if (e.isCategoryCounts) {
             final c = e.categoryCounts!;
             return exp(

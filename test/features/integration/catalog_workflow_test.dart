@@ -27,6 +27,7 @@ import 'package:swordnote/features/science_lab/study_report.dart';
 import 'package:swordnote/features/science_lab/thermal_study_screen.dart';
 import 'package:swordnote/features/science_lab/unit_conversion_screen.dart';
 import 'package:swordnote/features/science_lab/vector_study_screen.dart';
+import 'package:swordnote/features/science_lab/vector_span_screen.dart';
 import 'package:swordnote/features/science_lab/visual_study_library_screen.dart';
 import 'package:swordnote/features/science_lab/visualization_catalog.dart';
 import 'package:swordnote/features/science_lab/wave_superposition_screen.dart';
@@ -83,6 +84,7 @@ Type expectedScreen(String id) => switch (id) {
   'vector' ||
   'vector-spatial' ||
   'vector-high-dimensional' => VectorStudyScreen,
+  'vector-span' || 'vector-dependent' => VectorSpanScreen,
   'scatter' => DataStudyScreen,
   _ => FormulaVisualizationScreen,
 };
