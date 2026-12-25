@@ -95,22 +95,7 @@ InkRegionCapture diagnosticCapture(
   Rect? region,
 }) {
   final chosen = region == null ? strokes : _selected(strokes, region);
-  final points = chosen.expand((stroke) => stroke).toList();
-  if (points.isEmpty) throw const FormatException('Write a test sample first.');
-  final bounds = Rect.fromLTRB(
-    points.map((p) => p.x).reduce(min),
-    points.map((p) => p.y).reduce(min),
-    points.map((p) => p.x).reduce(max),
-    points.map((p) => p.y).reduce(max),
-  ).inflate(24);
-  return InkRegionCapture(
-    strokes: chosen.map(
-      (stroke) => stroke.map(
-        (p) => InkSample(p.x - bounds.left, p.y - bounds.top, p.timestamp),
-      ),
-    ),
-    writingArea: bounds.size,
-  );
+  return InkRegionCapture.notebook(chosen);
 }
 
 List<List<InkSample>> _selected(List<List<InkSample>> strokes, Rect region) {

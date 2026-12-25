@@ -63,3 +63,12 @@ Before choosing a fine-tune, compare the fixed-area Stage 75 replay against
 the actual notebook's padded bounding-box preprocessing using identical
 reviewed strokes, installed model and device. Verify whole-page versus
 selected-line preprocessing separately.
+
+## Stage 77: paired writing-area replay
+
+[Paired replay](PAIRED_WRITING_AREA_BASELINE.md) uses both fixed 320×180 and
+the production padded notebook crop on identical frozen strokes, keeping
+raw transcription and failed attempts separate. Fixed-area Stage 75 reports
+remain independent. Actual model accuracy still requires physical-device
+measurements and writer-disjoint samples; do not infer training improvement
+from simulated candidates or source tests.

@@ -1170,36 +1170,20 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _biologyTopic = null;
     });
     final service = ref.read(modelServiceProvider);
-    final allPoints = _strokes.expand((stroke) => stroke.points).toList();
-    final minX = allPoints
-        .map((point) => point.dx)
-        .reduce((a, b) => a < b ? a : b);
-    final maxX = allPoints
-        .map((point) => point.dx)
-        .reduce((a, b) => a > b ? a : b);
-    final minY = allPoints
-        .map((point) => point.dy)
-        .reduce((a, b) => a < b ? a : b);
-    final maxY = allPoints
-        .map((point) => point.dy)
-        .reduce((a, b) => a > b ? a : b);
-    final inkBounds = Rect.fromLTRB(minX, minY, maxX, maxY).inflate(24);
+    final InkRegionCapture capture;
+    try {
+      capture = _notebookInkCapture(_strokes);
+    } on FormatException catch (error) {
+      setState(() {
+        _recognitionError = error.message;
+        _isAnalyzing = false;
+      });
+      return;
+    }
     final result = await service.recognizeContent(
-      _strokes
-          .map(
-            (stroke) => List.generate(
-              stroke.points.length,
-              (index) => InkSample(
-                stroke.points[index].dx - inkBounds.left,
-                stroke.points[index].dy - inkBounds.top,
-                stroke.timestamps[index],
-              ),
-              growable: false,
-            ),
-          )
-          .toList(growable: false),
-      writingWidth: inkBounds.width,
-      writingHeight: inkBounds.height,
+      capture.strokes,
+      writingWidth: capture.writingArea.width,
+      writingHeight: capture.writingArea.height,
     );
     if (!mounted || requestId != _analysisRequestId) return;
     if (result.error != null || result.text.trim().isEmpty) {
@@ -2156,27 +2140,25 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       });
       return null;
     }
-    final chosen = selection.indices.map((i) => _strokes[i]).toList();
-    final allPoints = chosen.expand((stroke) => stroke.points);
-    final bounds = Rect.fromLTRB(
-      allPoints.map((p) => p.dx).reduce(math.min),
-      allPoints.map((p) => p.dy).reduce(math.min),
-      allPoints.map((p) => p.dx).reduce(math.max),
-      allPoints.map((p) => p.dy).reduce(math.max),
-    ).inflate(24);
-    return InkRegionCapture(
-      strokes: chosen.map((stroke) => List.generate(
-        stroke.points.length,
-        (i) => InkSample(
-          stroke.points[i].dx - bounds.left,
-          stroke.points[i].dy - bounds.top,
-          stroke.timestamps[i],
-        ),
-        growable: false,
-      )),
-      writingArea: bounds.size,
-    );
+    try {
+      return _notebookInkCapture(selection.indices.map((i) => _strokes[i]));
+    } on FormatException catch (error) {
+      setState(() {
+        _selectedRecognitionFailed = false;
+        _selectedRecognitionError = error.message;
+      });
+      return null;
+    }
   }
+
+  InkRegionCapture _notebookInkCapture(Iterable<PenStroke> strokes) =>
+      InkRegionCapture.notebook(strokes.map(
+        (stroke) => List.generate(
+          stroke.points.length,
+          (i) => InkSample(stroke.points[i].dx, stroke.points[i].dy, stroke.timestamps[i]),
+          growable: false,
+        ),
+      ));
 
   Future<void> _typeSelectedRegion() async {
     final capture = _captureSelectedInk();

@@ -27,10 +27,16 @@ class InkBaselineScreen extends ConsumerStatefulWidget {
 class _InkBaselineScreenState extends ConsumerState<InkBaselineScreen> {
   InkBaseline? _baseline;
   final _results = <InkBaselineResult>[];
+  final _pairs = <InkBaselinePair>[];
   final _ready = <InkBaselineLanguage, bool>{};
-  bool _busy = false, _offline = false, _exported = false;
+  bool _busy = false,
+      _offline = false,
+      _exported = false,
+      _pairedExported = false;
   String? _message;
-  bool get _unsaved => _results.isNotEmpty && !_exported;
+  bool get _unsaved =>
+      (_results.isNotEmpty && !_exported) ||
+      (_pairs.isNotEmpty && !_pairedExported);
 
   Future<bool> _confirmDiscard() async {
     if (!_unsaved) return true;
@@ -68,6 +74,8 @@ class _InkBaselineScreenState extends ConsumerState<InkBaselineScreen> {
       setState(() {
         _baseline = InkBaseline(batch);
         _results.clear();
+        _pairs.clear();
+        _pairedExported = false;
         _ready.clear();
         _offline = false;
         _exported = false;
@@ -114,14 +122,16 @@ class _InkBaselineScreenState extends ConsumerState<InkBaselineScreen> {
     }
   }
 
-  Future<void> _run(InkBaselineLanguage language) async {
+  Future<void> _run(InkBaselineLanguage language, {bool paired = false}) async {
     final baseline = _baseline;
     if (_busy || !_offline || baseline == null) return;
     final samples = baseline.matching(language);
     if (samples.isEmpty) return;
     setState(() {
       _busy = true;
-      _message = 'Measuring ${language.label}…';
+      _message = paired
+          ? 'Comparing two writing areas for ${language.label}…'
+          : 'Measuring ${language.label}…';
     });
     ModelService? model;
     try {
@@ -134,18 +144,42 @@ class _InkBaselineScreenState extends ConsumerState<InkBaselineScreen> {
           });
         return;
       }
-      final run = <InkBaselineResult>[];
-      for (final sample in samples) {
-        if (!mounted) return;
-        run.add(await baseline.measure(sample, language, model));
+      if (paired) {
+        final run = <InkBaselinePair>[];
+        for (final (index, sample) in samples.indexed) {
+          if (!mounted) return;
+          run.add(
+            await baseline.measurePair(
+              sample,
+              language,
+              model,
+              notebookFirst: index.isOdd,
+            ),
+          );
+        }
+        if (mounted)
+          setState(() {
+            _pairs.removeWhere((p) => p.language == language);
+            _pairs.addAll(run);
+            _pairedExported = false;
+            _message =
+                '${run.length} pairs (${run.length * 2} attempts) completed for ${language.label}.';
+          });
+      } else {
+        final run = <InkBaselineResult>[];
+        for (final sample in samples) {
+          if (!mounted) return;
+          run.add(await baseline.measure(sample, language, model));
+        }
+        if (mounted)
+          setState(() {
+            _results.removeWhere((r) => r.language == language);
+            _results.addAll(run);
+            _exported = false;
+            _message =
+                '${run.length} attempts completed for ${language.label}.';
+          });
       }
-      if (mounted)
-        setState(() {
-          _results.removeWhere((r) => r.language == language);
-          _results.addAll(run);
-          _exported = false;
-          _message = '${run.length} attempts completed for ${language.label}.';
-        });
     } catch (_) {
       if (mounted)
         setState(
@@ -160,13 +194,20 @@ class _InkBaselineScreenState extends ConsumerState<InkBaselineScreen> {
     }
   }
 
-  Future<void> _export() async {
+  Future<void> _export({bool paired = false}) async {
     final baseline = _baseline;
-    if (_busy || baseline == null || _results.isEmpty) return;
+    if (_busy ||
+        baseline == null ||
+        (paired ? _pairs.isEmpty : _results.isEmpty))
+      return;
     final approved = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Save private measurements?'),
+        title: Text(
+          paired
+              ? 'Save private paired measurements?'
+              : 'Save private measurements?',
+        ),
         content: const Text(
           'This JSON contains writer/sample codes, reviewed texts, recognized candidates and timings, but no pen strokes. Text may still identify you. Save only if you agree; do not publish it.',
         ),
@@ -188,12 +229,19 @@ class _InkBaselineScreenState extends ConsumerState<InkBaselineScreen> {
       _message = null;
     });
     try {
-      final saved = await ref
-          .read(inkTrainingFilesProvider)
-          .saveBenchmark(baseline.report(_results));
+      final files = ref.read(inkTrainingFilesProvider);
+      final saved = paired
+          ? await files.savePairedBenchmark(baseline.pairedReport(_pairs))
+          : await files.saveBenchmark(baseline.report(_results));
       if (mounted)
         setState(() {
-          if (saved) _exported = true;
+          if (saved) {
+            if (paired) {
+              _pairedExported = true;
+            } else {
+              _exported = true;
+            }
+          }
           _message = saved
               ? 'Private measurements saved.'
               : 'Export canceled. Results kept.';
@@ -215,7 +263,10 @@ class _InkBaselineScreenState extends ConsumerState<InkBaselineScreen> {
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop || _busy) return;
         if (await _confirmDiscard() && mounted) {
-          setState(() => _exported = true);
+          setState(() {
+            _exported = true;
+            _pairedExported = true;
+          });
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) Navigator.of(context).pop();
           });
@@ -227,7 +278,7 @@ class _InkBaselineScreenState extends ConsumerState<InkBaselineScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             const Text(
-              'Compare reviewed handwriting against the matching pretrained model. This is a touchscreen-stroke test, not photo OCR or model training.',
+              'Measure the matching pretrained model on a fixed area or compare the same ink with the notebook writing area. This is a touchscreen-stroke test, not photo OCR or model training.',
             ),
             const SizedBox(height: 8),
             const Text(
@@ -269,6 +320,14 @@ class _InkBaselineScreenState extends ConsumerState<InkBaselineScreen> {
                   onPressed: !_busy && files.available ? _export : null,
                   child: const Text('Export private measurements'),
                 ),
+              if (_pairs.isNotEmpty)
+                FilledButton(
+                  key: const ValueKey('baseline-export-paired'),
+                  onPressed: !_busy && files.available
+                      ? () => _export(paired: true)
+                      : null,
+                  child: const Text('Export private paired measurements'),
+                ),
             ],
             if (_busy) const LinearProgressIndicator(),
             if (_message != null) Text(_message!),
@@ -285,6 +344,9 @@ class _InkBaselineScreenState extends ConsumerState<InkBaselineScreen> {
   ) {
     final samples = baseline.matching(language);
     final results = _results.where((r) => r.language == language).toList();
+    final comparison = InkPairSummary(
+      _pairs.where((p) => p.language == language),
+    );
     final valid = results.where((r) => r.measured).toList();
     final edits = valid.fold(0, (n, r) => n + r.edits!);
     final length = valid.fold(0, (n, r) => n + r.referenceLength);
@@ -313,10 +375,21 @@ class _InkBaselineScreenState extends ConsumerState<InkBaselineScreen> {
                 onPressed: native && !_busy && _offline
                     ? () => _run(language)
                     : null,
-                child: const Text('Measure matching samples'),
+                child: const Text('Measure fixed area'),
+              ),
+              OutlinedButton(
+                key: ValueKey('baseline-paired-${language.code}'),
+                onPressed: native && !_busy && _offline
+                    ? () => _run(language, paired: true)
+                    : null,
+                child: const Text('Compare both writing areas'),
+              ),
+              const Text(
+                'Same pen strokes; fixed 320×180 versus notebook bounds + 24 px on each side. Order alternates across samples.',
               ),
             ],
             if (results.isNotEmpty) ...[
+              const Text('Fixed-area run'),
               Text(
                 '${valid.length}/${results.length} usable · ${results.length - valid.length} unavailable',
               ),
@@ -346,9 +419,79 @@ class _InkBaselineScreenState extends ConsumerState<InkBaselineScreen> {
                   ],
                 ),
             ],
+            if (comparison.pairs.isNotEmpty) ...[
+              const Divider(),
+              Text(
+                'Paired comparison',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              Text(
+                '${comparison.comparable}/${comparison.pairs.length} pairs with usable results in both areas',
+                key: ValueKey('paired-comparable-${language.code}'),
+              ),
+              Text(
+                'Exact-first gains: ${comparison.improved} · losses: ${comparison.regressed}',
+                key: ValueKey('paired-change-${language.code}'),
+              ),
+              const Text(
+                'Gains/losses use only pairs with two usable candidates. Not evidence of population accuracy.',
+              ),
+              _methodSummary(
+                'Fixed 320×180',
+                comparison.pairs.map((p) => p.fixed),
+              ),
+              _methodSummary(
+                'Notebook padded area',
+                comparison.pairs.map((p) => p.notebook),
+              ),
+              for (final pair in comparison.pairs)
+                ExpansionTile(
+                  key: ValueKey('paired-result-${pair.sample.id}'),
+                  tilePadding: EdgeInsets.zero,
+                  title: Text(pair.sample.transcription),
+                  subtitle: Text(
+                    'Fixed: ${_outcome(pair.fixed)} · Notebook: ${_outcome(pair.notebook)}',
+                  ),
+                  children: [
+                    Text(
+                      'Notebook: ${pair.notebookArea.width.toStringAsFixed(1)} × ${pair.notebookArea.height.toStringAsFixed(1)} logical px',
+                    ),
+                    Text(pair.notebookFirst ? 'Notebook first' : 'Fixed first'),
+                    _candidateList('Fixed', pair.fixed),
+                    _candidateList('Notebook', pair.notebook),
+                  ],
+                ),
+            ],
           ],
         ),
       ),
     );
   }
+
+  String _outcome(InkBaselineResult result) => result.measured
+      ? (result.exactFirst ? 'Exact first' : 'Different first')
+      : 'Unavailable';
+
+  Widget _methodSummary(String label, Iterable<InkBaselineResult> results) {
+    final all = results.toList();
+    final valid = all.where((r) => r.measured).toList();
+    final edits = valid.fold(0, (n, r) => n + r.edits!);
+    final length = valid.fold(0, (n, r) => n + r.referenceLength);
+    final metrics = valid.isEmpty
+        ? 'No usable candidates'
+        : 'Exact first ${valid.where((r) => r.exactFirst).length}/${valid.length}; top five ${valid.where((r) => r.exactTopFive).length}/${valid.length}; code point error ${(100 * edits / length).toStringAsFixed(1)}% (usable only)';
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Text('$label: ${valid.length}/${all.length} usable. $metrics.'),
+    );
+  }
+
+  Widget _candidateList(String label, InkBaselineResult result) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text('$label · ${result.elapsedMs} ms · ${_outcome(result)}'),
+      for (final candidate in result.candidates)
+        ListTile(title: Text(candidate)),
+    ],
+  );
 }

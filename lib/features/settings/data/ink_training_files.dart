@@ -60,6 +60,9 @@ class InkTrainingFiles {
   Future<bool> saveBenchmark(String report) =>
       _saveJson(report, 'SwordNote-private-ink-baseline.json');
 
+  Future<bool> savePairedBenchmark(String report) =>
+      _saveJson(report, 'SwordNote-private-ink-paired-baseline.json');
+
   Future<bool> _saveJson(String json, String name) async {
     if (!available) throw UnsupportedError('Private export unavailable.');
     final bytes = Uint8List.fromList(utf8.encode(json));

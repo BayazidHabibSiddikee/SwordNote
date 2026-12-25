@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'dart:ui';
+
+import '../../canvas/domain/ink_region_capture.dart';
 
 import '../../../services/model/model_service.dart';
 import '../../../services/model/models.dart';
@@ -59,6 +62,52 @@ class InkBaselineResult {
   };
 }
 
+/// Two calls on the same frozen ink and same recognizer instance. Exact
+/// transcription scores remain independent of later worksheet routing.
+class InkBaselinePair {
+  const InkBaselinePair._({
+    required this.fixed,
+    required this.notebook,
+    required this.notebookArea,
+    required this.notebookFirst,
+  });
+
+  final InkBaselineResult fixed, notebook;
+  final Size notebookArea;
+  final bool notebookFirst;
+  InkTrainingSample get sample => fixed.sample;
+  InkBaselineLanguage get language => fixed.language;
+  bool get comparable => fixed.measured && notebook.measured;
+  bool get firstImproved =>
+      comparable && !fixed.exactFirst && notebook.exactFirst;
+  bool get firstRegressed =>
+      comparable && fixed.exactFirst && !notebook.exactFirst;
+
+  Map<String, Object?> toJson() => {
+    'sampleId': sample.id,
+    'modelLanguage': language.code,
+    'order': notebookFirst
+        ? ['notebook-padded', 'fixed-320x180']
+        : ['fixed-320x180', 'notebook-padded'],
+    'comparable': comparable,
+    'fixed': {'writingWidth': 320, 'writingHeight': 180, ...fixed.toJson()},
+    'notebook': {
+      'writingWidth': notebookArea.width,
+      'writingHeight': notebookArea.height,
+      ...notebook.toJson(),
+    },
+  };
+}
+
+class InkPairSummary {
+  InkPairSummary(Iterable<InkBaselinePair> pairs)
+    : pairs = List.unmodifiable(pairs);
+  final List<InkBaselinePair> pairs;
+  int get comparable => pairs.where((p) => p.comparable).length;
+  int get improved => pairs.where((p) => p.firstImproved).length;
+  int get regressed => pairs.where((p) => p.firstRegressed).length;
+}
+
 int codePointEdits(String reference, String candidate) {
   final a = reference.runes.toList(), b = candidate.runes.toList();
   var row = List.generate(a.length + 1, (i) => i);
@@ -89,28 +138,74 @@ class InkBaseline {
       )
       .length;
 
-  /// Same frozen coordinates, stroke order and relative time deltas; do not
-  /// supply the reviewed label or prompt as recognizer context.
+  void _validateSample(InkTrainingSample sample, InkBaselineLanguage language) {
+    if (!batch.samples.contains(sample) || sample.script != language.script) {
+      throw ArgumentError('Sample is not in the selected language lane.');
+    }
+  }
+
+  InkRegionCapture _frozenCapture(InkTrainingSample sample) {
+    final base = DateTime.now().millisecondsSinceEpoch;
+    return InkRegionCapture(
+      strokes: [
+        for (final stroke in sample.strokes)
+          [for (final p in stroke) InkSample(p.x, p.y, base + p.tMs)],
+      ],
+      writingArea: const Size(320, 180),
+    );
+  }
+
+  /// Existing Stage 75 fixed-area benchmark, including its original report.
   Future<InkBaselineResult> measure(
     InkTrainingSample sample,
     InkBaselineLanguage language,
     ModelService model,
   ) async {
-    if (!batch.samples.contains(sample) || sample.script != language.script) {
-      throw ArgumentError('Sample is not in the selected language lane.');
+    _validateSample(sample, language);
+    return _measureCapture(sample, language, model, _frozenCapture(sample));
+  }
+
+  /// Alternate order across a lane's sample sequence to reduce warm-up bias.
+  /// There is no scaling; both variants share the exact same epoch base,
+  /// timestamps, stroke ordering and model instance. No label context.
+  Future<InkBaselinePair> measurePair(
+    InkTrainingSample sample,
+    InkBaselineLanguage language,
+    ModelService model, {
+    required bool notebookFirst,
+  }) async {
+    _validateSample(sample, language);
+    final fixed = _frozenCapture(sample);
+    final notebook = InkRegionCapture.notebook(fixed.strokes);
+    late final InkBaselineResult fixedResult, notebookResult;
+    if (notebookFirst) {
+      notebookResult = await _measureCapture(sample, language, model, notebook);
+      fixedResult = await _measureCapture(sample, language, model, fixed);
+    } else {
+      fixedResult = await _measureCapture(sample, language, model, fixed);
+      notebookResult = await _measureCapture(sample, language, model, notebook);
     }
-    final base = DateTime.now().millisecondsSinceEpoch;
-    final strokes = [
-      for (final stroke in sample.strokes)
-        [for (final p in stroke) InkSample(p.x, p.y, base + p.tMs)],
-    ];
+    return InkBaselinePair._(
+      fixed: fixedResult,
+      notebook: notebookResult,
+      notebookArea: notebook.writingArea,
+      notebookFirst: notebookFirst,
+    );
+  }
+
+  Future<InkBaselineResult> _measureCapture(
+    InkTrainingSample sample,
+    InkBaselineLanguage language,
+    ModelService model,
+    InkRegionCapture capture,
+  ) async {
     final clock = Stopwatch()..start();
     RecognitionResult result;
     try {
       result = await model.recognizeContent(
-        strokes,
-        writingWidth: 320,
-        writingHeight: 180,
+        capture.strokes,
+        writingWidth: capture.writingArea.width,
+        writingHeight: capture.writingArea.height,
         preContext: '',
       );
     } catch (_) {
@@ -124,6 +219,21 @@ class InkBaseline {
       result,
     );
   }
+
+  /// Separate versioned report: never overwrite or relabel Stage 75 results.
+  String pairedReport(Iterable<InkBaselinePair> pairs) => jsonEncode({
+    'version': 1,
+    'kind': 'swordnote-private-ink-paired-baseline',
+    'engine': 'ML Kit Digital Ink',
+    'build': 'SwordNote stage77; google_mlkit_digital_ink_recognition 1.0.3',
+    'modality': 'touchscreen-strokes',
+    'offlineAttestation': 'self-reported-before-measurement',
+    'writerId': batch.writerId,
+    'unsupportedSamples': unsupported,
+    'sampleCount': batch.samples.length,
+    'notebookPadding': InkRegionCapture.notebookPadding,
+    'pairs': [for (final pair in pairs) pair.toJson()],
+  });
 
   String report(Iterable<InkBaselineResult> results) => jsonEncode({
     'version': 1,

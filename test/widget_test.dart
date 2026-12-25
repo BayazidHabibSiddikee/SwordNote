@@ -984,6 +984,7 @@ void main() {
     final sample = model.lastStrokes!.single.single;
     expect(sample.x,closeTo(24,1e-8));
     expect(sample.y,closeTo(24,1e-8));
+    expect(model.lastWritingArea, const Size(48,48));
     expect(sample.timestamp,greaterThan(0));
     await tester.pump(const Duration(milliseconds:1900));
     await tester.pumpAndSettle();
@@ -1378,6 +1379,14 @@ void main() {
     await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
     final original = repository.savedNote!;
     final originalStrokes = original.strokes.map((s)=>s.toJson()).toList();
+    Size expectedArea(Iterable<CanvasStroke> strokes) {
+      final xs = strokes.expand((s) => s.points).map((p) => p.x).toList()..sort();
+      final ys = strokes.expand((s) => s.points).map((p) => p.y).toList()..sort();
+      return Size(xs.last - xs.first + 48, ys.last - ys.first + 48);
+    }
+    final wholeArea = expectedArea(original.strokes);
+    expect(model.lastWritingArea!.width, closeTo(wholeArea.width, 1e-8));
+    expect(model.lastWritingArea!.height, closeTo(wholeArea.height, 1e-8));
     final select = find.byKey(const ValueKey('recognize-selected-ink'));
     await tester.ensureVisible(select); await tester.tap(select); await tester.pump();
     expect(find.text('Draw a rectangle around one handwritten equation.'),findsOneWidget);
@@ -1393,6 +1402,10 @@ void main() {
     expect(model.lastStrokes,hasLength(2));
     final selected = model.lastStrokes!;
     expect(selected.last,hasLength(1));
+    final selectedArea = expectedArea(original.strokes.take(2));
+    expect(model.lastWritingArea!.width, closeTo(selectedArea.width, 1e-8));
+    expect(model.lastWritingArea!.height, closeTo(selectedArea.height, 1e-8));
+    expect(selectedArea.width, lessThan(wholeArea.width));
     for (var i=0; i<2; i++) {
       expect(selected[i].map((p)=>p.timestamp),original.strokes[i].points.map((p)=>p.timestamp));
     }
@@ -1467,6 +1480,14 @@ void main() {
     await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
     final original = repository.savedNote!;
     final originalStrokes = original.strokes.map((s)=>s.toJson()).toList();
+    Size expectedArea(Iterable<CanvasStroke> strokes) {
+      final xs = strokes.expand((s) => s.points).map((p) => p.x).toList()..sort();
+      final ys = strokes.expand((s) => s.points).map((p) => p.y).toList()..sort();
+      return Size(xs.last - xs.first + 48, ys.last - ys.first + 48);
+    }
+    final wholeArea = expectedArea(original.strokes);
+    expect(model.lastWritingArea!.width, closeTo(wholeArea.width, 1e-8));
+    expect(model.lastWritingArea!.height, closeTo(wholeArea.height, 1e-8));
     final select = find.byKey(const ValueKey('recognize-selected-ink'));
     await tester.ensureVisible(select); await tester.tap(select); await tester.pump();
     await tester.dragFrom(const Offset(50,280),const Offset(150,110)); await tester.pump();
@@ -2355,6 +2376,7 @@ class _FakeModelService implements ModelService {
   final Map<int,RecognitionResult> responsesByCall;
   int calls = 0;
   List<List<InkSample>>? lastStrokes;
+  Size? lastWritingArea;
 
   @override
   Future<RecognitionResult> recognizeContent(
@@ -2365,6 +2387,7 @@ class _FakeModelService implements ModelService {
   }) async {
     calls++;
     lastStrokes = strokes.map((stroke) => List<InkSample>.of(stroke)).toList();
+    lastWritingArea = Size(writingWidth, writingHeight);
     if (calls == 1 && firstResult != null) return firstResult!.future;
     if (responsesByCall.containsKey(calls)) return responsesByCall[calls]!;
     if (calls > 1 && laterFuture != null) return laterFuture!.future;
