@@ -153,6 +153,26 @@ class StudyMetricSet {
         'Same shape with explicit measurements; calculated geometry, not physical measurement.',
       );
     }
+    if (e.isStepPerformance) {
+      final s = e.stepPerformance!, m = s.metrics;
+      input('horizon', 'Horizon', s.transfer.horizon, 's');
+      input('band', 'Settling band', s.tolerancePercent, '%');
+      if (m.issue == null) {
+        output('rise', '10–90% rise time', m.riseTime, 's');
+        output(
+          'over',
+          'Percent overshoot',
+          m.positiveOvershootBelowPrecision ? null : m.overshootPercent,
+          '%',
+        );
+        output('settle', 'Settling crossing', m.settlingTime, 's');
+        output('bound', 'Sufficient settling bound', m.settlingBound, 's');
+      }
+      return finish(
+        ['stepPerformance', s.order, s.tolerancePercent],
+        'Same external order and settling tolerance; compare canonical zero-state metrics, not plot endpoints.',
+      );
+    }
     if (e.isTransferResponse) {
       final s = e.transferResponse!, curve = s.curve;
       input('horizon', 'Horizon', s.horizon, 's');

@@ -26,9 +26,10 @@ The worksheets below are original examples, not imported textbook exercises.
    inverse transforms of bounded rational functions, poles/zeros,
    transfer functions (block algebra follows in a later stage). Distinguish cancellation and
    internal modes, properness, variable units.
-3. **Time domain.** First/second order step, impulse and free response,
-   damping ratio, natural frequency, time constants, overshoot, rise/
-   settling-time definitions, steady-state error, exact limiting cases.
+3. **Implemented in Stage 109: time domain.** First/second order step, impulse and free response,
+   damping ratio, natural frequency, time constants, overshoot and explicit
+   10–90% rise/settling metrics with analytical envelope bounds; exact
+   zero-state final value. Feedback tracking error follows later.
 4. **Feedback mathematics and stability.** Negative/positive feedback
    block algebra, characteristic equation, Routh–Hurwitz table including
    zero first-column/all-zero row cases, continuous/discrete boundary

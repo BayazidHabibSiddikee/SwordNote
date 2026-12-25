@@ -20,6 +20,7 @@ import 'matrix_study.dart';
 import 'matrix_elimination.dart';
 import 'control_state_study.dart';
 import 'transfer_response_study.dart';
+import 'step_performance_study.dart';
 import '../biology/enzyme_study.dart';
 
 enum VisualSubject {
@@ -604,6 +605,40 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      'control-performance-first',
+      VisualSubject.mathematics,
+      'First-order rise and settling',
+      StepPerformanceStudy.firstExample,
+      'Measure exact first-order time constant, rise and settling.',
+      keywords:
+          'control systems time response time constant rise time settling',
+    ),
+    VisualModelEntry(
+      'control-performance-under',
+      VisualSubject.mathematics,
+      'Underdamped response measurements',
+      StepPerformanceStudy.underExample,
+      'Inspect damping, natural frequency, peak overshoot and last band crossing.',
+      keywords: 'control systems damping ratio peak overshoot settling time natural frequency',
+    ),
+    VisualModelEntry(
+      'control-performance-critical',
+      VisualSubject.mathematics,
+      'Critical damping response measurements',
+      StepPerformanceStudy.criticalExample,
+      'Explore monotone critical response and compare rise and settling.',
+      keywords: 'control systems critical damping peak time rise time',
+    ),
+    VisualModelEntry(
+      'control-performance-over',
+      VisualSubject.mathematics,
+      'Overdamped response measurements',
+      StepPerformanceStudy.overExample,
+      'Explore distinct real poles and a five-percent settling band.',
+      keywords:
+          'control systems overdamped dominant time constant settling band',
     ),
     VisualModelEntry(
       'control-transfer-first',

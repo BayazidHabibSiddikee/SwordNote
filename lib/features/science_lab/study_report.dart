@@ -30,7 +30,28 @@ class StudyReport {
     final formula = entry.formula;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isTransferResponse) {
+    if (experiment != null && experiment.isStepPerformance) {
+      final s = experiment.stepPerformance!, m = s.metrics;
+      title = 'Step response measurements';
+      source = experiment.source;
+      lines.addAll([
+        s.summary,
+        'Edited study: ${s.request}',
+        s.transfer.transfer,
+        if (s.transfer.canceled)
+          'Reduced: ${s.transfer.reducedTransfer}; original free modes not included.',
+        'Natural frequency: ${s.naturalFrequency ?? "undefined"}; damping ratio: ${s.dampingRatio ?? "undefined"}; pole time constant: ${s.timeConstant ?? "undefined"}',
+        'Zero-state final: ${s.transfer.stepFinal ?? "undefined"}',
+        if (m.issue != null)
+          m.issue!
+        else ...[
+          '10% crossing: ${m.t10} s; 90% crossing: ${m.t90} s; rise: ${m.riseTime} s',
+          'Peak time: ${m.peakTime ?? "no finite peak"}; percent overshoot: ${m.positiveOvershootBelowPrecision ? "positive below numeric precision" : m.overshootPercent}',
+          '${s.tolerancePercent}% settling: ${m.settlingTime ?? "not determined"} s; sufficient envelope bound: ${m.settlingBound} s',
+        ],
+        'Only canonical stable constant-numerator zero-state step responses; analytical crossings and sufficient settling bound are separate from finite plot horizon.',
+      ]);
+    } else if (experiment != null && experiment.isTransferResponse) {
       final s = experiment.transferResponse!, curve = s.curve;
       title = 'Transfer function and response';
       source = experiment.source;

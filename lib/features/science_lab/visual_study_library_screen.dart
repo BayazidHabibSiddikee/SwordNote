@@ -18,6 +18,7 @@ import 'matrix_study_screen.dart';
 import 'matrix_elimination_screen.dart';
 import 'control_state_screen.dart';
 import 'transfer_response_screen.dart';
+import 'step_performance_screen.dart';
 import 'chemistry_snapshot.dart';
 import 'experiment_snapshot.dart';
 import 'spring_oscillator_screen.dart';
@@ -172,7 +173,13 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isTransferResponse
+        builder: (_) => snapshot.isStepPerformance
+            ? StepPerformanceScreen(
+                source: snapshot.source,
+                initial: snapshot.stepPerformance!,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isTransferResponse
             ? TransferResponseScreen(
                 source: snapshot.source,
                 initial: snapshot.transferResponse!,

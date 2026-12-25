@@ -28,6 +28,7 @@ import 'matrix_study.dart';
 import 'matrix_elimination.dart';
 import 'control_state_study.dart';
 import 'transfer_response_study.dart';
+import 'step_performance_study.dart';
 import '../biology/enzyme_study.dart';
 
 /// Source and exact learner inputs only. No recorded outputs or executable code.
@@ -59,6 +60,7 @@ class ExperimentSnapshot {
     this.elimination,
     this.controlState,
     this.transferResponse,
+    this.stepPerformance,
     this.probe,
     this.gasAxis,
     this.fraction,
@@ -101,6 +103,7 @@ class ExperimentSnapshot {
   final MatrixElimination? elimination;
   final ControlStateStudy? controlState;
   final TransferResponseStudy? transferResponse;
+  final StepPerformanceStudy? stepPerformance;
   final double? probe;
   final GasAxis? gasAxis;
   final double? fraction;
@@ -132,9 +135,17 @@ class ExperimentSnapshot {
   bool get isElimination => elimination != null;
   bool get isControlState => controlState != null;
   bool get isTransferResponse => transferResponse != null;
+  bool get isStepPerformance => stepPerformance != null;
   bool get isFractions => fractions != null;
   bool get isArithmetic => arithmetic != null;
   bool get isUncertainty => uncertainty != null;
+
+  factory ExperimentSnapshot.stepPerformance({
+    required String source,
+    required StepPerformanceStudy study,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, stepPerformance: study).encode(),
+  );
 
   factory ExperimentSnapshot.transferResponse({
     required String source,
@@ -346,7 +357,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isTransferResponse
+    'worksheet': isStepPerformance
+        ? 'stepPerformance'
+        : isTransferResponse
         ? 'transferResponse'
         : isControlState
         ? 'controlState'
@@ -398,7 +411,9 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isTransferResponse) ...{
+    if (isStepPerformance) ...{
+      'performance': stepPerformance!.request,
+    } else if (isTransferResponse) ...{
       'transfer': transferResponse!.request,
     } else if (isControlState) ...{
       'state': controlState!.request,
@@ -558,14 +573,17 @@ class ExperimentSnapshot {
         worksheet != 'matrix' &&
         worksheet != 'elimination' &&
         worksheet != 'controlState' &&
-        worksheet != 'transferResponse')
+        worksheet != 'transferResponse' &&
+        worksheet != 'stepPerformance')
       invalid();
     final common = {
       'version',
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'transferResponse') ...{
+      if (worksheet == 'stepPerformance') ...{
+        'performance',
+      } else if (worksheet == 'transferResponse') ...{
         'transfer',
       } else if (worksheet == 'controlState') ...{
         'state',
@@ -692,7 +710,9 @@ class ExperimentSnapshot {
     if (source is! String) invalid();
     final csv = worksheet == 'data' && data.containsKey('csvHeader');
     if (source.length >
-        (worksheet == 'transferResponse'
+        (worksheet == 'stepPerformance'
+            ? StepPerformanceStudy.maxSourceLength
+            : worksheet == 'transferResponse'
             ? TransferResponseStudy.maxSourceLength
             : worksheet == 'controlState'
             ? ControlStateStudy.maxSourceLength
@@ -715,6 +735,16 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'stepPerformance') {
+      StepPerformanceStudy.parse(source);
+      final raw = data['performance'];
+      if (raw is! String) invalid();
+      final study = StepPerformanceStudy.parse(raw);
+      if (study.request != raw) invalid();
+      study.metrics;
+      study.plot;
+      return ExperimentSnapshot._(source: source, stepPerformance: study);
+    }
     if (worksheet == 'transferResponse') {
       TransferResponseStudy.parse(source);
       final raw = data['transfer'];

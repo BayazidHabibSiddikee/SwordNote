@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'experiment_save_action.dart';
 import 'experiment_snapshot.dart';
 import 'transfer_response_study.dart';
+import 'step_performance_study.dart';
+import 'step_performance_screen.dart';
 
 String _num(double n) => n == 0
     ? '0'
@@ -192,6 +194,24 @@ class _TransferResponseScreenState extends State<TransferResponseScreen> {
           if (_error != null) Text(_error!, style: TextStyle(color: c.error)),
           if (s != null && curve != null) ...[
             const SizedBox(height: 16),
+            if (s.input == TransferInput.step)
+              OutlinedButton.icon(
+                key: const ValueKey('open-step-performance'),
+                icon: const Icon(Icons.straighten),
+                label: const Text('Measure zero-state step response'),
+                onPressed: () {
+                  final perf = StepPerformanceStudy.fromTransfer(s);
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => StepPerformanceScreen(
+                        source: perf.request,
+                        initial: perf,
+                        onSave: widget.onSave,
+                      ),
+                    ),
+                  );
+                },
+              ),
             Text('ODE and Laplace derivation', style: title),
             SelectableText(s.ode, key: const ValueKey('transfer-ode')),
             SelectableText(

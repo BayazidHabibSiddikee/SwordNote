@@ -146,6 +146,15 @@ class SavedStudyEntry {
             String extra = '',
           }) =>
               entry(s, title, subtitle, e.source, extra: extra, experiment: e);
+          if (e.isStepPerformance) {
+            final s = e.stepPerformance!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Step response measurements',
+              s.summary,
+              extra: s.request,
+            );
+          }
           if (e.isTransferResponse) {
             final s = e.transferResponse!;
             return exp(
