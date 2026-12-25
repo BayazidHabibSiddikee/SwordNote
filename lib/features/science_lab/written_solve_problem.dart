@@ -112,6 +112,39 @@ class WrittenSolveProblem {
       return build('V=IR', 'R', m[1]!, {'I': m[2]!}, FormulaScene.circuit);
     }
 
+    // More explicitly named SI inverse relationships. Keep the model's
+    // original bounds and use only the actual measurements in the question.
+    if (match(
+          '[Ff]ind the contact area of a surface under a normal force of $_n N at a pressure of $_n Pa',
+        )
+        case final m?) {
+      return build('P=F/A', 'A', m[2]!, {'F': m[1]!}, FormulaScene.pressure);
+    }
+    if (match(
+          '[Ff]ind the current of a circuit with electrical power $_n W and voltage $_n V',
+        )
+        case final m?) {
+      return build('P=VI', 'I', m[1]!, {'V': m[2]!}, FormulaScene.power);
+    }
+    if (match(
+          '[Ff]ind the volume of an object with mass $_n kg and density $_n kg/m(?:³|\\^3)',
+        )
+        case final m?) {
+      return build('ρ=m/V', 'V', m[2]!, {'m': m[1]!}, FormulaScene.density);
+    }
+    if (match(
+          '[Ff]ind the mass of an object with momentum $_n kg(?:·| |\\*)m/s and speed $_n m/s',
+        )
+        case final m?) {
+      return build('p=mv', 'm', m[1]!, {'v': m[2]!}, FormulaScene.momentum);
+    }
+    if (match(
+          '[Ff]ind the wavelength of a wave with speed $_n m/s and frequency $_n Hz',
+        )
+        case final m?) {
+      return build('v=fλ', 'L', m[1]!, {'f': m[2]!}, FormulaScene.wave);
+    }
+
     if (!looksLikeRequest(text)) return null;
     final body = text
         .replaceFirst(RegExp(r'^solve\s+', caseSensitive: false), '')

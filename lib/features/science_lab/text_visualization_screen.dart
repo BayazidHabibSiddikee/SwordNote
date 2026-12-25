@@ -1,5 +1,6 @@
 import 'algebra_tutor.dart';
 import 'physics_tutor.dart';
+import 'physics_practice_examples_screen.dart';
 import 'algebra_practice_screen.dart';
 
 import 'package:flutter/material.dart';
@@ -515,6 +516,14 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     FocusScope.of(context).unfocus();
     final example = await Navigator.of(context).push<String>(
       MaterialPageRoute(builder: (_) => const VisualizationCatalogScreen()),
+    );
+    await _loadExample(example);
+  }
+
+  Future<void> _browsePhysicsPractice() async {
+    FocusScope.of(context).unfocus();
+    final example = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const PhysicsPracticeExamplesScreen()),
     );
     await _loadExample(example);
   }
@@ -1612,6 +1621,14 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                               : null,
                           icon: const Icon(Icons.play_circle_outline),
                           label: const Text('Visualize'),
+                        ),
+                        OutlinedButton.icon(
+                          key: const ValueKey('open-physics-practice-examples'),
+                          onPressed: _browsePhysicsPractice,
+                          icon: const Icon(Icons.school_outlined),
+                          label: const Text(
+                            'Browse physics practice questions',
+                          ),
                         ),
                         OutlinedButton.icon(
                           key: const ValueKey('open-curriculum-examples'),

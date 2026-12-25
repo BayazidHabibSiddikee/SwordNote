@@ -5,7 +5,7 @@ import 'formula_engine.dart';
 import 'formula_solve.dart';
 import 'written_solve_problem.dart';
 
-/// Tiny deterministic tutor for the four explicitly supported written SI
+/// Tiny deterministic tutor for the explicitly supported written SI
 /// inverse problems. It never infers unknown units or missing quantities.
 class PhysicsTutor implements PracticeTutor {
   PhysicsTutor._(this.question, List<TutorStep> steps)
@@ -139,6 +139,71 @@ class PhysicsTutor implements PracticeTutor {
         denominator: 'Current I (A)',
         squared: false,
       ),
+      (FormulaScene.pressure, 'A') => (
+        fixed: 'F',
+        desired: 'Contact area (A)',
+        knownA: 'Average contact pressure (P)',
+        knownB: 'Normal force (F)',
+        rearrangement: 'A = F/P',
+        wrong1: 'A = P/F',
+        wrong2: 'A = F·P',
+        operation: 'Multiply both sides of P = F/A by the positive area, then divide by the nonzero pressure. Newtons per pascal are square metres.',
+        numerator: 'Normal force F (N)',
+        denominator: 'Pressure P (Pa)',
+        squared: false,
+      ),
+      (FormulaScene.power, 'I') => (
+        fixed: 'V',
+        desired: 'Current (I)',
+        knownA: 'Electrical power (P)',
+        knownB: 'Voltage (V)',
+        rearrangement: 'I = P/V',
+        wrong1: 'I = P·V',
+        wrong2: 'I = V/P',
+        operation: 'Divide electrical power by nonzero voltage. Watts per volt are amperes.',
+        numerator: 'Electrical power P (W)',
+        denominator: 'Voltage V (V)',
+        squared: false,
+      ),
+      (FormulaScene.density, 'V') => (
+        fixed: 'm',
+        desired: 'Volume (V)',
+        knownA: 'Density (ρ)',
+        knownB: 'Mass (m)',
+        rearrangement: 'V = m/ρ',
+        wrong1: 'V = ρ/m',
+        wrong2: 'V = m·ρ',
+        operation: 'Multiply both sides of ρ = m/V by the positive volume, then divide by the nonzero density. Kilograms divided by kilograms per cubic metre give cubic metres.',
+        numerator: 'Mass m (kg)',
+        denominator: 'Density ρ (kg/m³)',
+        squared: false,
+      ),
+      (FormulaScene.momentum, 'm') => (
+        fixed: 'v',
+        desired: 'Mass (m)',
+        knownA: 'Momentum magnitude (p)',
+        knownB: 'Speed (v)',
+        rearrangement: 'm = p/v',
+        wrong1: 'm = p·v',
+        wrong2: 'm = v/p',
+        operation: 'Divide momentum magnitude by nonzero speed. The remaining unit is kilograms.',
+        numerator: 'Momentum p (kg·m/s)',
+        denominator: 'Speed v (m/s)',
+        squared: false,
+      ),
+      (FormulaScene.wave, 'L') => (
+        fixed: 'f',
+        desired: 'Wavelength (λ)',
+        knownA: 'Wave speed (v)',
+        knownB: 'Frequency (f)',
+        rearrangement: 'λ = v/f',
+        wrong1: 'λ = v·f',
+        wrong2: 'λ = f/v',
+        operation: 'Divide wave speed by nonzero frequency. Metres per second divided by cycles per second give metres.',
+        numerator: 'Wave speed v (m/s)',
+        denominator: 'Frequency f (Hz)',
+        squared: false,
+      ),
       _ => null,
     };
     if (spec == null) return null;
@@ -151,10 +216,19 @@ class PhysicsTutor implements PracticeTutor {
     final givenA = _given(q.target), givenB = _given(fixedValue);
     if (givenA == null || givenB == null || givenB.n == BigInt.zero)
       return null;
-    final numerator = spec.squared
+    // Pressure and density already have the unknown in the original
+    // denominator. Their rearrangement reverses the given-output/fixed-input
+    // roles; treating them as ordinary products would teach the wrong answer.
+    final reciprocal =
+        scene == FormulaScene.pressure || scene == FormulaScene.density;
+    final divisor = reciprocal ? givenA : givenB;
+    if (divisor.n == BigInt.zero) return null;
+    final numerator = reciprocal
+        ? givenB
+        : spec.squared
         ? givenA * TutorFraction(BigInt.two, BigInt.one)
         : givenA;
-    final divided = numerator / givenB;
+    final divided = numerator / divisor;
     final exact = spec.squared ? _exactSqrt(divided) : divided;
     final value = spec.squared ? math.sqrt(divided.value) : divided.value;
     // The same original solver must verify a unique admissible candidate.
@@ -189,6 +263,7 @@ class PhysicsTutor implements PracticeTutor {
         exactText != null && TutorFraction.tryParse(exactText) != null
         ? exactText
         : null;
+    final symbol = scene == FormulaScene.wave ? 'λ' : axis;
     final unit = q.variable.unit,
         unitA = q.model.unit,
         unitB = fixedVariable.unit;
@@ -227,12 +302,14 @@ class PhysicsTutor implements PracticeTutor {
       TutorStep(
         TutorKind.rearrange,
         'Rearrange the equation',
-        'Which rearrangement isolates $axis in ${q.model.equation}?',
+        'Which rearrangement isolates $symbol in ${q.model.equation}?',
         const ['Rearrangement'],
         [spec.rearrangement],
         choices: rotate([spec.wrong1, spec.wrong2, spec.rearrangement], 1),
         rule: spec.squared
             ? 'Undo multiplication by mass and one half, then undo the square.'
+            : reciprocal
+            ? 'Multiply both sides by the unknown positive denominator, then divide by the given nonzero output.'
             : 'Undo multiplication by dividing both sides by the known factor.',
         detail: spec.operation,
       ),
@@ -241,14 +318,14 @@ class PhysicsTutor implements PracticeTutor {
         'Substitute the known values',
         'Enter the numerator and denominator of ${spec.squared ? "the expression inside the square root" : "the rearranged division"}.',
         [spec.numerator, spec.denominator],
-        [numerator.toString(), givenB.toString()],
+        [numerator.toString(), divisor.toString()],
         rule: 'Put the given quantities into the isolated expression in the correct order.',
         detail: spec.operation,
         fieldDetails: [
           spec.squared
               ? 'Use twice the given kinetic energy, not the unmodified energy.'
-              : 'Use the given ${spec.knownA.toLowerCase()}, not the denominator.',
-          'Use the given ${spec.knownB.toLowerCase()} as the divisor.',
+              : 'Use the given ${(reciprocal ? spec.knownB : spec.knownA).toLowerCase()}, not the denominator.',
+          'Use the given ${(reciprocal ? spec.knownA : spec.knownB).toLowerCase()} as the divisor.',
         ],
       ),
       if (spec.squared)
@@ -267,7 +344,7 @@ class PhysicsTutor implements PracticeTutor {
         TutorKind.calculateQuantity,
         'Calculate the unknown',
         'Enter the numerical value in $unit rounded to the nearest ${digits} decimal places${exactAllowed != null ? ", or an exact equivalent fraction" : ""}.${spec.squared ? " Speed is nonnegative." : ""}',
-        ['$axis ($unit)'],
+        ['$symbol ($unit)'],
         [rounded],
         exactAlternative: exactAllowed,
         rule: spec.squared
@@ -275,7 +352,7 @@ class PhysicsTutor implements PracticeTutor {
             : 'Evaluate the rearranged division, then round only at the end.',
         detail: spec.squared
             ? 'Take √(${divided}) and round to $digits decimal places.'
-            : 'Divide (${numerator}) by (${givenB}) and round to $digits decimal places.',
+            : 'Divide (${numerator}) by (${divisor}) and round to $digits decimal places.',
       ),
       TutorStep(
         TutorKind.siUnit,
