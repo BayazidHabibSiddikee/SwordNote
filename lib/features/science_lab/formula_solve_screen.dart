@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'balance_derivation.dart';
+import 'algebra_tutor.dart';
+import 'algebra_practice_screen.dart';
 import 'formula_engine.dart';
 import 'formula_solve.dart';
 import 'formula_solve_graph.dart';
@@ -307,6 +309,23 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
                     ),
                   ),
                 ),
+                if (derivation != null) ...[
+                  OutlinedButton.icon(
+                    key: const ValueKey('solve-open-practice'),
+                    icon: const Icon(Icons.school_outlined),
+                    label: const Text('Practice this equation with hints'),
+                    onPressed: () {
+                      final tutor = AlgebraTutor.fromProblem(_written);
+                      if (tutor == null) return;
+                      Navigator.push<void>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => AlgebraPracticeScreen(tutor: tutor),
+                        ),
+                      );
+                    },
+                  ),
+                ],
                 if (derivation != null)
                   Card(
                     child: Padding(

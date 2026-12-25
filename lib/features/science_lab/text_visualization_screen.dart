@@ -1,3 +1,6 @@
+import 'algebra_tutor.dart';
+import 'algebra_practice_screen.dart';
+
 import 'package:flutter/material.dart';
 import 'package:swordnote/core/theme/theme.dart';
 
@@ -1352,6 +1355,38 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   'Review the unknown, target, fixed inputs and bounded interval. No missing physical quantities are inferred.',
                                 ),
                                 const SizedBox(height: 8),
+                                if (solving.isBalance)
+                                  OutlinedButton.icon(
+                                    key: const ValueKey(
+                                      'open-written-practice',
+                                    ),
+                                    icon: const Icon(Icons.school_outlined),
+                                    label: const Text('Practice with hints'),
+                                    onPressed: () {
+                                      final tutor = AlgebraTutor.fromProblem(
+                                        solving,
+                                      );
+                                      if (tutor == null) {
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                              const SnackBar(
+                                                content: Text(
+                                                  'This equation is outside the tutor’s exact scope.',
+                                                ),
+                                              ),
+                                            );
+                                        return;
+                                      }
+                                      Navigator.push<void>(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => AlgebraPracticeScreen(
+                                            tutor: tutor,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
                                 FilledButton.icon(
                                   key: const ValueKey('open-written-solver'),
                                   onPressed: () =>
