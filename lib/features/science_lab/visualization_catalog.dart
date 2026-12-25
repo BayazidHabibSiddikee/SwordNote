@@ -14,6 +14,7 @@ import 'arithmetic_study.dart';
 import 'fraction_study.dart';
 import 'geometry_study.dart';
 import 'numeracy_study.dart';
+import 'category_counts.dart';
 import '../biology/enzyme_study.dart';
 
 enum VisualSubject {
@@ -61,6 +62,14 @@ class VisualModelEntry {
 /// equation, changes a student's input, or claims to parse natural language.
 class VisualizationCatalog {
   static const entries = <VisualModelEntry>[
+    VisualModelEntry(
+      'category-counts',
+      VisualSubject.data,
+      'Category counts and bar charts',
+      CategoryCounts.fruitExample,
+      'Explore labeled whole-number counts, largest category, ties and total responses.',
+      keywords: 'pictograph tally bar chart categorical survey counts',
+    ),
     VisualModelEntry(
       'decimal-compare',
       VisualSubject.mathematics,

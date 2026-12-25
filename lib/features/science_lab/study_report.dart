@@ -26,7 +26,18 @@ class StudyReport {
     final formula = entry.formula;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isNumeracy) {
+    if (experiment != null && experiment.isCategoryCounts) {
+      final c = experiment.categoryCounts!;
+      title = 'Category counts';
+      source = experiment.source;
+      lines.addAll([
+        for (final row in c.rows) '${row.label}: ${row.count}',
+        c.summary,
+        c.leaderDescription,
+        'Largest − smallest: ${c.gap}',
+        'Responses are not necessarily distinct people; labels and counts are learner supplied.',
+      ]);
+    } else if (experiment != null && experiment.isNumeracy) {
       final n = experiment.numeracy!;
       title = n.operation.label;
       source = experiment.source;

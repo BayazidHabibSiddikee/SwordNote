@@ -1,6 +1,7 @@
 import '../../canvas/domain/note_library.dart';
 import '../../science_lab/fraction_study.dart';
 import '../../science_lab/numeracy_study.dart';
+import '../../science_lab/category_counts.dart';
 
 part 'curriculum_examples_data.dart';
 
@@ -176,6 +177,24 @@ class CurriculumExamples {
     }
   }
 
+  static String? _categoryKey(String text) {
+    if (!CategoryCounts.looksLikeRequest(text)) return null;
+    try {
+      final c = CategoryCounts.parse(text);
+      final pairs =
+          c.rows
+              .map(
+                (r) =>
+                    "${r.label.toLowerCase().replaceAll(RegExp(r'\s+'), ' ')}=${r.count}",
+              )
+              .toList()
+            ..sort();
+      return pairs.join(',');
+    } on FormatException {
+      return null;
+    }
+  }
+
   static String _problemKey(String text) =>
       normalizeNoteSearch(text).replaceFirst(RegExp(r'[.?!]$'), '').trim();
 
@@ -205,13 +224,19 @@ class CurriculumExamples {
     final queryProblem = _problemKey(text);
     final queryFraction = _fractionKey(text);
     final queryNumeracy = _numeracyKey(text);
+    final categoryQuery = CategoryCounts.looksLikeRequest(text);
+    final queryCategory = _categoryKey(text);
     final arithmetic = RegExp(
       r'^[-+]?\d+(?:\.\d+)?[+*/-]\d+(?:\.\d+)?(?:=[-+]?\d+(?:\.\d+)?)?$',
     ).hasMatch(queryCompact);
     final scores = <({CurriculumExample entry, int score})>[];
     for (final e in filtered) {
       final exactModel =
-          e.modelInput != null && queryCompact == _compact(e.modelInput!);
+          e.modelInput != null &&
+          (categoryQuery
+              ? queryCategory != null &&
+                    queryCategory == _categoryKey(e.modelInput!)
+              : queryCompact == _compact(e.modelInput!));
       final exactProblem =
           queryProblem.isNotEmpty && queryProblem == _problemKey(e.problem);
       final exactFraction =

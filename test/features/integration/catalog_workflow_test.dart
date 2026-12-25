@@ -17,6 +17,7 @@ import 'package:swordnote/features/science_lab/arithmetic_study_screen.dart';
 import 'package:swordnote/features/science_lab/fraction_study_screen.dart';
 import 'package:swordnote/features/science_lab/geometry_study_screen.dart';
 import 'package:swordnote/features/science_lab/numeracy_study_screen.dart';
+import 'package:swordnote/features/science_lab/category_counts_screen.dart';
 import 'package:swordnote/features/science_lab/ph_study_screen.dart';
 import 'package:swordnote/features/science_lab/rc_charge_study_screen.dart';
 import 'package:swordnote/features/science_lab/saved_study_index.dart';
@@ -36,6 +37,7 @@ import '../science_lab/chemical_composition_screen_test.dart' show reveal;
 /// Independently enumerate expected specialized screens. Formula examples
 /// use the generic equation workbench; no demo is mistaken for a saveable pin.
 Type expectedScreen(String id) => switch (id) {
+  'category-counts' => CategoryCountsScreen,
   'decimal-compare' ||
   'decimal-multiply' ||
   'percentage-whole' ||

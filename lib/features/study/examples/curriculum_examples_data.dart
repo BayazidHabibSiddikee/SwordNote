@@ -101,8 +101,9 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Three learners choose apples and five choose bananas. Which choice is more popular?",
     worked: "Bananas have 5 votes, apples have 3. Bananas have 2 more votes.",
     keywords: "picture chart pictograph count data more less",
-    modelInput: "Arithmetic: 5 − 3",
-    modelInstruction: "Find the difference in vote counts.",
+    modelInput: "Counts: Apples=3, Bananas=5",
+    modelInstruction:
+        "Count each picture dot, compare the labels and find the difference.",
   ),
   CurriculumExample(
     id: "g2-place",
@@ -410,10 +411,10 @@ const _curriculumExamples = <CurriculumExample>[
     subject: ExampleSubject.measurementData,
     title: "Read a tally table",
     problem: "A survey records 12 swimmers, 8 runners and 5 cyclists. How many votes were recorded?",
-    worked: "12 + 8 + 5 = 25 votes. This assumes each person voted once.",
+    worked: "12 + 8 + 5 = 25 recorded votes. Only if each person voted once does this also count distinct people.",
     keywords: "tally bar graph sum frequency chart",
-    modelInput: "Arithmetic: 20 + 5",
-    modelInstruction: "After summing 12 and 8, add the remaining 5 votes.",
+    modelInput: "Counts: Swimmers=12, Runners=8, Cyclists=5",
+    modelInstruction: "Read all three labeled counts and add the responses.",
   ),
   CurriculumExample(
     id: "g5-fractions",

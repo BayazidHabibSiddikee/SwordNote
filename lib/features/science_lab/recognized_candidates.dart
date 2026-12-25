@@ -6,6 +6,7 @@ import 'arithmetic_study.dart';
 import 'fraction_study.dart';
 import 'geometry_study.dart';
 import 'numeracy_study.dart';
+import 'category_counts.dart';
 import 'chemical_composition.dart';
 import 'concentration_study.dart';
 import '../biology/diffusion_study.dart';
@@ -34,6 +35,7 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
         UnitConversion.looksLikeRequest(line) ||
         GeometryStudy.looksLikeRequest(line) ||
         NumeracyStudy.looksLikeRequest(line) ||
+        CategoryCounts.looksLikeRequest(line) ||
         FractionStudy.looksLikeRequest(line) ||
         ArithmeticStudy.looksLikeRequest(line) ||
         MeasurementUncertainty.looksLikeRequest(line) ||

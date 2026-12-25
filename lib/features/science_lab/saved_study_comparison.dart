@@ -133,6 +133,19 @@ class StudyMetricSet {
         'Same shape with explicit measurements; calculated geometry, not physical measurement.',
       );
     }
+    if (e.isCategoryCounts) {
+      final c = e.categoryCounts!;
+      final ordered = c.rows.toList()
+        ..sort((a, b) => a.label.compareTo(b.label));
+      for (final row in ordered)
+        input('count:${row.label}', row.label, row.count, 'responses');
+      output('total', 'Total responses', c.total, 'responses');
+      output('gap', 'Largest − smallest', c.gap, 'responses');
+      return finish(
+        ['categoryCounts', for (final row in ordered) row.label],
+        'Same explicit category labels; counts compare arithmetically, with no claim of identical sampling or distinct people.',
+      );
+    }
     if (e.isNumeracy) {
       final n = e.numeracy!;
       input('a', 'First input', n.x.approximate);

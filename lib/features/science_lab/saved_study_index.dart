@@ -143,6 +143,15 @@ class SavedStudyEntry {
             String extra = '',
           }) =>
               entry(s, title, subtitle, e.source, extra: extra, experiment: e);
+          if (e.isCategoryCounts) {
+            final c = e.categoryCounts!;
+            return exp(
+              SavedStudySubject.data,
+              'Category counts',
+              c.summary,
+              extra: '${c.lines} ${c.leaderDescription}',
+            );
+          }
           if (e.isNumeracy) {
             final n = e.numeracy!;
             return exp(
