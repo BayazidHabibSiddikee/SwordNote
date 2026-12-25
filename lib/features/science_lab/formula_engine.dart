@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:math_expressions/math_expressions.dart';
 
 import 'bangla_numerals.dart';
+import 'formula_domain.dart';
 
 enum FormulaScene {
   weight,
@@ -68,6 +69,7 @@ class FormulaModel {
   final FormulaScene scene;
   final List<FormulaVariable> variables;
   final Expression _expression;
+  late final FormulaDomain _domain = FormulaDomain(_expression);
   Map<String, double> get samples => {
     for (final v in variables) v.symbol: v.initial,
   };
@@ -80,11 +82,35 @@ class FormulaModel {
         if (n == null || !n.isFinite || n < v.min || n > v.max) return null;
         context.bindVariableName(v.symbol, Number(n));
       }
+      if (!_domain.allows(context)) return null;
       final result = _expression.evaluate(EvaluationType.REAL, context);
       return result is num && result.isFinite ? result.toDouble() : null;
     } catch (_) {
       return null;
     }
+  }
+
+  /// Detect known domain breaks before connecting a curve or estimating
+  /// an ordinary integral/rate. Bounded evidence, not symbolic proof.
+  bool crossesKnownDomainBreak(
+    String axis,
+    Map<String, double> values,
+    double a,
+    double b,
+  ) {
+    final selected = variables.where((v) => v.symbol == axis).firstOrNull;
+    if (selected == null ||
+        !a.isFinite ||
+        !b.isFinite ||
+        a < selected.min ||
+        a > selected.max ||
+        b < selected.min ||
+        b > selected.max)
+      return true;
+    if (evaluate({...values, axis: a}) == null ||
+        evaluate({...values, axis: b}) == null)
+      return true;
+    return _domain.crosses(axis, values, math.min(a, b), math.max(a, b));
   }
 
   /// Approximate bounded sampling for a visual graph. Undefined, clipped,
@@ -110,7 +136,7 @@ class FormulaModel {
     final raw = <FormulaPoint?>[];
     double? at(double x) => evaluate({...values, axis: x});
     for (var i = 0; i < sampleCount; i++) {
-      final x = minX + step * i, y = at(x);
+      final x = i == sampleCount - 1 ? maxX : minX + step * i, y = at(x);
       raw.add(y == null || y.abs() > 1e8 ? null : (x: x, y: y));
     }
     final finite = raw.whereType<FormulaPoint>().map((p) => p.y).toList();
@@ -141,6 +167,7 @@ class FormulaModel {
       if (current.isNotEmpty) {
         final prev = current.last, mid = at((prev.x + p.x) / 2);
         final discontinuous =
+            _domain.crosses(axis, values, prev.x, p.x) ||
             mid == null ||
             mid < minY ||
             mid > maxY ||

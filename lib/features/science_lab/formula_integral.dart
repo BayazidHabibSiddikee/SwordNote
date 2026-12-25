@@ -104,6 +104,15 @@ class FormulaIntegralAnalyzer {
                 math.max(1, math.max(lo.abs(), hi.abs()))) {
       return null;
     }
+    // This is an ordinary defined-interval worksheet, not an improper
+    // integral. Do not silently integrate across a known removable hole.
+    if (relationship.model.crossesKnownDomainBreak(
+      relationship.axis,
+      relationship.values,
+      lo,
+      hi,
+    ))
+      return null;
     final direction = start <= end ? 1 : -1;
     final results = [
       for (final n in [128, 256, 512, 510]) _simpson(lo, hi, n),

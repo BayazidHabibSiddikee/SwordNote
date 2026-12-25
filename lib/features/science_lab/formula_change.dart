@@ -89,6 +89,7 @@ class FormulaChangeAnalyzer {
     for (var i = 0; i < 4; i++) {
       final h = h0 / (1 << i);
       final xl = x - h, xr = x + h;
+      if (model.crossesKnownDomainBreak(axis, values, xl, xr)) return null;
       final yl = at(xl), yr = at(xr);
       if (xl == x ||
           xr == x ||
