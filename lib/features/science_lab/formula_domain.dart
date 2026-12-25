@@ -155,6 +155,87 @@ class FormulaDomain {
     return null;
   }
 
+  /// Conservative exact subset for balancing two written expressions.
+  /// Each intermediate coefficient is a bounded integer. Reject divisions
+  /// that introduce fractional coefficients, variable denominators, and
+  /// high-degree terms before they could be canceled by floating arithmetic.
+  /// The bound also keeps all products and discriminants exactly representable.
+  bool isExactIntegerQuadratic(Expression expression, String axis) {
+    final limit = BigInt.from(1000000);
+    List<BigInt>? check(List<BigInt> p) =>
+        p.every((n) => n.abs() <= limit) ? p : null;
+    final zero = BigInt.zero, one = BigInt.one;
+    bool constant(List<BigInt> p) => p[1] == zero && p[2] == zero;
+    List<BigInt>? product(List<BigInt> a, List<BigInt> b) {
+      final p = List<BigInt>.filled(5, zero);
+      for (var i = 0; i < 3; i++) {
+        for (var j = 0; j < 3; j++) {
+          p[i + j] += a[i] * b[j];
+        }
+      }
+      return p[3] == zero && p[4] == zero ? check(p.take(3).toList()) : null;
+    }
+
+    List<BigInt>? visit(Expression input) {
+      final e = _unwrap(input);
+      if (e is Number) {
+        final n = e.getConstantValue();
+        if (!n.isFinite || n.abs() > 1000000 || n != n.truncateToDouble()) {
+          return null;
+        }
+        return [BigInt.from(n), zero, zero];
+      }
+      if (e is Variable) return e.name == axis ? [zero, one, zero] : null;
+      if (e is UnaryMinus) {
+        return visit(e.exp)?.map((n) => -n).toList();
+      }
+      if (e is BinaryOperator) {
+        final a = visit(e.first), b = visit(e.second);
+        if (a == null || b == null) return null;
+        if (e is Plus || e is Minus) {
+          return check([
+            for (var i = 0; i < 3; i++) a[i] + (e is Plus ? b[i] : -b[i]),
+          ]);
+        }
+        if (e is Times) return product(a, b);
+        if (e is Divide &&
+            constant(b) &&
+            b[0] != zero &&
+            // A structurally constant denominator must not conceal an
+            // unknown-dependent cancellation (e.g. x-x+2).
+            !_containsVariable(e.second) &&
+            a.every((n) => n.remainder(b[0]) == zero)) {
+          return check(a.map((n) => n ~/ b[0]).toList());
+        }
+        if (e is Power && constant(b) && !_containsVariable(e.second)) {
+          if (b[0] == one) return a;
+          if (b[0] == BigInt.two) return product(a, a);
+        }
+      }
+      return null;
+    }
+
+    final exact = visit(expression);
+    final floating = _quadratic(expression, axis, {});
+    return exact != null &&
+        floating != null &&
+        List.generate(
+          3,
+          (i) => exact[i].toDouble() == floating[i],
+        ).every((n) => n);
+  }
+
+  bool _containsVariable(Expression expression) {
+    final e = _unwrap(expression);
+    if (e is Variable) return true;
+    if (e is BinaryOperator) {
+      return _containsVariable(e.first) || _containsVariable(e.second);
+    }
+    if (e is UnaryOperator) return _containsVariable(e.exp);
+    if (e is DefaultFunction) return e.args.any(_containsVariable);
+    return false;
+  }
+
   /// Structural polynomial or a single rational quotient. No sampled
   /// fitting or cancellation through original denominators.
   ({List<double> numerator, List<double> denominator})? rationalQuadratic(

@@ -18,14 +18,17 @@ class WrittenSolveProblem {
   final FormulaModel model;
   final double target;
   final Map<String, double> values;
+  bool get isBalance => formulaSource.startsWith('difference=');
   FormulaVariable get variable =>
       model.variables.firstWhere((v) => v.symbol == unknown);
   double get lower => variable.min;
   double get upper => variable.max;
-  String get request =>
-      '${model.equation}\nSolve for $unknown · target ${model.output} = $target ${model.unit}\n'
-      '${model.variables.where((v) => v.symbol != unknown).map((v) => '${v.symbol} = ${values[v.symbol]} ${v.unit}').join(' · ')}'
-      '\nModel interval: $lower to $upper';
+  String get request => isBalance
+      ? '${model.equation}\nSolve for $unknown · left − right = 0 (fixed)\n'
+            'Model interval: $lower to $upper'
+      : '${model.equation}\nSolve for $unknown · target ${model.output} = $target ${model.unit}\n'
+            '${model.variables.where((v) => v.symbol != unknown).map((v) => '${v.symbol} = ${values[v.symbol]} ${v.unit}').join(' · ')}'
+            '\nModel interval: $lower to $upper';
 
   static bool looksLikeRequest(String source) =>
       RegExp(r'^\s*solve\b', caseSensitive: false).hasMatch(source);
@@ -117,7 +120,40 @@ class WrittenSolveProblem {
     // unknown for constant equalities or treat units as variables.
     final leftNumber = numeric.hasMatch(left),
         rightNumber = numeric.hasMatch(right);
-    if (leftNumber == rightNumber) return null;
+    if (leftNumber && rightNumber) return null;
+    if (!leftNumber && !rightNumber) {
+      // Start with bounded integer polynomial balances. Do not shift
+      // denominators or silently lose a small term during subtraction.
+      final allowed = RegExp(r'^[xXyYzZ0-9+\-*/^() ²×÷·]+$');
+      final symbol = RegExp(r'[xXyYzZ]');
+      bool balanced(String side) {
+        var depth = 0;
+        for (final char in side.split('')) {
+          if (char == '(') depth++;
+          if (char == ')' && --depth < 0) return false;
+        }
+        return depth == 0;
+      }
+
+      if (!allowed.hasMatch(left) ||
+          !allowed.hasMatch(right) ||
+          !symbol.hasMatch(left) ||
+          !symbol.hasMatch(right) ||
+          !balanced(left) ||
+          !balanced(right) ||
+          RegExp(r'[0-9]{7,}').hasMatch('$left=$right')) {
+        return null;
+      }
+      final equation = 'difference=($left)-($right)';
+      final model = FormulaParser().parse(equation).model;
+      if (model == null ||
+          model.scene != FormulaScene.generic ||
+          model.variables.length != 1)
+        return null;
+      final axis = model.variables.single.symbol;
+      if (!model.isExactIntegerQuadratic(axis)) return null;
+      return build(equation, axis, '0', {}, FormulaScene.generic);
+    }
     final expression = leftNumber ? right : left;
     final target = leftNumber ? left : right;
     // No free-form units, prose, hidden conditions or multiple symbols.

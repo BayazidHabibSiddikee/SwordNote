@@ -184,7 +184,10 @@ class StudyReport {
       lines.addAll([
         'Equation: ${f.model.equation}',
         'Unknown: ${s.unknown} ${v.unit}'.trimRight(),
-        'Target: ${s.target} ${f.model.unit}'.trimRight(),
+        if (s.isBalance)
+          'Balance condition: left side − right side = 0 (fixed)'
+        else
+          'Target: ${s.target} ${f.model.unit}'.trimRight(),
         'Saved interval: ${s.lower} to ${s.upper}',
         for (final fixed in f.model.variables.where(
           (v) => v.symbol != s.unknown,

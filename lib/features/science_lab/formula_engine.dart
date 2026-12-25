@@ -104,6 +104,11 @@ class FormulaModel {
     return _domain.rationalQuadratic(_expression, axis, values);
   }
 
+  bool isExactIntegerQuadratic(String axis) =>
+      variables.length == 1 &&
+      variables.single.symbol == axis &&
+      _domain.isExactIntegerQuadratic(_expression, axis);
+
   /// Detect known domain breaks before connecting a curve or estimating
   /// an ordinary integral/rate. Bounded evidence, not symbolic proof.
   bool crossesKnownDomainBreak(

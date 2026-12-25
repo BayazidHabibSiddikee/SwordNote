@@ -142,6 +142,165 @@ void main() {
     },
   );
 
+  test('two-sided balances preserve both expressions and solve bounded integer polynomials', () {
+    for (final (source, roots, status) in [
+      ('solve 2x+3=x+7', [4.0], FormulaSolveStatus.unique),
+      ('solve x²=2x+3', [-1.0, 3.0], FormulaSolveStatus.multiple),
+      ('solve ৩x²=৬x-৩', [1.0], FormulaSolveStatus.unique),
+      ('solve x+1=x+2', <double>[], FormulaSolveStatus.none),
+      ('solve 2(x+1)=2x+2', <double>[], FormulaSolveStatus.identity),
+      ('solve 2x/2=x', <double>[], FormulaSolveStatus.identity),
+      ('solve y²+y=y+4', [-2.0, 2.0], FormulaSolveStatus.multiple),
+      ('solve x²+x=x-1', <double>[], FormulaSolveStatus.none),
+      ('solve 2x=x+11', <double>[], FormulaSolveStatus.none),
+    ]) {
+      final q = WrittenSolveProblem.tryParse(source)!;
+      expect(q.isBalance, isTrue, reason: source);
+      expect(q.source, source);
+      expect(q.target, 0);
+      expect(q.model.output, 'difference');
+      final outcome = solve(q);
+      expect(outcome.status, status, reason: source);
+      expect(outcome.solutions.map((r) => r.value).length, roots.length);
+      for (var i = 0; i < roots.length; i++) {
+        expect(outcome.solutions[i].value, closeTo(roots[i], 1e-10));
+        expect(outcome.solutions[i].output, closeTo(0, 1e-10));
+      }
+      expect(ExperimentSnapshot.decode(snapshot(q).encode()).source, source);
+    }
+  });
+
+  test('two-sided balances reject ambiguous, rounded, nonlinear or forbidden expressions', () {
+    for (final source in [
+      'solve x+10000000000000000+1=x+10000000000000000',
+      'solve x+999999*999999+1=x+999999*999999',
+      'solve x/2=(x+1)/3',
+      'solve x+0.1=x',
+      'solve x/x=x',
+      'solve 2x/(x-x+2)=x',
+      'solve x^0=x',
+      'solve x^3=x^3',
+      'solve x^2=x^2+(x^3-x^3)',
+      'solve x+y=x',
+      'solve x+1=y+1',
+      'solve x+1=x+2 kg',
+      'solve x+1=x+2 and x>0',
+      'solve 1 2x=x',
+      'solve x+3=x+7=6',
+      'solve (x+3=x+7',
+      'solve x)+1=(x+1',
+    ]) {
+      expect(WrittenSolveProblem.tryParse(source), isNull, reason: source);
+    }
+  });
+
+  test('balance target is locked across capture and archive decode', () async {
+    const source = 'solve x²=2x+3';
+    final q = WrittenSolveProblem.tryParse(source)!;
+    expect(() => snapshot(q, target: 1), throwsFormatException);
+    final saved = snapshot(q);
+    final raw = jsonDecode(saved.encode()) as Map<String, dynamic>;
+    for (final edit in [
+      {'target': '1.0'},
+      {'source': 'solve x²=2x+4'},
+      {'unknown': 'y'},
+    ]) {
+      expect(
+        () => ExperimentSnapshot.decode(jsonEncode({...raw, ...edit})),
+        throwsFormatException,
+      );
+    }
+    final repo = await openHost();
+    await repo.save(makeNote('balance', 'Algebra notebook', 'alice'));
+    await repo.saveExperimentPin('balance', 'alice', saved);
+    final archive = await repo.archive.capture('alice');
+    await repo.archive.restore(StudyArchive.parse(archive.bytes), 'bob');
+    final restored = (await repo.listNotesForUser('bob')).single;
+    final pin = (await repo.listFormulaPins(restored.id, 'bob')).single;
+    expect(pin.experimentSnapshot!.solve!.isBalance, isTrue);
+    expect(
+      pin.experimentSnapshot!.solve!.result.solutions.map((r) => r.value),
+      [-1, 3],
+    );
+    expect(
+      StudyReport.fromPin(pin)!.evidence,
+      contains('Original input: $source'),
+    );
+    expect(
+      StudyReport.fromPin(pin)!.evidence,
+      contains('Balance condition: left side − right side = 0 (fixed)'),
+    );
+    final result = await StudySearch(repo)
+        .run(source, 'bob', current: () => true, kind: StudyMatchKind.visual);
+    expect(result!.matches.single.noteId, restored.id);
+  });
+
+  testWidgets(
+    'written balance review, bounded solving, save and reopen preserve equality',
+    (t) async {
+      t.view.physicalSize = const Size(360, 760);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      const source = 'solve x²=2x+3';
+      final pins = <SavedFormulaPin>[];
+      await t.pumpWidget(
+        MaterialApp(
+          home: VisualStudyLibraryScreen(
+            noteTitle: 'Algebra',
+            initialText: source,
+            load: () async => List.of(pins),
+            save: (_) async => throw StateError('Wrong route'),
+            saveExperiment: (s) async => pins.add(
+              SavedFormulaPin(
+                id: 'balance',
+                payload: s.encode(),
+                createdAt: DateTime.utc(2026),
+              ),
+            ),
+            remove: (id) async => pins.removeWhere((p) => p.id == id),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await tap(t, find.text('New visualization'));
+      await reveal(t, key('written-solve-preview'));
+      expect(
+        t.widget<SelectableText>(key('written-solve-request')).data,
+        contains('left − right = 0 (fixed)'),
+      );
+      await tap(t, key('open-written-solver'));
+      expect(t.widget<TextField>(key('solve-target')).readOnly, isTrue);
+      expect(t.widget<TextField>(key('solve-target')).controller!.text, '0.0');
+      await reveal(t, key('solve-root-1'));
+      expect(t.widget<SelectableText>(key('solve-root-1')).data, 'x ≈ 3.0');
+      await reveal(t, key('solve-lower'));
+      await t.enterText(key('solve-lower'), '0');
+      t.testTextInput.hide();
+      await t.pumpAndSettle();
+      await reveal(t, key('solve-root-0'));
+      expect(t.widget<SelectableText>(key('solve-root-0')).data, 'x ≈ 3.0');
+      await tap(t, key('save-experiment-study'));
+      expect(pins.single.experimentSnapshot!.solve!.target, 0);
+      expect(pins.single.experimentSnapshot!.solve!.lower, 0);
+      await t.pageBack();
+      await t.pumpAndSettle();
+      expect(
+        t.widget<TextField>(key('visualization-input')).controller!.text,
+        source,
+      );
+      await t.pageBack();
+      await t.pumpAndSettle();
+      await tap(t, find.text('Equation solving study'));
+      expect(t.widget<TextField>(key('solve-target')).readOnly, isTrue);
+      await tap(t, key('solve-reset-question'));
+      await reveal(t, key('solve-root-1'));
+      expect(t.widget<SelectableText>(key('solve-root-1')).data, 'x ≈ 3.0');
+      expect(pins.single.experimentSnapshot!.solve!.lower, 0);
+      expect(t.takeException(), isNull);
+    },
+  );
+
   test('physics quantities retain actual fixed inputs and SI output, no guessed defaults', () {
     for (final (source, unknown, unit, value) in [
       (

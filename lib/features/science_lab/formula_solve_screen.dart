@@ -87,20 +87,25 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
     _upper.text = _unknown.max.toString();
   });
 
-  Widget _field(String key, TextEditingController controller, String label) =>
-      TextField(
-        key: ValueKey(key),
-        controller: controller,
-        keyboardType: const TextInputType.numberWithOptions(
-          decimal: true,
-          signed: true,
-        ),
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
-        ),
-        onChanged: (_) => setState(() => _fitGraph = false),
-      );
+  Widget _field(
+    String key,
+    TextEditingController controller,
+    String label, {
+    bool readOnly = false,
+  }) => TextField(
+    key: ValueKey(key),
+    controller: controller,
+    readOnly: readOnly,
+    keyboardType: const TextInputType.numberWithOptions(
+      decimal: true,
+      signed: true,
+    ),
+    decoration: InputDecoration(
+      labelText: label,
+      border: const OutlineInputBorder(),
+    ),
+    onChanged: (_) => setState(() => _fitGraph = false),
+  );
 
   ExperimentSnapshot _capture() => ExperimentSnapshot.solve(
     study: SolveStudySnapshot.capture(
@@ -161,8 +166,10 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
                     question.source,
                     key: const ValueKey('solve-original-question'),
                   ),
-                  const Text(
-                    'Original question stays unchanged. The target and interval below may be edited for further investigation.',
+                  Text(
+                    question.isBalance
+                        ? 'Subtract the right side from the left. The equation is balanced when that difference is zero. Only the interval may be edited; the original equation stays unchanged.'
+                        : 'Original question stays unchanged. The target and interval below may be edited for further investigation.',
                   ),
                   TextButton(
                     key: const ValueKey('solve-reset-question'),
@@ -212,7 +219,10 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
                 _field(
                   'solve-target',
                   _target,
-                  'Required ${m.output}${_unit(m.unit)}',
+                  _written?.isBalance == true
+                      ? 'Required difference (left − right)'
+                      : 'Required ${m.output}${_unit(m.unit)}',
+                  readOnly: _written?.isBalance == true,
                 ),
                 const SizedBox(height: 12),
                 Text(
@@ -246,8 +256,10 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
                         ),
                         if (solved.coefficients case final c?) ...[
                           const SizedBox(height: 8),
-                          const Text(
-                            'Equation coefficients after moving target to the left (a quadratic or cross-multiplied quotient):',
+                          Text(
+                            _written?.isBalance == true
+                                ? 'Polynomial coefficients of left side minus right side:'
+                                : 'Equation coefficients after moving target to the left (a quadratic or cross-multiplied quotient):',
                           ),
                           Text(
                             'c₀ = ${_fmt(c[0])} · c₁ = ${_fmt(c[1])} · c₂ = ${_fmt(c[2])}',

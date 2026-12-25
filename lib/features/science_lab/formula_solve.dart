@@ -175,11 +175,20 @@ class FormulaSolver {
       if (b != 0) candidates.add(-k / b);
     } else {
       final bb = b * b, fourac = 4 * a * k;
-      final discriminant = bb - fourac;
+      // Small integral coefficients have an exactly representable unscaled
+      // discriminant. Avoid creating a false repeated root or splitting a
+      // genuine repeated root just by normalizing the coefficients.
+      final integral = c.every(
+        (n) => n.abs() <= 1000000 && n == n.truncateToDouble(),
+      );
+      final discriminant = integral
+          ? (c[1] * c[1] - 4 * c[2] * c[0]) / (scale * scale)
+          : bb - fourac;
       if ((b != 0 && bb == 0) ||
           (a != 0 && k != 0 && fourac == 0) ||
           !discriminant.isFinite ||
-          (discriminant != 0 &&
+          (!integral &&
+              discriminant != 0 &&
               discriminant.abs() <= 8 * _eps * (bb.abs() + fourac.abs()))) {
         return result(
           FormulaSolveStatus.uncertain,

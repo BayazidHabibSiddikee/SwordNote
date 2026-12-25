@@ -19,6 +19,9 @@ class SolveStudySnapshot {
   final FormulaSolveResult result;
   final String? question;
   String get source => question ?? formula.source;
+  bool get isBalance =>
+      question != null &&
+      WrittenSolveProblem.tryParse(question!)?.isBalance == true;
 
   static bool canSave(FormulaSolveStatus status) => switch (status) {
     FormulaSolveStatus.unique ||
@@ -42,6 +45,7 @@ class SolveStudySnapshot {
           written.formulaSource != formula.source ||
           written.model.equation != formula.model.equation ||
           written.unknown != unknown ||
+          (written.isBalance && target != 0) ||
           written.values.entries.any(
             (entry) => formula.values[entry.key] != entry.value,
           )) {
