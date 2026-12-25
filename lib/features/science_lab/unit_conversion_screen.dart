@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'unit_conversion.dart';
+import 'written_measurement_problem.dart';
+import 'original_measurement_question.dart';
 import 'experiment_snapshot.dart';
 import 'experiment_save_action.dart';
 
@@ -31,6 +33,9 @@ class _UnitConversionScreenState extends State<UnitConversionScreen> {
   );
   late UnitQuantity _quantity = widget.initial.quantity;
   late StudyUnit _from = widget.initial.from, _to = widget.initial.to;
+  late final _original = WrittenMeasurementProblem.tryParse(
+    widget.source ?? '',
+  );
   @override
   void dispose() {
     _value.dispose();
@@ -73,11 +78,12 @@ class _UnitConversionScreenState extends State<UnitConversionScreen> {
   }
 
   void _reset() {
+    final initial = _original?.conversion ?? widget.initial;
     setState(() {
-      _value.text = widget.initial.value.toString();
-      _quantity = widget.initial.quantity;
-      _from = widget.initial.from;
-      _to = widget.initial.to;
+      _value.text = initial.value.toString();
+      _quantity = initial.quantity;
+      _from = initial.from;
+      _to = initial.to;
     });
   }
 
@@ -128,6 +134,9 @@ class _UnitConversionScreenState extends State<UnitConversionScreen> {
                 const Text(
                   'Choose an explicit quantity group. Only compatible units can be combined; no unknown units or compound expressions are inferred.',
                 ),
+                if (_original case final original?
+                    when original.conversion != null)
+                  OriginalMeasurementQuestion(problem: original),
                 const SizedBox(height: 16),
                 _select<UnitQuantity>(
                   key: 'unit-quantity',

@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'measurement_uncertainty.dart';
+import 'written_measurement_problem.dart';
+import 'original_measurement_question.dart';
 import 'unit_conversion.dart';
 import 'experiment_snapshot.dart';
 import 'experiment_save_action.dart';
@@ -39,6 +41,9 @@ class _MeasurementUncertaintyScreenState
   late final _rho = TextEditingController(text: widget.initial.rho.toString());
   late UncertaintyOperation _operation = widget.initial.operation;
   late StudyUnit _unitA = widget.initial.unitA, _unitB = widget.initial.unitB;
+  late final _original = WrittenMeasurementProblem.tryParse(
+    widget.source ?? '',
+  );
   @override
   void dispose() {
     _a.dispose();
@@ -95,7 +100,7 @@ class _MeasurementUncertaintyScreenState
     ),
   );
   void _reset() {
-    final s = widget.initial;
+    final s = _original?.uncertainty ?? widget.initial;
     setState(() {
       _a.text = s.a.toString();
       _ua.text = s.ua.toString();
@@ -172,6 +177,9 @@ class _MeasurementUncertaintyScreenState
                   'Propagate standard uncertainty',
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
+                if (_original case final original?
+                    when original.uncertainty != null)
+                  OriginalMeasurementQuestion(problem: original),
                 const Text(
                   'Supply both measured values and their standard uncertainties. Choose ρ=0 only when treating them as uncorrelated. The output is a first-order standard uncertainty, not a confidence interval.',
                 ),

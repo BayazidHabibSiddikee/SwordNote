@@ -69,7 +69,8 @@ class MeasurementUncertainty {
       n.isFinite && (n == 0 || (n.abs() >= 1e-12 && n.abs() <= 1e12));
   static bool looksLikeRequest(String text) =>
       RegExp(r'^\s*uncertainty\s*:', caseSensitive: false).hasMatch(text);
-  static const _number = r'([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)';
+  static const _number =
+      r'([+-]?(?:[0-9০-৯]+(?:\.[0-9০-৯]*)?|\.[0-9০-৯]+)(?:[eE][+-]?[0-9০-৯]+)?)';
   static double parseNumber(String text) => UnitConversion.parseNumber(text);
   factory MeasurementUncertainty.parse(String text) {
     if (text.length > 512)

@@ -1,3 +1,5 @@
+import 'bangla_numerals.dart';
+
 /// Explicit quantity groups. Equal-looking dimensions can still express
 /// different quantities (e.g. an absolute temperature vs a temperature gap).
 /// This registry does not parse arbitrary compound units or infer meaning.
@@ -174,7 +176,7 @@ class UnitConversion {
   static bool looksLikeRequest(String text) =>
       RegExp(r'^\s*convert\s*:', caseSensitive: false).hasMatch(text);
   static double parseNumber(String raw) {
-    final text = raw.trim().replaceAll('−', '-');
+    final text = normalizeBanglaNumerals(raw).trim().replaceAll('−', '-');
     if (text.length > 64 || !RegExp('^' + _number + r'$').hasMatch(text))
       throw const FormatException(
         'Enter one decimal number; scientific notation is supported.',
@@ -196,7 +198,7 @@ class UnitConversion {
       );
     final m = RegExp(
       r'^\s*[Cc][Oo][Nn][Vv][Ee][Rr][Tt]\s*:\s*(' +
-          _number +
+          _number.replaceAll(r'\d', '[0-9০-৯]') +
           r')\s+([^\s]+)\s+to\s+([^\s]+)\s*$',
     ).firstMatch(text.replaceAll('−', '-'));
     if (m == null) throw const FormatException('Use: Convert: 72 km/h to m/s.');

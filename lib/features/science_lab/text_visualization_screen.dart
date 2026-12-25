@@ -14,6 +14,7 @@ import 'recognized_candidates.dart';
 import 'written_math_problem.dart';
 import 'written_physics_problem.dart';
 import 'written_chemistry_problem.dart';
+import 'written_measurement_problem.dart';
 import 'formula_engine.dart';
 import 'bangla_numerals.dart';
 import 'formula_visualization_screen.dart';
@@ -119,6 +120,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   WrittenMathProblem? _written;
   WrittenPhysicsProblem? _writtenPhysics;
   WrittenChemistryProblem? _writtenChemistry;
+  WrittenMeasurementProblem? _writtenMeasurement;
   String? _error;
   VisualizationRequest? _request;
 
@@ -172,6 +174,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _written = null;
     _writtenPhysics = null;
     _writtenChemistry = null;
+    _writtenMeasurement = null;
     if (_text.text.length > 512) {
       _error = 'Choose one complete problem under 512 characters; the note has not been truncated.';
       return;
@@ -394,6 +397,11 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     }
     _writtenChemistry = WrittenChemistryProblem.tryParse(_text.text);
     if (_writtenChemistry != null) {
+      _error = null;
+      return;
+    }
+    _writtenMeasurement = WrittenMeasurementProblem.tryParse(_text.text);
+    if (_writtenMeasurement != null) {
       _error = null;
       return;
     }
@@ -688,7 +696,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       );
       return;
     }
-    final uncertainty = _uncertainty;
+    final uncertainty = _uncertainty ?? (acceptWritten ? _writtenMeasurement?.uncertainty : null);
     if (uncertainty != null) {
       final source = _text.text;
       FocusScope.of(context).unfocus();
@@ -703,7 +711,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       );
       return;
     }
-    final units = _units;
+    final units = _units ?? (acceptWritten ? _writtenMeasurement?.conversion : null);
     if (units != null) {
       final source = _text.text;
       FocusScope.of(context).unfocus();
@@ -1268,6 +1276,38 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             ),
                           ),
                         ],
+                        if (_writtenMeasurement case final measurement?) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            key: const ValueKey('written-measurement-preview'),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppTheme.elevated,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text('Review interpreted measurement question',
+                                  style: Theme.of(context).textTheme.titleMedium),
+                                Text(measurement.title),
+                                const SizedBox(height: 4),
+                                SelectableText(
+                                  measurement.request,
+                                  key: const ValueKey('written-measurement-request'),
+                                ),
+                                const Text('Check the quantity kind, case-sensitive units and stated uncertainties. A temperature reading is not a temperature change; standard uncertainty is not a tolerance.'),
+                                const SizedBox(height: 8),
+                                FilledButton.icon(
+                                  key: const ValueKey('open-written-measurement-worksheet'),
+                                  onPressed: () => _visualize(acceptWritten: true),
+                                  icon: const Icon(Icons.check_circle_outline),
+                                  label: const Text('Accept and open worksheet'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         if (_writtenChemistry case final chemistry?) ...[
                           const SizedBox(height: 8),
                           Container(
@@ -1430,7 +1470,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _geometry == null &&
                             _written == null &&
                             _writtenPhysics == null &&
-                            _writtenChemistry == null)
+                            _writtenChemistry == null &&
+                            _writtenMeasurement == null)
                           const Padding(
                             padding: EdgeInsets.only(top: 8),
                             child: Text(

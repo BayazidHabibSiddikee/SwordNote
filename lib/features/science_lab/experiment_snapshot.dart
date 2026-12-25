@@ -14,6 +14,7 @@ import 'thermal_study.dart';
 import 'wave_superposition.dart';
 import 'unit_conversion.dart';
 import 'measurement_uncertainty.dart';
+import 'written_measurement_problem.dart';
 import 'arithmetic_study.dart';
 import 'written_math_problem.dart';
 import 'fraction_study.dart';
@@ -649,7 +650,9 @@ class ExperimentSnapshot {
       );
     }
     if (worksheet == 'uncertainty') {
-      MeasurementUncertainty.parse(source);
+      if (WrittenMeasurementProblem.tryParse(source)?.uncertainty == null) {
+        MeasurementUncertainty.parse(source);
+      }
       final operation = UncertaintyOperation.values
           .where((v) => v.name == data['operation'])
           .firstOrNull;
@@ -673,7 +676,9 @@ class ExperimentSnapshot {
       return ExperimentSnapshot._(source: source, uncertainty: s);
     }
     if (worksheet == 'units') {
-      UnitConversion.parse(source);
+      if (WrittenMeasurementProblem.tryParse(source)?.conversion == null) {
+        UnitConversion.parse(source);
+      }
       final from = StudyUnit.values
           .where((u) => u.name == data['fromUnit'])
           .firstOrNull;
