@@ -13,6 +13,7 @@ import 'visualization_request.dart';
 import 'recognized_candidates.dart';
 import 'written_math_problem.dart';
 import 'written_physics_problem.dart';
+import 'written_chemistry_problem.dart';
 import 'formula_engine.dart';
 import 'bangla_numerals.dart';
 import 'formula_visualization_screen.dart';
@@ -117,6 +118,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   CategoryCounts? _categoryCounts;
   WrittenMathProblem? _written;
   WrittenPhysicsProblem? _writtenPhysics;
+  WrittenChemistryProblem? _writtenChemistry;
   String? _error;
   VisualizationRequest? _request;
 
@@ -169,6 +171,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _categoryCounts = null;
     _written = null;
     _writtenPhysics = null;
+    _writtenChemistry = null;
     if (_text.text.length > 512) {
       _error = 'Choose one complete problem under 512 characters; the note has not been truncated.';
       return;
@@ -389,6 +392,11 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       _error = null;
       return;
     }
+    _writtenChemistry = WrittenChemistryProblem.tryParse(_text.text);
+    if (_writtenChemistry != null) {
+      _error = null;
+      return;
+    }
     final result = _parser.parse(_text.text);
     _request = result.request;
     _error = result.error;
@@ -570,6 +578,37 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
             onSave: widget.onSaveFormula,
             onSaveExperiment: widget.onSaveExperiment,
           ),
+        ),
+      );
+      return;
+    }
+    final chemistry = acceptWritten ? _writtenChemistry : null;
+    if (chemistry != null) {
+      final snapshot = chemistry.isConcentration
+          ? ChemistrySnapshot.dilution(
+              source: chemistry.source, amount: chemistry.amount,
+              amountUnit: chemistry.amountUnit,
+              initialVolume: chemistry.initialVolume!, initialUnit: chemistry.initialUnit!,
+              finalVolume: chemistry.finalVolume!, finalUnit: chemistry.finalUnit!,
+            )
+          : ChemistrySnapshot.composition(
+              source: chemistry.source, amount: chemistry.amount,
+              amountUnit: chemistry.amountUnit,
+            );
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => chemistry.isConcentration
+              ? ConcentrationStudyScreen(
+                  study: ConcentrationStudy(chemistry.composition),
+                  source: chemistry.source, initialSnapshot: snapshot,
+                  onSave: widget.onSaveChemistry,
+                )
+              : ChemicalCompositionScreen(
+                  composition: chemistry.composition,
+                  source: chemistry.source, initialSnapshot: snapshot,
+                  onSave: widget.onSaveChemistry,
+                ),
         ),
       );
       return;
@@ -1229,6 +1268,38 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             ),
                           ),
                         ],
+                        if (_writtenChemistry case final chemistry?) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            key: const ValueKey('written-chemistry-preview'),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppTheme.elevated,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text('Review interpreted chemistry question',
+                                  style: Theme.of(context).textTheme.titleMedium),
+                                Text(chemistry.title),
+                                const SizedBox(height: 4),
+                                SelectableText(
+                                  chemistry.request,
+                                  key: const ValueKey('written-chemistry-request'),
+                                ),
+                                const Text('Check formula case, amounts and units. This is theoretical arithmetic, not a lab procedure or proof of solubility.'),
+                                const SizedBox(height: 8),
+                                FilledButton.icon(
+                                  key: const ValueKey('open-written-chemistry-worksheet'),
+                                  onPressed: () => _visualize(acceptWritten: true),
+                                  icon: const Icon(Icons.check_circle_outline),
+                                  label: const Text('Accept and open worksheet'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         if (_writtenPhysics case final physics?) ...[
                           const SizedBox(height: 8),
                           Container(
@@ -1358,7 +1429,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _categoryCounts == null &&
                             _geometry == null &&
                             _written == null &&
-                            _writtenPhysics == null)
+                            _writtenPhysics == null &&
+                            _writtenChemistry == null)
                           const Padding(
                             padding: EdgeInsets.only(top: 8),
                             child: Text(

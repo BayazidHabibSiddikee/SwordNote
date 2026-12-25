@@ -5,6 +5,8 @@ import 'chemical_composition.dart';
 import 'concentration_study.dart';
 import 'chemistry_snapshot.dart';
 import 'chemistry_save_action.dart';
+import 'written_chemistry_problem.dart';
+import 'original_chemistry_question.dart';
 
 String _number(double value) {
   if (value == 0) return '0';
@@ -35,14 +37,37 @@ class ChemicalCompositionScreen extends StatefulWidget {
 class _ChemicalCompositionScreenState extends State<ChemicalCompositionScreen> {
   late final TextEditingController _quantity;
   late _Conversion _conversion;
+  late final WrittenChemistryProblem? _original;
+  int _resetVersion = 0;
   @override
   void initState() {
     super.initState();
     final snapshot = widget.initialSnapshot;
+    final written = WrittenChemistryProblem.tryParse(
+      widget.source ?? snapshot?.source ?? '',
+    );
+    _original =
+        written != null &&
+            !written.isConcentration &&
+            written.composition.formula == widget.composition.formula
+        ? written
+        : null;
     _quantity = TextEditingController(text: snapshot?.amount.toString() ?? '1');
     _conversion = snapshot?.amountUnit == AmountUnit.moles
         ? _Conversion.molesToGrams
         : _Conversion.gramsToMoles;
+  }
+
+  void _resetQuestion() {
+    final original = _original;
+    if (original == null) return;
+    setState(() {
+      _quantity.text = original.amount.toString();
+      _conversion = original.amountUnit == AmountUnit.grams
+          ? _Conversion.gramsToMoles
+          : _Conversion.molesToGrams;
+      _resetVersion++;
+    });
   }
 
   @override
@@ -94,6 +119,11 @@ class _ChemicalCompositionScreenState extends State<ChemicalCompositionScreen> {
                 key: const ValueKey('composition-formula'),
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
+              if (_original case final original?)
+                OriginalChemistryQuestion(
+                  problem: original,
+                  onReset: _resetQuestion,
+                ),
               const SizedBox(height: 8),
               Text(
                 '${c.totalAtoms} atoms per formula unit · ${c.elements.length} element types',
@@ -177,31 +207,36 @@ class _ChemicalCompositionScreenState extends State<ChemicalCompositionScreen> {
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       const SizedBox(height: 8),
-                      DropdownButtonFormField<_Conversion>(
-                        key: const ValueKey('composition-conversion'),
-                        initialValue: _conversion,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Conversion direction',
+                      KeyedSubtree(
+                        key: ValueKey('composition-reset-$_resetVersion'),
+                        child: DropdownButtonFormField<_Conversion>(
+                          key: const ValueKey('composition-conversion'),
+                          initialValue: _conversion,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Conversion direction',
+                          ),
+                          items: const [
+                            DropdownMenuItem(
+                              value: _Conversion.gramsToMoles,
+                              child: Text('Grams → moles'),
+                            ),
+                            DropdownMenuItem(
+                              value: _Conversion.molesToGrams,
+                              child: Text('Moles → grams'),
+                            ),
+                          ],
+                          onChanged: (value) {
+                            if (value != null)
+                              setState(() => _conversion = value);
+                          },
                         ),
-                        items: const [
-                          DropdownMenuItem(
-                            value: _Conversion.gramsToMoles,
-                            child: Text('Grams → moles'),
-                          ),
-                          DropdownMenuItem(
-                            value: _Conversion.molesToGrams,
-                            child: Text('Moles → grams'),
-                          ),
-                        ],
-                        onChanged: (value) {
-                          if (value != null)
-                            setState(() => _conversion = value);
-                        },
                       ),
                       const SizedBox(height: 8),
-                      const Text(
-                        'Edit the sample quantity. Switching direction keeps the number as a new input, not as a conversion result.',
+                      Text(
+                        _original == null
+                            ? 'Edit the sample quantity. Switching direction keeps the number as a new input, not as a conversion result.'
+                            : 'Edit the question quantity. Switching direction reinterprets the number as a new input.',
                       ),
                       TextField(
                         key: const ValueKey('composition-quantity'),

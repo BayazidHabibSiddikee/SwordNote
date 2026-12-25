@@ -6,6 +6,8 @@ import 'atomic_weight_reference.dart';
 import 'concentration_study.dart';
 import 'chemistry_snapshot.dart';
 import 'chemistry_save_action.dart';
+import 'written_chemistry_problem.dart';
+import 'original_chemistry_question.dart';
 
 String _number(double v) {
   if (v == 0) return '0';
@@ -36,11 +38,22 @@ class _ConcentrationStudyScreenState extends State<ConcentrationStudyScreen> {
   late final TextEditingController _amount, _before, _after;
   late AmountUnit _amountUnit;
   late SolutionVolumeUnit _beforeUnit, _afterUnit;
+  late final WrittenChemistryProblem? _original;
+  int _resetVersion = 0;
 
   @override
   void initState() {
     super.initState();
     final snapshot = widget.initialSnapshot;
+    final written = WrittenChemistryProblem.tryParse(
+      widget.source ?? snapshot?.source ?? '',
+    );
+    _original =
+        written != null &&
+            written.isConcentration &&
+            written.composition.formula == widget.study.composition.formula
+        ? written
+        : null;
     _amount = TextEditingController(text: snapshot?.amount.toString() ?? '1');
     _before = TextEditingController(
       text: snapshot?.initialVolume.toString() ?? '1',
@@ -51,6 +64,20 @@ class _ConcentrationStudyScreenState extends State<ConcentrationStudyScreen> {
     _amountUnit = snapshot?.amountUnit ?? AmountUnit.moles;
     _beforeUnit = snapshot?.initialUnit ?? SolutionVolumeUnit.litres;
     _afterUnit = snapshot?.finalUnit ?? SolutionVolumeUnit.litres;
+  }
+
+  void _resetQuestion() {
+    final original = _original;
+    if (original == null) return;
+    setState(() {
+      _amount.text = original.amount.toString();
+      _before.text = original.initialVolume!.toString();
+      _after.text = original.finalVolume!.toString();
+      _amountUnit = original.amountUnit;
+      _beforeUnit = original.initialUnit!;
+      _afterUnit = original.finalUnit!;
+      _resetVersion++;
+    });
   }
 
   @override
@@ -119,25 +146,38 @@ class _ConcentrationStudyScreenState extends State<ConcentrationStudyScreen> {
                 const Text(
                   'Theoretical homogeneous solution: solute amount remains constant as total solution volume changes. No solubility, reactions, pH, or experimental procedure is predicted.',
                 ),
+                if (_original case final original?)
+                  OriginalChemistryQuestion(
+                    problem: original,
+                    onReset: _resetQuestion,
+                  ),
                 const SizedBox(height: 12),
-                const Text(
-                  'Editable example values. Changing a unit reinterprets the entered number; it does not convert the field.',
+                Text(
+                  _original == null
+                      ? 'Editable example values. Changing a unit reinterprets the entered number; it does not convert the field.'
+                      : 'Editable question values. A single concentration has equal initial/final volumes. Changing a unit reinterprets the entered number.',
                 ),
                 _field('Solute amount', 'concentration-amount', _amount),
-                DropdownButtonFormField<AmountUnit>(
-                  key: const ValueKey('concentration-amount-unit'),
-                  initialValue: _amountUnit,
-                  decoration: const InputDecoration(labelText: 'Amount unit'),
-                  items: const [
-                    DropdownMenuItem(
-                      value: AmountUnit.moles,
-                      child: Text('mol'),
-                    ),
-                    DropdownMenuItem(value: AmountUnit.grams, child: Text('g')),
-                  ],
-                  onChanged: (u) {
-                    if (u != null) setState(() => _amountUnit = u);
-                  },
+                KeyedSubtree(
+                  key: ValueKey('concentration-amount-reset-$_resetVersion'),
+                  child: DropdownButtonFormField<AmountUnit>(
+                    key: const ValueKey('concentration-amount-unit'),
+                    initialValue: _amountUnit,
+                    decoration: const InputDecoration(labelText: 'Amount unit'),
+                    items: const [
+                      DropdownMenuItem(
+                        value: AmountUnit.moles,
+                        child: Text('mol'),
+                      ),
+                      DropdownMenuItem(
+                        value: AmountUnit.grams,
+                        child: Text('g'),
+                      ),
+                    ],
+                    onChanged: (u) {
+                      if (u != null) setState(() => _amountUnit = u);
+                    },
+                  ),
                 ),
                 const SizedBox(height: 12),
                 _field(
@@ -311,20 +351,23 @@ class _ConcentrationStudyScreenState extends State<ConcentrationStudyScreen> {
     String key,
     SolutionVolumeUnit value,
     void Function(SolutionVolumeUnit) update,
-  ) => DropdownButtonFormField<SolutionVolumeUnit>(
-    key: ValueKey(key),
-    initialValue: value,
-    decoration: InputDecoration(labelText: label),
-    items: const [
-      DropdownMenuItem(value: SolutionVolumeUnit.litres, child: Text('L')),
-      DropdownMenuItem(
-        value: SolutionVolumeUnit.millilitres,
-        child: Text('mL'),
-      ),
-    ],
-    onChanged: (u) {
-      if (u != null) setState(() => update(u));
-    },
+  ) => KeyedSubtree(
+    key: ValueKey('$key-reset-$_resetVersion'),
+    child: DropdownButtonFormField<SolutionVolumeUnit>(
+      key: ValueKey(key),
+      initialValue: value,
+      decoration: InputDecoration(labelText: label),
+      items: const [
+        DropdownMenuItem(value: SolutionVolumeUnit.litres, child: Text('L')),
+        DropdownMenuItem(
+          value: SolutionVolumeUnit.millilitres,
+          child: Text('mL'),
+        ),
+      ],
+      onChanged: (u) {
+        if (u != null) setState(() => update(u));
+      },
+    ),
   );
 }
 

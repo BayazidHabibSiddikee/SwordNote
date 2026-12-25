@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'atomic_weight_reference.dart';
 import 'chemical_composition.dart';
 import 'concentration_study.dart';
+import 'written_chemistry_problem.dart';
 
 /// Versioned user inputs, not a stored result or executable model. The
 /// reference edition and canonical formula must still match on reopen.
@@ -28,6 +29,19 @@ class ChemistrySnapshot {
   final SolutionVolumeUnit? initialUnit, finalUnit;
   bool get isDilution => initialVolume != null;
 
+  static ChemicalComposition _compositionForSource(
+    String source, {
+    required bool dilution,
+  }) {
+    final written = WrittenChemistryProblem.tryParse(source);
+    if (written != null && written.isConcentration == dilution) {
+      return written.composition;
+    }
+    return dilution
+        ? ConcentrationStudy.parse(source).composition
+        : ChemicalComposition.parseRequest(source);
+  }
+
   factory ChemistrySnapshot.composition({
     required String source,
     required double amount,
@@ -35,7 +49,7 @@ class ChemistrySnapshot {
   }) => ChemistrySnapshot.decode(
     ChemistrySnapshot._(
       source: source,
-      composition: ChemicalComposition.parseRequest(source),
+      composition: _compositionForSource(source, dilution: false),
       amount: amount,
       amountUnit: amountUnit,
     ).encode(),
@@ -52,7 +66,7 @@ class ChemistrySnapshot {
   }) => ChemistrySnapshot.decode(
     ChemistrySnapshot._(
       source: source,
-      composition: ConcentrationStudy.parse(source).composition,
+      composition: _compositionForSource(source, dilution: true),
       amount: amount,
       amountUnit: amountUnit,
       initialVolume: initialVolume,
@@ -130,9 +144,7 @@ class ChemistrySnapshot {
       invalid();
     final source = data['source'];
     if (source is! String || source.length > 512) invalid();
-    final composition = dilution
-        ? ConcentrationStudy.parse(source).composition
-        : ChemicalComposition.parseRequest(source);
+    final composition = _compositionForSource(source, dilution: dilution);
     if (data['formula'] != composition.formula) invalid();
 
     double number(String key) {

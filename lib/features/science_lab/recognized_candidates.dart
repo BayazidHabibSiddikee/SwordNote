@@ -1,6 +1,7 @@
 import 'visualization_request.dart';
 import 'written_math_problem.dart';
 import 'written_physics_problem.dart';
+import 'written_chemistry_problem.dart';
 import 'vector_study.dart';
 import 'unit_conversion.dart';
 import 'measurement_uncertainty.dart';
@@ -35,6 +36,7 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
         science ||
         WrittenMathProblem.tryParse(line) != null ||
         WrittenPhysicsProblem.tryParse(line) != null ||
+        WrittenChemistryProblem.tryParse(line) != null ||
         VectorStudy.looksLikeRequest(line) ||
         UnitConversion.looksLikeRequest(line) ||
         GeometryStudy.looksLikeRequest(line) ||
