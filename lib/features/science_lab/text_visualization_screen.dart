@@ -34,6 +34,8 @@ import 'vector_span_study.dart';
 import 'vector_span_screen.dart';
 import 'matrix_study.dart';
 import 'matrix_study_screen.dart';
+import 'matrix_elimination.dart';
+import 'matrix_elimination_screen.dart';
 import 'vector_study_screen.dart';
 import 'vector_snapshot.dart';
 import 'concentration_study.dart';
@@ -112,6 +114,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   VectorStudy? _vector;
   VectorSpanStudy? _span;
   MatrixStudy? _matrix;
+  MatrixElimination? _elimination;
   ConcentrationStudy? _concentration;
   DiffusionStudy? _diffusion;
   DataStudy? _data;
@@ -169,6 +172,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _vector = null;
     _span = null;
     _matrix = null;
+    _elimination = null;
     _concentration = null;
     _diffusion = null;
     _data = null;
@@ -196,7 +200,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     final vectorInput = VectorStudy.looksLikeRequest(_text.text);
     final spanInput = VectorSpanStudy.looksLikeRequest(_text.text);
     final matrixInput = MatrixStudy.looksLikeRequest(_text.text);
-    final inputLimit = matrixInput ? MatrixStudy.maxSourceLength : spanInput
+    final eliminationInput = MatrixElimination.looksLikeRequest(_text.text);
+    final inputLimit = eliminationInput ? MatrixElimination.maxSourceLength : matrixInput ? MatrixStudy.maxSourceLength : spanInput
         ? VectorSpanStudy.maxSourceLength
         : vectorInput
         ? VectorStudy.maxSourceLength
@@ -208,6 +213,14 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
+      return;
+    }
+    if (eliminationInput) {
+      try {
+        _elimination = MatrixElimination.parse(_text.text);
+        _elimination!.analysis;
+        _error = null;
+      } on FormatException catch (e) { _elimination = null; _error = e.message; }
       return;
     }
     if (matrixInput) {
@@ -994,6 +1007,13 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       );
       return;
     }
+    final elimination = _elimination;
+    if (elimination != null) {
+      final source = _text.text;
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MatrixEliminationScreen(source: source, initial: elimination, onSave: widget.onSaveExperiment)));
+      return;
+    }
     final matrix = _matrix;
     if (matrix != null) {
       final source = _text.text;
@@ -1212,7 +1232,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           controller: _text,
                           minLines: 3,
                           maxLines: 5,
-                          maxLength: MatrixStudy.looksLikeRequest(_text.text) ? MatrixStudy.maxSourceLength : VectorSpanStudy.looksLikeRequest(_text.text)
+                          maxLength: MatrixElimination.looksLikeRequest(_text.text) ? MatrixElimination.maxSourceLength : MatrixStudy.looksLikeRequest(_text.text) ? MatrixStudy.maxSourceLength : VectorSpanStudy.looksLikeRequest(_text.text)
                               ? VectorSpanStudy.maxSourceLength
                               : VectorStudy.looksLikeRequest(_text.text)
                               ? VectorStudy.maxSourceLength : 512,
@@ -1230,7 +1250,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _formula != null ||
                             _composition != null ||
                             _vector != null ||
-                            _matrix != null || _span != null ||
+                            _elimination != null || _matrix != null || _span != null ||
                             _concentration != null ||
                             _diffusion != null ||
                             _data != null ||
@@ -1340,6 +1360,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Concentration of ${_concentration!.composition.formula}'
                                       : _vector != null
                                       ? '${_vector!.dimensions}-dimensional vector study'
+                                      : _elimination != null
+                                      ? _elimination!.summary
                                       : _matrix != null
                                       ? _matrix!.summary
                                       : _span != null
@@ -1391,6 +1413,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Local concentration, volume and dilution calculations.'
                                       : _vector != null
                                       ? 'Local vector arithmetic, projections, magnitude, products, angles and component plots.'
+                                      : _elimination != null
+                                      ? 'Exact row reduction, determinant, inverse and solution classification.'
                                       : _matrix != null
                                       ? 'Exact matrix arithmetic, coordinate grids and two-dimensional linear maps.'
                                       : _span != null
@@ -1667,7 +1691,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _formula != null ||
                                   _composition != null ||
                                   _vector != null ||
-                                  _matrix != null || _span != null ||
+                                  _elimination != null || _matrix != null || _span != null ||
                                   _concentration != null ||
                                   _diffusion != null ||
                                   _data != null ||

@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'experiment_save_action.dart';
 import 'experiment_snapshot.dart';
 import 'matrix_study.dart';
+import 'matrix_elimination.dart';
+import 'matrix_elimination_screen.dart';
 import 'vector_span_study.dart';
 
 class MatrixStudyScreen extends StatefulWidget {
@@ -184,6 +186,23 @@ class _MatrixStudyScreenState extends State<MatrixStudyScreen> {
           if (_error != null) Text(_error!, style: TextStyle(color: c.error)),
           if (s != null) ...[
             const SizedBox(height: 16),
+            OutlinedButton.icon(
+              key: const ValueKey('open-matrix-elimination'),
+              icon: const Icon(Icons.functions),
+              label: const Text('Analyze rank, inverse and systems'),
+              onPressed: () {
+                final e = MatrixElimination(a: s.a);
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => MatrixEliminationScreen(
+                      source: e.request,
+                      initial: e,
+                      onSave: widget.onSave,
+                    ),
+                  ),
+                );
+              },
+            ),
             Text(
               s.summary,
               key: const ValueKey('matrix-shapes'),

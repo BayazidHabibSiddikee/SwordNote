@@ -17,6 +17,7 @@ import 'numeracy_study.dart';
 import 'category_counts.dart';
 import 'vector_span_study.dart';
 import 'matrix_study.dart';
+import 'matrix_elimination.dart';
 import '../biology/enzyme_study.dart';
 
 enum VisualSubject {
@@ -601,6 +602,38 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      'matrix-eliminate-unique',
+      VisualSubject.mathematics,
+      'Gaussian elimination and a unique solution',
+      MatrixElimination.uniqueExample,
+      'Explore exact row operations, intersecting equations, rank and solution.',
+      keywords: 'linear algebra equation system gaussian elimination rref rank',
+    ),
+    VisualModelEntry(
+      'matrix-eliminate-infinite',
+      VisualSubject.mathematics,
+      'Underdetermined equations and null space',
+      MatrixElimination.infiniteExample,
+      'Explore free variables, particular solutions and null-space directions.',
+      keywords: 'linear algebra rank deficiency null space free variables',
+    ),
+    VisualModelEntry(
+      'matrix-eliminate-inconsistent',
+      VisualSubject.mathematics,
+      'Parallel equations and inconsistent systems',
+      MatrixElimination.inconsistentExample,
+      'See contradiction, augmented rank and why the system has no solution.',
+      keywords: 'linear algebra inconsistent system parallel lines augmented rank contradiction',
+    ),
+    VisualModelEntry(
+      'matrix-eliminate-inverse',
+      VisualSubject.mathematics,
+      'Determinant and inverse',
+      MatrixElimination.inverseExample,
+      'Reduce the augmented identity, inspect row operations and exact inverse.',
+      keywords: 'matrix inverse determinant gauss jordan',
     ),
     VisualModelEntry(
       'matrix-product',

@@ -8,6 +8,7 @@ import 'formula_snapshot.dart';
 import 'saved_study_index.dart';
 import 'saved_study_comparison.dart';
 import 'vector_study.dart';
+import 'matrix_elimination.dart';
 
 /// A static, reproducible reading of a validated saved visualization.
 class StudyReport {
@@ -29,7 +30,30 @@ class StudyReport {
     final formula = entry.formula;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isMatrix) {
+    if (experiment != null && experiment.isElimination) {
+      final m = experiment.elimination!, a = m.analysis;
+      title = 'Matrix elimination';
+      String excerpt(String v, int max) => v.length <= max
+          ? v
+          : '${v.substring(0, max)}… [excerpt; full values in saved study]';
+      source = excerpt(experiment.source, 700);
+      lines.addAll([
+        m.summary,
+        'Edited request: ${excerpt(m.request, 1500)}',
+        'Rank(A): ${a.rank}; nullity: ${a.nullity}',
+        if (a.rankAugmented != null) 'Rank([A | b]): ${a.rankAugmented}',
+        'Determinant: ${a.determinant ?? "undefined for nonsquare A"}',
+        if (m.square) excerpt(a.determinantExplanation, 700),
+        if (m.square && a.inverse == null) 'Singular: no inverse',
+        excerpt(a.solutionText, 1200),
+        'RREF: ${excerpt(exactRowsText(a.rref), 1500)}',
+        if (a.inverse != null)
+          'Inverse: ${excerpt(exactRowsText(a.inverse!), 1500)}',
+        if (a.nullBasis.isNotEmpty)
+          'Null basis: ${excerpt(exactRowsText(a.nullBasis), 1200)}',
+        'Exact row reduction, separately verified solution, null-space residuals and inverse. Approximate equation geometry only.',
+      ]);
+    } else if (experiment != null && experiment.isMatrix) {
       final m = experiment.matrix!;
       title = 'Matrix workbench';
       String excerpt(String value, int limit) => value.length <= limit

@@ -146,6 +146,15 @@ class SavedStudyEntry {
             String extra = '',
           }) =>
               entry(s, title, subtitle, e.source, extra: extra, experiment: e);
+          if (e.isElimination) {
+            final m = e.elimination!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Matrix elimination',
+              m.summary,
+              extra: m.request,
+            );
+          }
           if (e.isMatrix) {
             final m = e.matrix!;
             return exp(

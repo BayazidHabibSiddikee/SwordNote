@@ -153,6 +153,17 @@ class StudyMetricSet {
         'Same shape with explicit measurements; calculated geometry, not physical measurement.',
       );
     }
+    if (e.isElimination) {
+      final m = e.elimination!, a = m.analysis;
+      output('rank', 'Rank(A)', a.rank);
+      output('nullity', 'Nullity', a.nullity);
+      if (a.rankAugmented != null)
+        output('rankAug', 'Rank([A | b])', a.rankAugmented);
+      return finish(
+        ['elimination', m.a.shape, m.rhs != null],
+        'Same matrix dimensions and system mode. Rank summaries do not establish equal solutions; inspect exact reports.',
+      );
+    }
     if (e.isMatrix) {
       final m = e.matrix!;
       // Comparisons use summary metrics; exact cells remain in each report.
