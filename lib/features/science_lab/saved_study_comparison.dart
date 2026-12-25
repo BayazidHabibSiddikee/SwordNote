@@ -153,6 +153,16 @@ class StudyMetricSet {
         'Same shape with explicit measurements; calculated geometry, not physical measurement.',
       );
     }
+    if (e.isRouthStability) {
+      final s = e.routhStability!, a = s.analysis;
+      output('left', 'Left-half-plane roots', a.left);
+      output('axis', 'Imaginary-axis roots', a.axis);
+      output('right', 'Right-half-plane roots', a.right);
+      return finish(
+        ['routhStability', s.degree],
+        'Same polynomial degree. Counts include multiplicity, not equality of root locations.',
+      );
+    }
     if (e.isBlockAlgebra) {
       final s = e.blockAlgebra!;
       output('rawOrder', 'Unreduced order', s.rawDenominator.degree);

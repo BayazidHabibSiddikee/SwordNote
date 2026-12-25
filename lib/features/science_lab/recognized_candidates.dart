@@ -12,6 +12,7 @@ import 'control_state_study.dart';
 import 'transfer_response_study.dart';
 import 'step_performance_study.dart';
 import 'block_algebra_study.dart';
+import 'routh_stability_study.dart';
 import 'unit_conversion.dart';
 import 'measurement_uncertainty.dart';
 import 'arithmetic_study.dart';
@@ -46,9 +47,12 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
     final transfer = TransferResponseStudy.looksLikeRequest(line);
     final performance = StepPerformanceStudy.looksLikeRequest(line);
     final block = BlockAlgebraStudy.looksLikeRequest(line);
+    final routh = RouthStabilityStudy.looksLikeRequest(line);
     if (line.isEmpty ||
         line.length >
-            (block
+            (routh
+                ? RouthStabilityStudy.maxSourceLength
+                : block
                 ? BlockAlgebraStudy.maxSourceLength
                 : performance
                 ? StepPerformanceStudy.maxSourceLength
@@ -74,7 +78,8 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
         state ||
         transfer ||
         performance ||
-        block) {
+        block ||
+        routh) {
       result.add(RecognizedCandidate(i + 1, line));
       continue;
     }

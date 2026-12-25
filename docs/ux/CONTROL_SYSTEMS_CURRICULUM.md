@@ -30,8 +30,8 @@ The worksheets below are original examples, not imported textbook exercises.
    damping ratio, natural frequency, time constants, overshoot and explicit
    10–90% rise/settling metrics with analytical envelope bounds; exact
    zero-state final value. Feedback tracking error follows later.
-4. **Stage 110 implemented block algebra; stability table follows.** Series, parallel and negative/positive feedback
-   exact block algebra and characteristic equations; next Routh–Hurwitz table including
+4. **Stages 110–111 implement block algebra and Routh stability.** Series, parallel and negative/positive feedback
+   exact block algebra, characteristic equations and Routh–Hurwitz table including
    zero first-column/all-zero row cases, continuous/discrete boundary
    conditions. Scope: mathematical textbook examples.
 5. **Frequency domain.** Complex frequency response, gain/phase, dB,

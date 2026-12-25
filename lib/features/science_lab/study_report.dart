@@ -30,7 +30,26 @@ class StudyReport {
     final formula = entry.formula;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isBlockAlgebra) {
+    if (experiment != null && experiment.isRouthStability) {
+      final s = experiment.routhStability!, a = s.analysis;
+      title = 'Routh–Hurwitz stability';
+      String excerpt(String x, int n) => x.length <= n
+          ? x
+          : '${x.substring(0, n)}… [excerpt; full analysis in saved study]';
+      source = excerpt(experiment.source, 800);
+      lines.addAll([
+        s.summary,
+        excerpt(s.expression, 900),
+        a.classification,
+        'Left: ${a.left}; imaginary axis: ${a.axis}; right: ${a.right}; origin: ${a.origin}',
+        'Zero pivots: ${a.zeroPivots}; zero rows: ${a.zeroRows}',
+        for (final r in a.rows)
+          's^${r.power} first sign ${r.firstSign > 0 ? "+" : "−"}; ${excerpt(r.cells.first, 260)}',
+        if (a.shiftLeftSigns != null)
+          'Shifted signs P(s+ε): ${a.shiftLeftSigns}; P(s−ε): ${a.shiftRightSigns}',
+        'Exact rational/infinitesimal Routh algebra, root counts including multiplicity, not pole locations or internal stability of an unspecified realization.',
+      ]);
+    } else if (experiment != null && experiment.isBlockAlgebra) {
       final s = experiment.blockAlgebra!;
       title = 'Block-diagram algebra';
       String excerpt(String x, int n) => x.length <= n

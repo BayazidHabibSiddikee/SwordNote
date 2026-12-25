@@ -146,6 +146,15 @@ class SavedStudyEntry {
             String extra = '',
           }) =>
               entry(s, title, subtitle, e.source, extra: extra, experiment: e);
+          if (e.isRouthStability) {
+            final s = e.routhStability!, a = s.analysis;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Routh–Hurwitz stability',
+              '${s.summary} · ${a.classification}',
+              extra: s.request,
+            );
+          }
           if (e.isBlockAlgebra) {
             final s = e.blockAlgebra!;
             return exp(

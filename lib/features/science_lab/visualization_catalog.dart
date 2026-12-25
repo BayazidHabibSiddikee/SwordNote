@@ -22,6 +22,7 @@ import 'control_state_study.dart';
 import 'transfer_response_study.dart';
 import 'step_performance_study.dart';
 import 'block_algebra_study.dart';
+import 'routh_stability_study.dart';
 import '../biology/enzyme_study.dart';
 
 enum VisualSubject {
@@ -606,6 +607,46 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      'control-routh-stable',
+      VisualSubject.mathematics,
+      'Regular Routh array',
+      RouthStabilityStudy.stableExample,
+      'Calculate exact rows and first-column signs for a stable cubic.',
+      keywords: 'control systems Routh Hurwitz stability polynomial table',
+    ),
+    VisualModelEntry(
+      'control-routh-unstable',
+      VisualSubject.mathematics,
+      'Unstable Routh array',
+      RouthStabilityStudy.unstableExample,
+      'Count strict right-half-plane roots using sign changes.',
+      keywords: 'control systems Routh unstable right half plane sign changes',
+    ),
+    VisualModelEntry(
+      'control-routh-zero-pivot',
+      VisualSubject.mathematics,
+      'Routh zero first element',
+      RouthStabilityStudy.zeroPivotExample,
+      'Explore exact positive infinitesimal pivot and shifted-polynomial verification.',
+      keywords: 'Routh zero pivot epsilon special case',
+    ),
+    VisualModelEntry(
+      'control-routh-zero-row',
+      VisualSubject.mathematics,
+      'Routh entire zero row',
+      RouthStabilityStudy.zeroRowExample,
+      'Use the auxiliary polynomial and its derivative, count boundary roots.',
+      keywords: 'Routh full zero row auxiliary polynomial imaginary roots',
+    ),
+    VisualModelEntry(
+      'control-routh-origin',
+      VisualSubject.mathematics,
+      'Roots at the origin',
+      RouthStabilityStudy.originExample,
+      'Factor origin roots before the regular Routh table.',
+      keywords: 'Routh stability zero roots origin boundary',
     ),
     VisualModelEntry(
       'control-block-series',

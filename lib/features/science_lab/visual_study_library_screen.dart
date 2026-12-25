@@ -20,6 +20,7 @@ import 'control_state_screen.dart';
 import 'transfer_response_screen.dart';
 import 'step_performance_screen.dart';
 import 'block_algebra_screen.dart';
+import 'routh_stability_screen.dart';
 import 'chemistry_snapshot.dart';
 import 'experiment_snapshot.dart';
 import 'spring_oscillator_screen.dart';
@@ -174,7 +175,13 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isBlockAlgebra
+        builder: (_) => snapshot.isRouthStability
+            ? RouthStabilityScreen(
+                source: snapshot.source,
+                initial: snapshot.routhStability!,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isBlockAlgebra
             ? BlockAlgebraScreen(
                 source: snapshot.source,
                 initial: snapshot.blockAlgebra!,

@@ -6,6 +6,8 @@ import 'block_algebra_study.dart';
 import 'experiment_snapshot.dart';
 import 'experiment_save_action.dart';
 import 'transfer_response_screen.dart';
+import 'routh_stability_study.dart';
+import 'routh_stability_screen.dart';
 
 class BlockAlgebraScreen extends StatefulWidget {
   const BlockAlgebraScreen({
@@ -165,6 +167,59 @@ class _BlockAlgebraScreenState extends State<BlockAlgebraScreen> {
           ),
           if (s != null) ...[
             const SizedBox(height: 16),
+            OutlinedButton.icon(
+              key: const ValueKey('open-original-routh'),
+              icon: const Icon(Icons.table_chart_outlined),
+              label: const Text('Routh table of original denominator'),
+              onPressed: s.rawDenominator.degree < 1
+                  ? null
+                  : () {
+                      try {
+                        final study = RouthStabilityStudy.fromPolynomial(
+                          s.rawDenominator,
+                        );
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => RouthStabilityScreen(
+                              source: study.request,
+                              initial: study,
+                              onSave: widget.onSave,
+                            ),
+                          ),
+                        );
+                      } on FormatException catch (e) {
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(SnackBar(content: Text(e.message)));
+                      }
+                    },
+            ),
+            if (s.canceled && s.reducedDenominator.degree > 0)
+              OutlinedButton.icon(
+                key: const ValueKey('open-reduced-routh'),
+                icon: const Icon(Icons.table_chart_outlined),
+                label: const Text(
+                  'Routh table of reduced external denominator',
+                ),
+                onPressed: () {
+                  try {
+                    final study = RouthStabilityStudy.fromPolynomial(
+                      s.reducedDenominator,
+                    );
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => RouthStabilityScreen(
+                          source: study.request,
+                          initial: study,
+                          onSave: widget.onSave,
+                        ),
+                      ),
+                    );
+                  } on FormatException catch (e) {
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text(e.message)));
+                  }
+                },
+              ),
             Text('Exact signal and polynomial algebra', style: title),
             SelectableText('G(s) = ${s.g.text}\nH(s) = ${s.h.text}'),
             SelectableText(
