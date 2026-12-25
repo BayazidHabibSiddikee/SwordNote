@@ -72,3 +72,12 @@ raw transcription and failed attempts separate. Fixed-area Stage 75 reports
 remain independent. Actual model accuracy still requires physical-device
 measurements and writer-disjoint samples; do not infer training improvement
 from simulated candidates or source tests.
+
+## Stage 78: multi-writer report validation
+
+[Local report evaluator](MULTI_WRITER_REPORT_EVALUATION.md) combines
+private fixed/paired reports, rechecks exact raw transcription scores,
+keeps cohorts and writer splits separate, and optionally verifies source
+batch identity and crop geometry. It emits aggregate metrics only and
+does not establish training readiness. Use independent real writers and
+actual native device measurements before making model-selection decisions.

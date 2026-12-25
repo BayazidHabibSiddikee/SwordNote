@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -208,6 +209,34 @@ void main() {
       ),
       throwsArgumentError,
     );
+  });
+
+  test('synthetic Dart exported fixed and paired reports are available for offline scorer integration', () async {
+    final source = batch(),
+        baseline = InkBaseline(source),
+        model = PairedFake();
+    final fixed = await baseline.measure(
+      source.samples.first,
+      InkBaselineLanguage.english,
+      model,
+    );
+    final p = await baseline.measurePair(
+      source.samples.first,
+      InkBaselineLanguage.english,
+      model,
+      notebookFirst: false,
+    );
+    final fixedJson = baseline.report([fixed]);
+    final pairedJson = baseline.pairedReport([p]);
+    expect(jsonDecode(fixedJson)['results'][0]['exactFirst'], false);
+    expect(jsonDecode(pairedJson)['pairs'][0]['notebook']['exactFirst'], true);
+    final directory = Platform.environment['SWORDNOTE_INK_REPORT_FIXTURE_DIR'];
+    if (directory != null) {
+      // Only synthetic, invented test material. Never write user samples.
+      File('$directory/synthetic-fixed.json').writeAsStringSync(fixedJson);
+      File('$directory/synthetic-paired.json').writeAsStringSync(pairedJson);
+      File('$directory/synthetic-raw.json').writeAsStringSync(source.encode());
+    }
   });
 
   test(
