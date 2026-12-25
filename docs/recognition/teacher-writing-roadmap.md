@@ -34,3 +34,13 @@ Curriculum cards provide original examples and expected mathematics, not real
 handwriting training data. Generated handwriting is useful for augmentation
 but cannot replace held-out real writers. APK packaging comes after source
 quality and physical-device verification.
+
+## Stage 74: sample capture foundation
+
+The [private collection workflow](PRIVATE_INK_COLLECTION.md) adds a bounded,
+explicitly consented adult-volunteer practice capture and local export, with
+script labels and exact reviewed transcripts. It does not download or run a
+recognizer. An offline manifest validator assigns entire writer codes to
+train/validation/test groups. The existing English model is unchanged; Google's
+Bangla-script bn baseline can be tested later if Bangla samples are in scope.
+No native accuracy measurements or model fine-tuning have occurred.
