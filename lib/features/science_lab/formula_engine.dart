@@ -135,9 +135,18 @@ class FormulaModel {
     int sampleCount = 241,
     double? domainMin,
     double? domainMax,
+    // Optional exact coordinates and reference levels for solver overlays.
+    // The ordinary graph has the same default sampling and viewport.
+    List<double> anchorX = const [],
+    List<double> includeY = const [],
   }) {
     final selected = variables.where((v) => v.symbol == axis).firstOrNull;
-    if (selected == null || sampleCount < 21 || sampleCount > 501) return null;
+    if (selected == null ||
+        sampleCount < 21 ||
+        sampleCount > 501 ||
+        anchorX.length > 2 ||
+        includeY.length > 3)
+      return null;
     final minX = domainMin ?? selected.min;
     final maxX = domainMax ?? selected.max;
     if (!minX.isFinite ||
@@ -149,8 +158,19 @@ class FormulaModel {
     final step = (maxX - minX) / (sampleCount - 1);
     final raw = <FormulaPoint?>[];
     double? at(double x) => evaluate({...values, axis: x});
-    for (var i = 0; i < sampleCount; i++) {
-      final x = i == sampleCount - 1 ? maxX : minX + step * i, y = at(x);
+    if (anchorX.any((x) => !x.isFinite || x < minX || x > maxX) ||
+        includeY.any((y) => !y.isFinite || y.abs() > 1e8))
+      return null;
+    final coordinates = [
+      for (var i = 0; i < sampleCount; i++)
+        i == sampleCount - 1 ? maxX : minX + step * i,
+    ];
+    if (anchorX.isNotEmpty) {
+      coordinates.addAll(anchorX.where((x) => !coordinates.contains(x)));
+      coordinates.sort();
+    }
+    for (final x in coordinates) {
+      final y = at(x);
       raw.add(y == null || y.abs() > 1e8 ? null : (x: x, y: y));
     }
     final finite = raw.whereType<FormulaPoint>().map((p) => p.y).toList();
@@ -160,7 +180,11 @@ class FormulaModel {
     final trim = scene == FormulaScene.generic
         ? (sorted.length * .025).floor()
         : 0;
-    final lo = sorted[trim], hi = sorted[sorted.length - 1 - trim];
+    var lo = sorted[trim], hi = sorted[sorted.length - 1 - trim];
+    for (final level in includeY) {
+      lo = math.min(lo, level);
+      hi = math.max(hi, level);
+    }
     final span = math.max(hi - lo, .0001);
     final margin = math.max(span * .12, .001);
     final minY = lo - margin, maxY = hi + margin;

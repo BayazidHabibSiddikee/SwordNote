@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'formula_engine.dart';
 import 'formula_solve.dart';
+import 'formula_solve_graph.dart';
+import 'formula_solve_graph_view.dart';
 import 'formula_snapshot.dart';
 import 'solve_snapshot.dart';
 import 'written_solve_problem.dart';
@@ -51,6 +53,7 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
       widget.written ??
       WrittenSolveProblem.tryParse(widget.initialStudy?.question ?? '');
   late final Map<String, double> _fixed = Map.unmodifiable(widget.values);
+  bool _fitGraph = false;
   late String _axis = widget.initialStudy?.unknown ?? widget.axis;
   late final _target = TextEditingController(
     text:
@@ -79,6 +82,7 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
 
   void _choose(String symbol) => setState(() {
     _axis = symbol;
+    _fitGraph = false;
     _lower.text = _unknown.min.toString();
     _upper.text = _unknown.max.toString();
   });
@@ -95,7 +99,7 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
           labelText: label,
           border: const OutlineInputBorder(),
         ),
-        onChanged: (_) => setState(() {}),
+        onChanged: (_) => setState(() => _fitGraph = false),
       );
 
   ExperimentSnapshot _capture() => ExperimentSnapshot.solve(
@@ -122,15 +126,18 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
   Widget build(BuildContext context) {
     final m = widget.model, v = _unknown;
     FormulaSolveResult solved;
+    FormulaSolveGraph? graph;
     try {
-      solved = FormulaSolver.solve(
+      graph = FormulaSolveGraph.evaluate(
         model: m,
         axis: _axis,
         values: _fixed,
         target: UnitConversion.parseNumber(_target.text),
         lower: UnitConversion.parseNumber(_lower.text),
         upper: UnitConversion.parseNumber(_upper.text),
+        fit: _fitGraph,
       );
+      solved = graph.result;
     } on FormatException catch (e) {
       solved = FormulaSolveResult(FormulaSolveStatus.invalid, e.message);
     }
@@ -160,6 +167,7 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
                   TextButton(
                     key: const ValueKey('solve-reset-question'),
                     onPressed: () => setState(() {
+                      _fitGraph = false;
                       _target.text = question.target.toString();
                       _lower.text = question.lower.toString();
                       _upper.text = question.upper.toString();
@@ -274,6 +282,15 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
                     ),
                   ),
                 ),
+                if (graph != null &&
+                    solved.status != FormulaSolveStatus.invalid)
+                  FormulaSolveGraphView(
+                    graph: graph,
+                    variable: v,
+                    output: m.output,
+                    unit: m.unit,
+                    onToggleFit: () => setState(() => _fitGraph = !_fitGraph),
+                  ),
                 if (widget.onSave != null) ...[
                   ExperimentSaveAction(
                     snapshot: null,
