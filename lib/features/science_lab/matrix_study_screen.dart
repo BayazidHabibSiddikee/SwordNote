@@ -7,6 +7,8 @@ import 'experiment_snapshot.dart';
 import 'matrix_study.dart';
 import 'matrix_elimination.dart';
 import 'matrix_elimination_screen.dart';
+import 'control_state_study.dart';
+import 'control_state_screen.dart';
 import 'vector_span_study.dart';
 
 class MatrixStudyScreen extends StatefulWidget {
@@ -203,6 +205,29 @@ class _MatrixStudyScreenState extends State<MatrixStudyScreen> {
                 );
               },
             ),
+            if (s.a.height == 2 && s.a.width == 2)
+              OutlinedButton.icon(
+                key: const ValueKey('open-control-state'),
+                icon: const Icon(Icons.show_chart),
+                label: const Text('Explore eigenvalues and state stability'),
+                onPressed: () {
+                  final study = ControlStateStudy(
+                    a: s.a,
+                    mode: StateMode.continuous,
+                    initial: [1, 0],
+                    horizon: 5,
+                  );
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ControlStateScreen(
+                        source: study.request,
+                        initial: study,
+                        onSave: widget.onSave,
+                      ),
+                    ),
+                  );
+                },
+              ),
             Text(
               s.summary,
               key: const ValueKey('matrix-shapes'),

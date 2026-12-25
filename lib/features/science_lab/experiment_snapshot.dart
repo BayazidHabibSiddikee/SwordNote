@@ -26,6 +26,7 @@ import 'category_counts.dart';
 import 'vector_span_study.dart';
 import 'matrix_study.dart';
 import 'matrix_elimination.dart';
+import 'control_state_study.dart';
 import '../biology/enzyme_study.dart';
 
 /// Source and exact learner inputs only. No recorded outputs or executable code.
@@ -55,6 +56,7 @@ class ExperimentSnapshot {
     this.vectorSpan,
     this.matrix,
     this.elimination,
+    this.controlState,
     this.probe,
     this.gasAxis,
     this.fraction,
@@ -95,6 +97,7 @@ class ExperimentSnapshot {
   final VectorSpanStudy? vectorSpan;
   final MatrixStudy? matrix;
   final MatrixElimination? elimination;
+  final ControlStateStudy? controlState;
   final double? probe;
   final GasAxis? gasAxis;
   final double? fraction;
@@ -124,9 +127,17 @@ class ExperimentSnapshot {
   bool get isVectorSpan => vectorSpan != null;
   bool get isMatrix => matrix != null;
   bool get isElimination => elimination != null;
+  bool get isControlState => controlState != null;
   bool get isFractions => fractions != null;
   bool get isArithmetic => arithmetic != null;
   bool get isUncertainty => uncertainty != null;
+
+  factory ExperimentSnapshot.controlState({
+    required String source,
+    required ControlStateStudy study,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, controlState: study).encode(),
+  );
 
   factory ExperimentSnapshot.elimination({
     required String source,
@@ -324,7 +335,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isElimination
+    'worksheet': isControlState
+        ? 'controlState'
+        : isElimination
         ? 'elimination'
         : isMatrix
         ? 'matrix'
@@ -372,7 +385,9 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isElimination) ...{
+    if (isControlState) ...{
+      'state': controlState!.request,
+    } else if (isElimination) ...{
       'elimination': elimination!.request,
     } else if (isMatrix) ...{
       'matrices': matrix!.request,
@@ -526,14 +541,17 @@ class ExperimentSnapshot {
         worksheet != 'categoryCounts' &&
         worksheet != 'vectorSpan' &&
         worksheet != 'matrix' &&
-        worksheet != 'elimination')
+        worksheet != 'elimination' &&
+        worksheet != 'controlState')
       invalid();
     final common = {
       'version',
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'elimination') ...{
+      if (worksheet == 'controlState') ...{
+        'state',
+      } else if (worksheet == 'elimination') ...{
         'elimination',
       } else if (worksheet == 'matrix') ...{
         'matrices',
@@ -656,7 +674,9 @@ class ExperimentSnapshot {
     if (source is! String) invalid();
     final csv = worksheet == 'data' && data.containsKey('csvHeader');
     if (source.length >
-        (worksheet == 'elimination'
+        (worksheet == 'controlState'
+            ? ControlStateStudy.maxSourceLength
+            : worksheet == 'elimination'
             ? MatrixElimination.maxSourceLength
             : worksheet == 'matrix'
             ? MatrixStudy.maxSourceLength
@@ -675,6 +695,16 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'controlState') {
+      ControlStateStudy.parse(source);
+      final raw = data['state'];
+      if (raw is! String) invalid();
+      final study = ControlStateStudy.parse(raw);
+      if (study.request != raw) invalid();
+      study.eigenvalues;
+      study.trajectory;
+      return ExperimentSnapshot._(source: source, controlState: study);
+    }
     if (worksheet == 'elimination') {
       MatrixElimination.parse(source);
       final raw = data['elimination'];

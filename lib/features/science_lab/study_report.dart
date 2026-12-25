@@ -30,7 +30,26 @@ class StudyReport {
     final formula = entry.formula;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isElimination) {
+    if (experiment != null && experiment.isControlState) {
+      final s = experiment.controlState!, t = s.trajectory;
+      title = 'Eigenvalues and state stability';
+      source = experiment.source;
+      lines.addAll([
+        s.summary,
+        'Edited model: ${s.request}',
+        s.characteristic,
+        'Trace: ${s.trace}; determinant: ${s.determinant}; discriminant: ${s.discriminant}',
+        s.rootKind,
+        for (final e in s.eigenvalues)
+          'Eigenvalue: ${e.expression}${e.exactDirection == null ? (e.symbolicDirection == null ? "" : "; symbolic eigenvector ${e.symbolicDirection}") : "; exact eigenvector (${e.exactDirection!.join(", ")})"}',
+        s.stabilityEvidence,
+        if (t.issue != null)
+          t.issue!
+        else
+          'Final numerical state: (${t.states.last.join(", ")})',
+        'Autonomous two-state model; exact classification on canonical stored decimals; finite-horizon figures approximate. No forced response or hardware claim.',
+      ]);
+    } else if (experiment != null && experiment.isElimination) {
       final m = experiment.elimination!, a = m.analysis;
       title = 'Matrix elimination';
       String excerpt(String v, int max) => v.length <= max

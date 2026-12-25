@@ -18,6 +18,7 @@ import 'category_counts.dart';
 import 'vector_span_study.dart';
 import 'matrix_study.dart';
 import 'matrix_elimination.dart';
+import 'control_state_study.dart';
 import '../biology/enzyme_study.dart';
 
 enum VisualSubject {
@@ -602,6 +603,40 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      'control-state-stable',
+      VisualSubject.mathematics,
+      'Continuous state stability',
+      ControlStateStudy.stableExample,
+      'Find exact characteristic roots and inspect a decaying two-state response.',
+      keywords: 'control system state space eigenvalues poles continuous Hurwitz stability',
+    ),
+    VisualModelEntry(
+      'control-state-center',
+      VisualSubject.mathematics,
+      'Complex eigenvalues and oscillation',
+      ControlStateStudy.centerExample,
+      'Explore imaginary eigenvalues, phase plane and a bounded nondecaying response.',
+      keywords:
+          'control system eigenvalues imaginary complex marginal stability',
+    ),
+    VisualModelEntry(
+      'control-state-discrete',
+      VisualSubject.mathematics,
+      'Discrete state stability',
+      ControlStateStudy.discreteExample,
+      'Inspect poles inside the unit circle and actual repeated state products.',
+      keywords: 'digital control discrete time Schur unit circle',
+    ),
+    VisualModelEntry(
+      'control-state-jordan',
+      VisualSubject.mathematics,
+      'Defective boundary root',
+      ControlStateStudy.jordanExample,
+      'See why a repeated unit root with one direction can lead to unbounded growth.',
+      keywords:
+          'control system Jordan defective eigenvector boundary instability',
     ),
     VisualModelEntry(
       'matrix-eliminate-unique',

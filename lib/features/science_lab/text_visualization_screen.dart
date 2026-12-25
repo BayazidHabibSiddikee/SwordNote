@@ -36,6 +36,8 @@ import 'matrix_study.dart';
 import 'matrix_study_screen.dart';
 import 'matrix_elimination.dart';
 import 'matrix_elimination_screen.dart';
+import 'control_state_study.dart';
+import 'control_state_screen.dart';
 import 'vector_study_screen.dart';
 import 'vector_snapshot.dart';
 import 'concentration_study.dart';
@@ -115,6 +117,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   VectorSpanStudy? _span;
   MatrixStudy? _matrix;
   MatrixElimination? _elimination;
+  ControlStateStudy? _controlState;
   ConcentrationStudy? _concentration;
   DiffusionStudy? _diffusion;
   DataStudy? _data;
@@ -173,6 +176,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _span = null;
     _matrix = null;
     _elimination = null;
+    _controlState = null;
     _concentration = null;
     _diffusion = null;
     _data = null;
@@ -201,7 +205,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     final spanInput = VectorSpanStudy.looksLikeRequest(_text.text);
     final matrixInput = MatrixStudy.looksLikeRequest(_text.text);
     final eliminationInput = MatrixElimination.looksLikeRequest(_text.text);
-    final inputLimit = eliminationInput ? MatrixElimination.maxSourceLength : matrixInput ? MatrixStudy.maxSourceLength : spanInput
+    final stateInput=ControlStateStudy.looksLikeRequest(_text.text);
+    final inputLimit = stateInput ? ControlStateStudy.maxSourceLength : eliminationInput ? MatrixElimination.maxSourceLength : matrixInput ? MatrixStudy.maxSourceLength : spanInput
         ? VectorSpanStudy.maxSourceLength
         : vectorInput
         ? VectorStudy.maxSourceLength
@@ -214,6 +219,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       _request = null;
       _error = null;
       return;
+    }
+    if(stateInput){
+      try{_controlState=ControlStateStudy.parse(_text.text);_controlState!.eigenvalues;_error=null;} on FormatException catch(e){_controlState=null;_error=e.message;} return;
     }
     if (eliminationInput) {
       try {
@@ -1007,6 +1015,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       );
       return;
     }
+    final controlState=_controlState;
+    if(controlState!=null){final source=_text.text;FocusScope.of(context).unfocus();Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>ControlStateScreen(source:source,initial:controlState,onSave:widget.onSaveExperiment)));return;}
     final elimination = _elimination;
     if (elimination != null) {
       final source = _text.text;
@@ -1232,7 +1242,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           controller: _text,
                           minLines: 3,
                           maxLines: 5,
-                          maxLength: MatrixElimination.looksLikeRequest(_text.text) ? MatrixElimination.maxSourceLength : MatrixStudy.looksLikeRequest(_text.text) ? MatrixStudy.maxSourceLength : VectorSpanStudy.looksLikeRequest(_text.text)
+                          maxLength: ControlStateStudy.looksLikeRequest(_text.text) ? ControlStateStudy.maxSourceLength : MatrixElimination.looksLikeRequest(_text.text) ? MatrixElimination.maxSourceLength : MatrixStudy.looksLikeRequest(_text.text) ? MatrixStudy.maxSourceLength : VectorSpanStudy.looksLikeRequest(_text.text)
                               ? VectorSpanStudy.maxSourceLength
                               : VectorStudy.looksLikeRequest(_text.text)
                               ? VectorStudy.maxSourceLength : 512,
@@ -1250,7 +1260,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _formula != null ||
                             _composition != null ||
                             _vector != null ||
-                            _elimination != null || _matrix != null || _span != null ||
+                            _controlState != null || _elimination != null || _matrix != null || _span != null ||
                             _concentration != null ||
                             _diffusion != null ||
                             _data != null ||
@@ -1360,6 +1370,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Concentration of ${_concentration!.composition.formula}'
                                       : _vector != null
                                       ? '${_vector!.dimensions}-dimensional vector study'
+                                      : _controlState != null
+                                      ? _controlState!.summary
                                       : _elimination != null
                                       ? _elimination!.summary
                                       : _matrix != null
@@ -1413,6 +1425,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Local concentration, volume and dilution calculations.'
                                       : _vector != null
                                       ? 'Local vector arithmetic, projections, magnitude, products, angles and component plots.'
+                                      : _controlState != null
+                                      ? 'Eigenvalues, state stability, pole plane and autonomous response.'
                                       : _elimination != null
                                       ? 'Exact row reduction, determinant, inverse and solution classification.'
                                       : _matrix != null
@@ -1691,7 +1705,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _formula != null ||
                                   _composition != null ||
                                   _vector != null ||
-                                  _elimination != null || _matrix != null || _span != null ||
+                                  _controlState != null || _elimination != null || _matrix != null || _span != null ||
                                   _concentration != null ||
                                   _diffusion != null ||
                                   _data != null ||

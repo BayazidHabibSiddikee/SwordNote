@@ -30,6 +30,7 @@ import 'package:swordnote/features/science_lab/vector_study_screen.dart';
 import 'package:swordnote/features/science_lab/vector_span_screen.dart';
 import 'package:swordnote/features/science_lab/matrix_study_screen.dart';
 import 'package:swordnote/features/science_lab/matrix_elimination_screen.dart';
+import 'package:swordnote/features/science_lab/control_state_screen.dart';
 import 'package:swordnote/features/science_lab/visual_study_library_screen.dart';
 import 'package:swordnote/features/science_lab/visualization_catalog.dart';
 import 'package:swordnote/features/science_lab/wave_superposition_screen.dart';
@@ -88,6 +89,10 @@ Type expectedScreen(String id) => switch (id) {
   'vector-high-dimensional' => VectorStudyScreen,
   'vector-span' || 'vector-dependent' => VectorSpanScreen,
   'matrix-product' || 'matrix-transform' => MatrixStudyScreen,
+  'control-state-stable' ||
+  'control-state-center' ||
+  'control-state-discrete' ||
+  'control-state-jordan' => ControlStateScreen,
   'matrix-eliminate-unique' ||
   'matrix-eliminate-infinite' ||
   'matrix-eliminate-inconsistent' ||
@@ -228,6 +233,7 @@ void main() {
     'uncertainty-product',
     'matrix-transform',
     'matrix-eliminate-unique',
+    'control-state-stable',
   ]) {
     for (final size in [const Size(360, 760), const Size(800, 1000)]) {
       testWidgets(

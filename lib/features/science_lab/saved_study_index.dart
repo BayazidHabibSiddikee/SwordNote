@@ -146,6 +146,15 @@ class SavedStudyEntry {
             String extra = '',
           }) =>
               entry(s, title, subtitle, e.source, extra: extra, experiment: e);
+          if (e.isControlState) {
+            final s = e.controlState!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Eigenvalues and state stability',
+              s.summary,
+              extra: s.request,
+            );
+          }
           if (e.isElimination) {
             final m = e.elimination!;
             return exp(

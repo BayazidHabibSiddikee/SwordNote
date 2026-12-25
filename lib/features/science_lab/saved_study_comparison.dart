@@ -153,6 +153,23 @@ class StudyMetricSet {
         'Same shape with explicit measurements; calculated geometry, not physical measurement.',
       );
     }
+    if (e.isControlState) {
+      final s = e.controlState!, t = s.trajectory;
+      input(
+        'horizon',
+        'Horizon',
+        s.horizon,
+        s.mode.name == 'continuous' ? 's' : 'steps',
+      );
+      if (t.issue == null) {
+        output('x1', 'Final x₁', t.states.last[0]);
+        output('x2', 'Final x₂', t.states.last[1]);
+      }
+      return finish(
+        ['controlState', s.mode.name],
+        'Same time domain, compare finite-horizon numerical states; inspect each stability classification independently.',
+      );
+    }
     if (e.isElimination) {
       final m = e.elimination!, a = m.analysis;
       output('rank', 'Rank(A)', a.rank);

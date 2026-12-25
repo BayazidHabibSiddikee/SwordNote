@@ -16,6 +16,7 @@ import 'vector_study_screen.dart';
 import 'vector_span_screen.dart';
 import 'matrix_study_screen.dart';
 import 'matrix_elimination_screen.dart';
+import 'control_state_screen.dart';
 import 'chemistry_snapshot.dart';
 import 'experiment_snapshot.dart';
 import 'spring_oscillator_screen.dart';
@@ -170,7 +171,13 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isElimination
+        builder: (_) => snapshot.isControlState
+            ? ControlStateScreen(
+                source: snapshot.source,
+                initial: snapshot.controlState!,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isElimination
             ? MatrixEliminationScreen(
                 source: snapshot.source,
                 initial: snapshot.elimination!,

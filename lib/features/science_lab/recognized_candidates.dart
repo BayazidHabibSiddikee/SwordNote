@@ -8,6 +8,7 @@ import 'vector_study.dart';
 import 'vector_span_study.dart';
 import 'matrix_study.dart';
 import 'matrix_elimination.dart';
+import 'control_state_study.dart';
 import 'unit_conversion.dart';
 import 'measurement_uncertainty.dart';
 import 'arithmetic_study.dart';
@@ -38,9 +39,12 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
     final span = VectorSpanStudy.looksLikeRequest(line);
     final matrix = MatrixStudy.looksLikeRequest(line);
     final elimination = MatrixElimination.looksLikeRequest(line);
+    final state = ControlStateStudy.looksLikeRequest(line);
     if (line.isEmpty ||
         line.length >
-            (elimination
+            (state
+                ? ControlStateStudy.maxSourceLength
+                : elimination
                 ? MatrixElimination.maxSourceLength
                 : matrix
                 ? MatrixStudy.maxSourceLength
@@ -51,7 +55,7 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
                 : 512) ||
         !seen.add(line))
       continue;
-    if (vector || span || matrix || elimination) {
+    if (vector || span || matrix || elimination || state) {
       result.add(RecognizedCandidate(i + 1, line));
       continue;
     }
