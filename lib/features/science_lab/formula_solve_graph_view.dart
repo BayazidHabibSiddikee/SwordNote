@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'formula_engine.dart';
 import 'formula_solve.dart';
 import 'formula_solve_graph.dart';
+import 'formula_solve_probe.dart';
 
 String _level(double value) => value.toStringAsPrecision(6);
 (String, String) _range(double min, double max) {
@@ -14,23 +15,69 @@ String _level(double value) => value.toStringAsPrecision(6);
 
 String _unit(String unit) => unit.isEmpty ? '' : ' ($unit)';
 
-class FormulaSolveGraphView extends StatelessWidget {
+class FormulaSolveGraphView extends StatefulWidget {
   const FormulaSolveGraphView({
     super.key,
     required this.graph,
+    required this.model,
+    required this.values,
     required this.variable,
     required this.output,
     required this.unit,
     required this.onToggleFit,
   });
   final FormulaSolveGraph graph;
+  final FormulaModel model;
+  final Map<String, double> values;
   final FormulaVariable variable;
   final String output, unit;
   final VoidCallback onToggleFit;
 
   @override
+  State<FormulaSolveGraphView> createState() => _FormulaSolveGraphViewState();
+}
+
+class _FormulaSolveGraphViewState extends State<FormulaSolveGraphView>
+    with AutomaticKeepAliveClientMixin<FormulaSolveGraphView> {
+  @override
+  bool get wantKeepAlive => true;
+  FormulaSolveGraph get graph => widget.graph;
+  FormulaVariable get variable => widget.variable;
+  String get output => widget.output;
+  String get unit => widget.unit;
+  late final TextEditingController _probe = TextEditingController(
+    text: _midpoint.toString(),
+  );
+  double get _midpoint => graph.lower + (graph.upper - graph.lower) / 2;
+  @override
+  void didUpdateWidget(covariant FormulaSolveGraphView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.variable.symbol != variable.symbol ||
+        oldWidget.graph.lower != graph.lower ||
+        oldWidget.graph.upper != graph.upper) {
+      _probe.text = _midpoint.toString();
+    }
+  }
+
+  @override
+  void dispose() {
+    _probe.dispose();
+    super.dispose();
+  }
+
+  void _select(double x) => setState(() => _probe.text = x.toString());
+
+  @override
   Widget build(BuildContext context) {
+    super.build(context);
     final plot = graph.plot, colors = Theme.of(context).colorScheme;
+    final probe = SolveProbe.evaluate(
+      graph: graph,
+      model: widget.model,
+      axis: variable.symbol,
+      values: widget.values,
+      input: _probe.text,
+    );
     final horizontal = plot == null ? ('', '') : _range(plot.minX, plot.maxX);
     final vertical = plot == null ? ('', '') : _range(plot.minY, plot.maxY);
     final description = plot == null
@@ -60,10 +107,14 @@ class FormulaSolveGraphView extends StatelessWidget {
                 aspectRatio: 1.45,
                 child: Semantics(
                   label:
-                      'Sampled function, dashed target reference, circles for verified numerical roots. $description',
+                      'Sampled function, dashed target reference, rings for verified numerical roots, square for a probe. $description',
                   child: CustomPaint(
                     key: const ValueKey('solve-graph-paint'),
-                    painter: FormulaSolveGraphPainter(graph, colors),
+                    painter: FormulaSolveGraphPainter(
+                      graph,
+                      colors,
+                      probe: probe,
+                    ),
                   ),
                 ),
               ),
@@ -77,7 +128,7 @@ class FormulaSolveGraphView extends StatelessWidget {
                 ],
               ),
               Text(
-                '${variable.symbol}${_unit(variable.unit)} · sampled curve (solid), target (dashed), verified roots (rings).',
+                '${variable.symbol}${_unit(variable.unit)} · sampled curve (solid), target (dashed), verified roots (rings), probe (square).',
               ),
               if (plot.hasGaps)
                 const Text(
@@ -93,7 +144,7 @@ class FormulaSolveGraphView extends StatelessWidget {
             if (graph.canFit)
               OutlinedButton(
                 key: const ValueKey('solve-graph-fit'),
-                onPressed: onToggleFit,
+                onPressed: widget.onToggleFit,
                 child: Text(
                   graph.fitted
                       ? 'Restore readable vertical scale'
@@ -104,6 +155,84 @@ class FormulaSolveGraphView extends StatelessWidget {
               const Text(
                 'Only the graph scale changed. Solver interval and saved values are unchanged.',
               ),
+            const Divider(),
+            Text(
+              'Explore any input',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const Text(
+              'The square probe is an evaluation, not a verified solution. Compare the output with the target.',
+            ),
+            TextField(
+              key: const ValueKey('solve-probe-input'),
+              controller: _probe,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+                signed: true,
+              ),
+              decoration: InputDecoration(
+                labelText: 'Probe ${variable.symbol}${_unit(variable.unit)}',
+                errorText: probe.status == SolveProbeStatus.invalid
+                    ? 'Enter a finite input within the solving interval.'
+                    : null,
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            if (probe.x != null && graph.upper - graph.lower >= 1e-6)
+              Slider(
+                key: const ValueKey('solve-probe-slider'),
+                min: graph.lower,
+                max: graph.upper,
+                value: probe.x!,
+                onChanged: _select,
+              ),
+            Wrap(
+              spacing: 8,
+              children: [
+                OutlinedButton(
+                  key: const ValueKey('solve-probe-midpoint'),
+                  onPressed: () => _select(_midpoint),
+                  child: const Text('Midpoint'),
+                ),
+                for (final (i, r) in graph.result.solutions.indexed)
+                  OutlinedButton(
+                    key: ValueKey('solve-probe-root-$i'),
+                    onPressed: () => _select(r.value),
+                    child: Text('Root ${i + 1}'),
+                  ),
+              ],
+            ),
+            if (probe.status == SolveProbeStatus.undefined)
+              const Text(
+                'Output undefined at this input; no difference or marker.',
+                key: ValueKey('solve-probe-undefined'),
+              ),
+            if (probe.status == SolveProbeStatus.finite) ...[
+              SelectableText(
+                '$output = ${probe.output}${_unit(unit)}',
+                key: const ValueKey('solve-probe-output'),
+              ),
+              SelectableText(
+                probe.difference == null
+                    ? 'Output − target: outside finite precision'
+                    : 'Output − target = ${probe.difference}${_unit(unit)}',
+                key: const ValueKey('solve-probe-difference'),
+              ),
+              if (probe.verifiedRoot)
+                const Text(
+                  'This exact input is a verified numerical root.',
+                  key: ValueKey('solve-probe-verified'),
+                ),
+              if (!probe.verifiedRoot && probe.difference == 0)
+                const Text(
+                  'Rounded output equals the target here; this probe alone does not verify a root.',
+                ),
+              if (!probe.visibleIn(plot))
+                const Text(
+                  'Probe is outside the visible graph or the graph is unavailable.',
+                  key: ValueKey('solve-probe-hidden'),
+                ),
+            ],
             if (graph.result.status == FormulaSolveStatus.identity)
               const Text(
                 'Identity: the curve coincides with the target only where the original formula is defined; there is no isolated root marker.',
@@ -122,7 +251,8 @@ class FormulaSolveGraphView extends StatelessWidget {
 
 /// Draw the true evaluated roots, not a crossing estimated from pixels.
 class FormulaSolveGraphPainter extends CustomPainter {
-  const FormulaSolveGraphPainter(this.graph, this.colors);
+  const FormulaSolveGraphPainter(this.graph, this.colors, {this.probe});
+  final SolveProbe? probe;
   final FormulaSolveGraph graph;
   final ColorScheme colors;
   @override
@@ -183,6 +313,17 @@ class FormulaSolveGraphPainter extends CustomPainter {
         );
       }
     }
+    final q = probe;
+    if (q != null && q.visibleIn(plot)) {
+      final p = map(q.x!, q.output!);
+      canvas.drawRect(
+        Rect.fromCenter(center: p, width: 14, height: 14),
+        Paint()
+          ..color = colors.secondary
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+    }
     for (final root in graph.visibleRoots) {
       final p = map(root.value, root.output);
       canvas.drawCircle(p, 5, Paint()..color = colors.surface);
@@ -207,5 +348,7 @@ class FormulaSolveGraphPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant FormulaSolveGraphPainter oldDelegate) =>
-      oldDelegate.graph != graph || oldDelegate.colors != colors;
+      oldDelegate.graph != graph ||
+      oldDelegate.colors != colors ||
+      oldDelegate.probe != probe;
 }

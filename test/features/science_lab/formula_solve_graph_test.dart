@@ -180,6 +180,7 @@ void main() {
         t.widget<Text>(key('solve-graph-description')).data,
         contains('Graph unavailable'),
       );
+      await reveal(t, key('solve-root-0'));
       expect(key('solve-root-0'), findsOneWidget);
       await enter(t, 'solve-upper', 'invalid');
       expect(key('solve-graph-paint'), findsNothing);

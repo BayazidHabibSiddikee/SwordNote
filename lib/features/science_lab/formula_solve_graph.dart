@@ -8,6 +8,8 @@ class FormulaSolveGraph {
     required this.result,
     required this.plot,
     required this.target,
+    required this.lower,
+    required this.upper,
     required this.fitted,
     required this.canFit,
     required List<FormulaSolution> visibleRoots,
@@ -15,7 +17,7 @@ class FormulaSolveGraph {
 
   final FormulaSolveResult result;
   final FormulaPlot? plot;
-  final double target;
+  final double target, lower, upper;
   final bool fitted, canFit;
   final List<FormulaSolution> visibleRoots;
   int get hiddenRootCount => result.solutions.length - visibleRoots.length;
@@ -88,6 +90,8 @@ class FormulaSolveGraph {
       result: result,
       plot: plot,
       target: target,
+      lower: lower,
+      upper: upper,
       fitted: fittedPlot != null,
       canFit: canFit,
       visibleRoots: visible,

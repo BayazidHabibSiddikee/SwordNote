@@ -286,6 +286,8 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
                     solved.status != FormulaSolveStatus.invalid)
                   FormulaSolveGraphView(
                     graph: graph,
+                    model: m,
+                    values: _fixed,
                     variable: v,
                     output: m.output,
                     unit: m.unit,
