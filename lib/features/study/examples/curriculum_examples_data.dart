@@ -1299,6 +1299,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "An ideal spring of stiffness 8 N/m has displacement 0.5 m. Calculate its elastic potential energy.",
     worked: "U=1/2 kx²=0.5×8×0.25=1 J.",
     keywords: "hooke spring elastic energy oscillator",
+    modelInput: "Spring: m=2 kg, k=8 N/m, A=0.5 m",
+    modelInstruction: "Inspect initial elastic energy at amplitude 0.5 m. The sample mass only affects the period.",
   ),
   CurriculumExample(
     id: "college-integral",
@@ -1330,6 +1332,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "For n=10 independent Bernoulli trials with p=0.3, find the binomial mean and variance.",
     worked: "Mean np=3; variance np(1−p)=10×0.3×0.7=2.1.",
     keywords: "binomial probability expected value variance",
+    modelInput: "Binomial: n=10, p=0.3",
+    modelInstruction: "Inspect mean and variance for ten independent Bernoulli trials.",
   ),
   CurriculumExample(
     id: "college-linalg",
@@ -1449,6 +1453,17 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Why does binary search require ordered data?",
     worked: "Each comparison discards one half based on order. Without order, the target might lie in the discarded half. With sorted random-access data, worst-case comparisons scale as O(log n).",
     keywords: "binary search sorted logarithmic complexity",
+  ),
+  CurriculumExample(
+    id: "college-ml-regression",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.computing,
+    title: "Train a simple regression model",
+    problem: "Use the first three pairs (0,1), (1,3), (2,5) as training data and (3,7) as a held-out pair. Starting from zero scaled weight and bias with learning rate 0.1, what happens after one batch-gradient step?",
+    worked: "Training x is centered and divided by √(2/3); y is divided by the training maximum 5. One step gives original-coordinate slope 0.4 and intercept 0.2. Training MSE falls from 35/3 to 22.4/3; held-out prediction is 1.4, with squared error 31.36. Only training rows update weights.",
+    keywords: "machine learning supervised linear regression gradient descent train test split mean squared error prediction",
+    modelInput: "Data: (0,1),(1,3),(2,5),(3,7)",
+    modelInstruction: "Open Learn ML: train a regression model. Keep the first three training rows and learning rate 0.1; train one step, then compare both losses.",
   ),
   CurriculumExample(
     id: "college-astronomy",

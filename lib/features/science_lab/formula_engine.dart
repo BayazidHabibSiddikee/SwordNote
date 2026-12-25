@@ -562,6 +562,55 @@ class FormulaParser {
     for (final entry in _catalog) entry.forms.map(_catalogPattern).toList(),
   ];
 
+  // Expand compact scientific notation as an atomic decimal literal before
+  // implicit multiplication. Previously 1e-3 became 1*e-3 (Euler's number).
+  // Preserve exact decimal text rather than converting/re-rounding through
+  // binary64; bound the expansion so graph/parser work stays predictable.
+  static String? _expandScientificLiterals(String source) {
+    final malformed = RegExp(
+      r'[0-9]\s+[eE]\s*[+\-]?\s*[0-9]|'
+      r'[0-9][eE]\s+[+\-]?\s*[0-9]|'
+      r'[0-9][eE][+\-]\s+[0-9]|'
+      r'[0-9][eE][+\-]?[0-9]+\.',
+    );
+    if (malformed.hasMatch(source)) return null;
+    final pattern = RegExp(
+      r'(^|[^A-Za-z0-9_.])([0-9]+(?:\.[0-9]*)?|\.[0-9]+)[eE]([+\-]?[0-9]+)(?![0-9.])',
+    );
+    var invalid = false;
+    final expanded = source.replaceAllMapped(pattern, (m) {
+      final mantissa = m[2]!, exponent = int.tryParse(m[3]!);
+      final raw = mantissa.replaceAll('.', '');
+      if (exponent == null || exponent.abs() > 24 || raw.length > 24) {
+        invalid = true;
+        return m[0]!;
+      }
+      // Reject a second exponent marker rather than interpreting it as a
+      // new product with Euler's constant. Use an explicit * for that.
+      if (m.end < source.length && RegExp(r'[eE]').hasMatch(source[m.end])) {
+        invalid = true;
+        return m[0]!;
+      }
+      final dot = mantissa.indexOf('.');
+      final position = (dot == -1 ? mantissa.length : dot) + exponent;
+      String decimal;
+      if (position <= 0) {
+        decimal = '0.' + '0' * -position + raw;
+      } else if (position >= raw.length) {
+        decimal = raw + '0' * (position - raw.length);
+      } else {
+        decimal = '${raw.substring(0, position)}.${raw.substring(position)}';
+      }
+      final parts = decimal.split('.');
+      final whole = parts.first.replaceFirst(RegExp(r'^0+(?=[0-9])'), '');
+      final fraction = parts.length == 2
+          ? parts.last.replaceFirst(RegExp(r'0+$'), '')
+          : '';
+      return '${m[1]}$whole${fraction.isEmpty ? "" : ".$fraction"}';
+    });
+    return invalid ? null : expanded;
+  }
+
   bool looksLikeFormula(String input) {
     final s = normalizeBanglaNumerals(input).trim().replaceFirst(
       RegExp(r'^(?:plot|graph|visualize|show)\s+', caseSensitive: false),
@@ -615,6 +664,14 @@ class FormulaParser {
         'Separate numbers with an explicit arithmetic operator.',
       );
     }
+    final scientific = _expandScientificLiterals(s);
+    if (scientific == null) {
+      return const FormulaParseResult(
+        null,
+        'Use compact scientific notation such as 2e-3 (exponent −24 to 24), or explicit multiplication such as 2*e - 3.',
+      );
+    }
+    s = scientific;
     final noSpace = s.replaceAll(RegExp(r'\s+'), '');
     if (RegExp(r'\*\*|/\*|\*/|=\*|\*$').hasMatch(noSpace)) {
       return const FormulaParseResult(

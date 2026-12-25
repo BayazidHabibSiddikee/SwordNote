@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'data_study.dart';
 import 'data_diagnostics_screen.dart';
+import 'linear_regression_lesson_screen.dart';
 import 'data_csv_import.dart';
 import 'data_csv_import_screen.dart';
 import '../../science_lab/experiment_snapshot.dart';
@@ -289,6 +290,23 @@ class _DataStudyScreenState extends State<DataStudyScreen> {
                     icon: const Icon(Icons.analytics_outlined),
                     label: const Text('Explore statistics and residuals'),
                   ),
+                  OutlinedButton.icon(
+                    key: const ValueKey('open-ml-regression-lesson'),
+                    onPressed: study.points.length < 3
+                        ? null
+                        : () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  LinearRegressionLessonScreen(data: study!),
+                            ),
+                          ),
+                    icon: const Icon(Icons.school_outlined),
+                    label: const Text('Learn ML: train a regression model'),
+                  ),
+                  if (study.points.length < 3)
+                    const Text(
+                      'Add at least three observations to make training and held-out groups.',
+                    ),
                   const SizedBox(height: 12),
                   Text(
                     'Original order (including duplicates)',
