@@ -7,6 +7,7 @@ import 'package:swordnote/providers/model_providers.dart';
 import '../../archive/presentation/archive_screen.dart';
 import 'handwriting_diagnostics_screen.dart';
 import 'ink_training_screen.dart';
+import 'ink_baseline_screen.dart';
 
 class StudentSettingsScreen extends ConsumerStatefulWidget {
   const StudentSettingsScreen({super.key});
@@ -150,6 +151,22 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => const InkTrainingScreen(),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              key: const ValueKey('open-ink-baseline'),
+              title: const Text('Private ink baseline'),
+              subtitle: const Text(
+                'Measure English and Bangla practice samples offline.',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const InkBaselineScreen(),
                 ),
               ),
             ),

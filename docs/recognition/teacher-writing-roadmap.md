@@ -44,3 +44,12 @@ recognizer. An offline manifest validator assigns entire writer codes to
 train/validation/test groups. The existing English model is unchanged; Google's
 Bangla-script bn baseline can be tested later if Bangla samples are in scope.
 No native accuracy measurements or model fine-tuning have occurred.
+
+## Stage 75: matching-language baseline
+
+[Private ink baseline](MATCHING_LANGUAGE_BASELINE.md) replays reviewed,
+explicitly imported Stage 74 stroke batches through English `en` or Bangla
+`bn` models selected by declared script. Mixed/unknown samples are excluded.
+Exact candidate and code-point scoring are separate from scientific routing.
+The device must perform actual recognition to obtain measurements. No training
+or ordinary notebook recognition changes have occurred.

@@ -5,16 +5,27 @@ import 'models.dart';
 
 /// Offline handwriting recognition backed by Google's Digital Ink model.
 ///
-/// ML Kit downloads the English language model on first use. Recognition then
-/// runs locally from the original timestamped pen strokes.
+/// English is the default; a separate explicit benchmark can use Bangla.
+/// Model setup uses Wi-Fi; recognition runs locally on timestamped strokes.
 class ModelService {
-  static const _languageCode = 'en';
+  ModelService({String languageCode = 'en'})
+    : _languageCode = _validatedLanguage(languageCode),
+      _recognizer = DigitalInkRecognizer(
+        languageCode: _validatedLanguage(languageCode),
+      );
+
+  static String _validatedLanguage(String code) {
+    if (code != 'en' && code != 'bn') {
+      throw ArgumentError.value(code, 'languageCode', 'Unsupported ink model');
+    }
+    return code;
+  }
+
+  final String _languageCode;
 
   final DigitalInkRecognizerModelManager _modelManager =
       DigitalInkRecognizerModelManager();
-  final DigitalInkRecognizer _recognizer = DigitalInkRecognizer(
-    languageCode: _languageCode,
-  );
+  final DigitalInkRecognizer _recognizer;
 
   bool _closed = false;
   String? _errorMessage;
@@ -31,7 +42,7 @@ class ModelService {
     }
   }
 
-  /// Ensure the free English model is available, downloading it when needed.
+  /// Ensure the selected free language model is available, downloading it when needed.
   Future<bool> load() async {
     if (_closed) {
       _errorMessage = 'Handwriting recognizer is closed.';
@@ -45,7 +56,8 @@ class ModelService {
         isWifiRequired: true,
       );
       if (!downloaded) {
-        _errorMessage = 'Could not download the English handwriting model.';
+        _errorMessage =
+            'Could not download the $_languageCode handwriting model.';
       }
       return downloaded;
     } catch (error) {
