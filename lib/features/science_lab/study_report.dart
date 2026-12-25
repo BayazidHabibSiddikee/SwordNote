@@ -7,6 +7,7 @@ import 'concentration_study.dart';
 import 'formula_snapshot.dart';
 import 'saved_study_index.dart';
 import 'saved_study_comparison.dart';
+import 'vector_study.dart';
 
 /// A static, reproducible reading of a validated saved visualization.
 class StudyReport {
@@ -399,18 +400,36 @@ class StudyReport {
       }
       lines.add('Reference: $atomicWeightEdition — $atomicWeightSource');
     } else if (vector != null) {
-      title = 'Vector study';
-      source = vector.source;
       final v = vector.model;
+      title = v.dimensions == 2
+          ? 'Vector study'
+          : '${v.dimensions}D vector study';
+      source = vector.source.length > 700
+          ? '${vector.source.substring(0, 700)}… [excerpt; full original input retained in saved study]'
+          : vector.source;
       lines.addAll([
-        'Saved A = (${_n(v.a.x)}, ${_n(v.a.y)})',
-        'Saved B = (${_n(v.b.x)}, ${_n(v.b.y)})',
-        'Computed A+B = (${_n(v.sumX)}, ${_n(v.sumY)})',
+        'Dimension: ${v.dimensions}; selected operation: ${v.operation.label}; scalar k = ${_n(v.scalar)}',
+        'Saved A = ${vectorText(v.a.values, exact: true)}',
+        'Saved B = ${vectorText(v.b.values, exact: true)}',
+        'Computed A+B = ${vectorText(v.sum, exact: true)}',
+        'Computed A−B = ${vectorText(v.difference, exact: true)}',
+        'Computed kA = ${vectorText(v.scaledA, exact: true)}',
+        'Parametric line point A+kB = ${vectorText(v.linePoint, exact: true)}',
         'Magnitude: ${_n(v.sumMagnitude)}',
         'Dot product: ${_n(v.dot)}',
-        'Cross product Z: ${_n(v.crossZ)}',
+        if (v.dimensions == 2)
+          'Cross product Z: ${_n(v.crossZ)}'
+        else if (v.dimensions == 3)
+          'Cross product: ${vectorText(v.cross, exact: true)}'
+        else
+          'Cross product: not supported for this dimension',
         'Angle between: ${_n(v.angleBetweenDegrees)} degrees',
-        'Assumptions: Cartesian 2D components; no physical quantity or units inferred.',
+        'Cosine similarity: ${_n(v.cosineSimilarity)}',
+        'Distance: ${_n(v.distance)}',
+        'Vector projection: ${vectorText(v.projection, exact: true)}',
+        'Orthogonal rejection: ${vectorText(v.rejection, exact: true)}',
+        if (v.dimensions > 12) 'Component lists are explicitly abbreviated; all original values remain in the saved vector study. All numerical metrics use every component.',
+        'Assumptions: Cartesian ${v.dimensions}D components; no physical quantity or units inferred. Coordinate projections are not full higher-dimensional geometry.',
       ]);
     } else if (formula != null) {
       title = 'Formula study';

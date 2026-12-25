@@ -50,7 +50,7 @@ void main() {
     () {
       for (final invalid in [
         'vectors (1, 2, 3) + (4, 5)',
-        'vectors (1, 2) - (3, 4)',
+        'vectors (1, 2) / (3, 4)',
         'vectors (1e-400, 0) + (0, 0)',
         'vectors (1e-10, 0) + (0, 0)',
         'vectors (NaN, 1) + (3, 4)',

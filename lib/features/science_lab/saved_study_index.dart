@@ -78,7 +78,7 @@ class SavedStudyEntry {
       experiment: experiment,
     );
     try {
-      if (pin.payload.length > ExperimentSnapshot.maxPayloadLength)
+      if (pin.payload.length > VectorSnapshot.maxPayloadLength)
         throw const FormatException('Too large');
       final data = jsonDecode(pin.payload);
       if (data is! Map<String, dynamic>)
@@ -108,14 +108,17 @@ class SavedStudyEntry {
             formula: f,
           );
         case 'vector2d':
+        case 'vector':
           final v = VectorSnapshot.decode(pin.payload), m = v.model;
           return entry(
             SavedStudySubject.mathematics,
-            'Cartesian vector study',
-            '${v.source}\nA = (${vectorNumber(m.a.x)}, ${vectorNumber(m.a.y)}) · B = (${vectorNumber(m.b.x)}, ${vectorNumber(m.b.y)})',
+            m.dimensions == 2
+                ? 'Cartesian vector study'
+                : '${m.dimensions}D vector study',
+            'A = ${vectorText(m.a.values)} · B = ${vectorText(m.b.values)} · ${m.operation.label}',
             v.source,
             extra:
-                'A.x = ${m.a.x} A.y = ${m.a.y} B.x = ${m.b.x} B.y = ${m.b.y}',
+                'A.x = ${m.a.x} A.y = ${m.a.y} B.x = ${m.b.x} B.y = ${m.b.y} ${m.a.values.join(" ")} ${m.b.values.join(" ")}',
             vector: v,
           );
         case 'chemistry':

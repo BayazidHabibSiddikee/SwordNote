@@ -65,19 +65,37 @@ class StudyMetricSet {
     final vector = entry.vector;
     if (vector != null) {
       final v = vector.model;
-      input('ax', 'A.x', v.a.x);
-      input('ay', 'A.y', v.a.y);
-      input('bx', 'B.x', v.b.x);
-      input('by', 'B.y', v.b.y);
-      output('sumx', 'Sum x', v.sumX);
-      output('sumy', 'Sum y', v.sumY);
+      if (v.dimensions <= 3) {
+        input('ax', 'A.x', v.a.x);
+        input('ay', 'A.y', v.a.y);
+        input('bx', 'B.x', v.b.x);
+        input('by', 'B.y', v.b.y);
+        output('sumx', 'Sum x', v.sumX);
+        output('sumy', 'Sum y', v.sumY);
+        if (v.dimensions == 3) {
+          input('az', 'A.z', v.a.z);
+          input('bz', 'B.z', v.b.z);
+          output('sumz', 'Sum z', v.sum[2]);
+          output('crossx', 'Cross product x', v.cross![0]);
+          output('crossy', 'Cross product y', v.cross![1]);
+        }
+        output('cross', 'Cross product z', v.crossZ);
+      }
+      input('scalar', 'Scalar k', v.scalar);
+      output('norma', 'Magnitude A', v.a.magnitude);
+      output('normb', 'Magnitude B', v.b.magnitude);
       output('magnitude', 'Sum magnitude', v.sumMagnitude);
+      output('distance', 'Distance between', v.distance);
       output('dot', 'Dot product', v.dot);
-      output('cross', 'Cross product z', v.crossZ);
       output('angle', 'Angle between', v.angleBetweenDegrees, 'degrees');
-      return finish([
-        'vector2d',
-      ], 'Cartesian components; no physical units or quantities are inferred.');
+      output('cosine', 'Cosine similarity', v.cosineSimilarity);
+      output('projection', 'Signed scalar projection', v.scalarProjection);
+      return finish(
+        ['vector', v.dimensions],
+        v.dimensions > 3
+            ? 'Same dimension. Summary metrics use all coordinates; component-by-component differences are not displayed. No physical units inferred.'
+            : 'Same-dimensional Cartesian components; no physical units or quantities are inferred.',
+      );
     }
     final c = entry.chemistry;
     if (c != null) {

@@ -31,7 +31,15 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
   final lines = noteText.split(RegExp(r'\r?\n'));
   for (var i = 0; i < lines.length && result.length < 20; i++) {
     final line = lines[i].trim();
-    if (line.isEmpty || line.length > 512 || !seen.add(line)) continue;
+    final vector = VectorStudy.looksLikeRequest(line);
+    if (line.isEmpty ||
+        line.length > (vector ? VectorStudy.maxSourceLength : 512) ||
+        !seen.add(line))
+      continue;
+    if (vector) {
+      result.add(RecognizedCandidate(i + 1, line));
+      continue;
+    }
     final looksLikeEquation = RegExp(r'[=→]|->|=>').hasMatch(line);
     final science = VisualizationParser().parse(line).request != null;
     if (looksLikeEquation ||

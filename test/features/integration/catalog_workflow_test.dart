@@ -80,7 +80,9 @@ Type expectedScreen(String id) => switch (id) {
   'dilution' => ConcentrationStudyScreen,
   'enzyme' => EnzymeStudyScreen,
   'diffusion' => DiffusionStudyScreen,
-  'vector' => VectorStudyScreen,
+  'vector' ||
+  'vector-spatial' ||
+  'vector-high-dimensional' => VectorStudyScreen,
   'scatter' => DataStudyScreen,
   _ => FormulaVisualizationScreen,
 };

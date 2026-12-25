@@ -4,6 +4,7 @@ import 'physics_practice_examples_screen.dart';
 import 'algebra_practice_screen.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:swordnote/core/theme/theme.dart';
 
 import '../study/data_analysis/data_study.dart';
@@ -184,8 +185,10 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _writtenSolve = null;
     _writtenChemistry = null;
     _writtenMeasurement = null;
-    if (_text.text.length > 512) {
-      _error = 'Choose one complete problem under 512 characters; the note has not been truncated.';
+    final vectorInput = VectorStudy.looksLikeRequest(_text.text);
+    final inputLimit = vectorInput ? VectorStudy.maxSourceLength : 512;
+    if (_text.text.length > inputLimit) {
+      _error = 'Choose one complete problem under $inputLimit characters; the note has not been truncated.';
       return;
     }
     if (_text.text.trim().isEmpty) {
@@ -1156,7 +1159,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           controller: _text,
                           minLines: 3,
                           maxLines: 5,
-                          maxLength: 512,
+                          maxLength: VectorStudy.looksLikeRequest(_text.text)
+                              ? VectorStudy.maxSourceLength : 512,
+                          maxLengthEnforcement: MaxLengthEnforcement.none,
                           decoration: InputDecoration(
                             hintText:
                                 'F = mg, y = sin(x), or molar mass of H2O',
@@ -1278,7 +1283,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       : _concentration != null
                                       ? 'Concentration of ${_concentration!.composition.formula}'
                                       : _vector != null
-                                      ? 'Two Cartesian vectors'
+                                      ? '${_vector!.dimensions}-dimensional vector study'
                                       : _composition != null
                                       ? 'Composition of ${_composition!.formula}'
                                       : _formula?.equation ??
@@ -1325,7 +1330,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       : _concentration != null
                                       ? 'Local concentration, volume and dilution calculations.'
                                       : _vector != null
-                                      ? 'Local vector addition, magnitude, products and angles.'
+                                      ? 'Local vector arithmetic, projections, magnitude, products, angles and component plots.'
                                       : _composition != null
                                       ? 'Local formula-unit atom counts, estimated molar mass and mass percentages.'
                                       : _formula?.description ??

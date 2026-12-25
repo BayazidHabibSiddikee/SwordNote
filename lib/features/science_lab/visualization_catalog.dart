@@ -585,6 +585,22 @@ class VisualizationCatalog {
       'Vector geometry, magnitude, products and angle.',
     ),
     VisualModelEntry(
+      'vector-spatial',
+      VisualSubject.mathematics,
+      'Spatial vectors and cross products',
+      'Vectors (1,2,3) cross (4,-1,2)',
+      'Explore three-dimensional cross products, projections, lengths and an isometric view.',
+      keywords: '3D linear algebra spatial unit vectors cross',
+    ),
+    VisualModelEntry(
+      'vector-high-dimensional',
+      VisualSubject.mathematics,
+      'Higher-dimensional feature vectors',
+      'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
+      'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
+      keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
       'quadratic',
       VisualSubject.mathematics,
       'Quadratic function',
