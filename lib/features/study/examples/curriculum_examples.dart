@@ -1,4 +1,6 @@
 import '../../canvas/domain/note_library.dart';
+import '../../science_lab/arithmetic_study.dart';
+import '../../science_lab/formula_engine.dart';
 import '../../science_lab/fraction_study.dart';
 import '../../science_lab/bangla_numerals.dart';
 import '../../science_lab/numeracy_study.dart';
@@ -63,6 +65,25 @@ class CurriculumExample {
   final ExampleSubject subject;
   final String? modelInput, modelInstruction;
   bool get hasModel => modelInput != null;
+}
+
+/// A direct bank question is not the same as a matching model. The latter
+/// may be linked to many distinct worked problems with different values.
+enum ExampleMatchKind {
+  question('Matching question'),
+  model('Matching model'),
+  related('Related practice'),
+  browse('Browse example');
+
+  const ExampleMatchKind(this.label);
+  final String label;
+  bool get direct => this == question || this == model;
+}
+
+class CurriculumExampleMatch {
+  const CurriculumExampleMatch(this.example, this.kind);
+  final CurriculumExample example;
+  final ExampleMatchKind kind;
 }
 
 class CurriculumExamples {
@@ -182,14 +203,7 @@ class CurriculumExamples {
     if (!CategoryCounts.looksLikeRequest(text)) return null;
     try {
       final c = CategoryCounts.parse(text);
-      final pairs =
-          c.rows
-              .map(
-                (r) =>
-                    "${r.label.toLowerCase().replaceAll(RegExp(r'\s+'), ' ')}=${r.count}",
-              )
-              .toList()
-            ..sort();
+      final pairs = c.rows.map((r) => "${r.label}=${r.count}").toList()..sort();
       return pairs.join(',');
     } on FormatException {
       return null;
@@ -201,10 +215,68 @@ class CurriculumExamples {
           .replaceFirst(RegExp(r'[.?!]$'), '')
           .trim();
 
-  /// Deterministic related-example search, not semantic question solving.
-  /// Match exact model input or weighted title/keyword/phrase tokens. Do not
-  /// invent a match for unrelated text or silently truncate long input.
+  // For direct claims, preserve case, punctuation, exponent/subscript and
+  // token boundaries. Loose normalized strings below only rank related hits.
+  static String _literal(String text) => text.trim();
+
+  // A model key is derived only from a successful parse in the same precedence
+  // as the composer. Different operators, operands and physical meanings must
+  // not become a direct match just because their answers coincide.
+  static Object? _modelKey(String text) {
+    if (CategoryCounts.looksLikeRequest(text)) {
+      final key = _categoryKey(text);
+      return key == null ? null : ('counts', key);
+    }
+    if (NumeracyStudy.looksLikeRequest(text)) {
+      final key = _numeracyKey(text);
+      return key == null ? null : ('numeracy', key);
+    }
+    if (FractionStudy.looksLikeRequest(text)) {
+      final key = _fractionKey(text);
+      return key == null ? null : ('fraction', key);
+    }
+    if (ArithmeticStudy.looksLikeRequest(text)) {
+      try {
+        final a = ArithmeticStudy.parse(text);
+        return ('arithmetic', a.operation, a.a, a.b);
+      } on FormatException {
+        return null;
+      }
+    }
+    final parser = FormulaParser();
+    if (!RegExp(r'→|->|=>').hasMatch(text) && parser.looksLikeFormula(text)) {
+      final m = parser.parse(text).model;
+      if (m != null) return ('formula', m.scene, m.equation, m.unit);
+    }
+    // Other supported worksheets can be matched by their literal bank
+    // request only; don't guess semantic equality from stripped text.
+    return null;
+  }
+
+  static final _modelKeys = {
+    for (final e in entries)
+      if (e.modelInput != null) e.id: _modelKey(e.modelInput!),
+  };
+
+  /// Compatibility API for callers that need just the exercises.
   static List<CurriculumExample> find(
+    String query, {
+    ExampleLevel? level,
+    ExampleSubject? subject,
+    bool modelOnly = false,
+  }) => List.unmodifiable(
+    search(
+      query,
+      level: level,
+      subject: subject,
+      modelOnly: modelOnly,
+    ).map((match) => match.example),
+  );
+
+  /// Search the original bank, not arbitrary written-problem solving.
+  /// Direct matches are ranked before related suggestions. A blank query
+  /// browses the catalog and never claims a match.
+  static List<CurriculumExampleMatch> search(
     String query, {
     ExampleLevel? level,
     ExampleSubject? subject,
@@ -218,62 +290,59 @@ class CurriculumExamples {
           (!modelOnly || e.hasModel),
     );
     final text = query.trim();
-    if (text.isEmpty) return List.unmodifiable(filtered);
+    if (text.isEmpty) {
+      return List.unmodifiable(
+        filtered.map((e) => CurriculumExampleMatch(e, ExampleMatchKind.browse)),
+      );
+    }
     final tokens = _words(text);
     final meaningful = tokens
         .where((t) => RegExp(r'[a-z]').hasMatch(t) && t.length > 1)
         .toSet();
     final queryCompact = _compact(text);
     final queryProblem = _problemKey(text);
-    final queryFraction = _fractionKey(text);
-    final queryNumeracy = _numeracyKey(text);
-    final categoryQuery = CategoryCounts.looksLikeRequest(text);
-    final queryCategory = _categoryKey(text);
+    final modelKey = _modelKey(text);
     final arithmetic = RegExp(
       r'^[-+]?\d+(?:\.\d+)?[+*/-]\d+(?:\.\d+)?(?:=[-+]?\d+(?:\.\d+)?)?$',
     ).hasMatch(queryCompact);
-    final scores = <({CurriculumExample entry, int score})>[];
+    final scores = <({CurriculumExampleMatch match, int score})>[];
     for (final e in filtered) {
-      final exactModel =
+      final sameQuestion = _literal(text) == _literal(e.problem);
+      final sameModel =
           e.modelInput != null &&
-          (categoryQuery
-              ? queryCategory != null &&
-                    queryCategory == _categoryKey(e.modelInput!)
-              : queryCompact == _compact(e.modelInput!));
-      final exactProblem =
+          (_literal(text) == _literal(e.modelInput!) ||
+              (modelKey != null && modelKey == _modelKeys[e.id]));
+      final kind = sameQuestion
+          ? ExampleMatchKind.question
+          : sameModel
+          ? ExampleMatchKind.model
+          : ExampleMatchKind.related;
+      final looseQuestion =
           queryProblem.isNotEmpty && queryProblem == _problemKey(e.problem);
-      final exactFraction =
-          queryFraction != null &&
-          e.modelInput != null &&
-          queryFraction == _fractionKey(e.modelInput!);
-      final exact =
-          exactProblem ||
-          exactModel ||
-          exactFraction ||
-          (queryNumeracy != null &&
-              e.modelInput != null &&
-              queryNumeracy == _numeracyKey(e.modelInput!));
+      // A substring of a worked answer is at most a related practice
+      // suggestion. Avoid the old case/space-stripped "exact model" shortcut.
+      final relatedArithmetic =
+          arithmetic &&
+          RegExp(r'(^|[^0-9.])' + RegExp.escape(queryCompact) + r'([^0-9.]|$)')
+              .hasMatch(_compact(e.worked));
       final title = _words(e.title),
           tags = _words(e.keywords),
           problem = _words(e.problem),
           model = _words(e.modelInput ?? '');
       final selected = meaningful.isEmpty ? tokens : meaningful;
-      final exactArithmetic =
-          arithmetic &&
-          RegExp(r'(^|[^0-9.])' + RegExp.escape(queryCompact) + r'([^0-9.]|$)')
-              .hasMatch(_compact(e.worked));
-      var score = exactProblem
+      var score = sameQuestion
               ? 300
-              : exact
+              : sameModel
               ? 200
-              : exactArithmetic
+              : looseQuestion
+              ? 100
+              : relatedArithmetic
               ? 80
               : 0,
-          strong = exact || exactArithmetic ? 1 : 0,
+          strong = kind.direct || looseQuestion || relatedArithmetic ? 1 : 0,
           weak = 0;
       for (final token in selected) {
-        // Isolated numbers are not enough to retrieve unrelated word problems.
-        if (!RegExp(r'[a-z]').hasMatch(token) && !exact) continue;
+        if (!RegExp(r'[a-z]').hasMatch(token) && !kind.direct) continue;
         if (title.contains(token)) {
           score += 7;
           strong++;
@@ -288,17 +357,24 @@ class CurriculumExamples {
           weak++;
         }
       }
-      if (!exact && strong == 0 && weak < 2) continue;
-      if (normalizeNoteSearch(e.title).contains(normalizeNoteSearch(text)))
+      if (!kind.direct && strong == 0 && weak < 2) continue;
+      if (normalizeNoteSearch(e.title).contains(normalizeNoteSearch(text))) {
         score += 8;
-      if (score > 0) scores.add((entry: e, score: score));
+      }
+      if (score > 0) {
+        scores.add((match: CurriculumExampleMatch(e, kind), score: score));
+      }
     }
     scores.sort((a, b) {
+      final byKind = a.match.kind.index.compareTo(b.match.kind.index);
+      if (byKind != 0) return byKind;
       final byScore = b.score.compareTo(a.score);
       return byScore != 0
           ? byScore
-          : entries.indexOf(a.entry).compareTo(entries.indexOf(b.entry));
+          : entries
+                .indexOf(a.match.example)
+                .compareTo(entries.indexOf(b.match.example));
     });
-    return List.unmodifiable(scores.map((e) => e.entry));
+    return List.unmodifiable(scores.map((e) => e.match));
   }
 }

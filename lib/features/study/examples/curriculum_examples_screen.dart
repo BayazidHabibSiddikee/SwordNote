@@ -63,16 +63,16 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
       ),
     ),
   );
-  Future<void> _open(CurriculumExample e) async {
+  Future<void> _open(CurriculumExampleMatch match) async {
     final selected = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => _ExampleDetail(example: e)),
+      MaterialPageRoute(builder: (_) => _ExampleDetail(match: match)),
     );
     if (mounted && selected != null) Navigator.of(context).pop(selected);
   }
 
   @override
   Widget build(BuildContext context) {
-    final matches = CurriculumExamples.find(
+    final matches = CurriculumExamples.search(
       _query.text,
       level: _level,
       subject: _subject,
@@ -166,16 +166,26 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                             _change(() => _modelOnly = v ?? false),
                       ),
                       const Text(
-                        'English keyword and formula search suggests related examples. It does not solve arbitrary written questions. Read-only examples have no model launch.',
+                        'A matching question is the same bank question; a matching model may use different example values. Related practice is a suggestion, not an answer to your writing.',
                       ),
                       const SizedBox(height: 8),
                       Semantics(
                         liveRegion: true,
                         child: Text(
-                          '${matches.length} examples · ${matches.where((e) => e.hasModel).length} with model links',
+                          '${matches.length} examples · ${matches.where((m) => m.example.hasModel).length} with model links',
                           key: const ValueKey('example-count'),
                         ),
                       ),
+                      if (_query.text.trim().isNotEmpty && matches.isNotEmpty)
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            matches.any((m) => m.kind.direct)
+                                ? '${matches.where((m) => m.kind == ExampleMatchKind.question).length} matching questions · ${matches.where((m) => m.kind == ExampleMatchKind.model).length} matching models · ${matches.where((m) => m.kind == ExampleMatchKind.related).length} related'
+                                : 'No direct match. These are related practice suggestions only.',
+                            key: const ValueKey('example-match-summary'),
+                          ),
+                        ),
                       Align(
                         alignment: Alignment.centerLeft,
                         child: TextButton(
@@ -195,7 +205,8 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                       key: const ValueKey('examples-empty'),
                     ),
                   );
-                final e = matches[i - 1];
+                final match = matches[i - 1];
+                final e = match.example;
                 return Card(
                   child: ListTile(
                     key: ValueKey('example-${e.id}'),
@@ -204,6 +215,12 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('${e.level.label} · ${e.subject.label}'),
+                        if (match.kind != ExampleMatchKind.browse)
+                          Text(
+                            match.kind.label,
+                            key: ValueKey('example-match-${e.id}'),
+                            style: Theme.of(context).textTheme.labelLarge,
+                          ),
                         Text(
                           e.problem,
                           maxLines: 3,
@@ -218,7 +235,7 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                       ],
                     ),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _open(e),
+                    onTap: () => _open(match),
                   ),
                 );
               },
@@ -231,8 +248,8 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
 }
 
 class _ExampleDetail extends StatefulWidget {
-  const _ExampleDetail({required this.example});
-  final CurriculumExample example;
+  const _ExampleDetail({required this.match});
+  final CurriculumExampleMatch match;
   @override
   State<_ExampleDetail> createState() => _ExampleDetailState();
 }
@@ -241,7 +258,7 @@ class _ExampleDetailState extends State<_ExampleDetail> {
   bool _revealed = false;
   @override
   Widget build(BuildContext context) {
-    final e = widget.example;
+    final e = widget.match.example;
     return Scaffold(
       appBar: AppBar(title: const Text('Worked example')),
       body: SafeArea(
@@ -257,6 +274,16 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                 ),
                 const SizedBox(height: 8),
                 Text(e.title, style: Theme.of(context).textTheme.headlineSmall),
+                if (widget.match.kind != ExampleMatchKind.browse)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(switch (widget.match.kind) {
+                      ExampleMatchKind.question =>
+                        'Matching question: this is the same bank question.',
+                      ExampleMatchKind.model => 'Matching model: review this example’s own question and values before using its solution.',
+                      _ => 'Related practice: this example may have different values or assumptions. It is not a solution to your writing.',
+                    }, key: const ValueKey('example-detail-match')),
+                  ),
                 const SizedBox(height: 12),
                 Text(
                   'Question',
