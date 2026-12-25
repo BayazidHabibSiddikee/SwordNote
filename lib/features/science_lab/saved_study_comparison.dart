@@ -113,7 +113,7 @@ class StudyMetricSet {
     final e = entry.experiment;
     if (e == null) return null;
     // Root sets can differ in count and identity; compare independent reports.
-    if (e.isSolve) return null;
+    if (e.isSolve || e.isPractice) return null;
     if (e.isGeometry) {
       final g = e.geometry!;
       input(
@@ -522,6 +522,14 @@ class SavedStudyComparison {
   factory SavedStudyComparison.compare(SavedStudyEntry a, SavedStudyEntry b) {
     if (!a.available || !b.available || a.pin.id == b.pin.id)
       throw const FormatException('Choose two different available studies.');
+    if (a.experiment?.isPractice == true || b.experiment?.isPractice == true) {
+      return SavedStudyComparison._(
+        a,
+        b,
+        const [],
+        'Review practice attempts independently. A difference in help or mistake counts is not a measure of mastery.',
+      );
+    }
     if (a.experiment?.isSolve == true || b.experiment?.isSolve == true) {
       return SavedStudyComparison._(
         a,

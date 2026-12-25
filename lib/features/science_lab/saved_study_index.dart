@@ -249,6 +249,16 @@ class SavedStudyEntry {
               extra: 'time = ${k.duration} s',
             );
           }
+          if (e.isPractice) {
+            final a = e.practice!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Algebra practice attempt',
+              '${e.source}\n${a.records.length} steps · ${a.struggled} to review',
+              extra:
+                  '${a.isFocused ? "focused practice" : "full practice"} ${a.difficultKinds.map((k) => a.stepFor(k).title).join(" ")}',
+            );
+          }
           if (e.isSolve) {
             final s = e.solve!, model = s.formula.model;
             final subject = switch (model.scene) {

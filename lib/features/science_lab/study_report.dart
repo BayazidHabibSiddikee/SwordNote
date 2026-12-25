@@ -178,6 +178,10 @@ class StudyReport {
         'Calculated disappearance rate: ${_n(s.rate)} mol/L/s',
         'Assumptions: abstract irreversible A → B, 1:1, constant k and fixed volume, no reverse or parallel reactions or transport limitations. Zero order stops at depletion. Calculated model, not measured data or a chemical-specific procedure.',
       ]);
+    } else if (experiment != null && experiment.isPractice) {
+      title = 'Algebra practice attempt';
+      source = experiment.source;
+      lines.addAll(experiment.practice!.reportLines);
     } else if (experiment != null && experiment.isSolve) {
       title = 'Equation solving study';
       source = experiment.source;

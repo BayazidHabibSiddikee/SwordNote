@@ -320,7 +320,10 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
                       Navigator.push<void>(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => AlgebraPracticeScreen(tutor: tutor),
+                          builder: (_) => AlgebraPracticeScreen(
+                            tutor: tutor,
+                            onSave: widget.onSave,
+                          ),
                         ),
                       );
                     },

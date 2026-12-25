@@ -1382,6 +1382,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                         MaterialPageRoute(
                                           builder: (_) => AlgebraPracticeScreen(
                                             tutor: tutor,
+                                            onSave: widget.onSaveExperiment,
                                           ),
                                         ),
                                       );

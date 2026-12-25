@@ -176,6 +176,18 @@ class AlgebraTutor {
   final List<TutorStep> steps;
   final bool hasRadicalRoots;
 
+  /// Focused re-practice keeps the original equation and canonical step order.
+  AlgebraTutor? focus(Iterable<TutorKind> kinds) {
+    final selected = kinds.toSet();
+    final subset = steps.where((s) => selected.contains(s.kind)).toList();
+    if (subset.isEmpty || subset.length != selected.length) return null;
+    return AlgebraTutor._(
+      question,
+      subset,
+      hasRadicalRoots && subset.any((s) => s.kind == TutorKind.count),
+    );
+  }
+
   static AlgebraTutor? fromProblem(WrittenSolveProblem? q) {
     if (q == null || !q.isBalance) return null;
     final p = q.model.exactQuadratic(q.unknown);

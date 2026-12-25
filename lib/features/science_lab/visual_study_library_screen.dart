@@ -9,6 +9,7 @@ import 'study_report_screen.dart';
 import 'formula_visualization_screen.dart';
 import 'formula_integral_screen.dart';
 import 'formula_solve_screen.dart';
+import 'practice_attempt_review_screen.dart';
 import 'text_visualization_screen.dart';
 import 'vector_snapshot.dart';
 import 'vector_study_screen.dart';
@@ -227,6 +228,11 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                 initial: snapshot.kinetics!,
                 source: snapshot.source,
                 initialFraction: snapshot.fraction!,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isPractice
+            ? PracticeAttemptReviewScreen(
+                attempt: snapshot.practice!,
                 onSave: widget.saveExperiment,
               )
             : snapshot.isSolve

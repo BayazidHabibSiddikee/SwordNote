@@ -10,6 +10,7 @@ import 'ph_study.dart';
 import 'binomial_study.dart';
 import 'integral_snapshot.dart';
 import 'solve_snapshot.dart';
+import 'practice_attempt_snapshot.dart';
 import 'kinetics_study.dart';
 import 'thermal_study.dart';
 import 'wave_superposition.dart';
@@ -36,6 +37,7 @@ class ExperimentSnapshot {
     this.binomial,
     this.integral,
     this.solve,
+    this.practice,
     this.kinetics,
     this.enzyme,
     this.thermal,
@@ -69,6 +71,7 @@ class ExperimentSnapshot {
   final BinomialStudy? binomial;
   final IntegralStudySnapshot? integral;
   final SolveStudySnapshot? solve;
+  final PracticeAttemptSnapshot? practice;
   final KineticsStudy? kinetics;
   final EnzymeStudy? enzyme;
   final ThermalStudy? thermal;
@@ -97,6 +100,7 @@ class ExperimentSnapshot {
   bool get isBinomial => binomial != null;
   bool get isIntegral => integral != null;
   bool get isSolve => solve != null;
+  bool get isPractice => practice != null;
   bool get isKinetics => kinetics != null;
   bool get isEnzyme => enzyme != null;
   bool get isThermal => thermal != null;
@@ -158,6 +162,10 @@ class ExperimentSnapshot {
   }) => ExperimentSnapshot.decode(
     ExperimentSnapshot._(source: source, binomial: study).encode(),
   );
+
+  factory ExperimentSnapshot.practice({
+    required PracticeAttemptSnapshot study,
+  }) => ExperimentSnapshot._(source: study.source, practice: study);
 
   factory ExperimentSnapshot.solve({required SolveStudySnapshot study}) =>
       ExperimentSnapshot._(source: study.source, solve: study);
@@ -302,6 +310,8 @@ class ExperimentSnapshot {
         ? 'enzyme'
         : isKinetics
         ? 'kinetics'
+        : isPractice
+        ? 'algebraPractice'
         : isSolve
         ? 'formulaSolve'
         : isIntegral
@@ -379,6 +389,9 @@ class ExperimentSnapshot {
       'rateConstant': kinetics!.rateConstant.toString(),
       'duration': kinetics!.duration.toString(),
       'fraction': fraction.toString(),
+    } else if (isPractice) ...{
+      'practiceVersion': 1,
+      'records': practice!.encode(),
     } else if (isSolve) ...{
       'formula': solve!.formula.encode(),
       'unknown': solve!.unknown,
@@ -448,6 +461,7 @@ class ExperimentSnapshot {
         worksheet != 'binomial' &&
         worksheet != 'integral' &&
         worksheet != 'formulaSolve' &&
+        worksheet != 'algebraPractice' &&
         worksheet != 'kinetics' &&
         worksheet != 'enzyme' &&
         worksheet != 'thermal' &&
@@ -524,6 +538,9 @@ class ExperimentSnapshot {
         'rateConstant',
         'duration',
         'fraction',
+      } else if (worksheet == 'algebraPractice') ...{
+        'practiceVersion',
+        'records',
       } else if (worksheet == 'formulaSolve') ...{
         'formula',
         'unknown',
@@ -775,6 +792,13 @@ class ExperimentSnapshot {
         source: source,
         kinetics: study,
         fraction: fraction,
+      );
+    }
+    if (worksheet == 'algebraPractice') {
+      if (data['practiceVersion'] is! int || data['practiceVersion'] != 1)
+        invalid();
+      return ExperimentSnapshot.practice(
+        study: PracticeAttemptSnapshot.decode(source, data['records']),
       );
     }
     if (worksheet == 'formulaSolve') {
