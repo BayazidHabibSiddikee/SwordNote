@@ -252,8 +252,14 @@ class SavedStudyEntry {
           if (e.isPractice) {
             final a = e.practice!;
             return exp(
-              SavedStudySubject.mathematics,
-              'Algebra practice attempt',
+              a.isPhysics
+                  ? (a.tutor.question.model.scene == FormulaScene.circuit
+                        ? SavedStudySubject.electrical
+                        : SavedStudySubject.physics)
+                  : SavedStudySubject.mathematics,
+              a.isPhysics
+                  ? 'Physics practice attempt'
+                  : 'Algebra practice attempt',
               '${e.source}\n${a.records.length} steps · ${a.struggled} to review',
               extra:
                   '${a.isFocused ? "focused practice" : "full practice"} ${a.difficultKinds.map((k) => a.stepFor(k).title).join(" ")}',

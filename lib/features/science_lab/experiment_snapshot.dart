@@ -311,7 +311,7 @@ class ExperimentSnapshot {
         : isKinetics
         ? 'kinetics'
         : isPractice
-        ? 'algebraPractice'
+        ? (practice!.isPhysics ? 'physicsPractice' : 'algebraPractice')
         : isSolve
         ? 'formulaSolve'
         : isIntegral
@@ -462,6 +462,7 @@ class ExperimentSnapshot {
         worksheet != 'integral' &&
         worksheet != 'formulaSolve' &&
         worksheet != 'algebraPractice' &&
+        worksheet != 'physicsPractice' &&
         worksheet != 'kinetics' &&
         worksheet != 'enzyme' &&
         worksheet != 'thermal' &&
@@ -538,7 +539,8 @@ class ExperimentSnapshot {
         'rateConstant',
         'duration',
         'fraction',
-      } else if (worksheet == 'algebraPractice') ...{
+      } else if (worksheet == 'algebraPractice' ||
+          worksheet == 'physicsPractice') ...{
         'practiceVersion',
         'records',
       } else if (worksheet == 'formulaSolve') ...{
@@ -794,11 +796,15 @@ class ExperimentSnapshot {
         fraction: fraction,
       );
     }
-    if (worksheet == 'algebraPractice') {
+    if (worksheet == 'algebraPractice' || worksheet == 'physicsPractice') {
       if (data['practiceVersion'] is! int || data['practiceVersion'] != 1)
         invalid();
       return ExperimentSnapshot.practice(
-        study: PracticeAttemptSnapshot.decode(source, data['records']),
+        study: PracticeAttemptSnapshot.decode(
+          source,
+          data['records'],
+          physics: worksheet == 'physicsPractice',
+        ),
       );
     }
     if (worksheet == 'formulaSolve') {

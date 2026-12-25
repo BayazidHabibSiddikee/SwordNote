@@ -40,6 +40,11 @@ class TutorFraction {
   }
 
   TutorFraction operator -() => TutorFraction(-n, d);
+  TutorFraction operator *(TutorFraction other) =>
+      TutorFraction(n * other.n, d * other.d);
+  TutorFraction operator /(TutorFraction other) =>
+      TutorFraction(n * other.d, d * other.n);
+  double get value => n.toDouble() / d.toDouble();
   @override
   bool operator ==(Object other) =>
       other is TutorFraction && n == other.n && d == other.d;
@@ -57,6 +62,13 @@ enum TutorKind {
   count,
   classify,
   roots,
+  unknownQuantity,
+  knownQuantities,
+  rearrange,
+  substitute,
+  squaredQuantity,
+  calculateQuantity,
+  siUnit,
 }
 
 enum TutorCheck { invalid, incorrect, correct }
@@ -79,11 +91,13 @@ class TutorStep {
     required this.rule,
     required this.detail,
     this.fieldDetails = const [],
+    this.exactAlternative,
   });
   final TutorKind kind;
   final String title, prompt, rule, detail;
   final List<String> fields, expected, choices, fieldDetails;
   final bool unordered;
+  final String? exactAlternative;
 
   TutorFeedback check(List<String> inputs) {
     if (inputs.length != expected.length) {
@@ -114,6 +128,13 @@ class TutorStep {
       );
     }
     final target = expected.map((v) => TutorFraction.tryParse(v)!).toList();
+    // A physics result may be entered as the requested rounded decimal or an
+    // exactly equivalent fraction. No broad floating tolerance is applied.
+    if (exactAlternative != null &&
+        actual.length == 1 &&
+        actual.single == TutorFraction.tryParse(exactAlternative!)) {
+      return const TutorFeedback(TutorCheck.correct, 'Correct exact value.');
+    }
     if (unordered) {
       final remaining = List.of(target);
       for (final a in actual) {
@@ -136,7 +157,9 @@ class TutorStep {
         }
         return TutorFeedback(
           TutorCheck.incorrect,
-          'Recheck ${fields[i]}. Use a hint if you are stuck.',
+          kind == TutorKind.calculateQuantity
+              ? 'Recheck the calculation and the requested rounding precision.'
+              : 'Recheck ${fields[i]}. Use a hint if you are stuck.',
         );
       }
     }
@@ -169,12 +192,22 @@ class TutorStep {
 
 /// Tiny deterministic tutoring policy over exact algebra state, not a
 /// generative model. It only tutors the validated Stage 94/95 equation subset.
-class AlgebraTutor {
+abstract class PracticeTutor {
+  WrittenSolveProblem get question;
+  List<TutorStep> get steps;
+  bool get hasRadicalRoots;
+  bool get isPhysics;
+  PracticeTutor? focus(Iterable<TutorKind> kinds);
+}
+
+class AlgebraTutor implements PracticeTutor {
   AlgebraTutor._(this.question, List<TutorStep> steps, this.hasRadicalRoots)
     : steps = List.unmodifiable(steps);
   final WrittenSolveProblem question;
   final List<TutorStep> steps;
   final bool hasRadicalRoots;
+  @override
+  bool get isPhysics => false;
 
   /// Focused re-practice keeps the original equation and canonical step order.
   AlgebraTutor? focus(Iterable<TutorKind> kinds) {

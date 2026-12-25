@@ -1,4 +1,5 @@
 import 'algebra_tutor.dart';
+import 'physics_tutor.dart';
 import 'algebra_practice_screen.dart';
 
 import 'package:flutter/material.dart';
@@ -1355,7 +1356,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   'Review the unknown, target, fixed inputs and bounded interval. No missing physical quantities are inferred.',
                                 ),
                                 const SizedBox(height: 8),
-                                if (solving.isBalance)
+                                if (solving.isBalance ||
+                                    PhysicsTutor.fromProblem(solving) != null)
                                   OutlinedButton.icon(
                                     key: const ValueKey(
                                       'open-written-practice',
@@ -1363,9 +1365,10 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                     icon: const Icon(Icons.school_outlined),
                                     label: const Text('Practice with hints'),
                                     onPressed: () {
-                                      final tutor = AlgebraTutor.fromProblem(
-                                        solving,
-                                      );
+                                      final PracticeTutor? tutor =
+                                          solving.isBalance
+                                          ? AlgebraTutor.fromProblem(solving)
+                                          : PhysicsTutor.fromProblem(solving);
                                       if (tutor == null) {
                                         ScaffoldMessenger.of(context)
                                             .showSnackBar(

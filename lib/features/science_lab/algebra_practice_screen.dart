@@ -8,7 +8,7 @@ import 'practice_attempt_snapshot.dart';
 /// notebook. This session is temporary; it does not infer mastery.
 class AlgebraPracticeScreen extends StatefulWidget {
   const AlgebraPracticeScreen({super.key, required this.tutor, this.onSave});
-  final AlgebraTutor tutor;
+  final PracticeTutor tutor;
   final Future<void> Function(ExperimentSnapshot)? onSave;
 
   @override
@@ -77,6 +77,7 @@ class _AlgebraPracticeScreenState extends State<AlgebraPracticeScreen> {
       final attempt = PracticeAttemptSnapshot.capture(
         widget.tutor.question.source,
         _records,
+        physics: widget.tutor.isPhysics,
       );
       await widget.onSave!(ExperimentSnapshot.practice(study: attempt));
       if (mounted) setState(() => _saved = true);
@@ -132,7 +133,11 @@ class _AlgebraPracticeScreenState extends State<AlgebraPracticeScreen> {
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Algebra practice')),
+        appBar: AppBar(
+          title: Text(
+            tutor.isPhysics ? 'Physics practice' : 'Algebra practice',
+          ),
+        ),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -149,8 +154,10 @@ class _AlgebraPracticeScreenState extends State<AlgebraPracticeScreen> {
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Offline rule-based tutor. Work from the original equation; exact algebraic roots are not restricted to the graph interval. Practice is temporary until you explicitly save an attempt.',
+                  Text(
+                    tutor.isPhysics
+                        ? 'Offline rule-based physics tutor. Use the supplied SI values and check the physical answer. Practice is temporary until you explicitly save an attempt.'
+                        : 'Offline rule-based tutor. Work from the original equation; exact algebraic roots are not restricted to the graph interval. Practice is temporary until you explicitly save an attempt.',
                   ),
                   const SizedBox(height: 16),
                   LinearProgressIndicator(value: _index / tutor.steps.length),

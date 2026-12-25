@@ -179,7 +179,9 @@ class StudyReport {
         'Assumptions: abstract irreversible A → B, 1:1, constant k and fixed volume, no reverse or parallel reactions or transport limitations. Zero order stops at depletion. Calculated model, not measured data or a chemical-specific procedure.',
       ]);
     } else if (experiment != null && experiment.isPractice) {
-      title = 'Algebra practice attempt';
+      title = experiment.practice!.isPhysics
+          ? 'Physics practice attempt'
+          : 'Algebra practice attempt';
       source = experiment.source;
       lines.addAll(experiment.practice!.reportLines);
     } else if (experiment != null && experiment.isSolve) {

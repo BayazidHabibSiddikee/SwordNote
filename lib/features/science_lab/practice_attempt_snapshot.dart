@@ -1,4 +1,5 @@
 import 'algebra_tutor.dart';
+import 'physics_tutor.dart';
 import 'written_solve_problem.dart';
 
 /// One completed step's learner evidence. Invalid free text is deliberately
@@ -97,7 +98,8 @@ class PracticeStepRecord {
 class PracticeAttemptSnapshot {
   PracticeAttemptSnapshot._(this.tutor, List<PracticeStepRecord> records)
     : records = List.unmodifiable(records);
-  final AlgebraTutor tutor;
+  final PracticeTutor tutor;
+  bool get isPhysics => tutor.isPhysics;
   final List<PracticeStepRecord> records;
   String get source => tutor.question.source;
   bool get isFocused => records.length != tutor.steps.length;
@@ -115,15 +117,22 @@ class PracticeAttemptSnapshot {
 
   static PracticeAttemptSnapshot capture(
     String source,
-    List<PracticeStepRecord> records,
-  ) => decode(source, records.map((r) => r.encode()).toList());
+    List<PracticeStepRecord> records, {
+    bool physics = false,
+  }) =>
+      decode(source, records.map((r) => r.encode()).toList(), physics: physics);
 
-  static PracticeAttemptSnapshot decode(String source, Object? value) {
+  static PracticeAttemptSnapshot decode(
+    String source,
+    Object? value, {
+    bool physics = false,
+  }) {
     Never invalid() =>
-        throw const FormatException('Invalid saved algebra practice attempt.');
-    final tutor = AlgebraTutor.fromProblem(
-      WrittenSolveProblem.tryParse(source),
-    );
+        throw const FormatException('Invalid saved practice attempt.');
+    final question = WrittenSolveProblem.tryParse(source);
+    final PracticeTutor? tutor = physics
+        ? PhysicsTutor.fromProblem(question)
+        : AlgebraTutor.fromProblem(question);
     if (tutor == null ||
         value is! List ||
         value.isEmpty ||

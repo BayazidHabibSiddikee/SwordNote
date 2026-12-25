@@ -27,7 +27,11 @@ class PracticeAttemptReviewScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Saved algebra practice')),
+    appBar: AppBar(
+      title: Text(
+        attempt.isPhysics ? 'Saved physics practice' : 'Saved algebra practice',
+      ),
+    ),
     body: SafeArea(
       child: Center(
         child: ConstrainedBox(

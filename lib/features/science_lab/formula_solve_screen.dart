@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'balance_derivation.dart';
 import 'algebra_tutor.dart';
+import 'physics_tutor.dart';
 import 'algebra_practice_screen.dart';
 import 'formula_engine.dart';
 import 'formula_solve.dart';
@@ -56,6 +57,7 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
       widget.written ??
       WrittenSolveProblem.tryParse(widget.initialStudy?.question ?? '');
   late final Map<String, double> _fixed = Map.unmodifiable(widget.values);
+  late final PracticeTutor? _physicsTutor = PhysicsTutor.fromProblem(_written);
   bool _fitGraph = false;
   bool _showAlgebra = false;
   late String _axis = widget.initialStudy?.unknown ?? widget.axis;
@@ -150,6 +152,7 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
     } on FormatException catch (e) {
       solved = FormulaSolveResult(FormulaSolveStatus.invalid, e.message);
     }
+    final physicsTutor = _physicsTutor;
     final derivation = graph == null
         ? null
         : BalanceDerivation.tryBuild(
@@ -309,13 +312,16 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
                     ),
                   ),
                 ),
-                if (derivation != null) ...[
+                if (derivation != null || physicsTutor != null) ...[
                   OutlinedButton.icon(
                     key: const ValueKey('solve-open-practice'),
                     icon: const Icon(Icons.school_outlined),
-                    label: const Text('Practice this equation with hints'),
+                    label: const Text(
+                      'Practice the original question with hints',
+                    ),
                     onPressed: () {
-                      final tutor = AlgebraTutor.fromProblem(_written);
+                      final tutor =
+                          physicsTutor ?? AlgebraTutor.fromProblem(_written);
                       if (tutor == null) return;
                       Navigator.push<void>(
                         context,
