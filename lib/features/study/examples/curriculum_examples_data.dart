@@ -340,6 +340,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Which is larger, 0.6 or 0.58?",
     worked: "Write 0.6 as 0.60. Sixty hundredths is larger than fifty-eight hundredths.",
     keywords: "decimal tenths hundredths compare",
+    modelInput: "Decimal: compare 0.6 and 0.58",
+    modelInstruction: "Align the decimals to hundredths and compare.",
   ),
   CurriculumExample(
     id: "g4-angle",
@@ -432,6 +434,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A metre of cord costs 2.5 coins. What is the cost of 3.2 m?",
     worked: "2.5 × 3.2 = 8 coins, assuming the price per metre is constant.",
     keywords: "decimals multiplication price rate",
+    modelInput: "Decimal: 2.5 × 3.2",
+    modelInstruction: "Multiply the exact price per metre and the length.",
   ),
   CurriculumExample(
     id: "g5-percent",
@@ -441,6 +445,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Find 15% of 80.",
     worked: "15% = 0.15. 0.15 × 80 = 12.",
     keywords: "percentage percent ratio fraction",
+    modelInput: "Percentage: 15% of 80",
+    modelInstruction: "Use 80 as the whole.",
   ),
   CurriculumExample(
     id: "g5-box",
@@ -519,6 +525,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A mixture uses 2 measures of juice for every 3 measures of water. How much water for 8 measures of juice?",
     worked: "Scale both parts by 4. The water amount is 3 × 4 = 12 measures.",
     keywords: "ratio proportion scale recipe",
+    modelInput: "Ratio: 2:3, first=8",
+    modelInstruction: "Scale both parts so the first amount is 8.",
   ),
   CurriculumExample(
     id: "g6-integers",
@@ -1148,6 +1156,8 @@ const _curriculumExamples = <CurriculumExample>[
         "A quantity increases from 80 to 100. What is the percentage increase?",
     worked: "Change is 20. Divide by the initial value: 20/80 × 100 = 25%.",
     keywords: "percent growth initial baseline economics",
+    modelInput: "Percentage change: 80 to 100",
+    modelInstruction: "Use 80 as the initial value, not 100.",
   ),
   CurriculumExample(
     id: "g12-rc",

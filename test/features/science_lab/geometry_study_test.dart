@@ -123,4 +123,33 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+  testWidgets('angle heading never rounds across a category boundary', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      MaterialApp(
+        home: GeometryStudyScreen(
+          initial: GeometryStudy.parse('Geometry: angle 90 degrees'),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    final field = find.byKey(const ValueKey('geometry-a'));
+    final result = find.byKey(const ValueKey('geometry-angle-result'));
+    for (final e in {
+      '89.999999': 'Acute',
+      '90': 'Right',
+      '90.000001': 'Obtuse',
+      '179.999999': 'Obtuse',
+      '359.999999': 'Reflex',
+      '360': 'Full turn',
+    }.entries) {
+      await reveal(t, field);
+      await t.enterText(field, e.key);
+      t.testTextInput.hide();
+      await t.pumpAndSettle();
+      await reveal(t, result);
+      expect(t.widget<Text>(result).data, '${e.key}° · ${e.value}');
+    }
+  });
 }

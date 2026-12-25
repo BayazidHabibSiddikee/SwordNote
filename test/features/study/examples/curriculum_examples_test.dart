@@ -23,7 +23,7 @@ void main() {
         greaterThanOrEqualTo(10),
       );
     }
-    expect(entries.where((e) => e.hasModel).length, 85);
+    expect(entries.where((e) => e.hasModel).length, 90);
     for (final e in entries) {
       expect(e.problem.trim(), isNotEmpty);
       expect(e.worked.trim(), isNotEmpty);
@@ -105,6 +105,8 @@ void main() {
       CurriculumExamples.find('1/3 + 1/4', modelOnly: true).first.id,
       'g5-fractions',
     );
+    expect(CurriculumExamples.find('15% of 80').first.id, 'g5-percent');
+    expect(CurriculumExamples.find('2.5 × 3.2').first.id, 'g5-decimal');
     final percent = CurriculumExamples.entries.singleWhere(
       (e) => e.id == 'g5-percent',
     );
@@ -318,7 +320,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('140 examples · 85 with model links'), findsOneWidget);
+      expect(find.text('140 examples · 90 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );

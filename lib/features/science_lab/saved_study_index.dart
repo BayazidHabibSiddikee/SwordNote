@@ -143,6 +143,15 @@ class SavedStudyEntry {
             String extra = '',
           }) =>
               entry(s, title, subtitle, e.source, extra: extra, experiment: e);
+          if (e.isNumeracy) {
+            final n = e.numeracy!;
+            return exp(
+              SavedStudySubject.mathematics,
+              n.operation.label,
+              n.equation,
+              extra: n.explanation,
+            );
+          }
           if (e.isGeometry) {
             final g = e.geometry!;
             return exp(

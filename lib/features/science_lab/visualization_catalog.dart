@@ -13,6 +13,7 @@ import 'measurement_uncertainty.dart';
 import 'arithmetic_study.dart';
 import 'fraction_study.dart';
 import 'geometry_study.dart';
+import 'numeracy_study.dart';
 import '../biology/enzyme_study.dart';
 
 enum VisualSubject {
@@ -60,6 +61,62 @@ class VisualModelEntry {
 /// equation, changes a student's input, or claims to parse natural language.
 class VisualizationCatalog {
   static const entries = <VisualModelEntry>[
+    VisualModelEntry(
+      'decimal-compare',
+      VisualSubject.mathematics,
+      'Compare decimals',
+      NumeracyStudy.compareExample,
+      'Align decimal place values and compare exact quantities.',
+      keywords: 'decimal place value tenths hundredths',
+    ),
+    VisualModelEntry(
+      'decimal-multiply',
+      VisualSubject.mathematics,
+      'Multiply decimals',
+      NumeracyStudy.multiplyExample,
+      'Multiply decimal factors exactly, then compare their sizes.',
+      keywords: 'decimal multiplication',
+    ),
+    VisualModelEntry(
+      'percentage-whole',
+      VisualSubject.mathematics,
+      'Percentage of a whole',
+      NumeracyStudy.percentExample,
+      'Calculate a percentage of a whole and compare part and whole.',
+      keywords: 'percentage percent part whole',
+    ),
+    VisualModelEntry(
+      'percentage-change',
+      VisualSubject.mathematics,
+      'Percentage change',
+      NumeracyStudy.changeExample,
+      'Compare initial and new values using the initial baseline.',
+      keywords: 'percent growth decrease economics',
+    ),
+    VisualModelEntry(
+      'ratio-shares',
+      VisualSubject.mathematics,
+      'Ratio shares',
+      NumeracyStudy.ratioExample,
+      'Compare the shares of two parts of the same whole.',
+      keywords: 'ratio proportion share',
+    ),
+    VisualModelEntry(
+      'ratio-split',
+      VisualSubject.mathematics,
+      'Divide a total in a ratio',
+      NumeracyStudy.splitExample,
+      'Divide a continuous quantity into two proportional parts.',
+      keywords: 'ratio total sharing divide',
+    ),
+    VisualModelEntry(
+      'ratio-scale',
+      VisualSubject.mathematics,
+      'Equivalent ratio scaling',
+      NumeracyStudy.scaleExample,
+      'Scale both ratio parts using a known first amount.',
+      keywords: 'ratio proportion missing term recipe',
+    ),
     VisualModelEntry(
       'geometry-rectangle',
       VisualSubject.mathematics,

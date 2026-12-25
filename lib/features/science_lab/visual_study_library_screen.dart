@@ -26,6 +26,7 @@ import 'measurement_uncertainty_screen.dart';
 import 'arithmetic_study_screen.dart';
 import 'fraction_study_screen.dart';
 import 'geometry_study_screen.dart';
+import 'numeracy_study_screen.dart';
 import '../biology/enzyme_study_screen.dart';
 import '../biology/diffusion_study_screen.dart';
 import '../study/data_analysis/data_study_screen.dart';
@@ -156,7 +157,13 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isGeometry
+        builder: (_) => snapshot.isNumeracy
+            ? NumeracyStudyScreen(
+                initial: snapshot.numeracy!,
+                source: snapshot.source,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isGeometry
             ? GeometryStudyScreen(
                 initial: snapshot.geometry!,
                 source: snapshot.source,

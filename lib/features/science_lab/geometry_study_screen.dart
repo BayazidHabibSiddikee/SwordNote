@@ -169,7 +169,7 @@ class _GeometryStudyScreenState extends State<GeometryStudyScreen> {
                           ),
                           if (s.kind == GeometryKind.angle)
                             Text(
-                              '${_n(s.a)}° · ${s.angleType}',
+                              '${_a.text.trim()}° · ${s.angleType}',
                               key: const ValueKey('geometry-angle-result'),
                             )
                           else ...[

@@ -8,6 +8,7 @@ import 'package:swordnote/features/canvas/models/study_content.dart';
 import 'package:swordnote/features/science_lab/binomial_study.dart';
 import 'package:swordnote/features/science_lab/arithmetic_study.dart';
 import 'package:swordnote/features/science_lab/fraction_study.dart';
+import 'package:swordnote/features/science_lab/numeracy_study.dart';
 import 'package:swordnote/features/science_lab/geometry_study.dart';
 import 'package:swordnote/features/science_lab/chemistry_snapshot.dart';
 import 'package:swordnote/features/science_lab/concentration_study.dart';
@@ -143,6 +144,10 @@ void main() {
         source: UnitConversion.example,
         study: UnitConversion.parse(UnitConversion.example),
       ),
+      ExperimentSnapshot.numeracy(
+        source: NumeracyStudy.scaleExample,
+        study: NumeracyStudy.parse(NumeracyStudy.scaleExample),
+      ),
       ExperimentSnapshot.geometry(
         source: GeometryStudy.rectangleExample,
         study: GeometryStudy.parse(GeometryStudy.rectangleExample),
@@ -168,7 +173,7 @@ void main() {
       await repo.saveExperimentPin('mixed', 'alice', model);
     }
     final pins = await repo.listFormulaPins('mixed', 'alice');
-    expect(pins, hasLength(22));
+    expect(pins, hasLength(23));
     expect(await repo.listFormulaPins('mixed', 'bob'), isEmpty);
     final entries = pins.map(SavedStudyEntry.fromPin).toList();
     expect(entries.every((e) => e.available), true);
@@ -183,7 +188,8 @@ void main() {
       final report = StudyReport.fromEntry(entry)!
           .section('Evidence reviewed.');
       if (entry.experiment?.isUnits == true ||
-          entry.experiment?.isArithmetic == true)
+          entry.experiment?.isArithmetic == true ||
+          entry.experiment?.isFractions == true)
         continue;
       reports.add(report);
       await repo.appendStudySection('mixed', 'alice', report);
@@ -219,7 +225,7 @@ void main() {
       reports.map((s) => s.text),
     );
     final archive = await repo.archive.capture('alice');
-    expect(archive.counts['note_formula_pins'], 22);
+    expect(archive.counts['note_formula_pins'], 23);
     expect(archive.counts['canvas_notes'], 1);
     // One corrupt model must reject the archive as a whole, not silently omit a study.
     final corrupt = jsonDecode(utf8.decode(archive.bytes));

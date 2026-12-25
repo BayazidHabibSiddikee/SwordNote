@@ -26,7 +26,16 @@ class StudyReport {
     final formula = entry.formula;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isGeometry) {
+    if (experiment != null && experiment.isNumeracy) {
+      final n = experiment.numeracy!;
+      title = n.operation.label;
+      source = experiment.source;
+      lines.addAll([
+        'Computed result: ${n.equation}',
+        n.explanation,
+        'Exact rational arithmetic; bar lengths are illustrative.',
+      ]);
+    } else if (experiment != null && experiment.isGeometry) {
       title = '${experiment.geometry!.kind.label} geometry study';
       source = experiment.source;
       final g = experiment.geometry!;

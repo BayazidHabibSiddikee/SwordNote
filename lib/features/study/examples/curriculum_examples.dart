@@ -1,5 +1,6 @@
 import '../../canvas/domain/note_library.dart';
 import '../../science_lab/fraction_study.dart';
+import '../../science_lab/numeracy_study.dart';
 
 part 'curriculum_examples_data.dart';
 
@@ -163,6 +164,18 @@ class CurriculumExamples {
     }
   }
 
+  static (NumeracyOperation, String, String, String?)? _numeracyKey(
+    String text,
+  ) {
+    if (!NumeracyStudy.looksLikeRequest(text)) return null;
+    try {
+      final n = NumeracyStudy.parse(text);
+      return (n.operation, n.a, n.b, n.c);
+    } on FormatException {
+      return null;
+    }
+  }
+
   static String _problemKey(String text) =>
       normalizeNoteSearch(text).replaceFirst(RegExp(r'[.?!]$'), '').trim();
 
@@ -191,6 +204,7 @@ class CurriculumExamples {
     final queryCompact = _compact(text);
     final queryProblem = _problemKey(text);
     final queryFraction = _fractionKey(text);
+    final queryNumeracy = _numeracyKey(text);
     final arithmetic = RegExp(
       r'^[-+]?\d+(?:\.\d+)?[+*/-]\d+(?:\.\d+)?(?:=[-+]?\d+(?:\.\d+)?)?$',
     ).hasMatch(queryCompact);
@@ -204,7 +218,13 @@ class CurriculumExamples {
           queryFraction != null &&
           e.modelInput != null &&
           queryFraction == _fractionKey(e.modelInput!);
-      final exact = exactProblem || exactModel || exactFraction;
+      final exact =
+          exactProblem ||
+          exactModel ||
+          exactFraction ||
+          (queryNumeracy != null &&
+              e.modelInput != null &&
+              queryNumeracy == _numeracyKey(e.modelInput!));
       final title = _words(e.title),
           tags = _words(e.keywords),
           problem = _words(e.problem),

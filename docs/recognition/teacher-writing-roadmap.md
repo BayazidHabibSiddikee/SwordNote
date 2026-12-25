@@ -1,0 +1,36 @@
+# Teacher and student writing recognition: measured path
+
+No new OCR model is trained in this stage. The current digital-ink recognizer uses pretrained English stroke recognition
+locally after the model download. Capture of teacher writing from a
+photo or whiteboard is a separate image-recognition task, not covered by that
+recognizer. Recognition should suggest editable text; validated calculations and
+visualizations must remain deterministic.
+
+1. Start with the existing [on-device diagnostics](../ux/ON_DEVICE_HANDWRITING_DIAGNOSTICS.md) and [handwriting benchmark](../ux/HANDWRITING_BENCHMARK.md). Gather consented handwritten
+   lines from different writers, with the exact transcription and intended
+   worksheet operation. Include equations, decimal points, signs, Greek letters,
+   subscripts, superscripts, and Bangla/English separately where appropriate.
+   Do not collect names, private notes, or classroom photos with other people
+   without permission. Store examples separately from the public repository.
+2. Measure baseline exact equation recognition, character error rate, correct
+   worksheet routing, and false confident interpretations. Split by writer,
+   not by random individual strokes, to avoid leakage. Reserve a held-out test
+   set before tuning. The existing diagnostics export only anonymous candidates,
+   not raw ink; a separate, opt-in capture/export path is necessary for actual
+   trainable examples. Test both full pages and selected lines.
+3. Review the largest error groups. If deterministic symbol normalization and
+   corrected alternatives can solve the gap, prefer that lighter method. If
+   not, compare small trainable recognition models with compatible data and
+   licenses. Evaluate model size, offline latency, memory, and battery use on
+   the target phone. Image/board OCR needs its own labeled image benchmark.
+4. Fine-tune only using material we have permission to use and a no-cost
+   training path. Gate integration on improvement over the baseline on the
+   fixed held-out writers; reject regressions in signs and decimal placement.
+   Never silently turn uncertain text into a valid but wrong equation.
+5. Keep the original strokes/image, show recognition alternatives and allow
+   manual correction before calculating. Unknown operation remains unsupported.
+
+Curriculum cards provide original examples and expected mathematics, not real
+handwriting training data. Generated handwriting is useful for augmentation
+but cannot replace held-out real writers. APK packaging comes after source
+quality and physical-device verification.

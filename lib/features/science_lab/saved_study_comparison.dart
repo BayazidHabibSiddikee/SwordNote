@@ -133,6 +133,23 @@ class StudyMetricSet {
         'Same shape with explicit measurements; calculated geometry, not physical measurement.',
       );
     }
+    if (e.isNumeracy) {
+      final n = e.numeracy!;
+      input('a', 'First input', n.x.approximate);
+      input('b', 'Second input', n.y.approximate);
+      if (n.z != null) input('c', 'Third input', n.z!.approximate);
+      output(
+        'result',
+        'Result',
+        n.result?.approximate ?? (n.x - n.y).approximate,
+      );
+      if (n.secondResult != null)
+        output('second', 'Second result', n.secondResult!.approximate);
+      return finish(
+        ['numeracy', n.operation.name],
+        'Same operation; comparison table uses approximate numeric values. Open the saved study for exact results.',
+      );
+    }
     if (e.isFractions) {
       final f = e.fractions!;
       input('an', 'First numerator', f.a.numerator);
