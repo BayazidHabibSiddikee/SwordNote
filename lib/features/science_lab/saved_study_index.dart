@@ -146,6 +146,15 @@ class SavedStudyEntry {
             String extra = '',
           }) =>
               entry(s, title, subtitle, e.source, extra: extra, experiment: e);
+          if (e.isMatrix) {
+            final m = e.matrix!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Matrix workbench',
+              m.summary,
+              extra: m.request,
+            );
+          }
           if (e.isVectorSpan) {
             final v = e.vectorSpan!;
             return exp(

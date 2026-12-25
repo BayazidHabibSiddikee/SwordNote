@@ -24,6 +24,7 @@ import 'geometry_study.dart';
 import 'numeracy_study.dart';
 import 'category_counts.dart';
 import 'vector_span_study.dart';
+import 'matrix_study.dart';
 import '../biology/enzyme_study.dart';
 
 /// Source and exact learner inputs only. No recorded outputs or executable code.
@@ -51,6 +52,7 @@ class ExperimentSnapshot {
     this.numeracy,
     this.categoryCounts,
     this.vectorSpan,
+    this.matrix,
     this.probe,
     this.gasAxis,
     this.fraction,
@@ -89,6 +91,7 @@ class ExperimentSnapshot {
   final NumeracyStudy? numeracy;
   final CategoryCounts? categoryCounts;
   final VectorSpanStudy? vectorSpan;
+  final MatrixStudy? matrix;
   final double? probe;
   final GasAxis? gasAxis;
   final double? fraction;
@@ -116,9 +119,17 @@ class ExperimentSnapshot {
   bool get isNumeracy => numeracy != null;
   bool get isCategoryCounts => categoryCounts != null;
   bool get isVectorSpan => vectorSpan != null;
+  bool get isMatrix => matrix != null;
   bool get isFractions => fractions != null;
   bool get isArithmetic => arithmetic != null;
   bool get isUncertainty => uncertainty != null;
+
+  factory ExperimentSnapshot.matrix({
+    required String source,
+    required MatrixStudy study,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, matrix: study).encode(),
+  );
 
   factory ExperimentSnapshot.vectorSpan({
     required String source,
@@ -302,7 +313,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isVectorSpan
+    'worksheet': isMatrix
+        ? 'matrix'
+        : isVectorSpan
         ? 'vectorSpan'
         : isCategoryCounts
         ? 'categoryCounts'
@@ -346,7 +359,9 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isVectorSpan) ...{
+    if (isMatrix) ...{
+      'matrices': matrix!.request,
+    } else if (isVectorSpan) ...{
       'vectors': vectorSpan!.request,
     } else if (isCategoryCounts) ...{
       'counts': categoryCounts!.request,
@@ -494,14 +509,17 @@ class ExperimentSnapshot {
         worksheet != 'planeGeometry' &&
         worksheet != 'numeracy' &&
         worksheet != 'categoryCounts' &&
-        worksheet != 'vectorSpan')
+        worksheet != 'vectorSpan' &&
+        worksheet != 'matrix')
       invalid();
     final common = {
       'version',
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'vectorSpan') ...{
+      if (worksheet == 'matrix') ...{
+        'matrices',
+      } else if (worksheet == 'vectorSpan') ...{
         'vectors',
       } else if (worksheet == 'categoryCounts') ...{
         'counts',
@@ -620,7 +638,9 @@ class ExperimentSnapshot {
     if (source is! String) invalid();
     final csv = worksheet == 'data' && data.containsKey('csvHeader');
     if (source.length >
-        (worksheet == 'vectorSpan'
+        (worksheet == 'matrix'
+            ? MatrixStudy.maxSourceLength
+            : worksheet == 'vectorSpan'
             ? VectorSpanStudy.maxSourceLength
             : csv
             ? DataCsvImport.maxChars
@@ -635,6 +655,15 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'matrix') {
+      MatrixStudy.parse(source);
+      final matrices = data['matrices'];
+      if (matrices is! String) invalid();
+      final study = MatrixStudy.parse(matrices);
+      if (study.request != matrices) invalid();
+      study.result;
+      return ExperimentSnapshot._(source: source, matrix: study);
+    }
     if (worksheet == 'vectorSpan') {
       VectorSpanStudy.parse(source);
       final vectors = data['vectors'];

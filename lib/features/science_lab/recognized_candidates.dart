@@ -6,6 +6,7 @@ import 'written_chemistry_problem.dart';
 import 'written_measurement_problem.dart';
 import 'vector_study.dart';
 import 'vector_span_study.dart';
+import 'matrix_study.dart';
 import 'unit_conversion.dart';
 import 'measurement_uncertainty.dart';
 import 'arithmetic_study.dart';
@@ -34,16 +35,19 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
     final line = lines[i].trim();
     final vector = VectorStudy.looksLikeRequest(line);
     final span = VectorSpanStudy.looksLikeRequest(line);
+    final matrix = MatrixStudy.looksLikeRequest(line);
     if (line.isEmpty ||
         line.length >
-            (span
+            (matrix
+                ? MatrixStudy.maxSourceLength
+                : span
                 ? VectorSpanStudy.maxSourceLength
                 : vector
                 ? VectorStudy.maxSourceLength
                 : 512) ||
         !seen.add(line))
       continue;
-    if (vector || span) {
+    if (vector || span || matrix) {
       result.add(RecognizedCandidate(i + 1, line));
       continue;
     }

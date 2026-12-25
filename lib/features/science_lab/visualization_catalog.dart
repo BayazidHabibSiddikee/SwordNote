@@ -16,6 +16,7 @@ import 'geometry_study.dart';
 import 'numeracy_study.dart';
 import 'category_counts.dart';
 import 'vector_span_study.dart';
+import 'matrix_study.dart';
 import '../biology/enzyme_study.dart';
 
 enum VisualSubject {
@@ -600,6 +601,22 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      'matrix-product',
+      VisualSubject.mathematics,
+      'Rectangular matrix multiplication',
+      MatrixStudy.productExample,
+      'Multiply actual matrices, inspect each row-column dot product and test dimensions.',
+      keywords: 'matrix linear algebra rectangular multiplication neural layer weights',
+    ),
+    VisualModelEntry(
+      'matrix-transform',
+      VisualSubject.mathematics,
+      'Matrix-vector linear transformation',
+      MatrixStudy.transformExample,
+      'Explore a column combination and the transformed unit square.',
+      keywords: 'matrix vector linear map shear basis transformation',
     ),
     VisualModelEntry(
       'vector-span',

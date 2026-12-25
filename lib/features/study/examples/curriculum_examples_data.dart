@@ -1333,7 +1333,8 @@ const _curriculumExamples = <CurriculumExample>[
     worked: "Mean np=3; variance np(1−p)=10×0.3×0.7=2.1.",
     keywords: "binomial probability expected value variance",
     modelInput: "Binomial: n=10, p=0.3",
-    modelInstruction: "Inspect mean and variance for ten independent Bernoulli trials.",
+    modelInstruction:
+        "Inspect mean and variance for ten independent Bernoulli trials.",
   ),
   CurriculumExample(
     id: "college-linalg",
@@ -1369,6 +1370,28 @@ const _curriculumExamples = <CurriculumExample>[
     modelInstruction: "Inspect the component plot, select different projection axes, and compare with the full vector cosine similarity.",
   ),
   CurriculumExample(
+    id: "college-rectangular-matrix-product",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Multiply rectangular matrices",
+    problem: "Multiply the 2 by 3 matrix with rows (1,2,3), (4,5,6) by the 3 by 2 matrix with rows (1,2), (0,1), (2,0).",
+    worked: "The inner dimensions agree (3). Row-column dot products give the 2 by 2 matrix with rows (7,4), (16,13).",
+    keywords: "matrix multiply row column dot product inner dimensions",
+    modelInput: "Matrix: [[1,2,3],[4,5,6]] * [[1,2],[0,1],[2,0]]",
+    modelInstruction: "Tap different output cells and inspect their exact row-column products.",
+  ),
+  CurriculumExample(
+    id: "college-matrix-linear-map",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Apply a matrix to a column vector",
+    problem: "The matrix with rows (2,1), (0,1) acts on the column vector (1,2). Find the image and the images of the standard basis vectors.",
+    worked: "Ax=(4,2), the first column is (2,0) and the second is (1,1). The vector image is one copy of the first column plus two of the second.",
+    keywords: "matrix vector linear transformation basis column combination",
+    modelInput: "Matrix: [[2,1],[0,1]] * [1,2]",
+    modelInstruction: "Inspect the exact output and the mapped unit square, then edit A and x.",
+  ),
+  CurriculumExample(
     id: "college-vector-span",
     level: ExampleLevel.college,
     subject: ExampleSubject.mathematics,
@@ -1386,7 +1409,8 @@ const _curriculumExamples = <CurriculumExample>[
     title: "Redundant generators",
     problem: "Do (1,2), (2,4) and (0,0) span the target (1,3)? What is a basis of their span?",
     worked: "The second generator is twice the first and the third is zero. Rank is 1, with basis {(1,2)}. The target does not satisfy y=2x, so it is outside the span.",
-    keywords: "dependent generators vector space span basis inconsistent target",
+    keywords:
+        "dependent generators vector space span basis inconsistent target",
     modelInput: "Span: [1,2]; [2,4]; [0,0] -> [1,3]; c=[1,0,0]",
     modelInstruction: "Observe the redundant generator relationships and the numerical projection residual.",
   ),

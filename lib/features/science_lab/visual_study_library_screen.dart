@@ -14,6 +14,7 @@ import 'text_visualization_screen.dart';
 import 'vector_snapshot.dart';
 import 'vector_study_screen.dart';
 import 'vector_span_screen.dart';
+import 'matrix_study_screen.dart';
 import 'chemistry_snapshot.dart';
 import 'experiment_snapshot.dart';
 import 'spring_oscillator_screen.dart';
@@ -168,7 +169,13 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isVectorSpan
+        builder: (_) => snapshot.isMatrix
+            ? MatrixStudyScreen(
+                source: snapshot.source,
+                initial: snapshot.matrix!,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isVectorSpan
             ? VectorSpanScreen(
                 source: snapshot.source,
                 initial: snapshot.vectorSpan!,

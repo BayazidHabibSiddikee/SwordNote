@@ -29,7 +29,21 @@ class StudyReport {
     final formula = entry.formula;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isVectorSpan) {
+    if (experiment != null && experiment.isMatrix) {
+      final m = experiment.matrix!;
+      title = 'Matrix workbench';
+      String excerpt(String value, int limit) => value.length <= limit
+          ? value
+          : '${value.substring(0, limit)}… [excerpt; full values in saved study]';
+      source = excerpt(experiment.source, 700);
+      lines.addAll([
+        m.summary,
+        'Edited operation: ${excerpt(m.request, 2200)}',
+        'Exact result: ${excerpt(m.resultLiteral, 4000)}',
+        excerpt(m.derivation(0, 0), 1500),
+        'Exact arithmetic on stored canonical decimal values; 2D geometry and heatmap colors are approximate.',
+      ]);
+    } else if (experiment != null && experiment.isVectorSpan) {
       final study = experiment.vectorSpan!, a = study.analysis;
       title = 'Vector span and basis';
       source = experiment.source.length > 700

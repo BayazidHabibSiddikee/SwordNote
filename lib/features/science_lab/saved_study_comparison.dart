@@ -153,6 +153,27 @@ class StudyMetricSet {
         'Same shape with explicit measurements; calculated geometry, not physical measurement.',
       );
     }
+    if (e.isMatrix) {
+      final m = e.matrix!;
+      // Comparisons use summary metrics; exact cells remain in each report.
+      output('rows', 'Result rows', m.resultRows);
+      output('columns', 'Result columns', m.resultColumns);
+      output(
+        'nonzero',
+        'Nonzero result entries',
+        m.result.expand((r) => r).where((v) => !v.isZero).length,
+      );
+      return finish(
+        [
+          'matrix',
+          m.operation.name,
+          m.a.shape,
+          m.b?.shape ?? '',
+          m.resultShape,
+        ],
+        'Same operation and dimensions. Counts do not establish matrix equality; inspect each exact result.',
+      );
+    }
     if (e.isVectorSpan) {
       final v = e.vectorSpan!;
       input('generators', 'Generator count', v.count);

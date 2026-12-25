@@ -32,6 +32,8 @@ import 'chemical_composition_screen.dart';
 import 'vector_study.dart';
 import 'vector_span_study.dart';
 import 'vector_span_screen.dart';
+import 'matrix_study.dart';
+import 'matrix_study_screen.dart';
 import 'vector_study_screen.dart';
 import 'vector_snapshot.dart';
 import 'concentration_study.dart';
@@ -109,6 +111,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   ChemicalComposition? _composition;
   VectorStudy? _vector;
   VectorSpanStudy? _span;
+  MatrixStudy? _matrix;
   ConcentrationStudy? _concentration;
   DiffusionStudy? _diffusion;
   DataStudy? _data;
@@ -165,6 +168,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _composition = null;
     _vector = null;
     _span = null;
+    _matrix = null;
     _concentration = null;
     _diffusion = null;
     _data = null;
@@ -191,7 +195,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _writtenMeasurement = null;
     final vectorInput = VectorStudy.looksLikeRequest(_text.text);
     final spanInput = VectorSpanStudy.looksLikeRequest(_text.text);
-    final inputLimit = spanInput
+    final matrixInput = MatrixStudy.looksLikeRequest(_text.text);
+    final inputLimit = matrixInput ? MatrixStudy.maxSourceLength : spanInput
         ? VectorSpanStudy.maxSourceLength
         : vectorInput
         ? VectorStudy.maxSourceLength
@@ -203,6 +208,13 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     if (_text.text.trim().isEmpty) {
       _request = null;
       _error = null;
+      return;
+    }
+    if (matrixInput) {
+      try {
+        _matrix = MatrixStudy.parse(_text.text);
+        _error = null;
+      } on FormatException catch (e) { _error = e.message; }
       return;
     }
     if (spanInput) {
@@ -982,6 +994,13 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       );
       return;
     }
+    final matrix = _matrix;
+    if (matrix != null) {
+      final source = _text.text;
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MatrixStudyScreen(source: source, initial: matrix, onSave: widget.onSaveExperiment)));
+      return;
+    }
     final span = _span;
     if (span != null) {
       final source = _text.text;
@@ -1193,7 +1212,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           controller: _text,
                           minLines: 3,
                           maxLines: 5,
-                          maxLength: VectorSpanStudy.looksLikeRequest(_text.text)
+                          maxLength: MatrixStudy.looksLikeRequest(_text.text) ? MatrixStudy.maxSourceLength : VectorSpanStudy.looksLikeRequest(_text.text)
                               ? VectorSpanStudy.maxSourceLength
                               : VectorStudy.looksLikeRequest(_text.text)
                               ? VectorStudy.maxSourceLength : 512,
@@ -1211,7 +1230,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _formula != null ||
                             _composition != null ||
                             _vector != null ||
-                            _span != null ||
+                            _matrix != null || _span != null ||
                             _concentration != null ||
                             _diffusion != null ||
                             _data != null ||
@@ -1321,6 +1340,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Concentration of ${_concentration!.composition.formula}'
                                       : _vector != null
                                       ? '${_vector!.dimensions}-dimensional vector study'
+                                      : _matrix != null
+                                      ? _matrix!.summary
                                       : _span != null
                                       ? '${_span!.dimensions}D vector span and basis'
                                       : _composition != null
@@ -1370,6 +1391,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Local concentration, volume and dilution calculations.'
                                       : _vector != null
                                       ? 'Local vector arithmetic, projections, magnitude, products, angles and component plots.'
+                                      : _matrix != null
+                                      ? 'Exact matrix arithmetic, coordinate grids and two-dimensional linear maps.'
                                       : _span != null
                                       ? 'Exact linear independence, basis and target membership with coordinate projections.'
                                       : _composition != null
@@ -1644,7 +1667,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _formula != null ||
                                   _composition != null ||
                                   _vector != null ||
-                                  _span != null ||
+                                  _matrix != null || _span != null ||
                                   _concentration != null ||
                                   _diffusion != null ||
                                   _data != null ||
