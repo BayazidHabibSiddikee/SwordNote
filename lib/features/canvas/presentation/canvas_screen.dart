@@ -369,6 +369,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   late String _noteId;
   String _title = 'Untitled';
   String? _ownerUserId;
+  MaterialPageRoute<void>? _activeVisualRoute;
   StudyContent _studyContent = const StudyContent.empty();
   DateTime _createdAt = DateTime.now();
   bool _loaded = false;
@@ -461,7 +462,27 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     WidgetsBinding.instance.addObserver(this);
     // Keep the authentication stream current while a nested study screen is
     // visible: Riverpod pauses build-time watches on offstage routes.
-    ref.listenManual(authUserProvider, (_, _) {});
+    ref.listenManual(authUserProvider, (_, next) {
+      final visualRoute = _activeVisualRoute;
+      // A private notebook's descendant routes contain its questions,
+      // answers and reports. Blocking writes alone leaves those visible
+      // after switching accounts. Close the entire study stack, including
+      // any dialogs, while leaving the original notebook and ink intact.
+      if (!mounted ||
+          _ownerUserId == null ||
+          next.asData?.value?.id == _ownerUserId ||
+          visualRoute == null) return;
+      final canvasRoute = ModalRoute.of(context);
+      if (canvasRoute == null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted ||
+            _activeVisualRoute != visualRoute ||
+            !visualRoute.isActive ||
+            !canvasRoute.isActive) return;
+        canvasRoute.navigator?.popUntil((route) => route == canvasRoute);
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+    });
     _noteId = widget.noteId ?? CanvasNote.createId();
     if (widget.noteId == null) {
       _ownerUserId = _activeOwner();
@@ -1486,6 +1507,15 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         .saveExperimentPin(_noteId, owner, snapshot);
   }
 
+  Future<void> _pushVisualRoute(MaterialPageRoute<void> route) async {
+    _activeVisualRoute = route;
+    try {
+      await Navigator.of(context).push(route);
+    } finally {
+      if (_activeVisualRoute == route) _activeVisualRoute = null;
+    }
+  }
+
   Future<void> _openVisualization() async {
     if (!_loaded || _loadFailed) return;
     await _openVisualizationText(_recognitionResult ?? '', _recognitionAlternatives);
@@ -1502,7 +1532,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         throw StateError('Notebook profile changed. Reopen this visualization.');
       }
     }
-    await Navigator.of(context).push(
+    await _pushVisualRoute(
       MaterialPageRoute<void>(
         builder: (_) => TextVisualizationScreen(
           initialText: text,
@@ -1539,7 +1569,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         throw StateError('Notebook profile changed. Reopen saved studies.');
       }
     }
-    await Navigator.of(context).push(
+    await _pushVisualRoute(
       MaterialPageRoute<void>(
         builder: (_) => VisualStudyLibraryScreen(
           noteTitle: _title,

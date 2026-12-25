@@ -88,8 +88,14 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   });
 
   void _reload() {
-    if (!mounted) return;
+    // A profile change may dismiss this route and its nested review at
+    // once. Its state can remain mounted during the exit transition.
+    if (!mounted || ModalRoute.of(context)?.isActive != true) return;
     final next = _load();
+    // FutureBuilder will display errors if the route still exists. Attach
+    // a handler now so a rejected owner check during a route transition
+    // cannot escape before the next build subscribes to the future.
+    next.then<void>((_) {}, onError: (Object _, StackTrace __) {});
     setState(() {
       _entries = next;
     });
