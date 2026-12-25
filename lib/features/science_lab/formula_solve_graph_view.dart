@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'formula_engine.dart';
+import 'formula_balance_graph.dart';
+import 'formula_balance_graph_view.dart';
+import 'written_solve_problem.dart';
 import 'formula_solve.dart';
 import 'formula_solve_graph.dart';
 import 'formula_solve_probe.dart';
@@ -25,6 +28,7 @@ class FormulaSolveGraphView extends StatefulWidget {
     required this.output,
     required this.unit,
     required this.onToggleFit,
+    this.balance,
   });
   final FormulaSolveGraph graph;
   final FormulaModel model;
@@ -32,6 +36,7 @@ class FormulaSolveGraphView extends StatefulWidget {
   final FormulaVariable variable;
   final String output, unit;
   final VoidCallback onToggleFit;
+  final WrittenSolveProblem? balance;
 
   @override
   State<FormulaSolveGraphView> createState() => _FormulaSolveGraphViewState();
@@ -49,9 +54,18 @@ class _FormulaSolveGraphViewState extends State<FormulaSolveGraphView>
     text: _midpoint.toString(),
   );
   double get _midpoint => graph.lower + (graph.upper - graph.lower) / 2;
+  bool _showSides = true;
+  FormulaBalanceGraph? _makeBalance() => widget.balance == null
+      ? null
+      : FormulaBalanceGraph.evaluate(widget.balance!, graph);
+  late FormulaBalanceGraph? _balanceGraph = _makeBalance();
   @override
   void didUpdateWidget(covariant FormulaSolveGraphView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.graph != widget.graph ||
+        oldWidget.balance != widget.balance) {
+      _balanceGraph = _makeBalance();
+    }
     if (oldWidget.variable.symbol != variable.symbol ||
         oldWidget.graph.lower != graph.lower ||
         oldWidget.graph.upper != graph.upper) {
@@ -78,6 +92,9 @@ class _FormulaSolveGraphViewState extends State<FormulaSolveGraphView>
       values: widget.values,
       input: _probe.text,
     );
+    final balance = _balanceGraph;
+    final pair = probe.x == null ? null : balance?.probe(probe.x!);
+    final showSides = balance != null && _showSides;
     final horizontal = plot == null ? ('', '') : _range(plot.minX, plot.maxX);
     final vertical = plot == null ? ('', '') : _range(plot.minY, plot.maxY);
     final description = plot == null
@@ -94,74 +111,99 @@ class _FormulaSolveGraphViewState extends State<FormulaSolveGraphView>
               'Graph intersections',
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            Text(
-              'Horizontal: ${variable.symbol}${_unit(variable.unit)} · Vertical: $output${_unit(unit)}',
-            ),
-            if (plot != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                '$output${_unit(unit)}: ${vertical.$1} to ${vertical.$2}',
-                key: const ValueKey('solve-graph-vertical-range'),
-              ),
-              AspectRatio(
-                aspectRatio: 1.45,
-                child: Semantics(
-                  label:
-                      'Sampled function, dashed target reference, rings for verified numerical roots, square for a probe. $description',
-                  child: CustomPaint(
-                    key: const ValueKey('solve-graph-paint'),
-                    painter: FormulaSolveGraphPainter(
-                      graph,
-                      colors,
-                      probe: probe,
-                    ),
-                  ),
-                ),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            if (balance != null) ...[
+              Wrap(
+                spacing: 8,
                 children: [
-                  Flexible(child: Text(horizontal.$1)),
-                  Flexible(
-                    child: Text(horizontal.$2, textAlign: TextAlign.end),
+                  ChoiceChip(
+                    key: const ValueKey('balance-show-sides'),
+                    label: const Text('Both sides'),
+                    selected: _showSides,
+                    onSelected: (_) => setState(() => _showSides = true),
+                  ),
+                  ChoiceChip(
+                    key: const ValueKey('balance-show-residual'),
+                    label: const Text('Difference'),
+                    selected: !_showSides,
+                    onSelected: (_) => setState(() => _showSides = false),
                   ),
                 ],
               ),
+            ],
+            if (showSides)
+              FormulaBalanceGraphView(graph: balance, probe: pair)
+            else ...[
               Text(
-                '${variable.symbol}${_unit(variable.unit)} · sampled curve (solid), target (dashed), verified roots (rings), probe (square).',
+                'Horizontal: ${variable.symbol}${_unit(variable.unit)} · Vertical: $output${_unit(unit)}',
               ),
-              if (plot.hasGaps)
+              if (plot != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  '$output${_unit(unit)}: ${vertical.$1} to ${vertical.$2}',
+                  key: const ValueKey('solve-graph-vertical-range'),
+                ),
+                AspectRatio(
+                  aspectRatio: 1.45,
+                  child: Semantics(
+                    label:
+                        'Sampled function, dashed target reference, rings for verified numerical roots, square for a probe. $description',
+                    child: CustomPaint(
+                      key: const ValueKey('solve-graph-paint'),
+                      painter: FormulaSolveGraphPainter(
+                        graph,
+                        colors,
+                        probe: probe,
+                      ),
+                    ),
+                  ),
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(child: Text(horizontal.$1)),
+                    Flexible(
+                      child: Text(horizontal.$2, textAlign: TextAlign.end),
+                    ),
+                  ],
+                ),
+                Text(
+                  '${variable.symbol}${_unit(variable.unit)} · sampled curve (solid), target (dashed), verified roots (rings), probe (square).',
+                ),
+                if (plot.hasGaps)
+                  const Text(
+                    'Curve gaps retain undefined, clipped or unresolved samples. The dashed target is a reference, not the function.',
+                  ),
+              ],
+              Text(description, key: const ValueKey('solve-graph-description')),
+              if (graph.hiddenRootCount > 0 && plot != null)
+                Text(
+                  '${graph.hiddenRootCount} verified root(s) outside the visible plot; use the exact values above.',
+                  key: const ValueKey('solve-graph-hidden'),
+                ),
+              if (graph.canFit)
+                OutlinedButton(
+                  key: const ValueKey('solve-graph-fit'),
+                  onPressed: widget.onToggleFit,
+                  child: Text(
+                    graph.fitted
+                        ? 'Restore readable vertical scale'
+                        : 'Fit target and verified roots',
+                  ),
+                ),
+              if (graph.fitted)
                 const Text(
-                  'Curve gaps retain undefined, clipped or unresolved samples. The dashed target is a reference, not the function.',
+                  'Only the graph scale changed. Solver interval and saved values are unchanged.',
                 ),
             ],
-            Text(description, key: const ValueKey('solve-graph-description')),
-            if (graph.hiddenRootCount > 0 && plot != null)
-              Text(
-                '${graph.hiddenRootCount} verified root(s) outside the visible plot; use the exact values above.',
-                key: const ValueKey('solve-graph-hidden'),
-              ),
-            if (graph.canFit)
-              OutlinedButton(
-                key: const ValueKey('solve-graph-fit'),
-                onPressed: widget.onToggleFit,
-                child: Text(
-                  graph.fitted
-                      ? 'Restore readable vertical scale'
-                      : 'Fit target and verified roots',
-                ),
-              ),
-            if (graph.fitted)
-              const Text(
-                'Only the graph scale changed. Solver interval and saved values are unchanged.',
-              ),
             const Divider(),
             Text(
               'Explore any input',
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            const Text(
-              'The square probe is an evaluation, not a verified solution. Compare the output with the target.',
+            Text(
+              balance == null
+                  ? 'The square probe is an evaluation, not a verified solution. Compare the output with the target.'
+                  : 'Evaluate both original sides at the same input. Their difference is zero at a balanced equation; the probe alone does not verify a solution.',
             ),
             TextField(
               key: const ValueKey('solve-probe-input'),
@@ -207,6 +249,16 @@ class _FormulaSolveGraphViewState extends State<FormulaSolveGraphView>
                 'Output undefined at this input; no difference or marker.',
                 key: ValueKey('solve-probe-undefined'),
               ),
+            if (pair != null) ...[
+              SelectableText(
+                'Left side = ${pair.left}',
+                key: const ValueKey('balance-probe-left'),
+              ),
+              SelectableText(
+                'Right side = ${pair.right}',
+                key: const ValueKey('balance-probe-right'),
+              ),
+            ],
             if (probe.status == SolveProbeStatus.finite) ...[
               SelectableText(
                 '$output = ${probe.output}${_unit(unit)}',
@@ -227,13 +279,21 @@ class _FormulaSolveGraphViewState extends State<FormulaSolveGraphView>
                 const Text(
                   'Rounded output equals the target here; this probe alone does not verify a root.',
                 ),
-              if (!probe.visibleIn(plot))
+              if (showSides
+                  ? !balance.drawable ||
+                        pair == null ||
+                        pair.left < balance.minY! ||
+                        pair.left > balance.maxY! ||
+                        pair.right < balance.minY! ||
+                        pair.right > balance.maxY!
+                  : !probe.visibleIn(plot))
                 const Text(
                   'Probe is outside the visible graph or the graph is unavailable.',
                   key: ValueKey('solve-probe-hidden'),
                 ),
             ],
-            if (graph.result.status == FormulaSolveStatus.identity)
+            if (graph.result.status == FormulaSolveStatus.identity &&
+                !showSides)
               const Text(
                 'Identity: the curve coincides with the target only where the original formula is defined; there is no isolated root marker.',
               ),

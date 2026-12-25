@@ -1,0 +1,9 @@
+# Stage 93 — both sides and the residual
+
+A reviewed two-sided written balance now opens with both original expressions on one input/output scale. For `solve x² = 2x + 3`, the solid left curve is x², the dashed right curve is 2x+3; the verified intersections are approximately (-1, 1) and (3, 9). Switch to Difference to return to the prior residual chart and its zero reference. The same exact-input field, slider, midpoint and verified-root shortcuts drive both views.
+
+- Original sides are separately parsed with the same grammar and checked against the bounded integer polynomial subset. They are not recovered by splitting a normalized residual at a minus.
+- Both curves use the same bounded x coordinates and shared y range, including all evaluated samples, polynomial vertices, and verified root anchors. No independent scaling or clipping of large sampled values. If a side is unavailable, suppress the chart rather than invent or join over data. Tiny intervals retain numerical results even without a chart.
+- Only the authoritative solver's verified root set may supply a marker; each side is evaluated at that exact candidate and checked against its original residual. Draw actual left/right values, not a fabricated averaged intersection. No marker is guessed from pixels. Identities have no isolated markers.
+- Probing shows both actual outputs and signed residual. Equal rounded output does not establish a new solution. Graph mode, probe and chart scale are temporary; the original question, exact zero target, selected interval, stored inputs and notebook remain unchanged on save/reopen.
+- This extends Stage 92's supported integer-polynomial subset only. Arbitrary equations and fractional-coefficient two-sided balances still need separate work. Source-only; no APK, main merge, paid model or new OCR.

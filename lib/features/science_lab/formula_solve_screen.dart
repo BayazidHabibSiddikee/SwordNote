@@ -304,6 +304,7 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
                     output: m.output,
                     unit: m.unit,
                     onToggleFit: () => setState(() => _fitGraph = !_fitGraph),
+                    balance: _written?.isBalance == true ? _written : null,
                   ),
                 if (widget.onSave != null) ...[
                   ExperimentSaveAction(

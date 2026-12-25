@@ -11,14 +11,16 @@ class WrittenSolveProblem {
     this.model,
     this.unknown,
     this.target,
-    Map<String, double> values,
-  ) : values = Map.unmodifiable(values);
+    Map<String, double> values, {
+    this.sides,
+  }) : values = Map.unmodifiable(values);
 
   final String source, formulaSource, unknown;
   final FormulaModel model;
   final double target;
   final Map<String, double> values;
-  bool get isBalance => formulaSource.startsWith('difference=');
+  final ({FormulaModel left, FormulaModel right})? sides;
+  bool get isBalance => sides != null;
   FormulaVariable get variable =>
       model.variables.firstWhere((v) => v.symbol == unknown);
   double get lower => variable.min;
@@ -50,8 +52,9 @@ class WrittenSolveProblem {
       String unknown,
       String rawTarget,
       Map<String, String> fixed,
-      FormulaScene scene,
-    ) {
+      FormulaScene scene, {
+      ({FormulaModel left, FormulaModel right})? sides,
+    }) {
       final model = FormulaParser().parse(equation).model;
       if (model == null ||
           model.scene != scene ||
@@ -74,6 +77,7 @@ class WrittenSolveProblem {
           unknown,
           target,
           values,
+          sides: sides,
         );
       } on FormatException {
         return null;
@@ -152,7 +156,23 @@ class WrittenSolveProblem {
         return null;
       final axis = model.variables.single.symbol;
       if (!model.isExactIntegerQuadratic(axis)) return null;
-      return build(equation, axis, '0', {}, FormulaScene.generic);
+      // Parse each original side separately using exactly the same grammar.
+      // Never recover sides by splitting the normalized residual at a minus.
+      final a = FormulaParser().parse('leftSide=$left').model;
+      final b = FormulaParser().parse('rightSide=$right').model;
+      if (a == null ||
+          b == null ||
+          !a.isExactIntegerQuadratic(axis) ||
+          !b.isExactIntegerQuadratic(axis))
+        return null;
+      return build(
+        equation,
+        axis,
+        '0',
+        {},
+        FormulaScene.generic,
+        sides: (left: a, right: b),
+      );
     }
     final expression = leftNumber ? right : left;
     final target = leftNumber ? left : right;
