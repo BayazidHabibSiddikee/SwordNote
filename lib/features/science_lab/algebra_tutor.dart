@@ -4,7 +4,7 @@ import 'formula_solve.dart';
 import 'written_solve_problem.dart';
 
 /// Exact bounded learner input. No floating comparison, expression evaluation,
-/// network request or ML weights are needed by the tutoring policy.
+/// network request or ML weights are needed for grading.
 class TutorFraction {
   factory TutorFraction(BigInt n, BigInt d) {
     if (d == BigInt.zero) throw const FormatException('Zero denominator');

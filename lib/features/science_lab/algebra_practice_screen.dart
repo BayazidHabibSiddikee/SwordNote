@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'algebra_tutor.dart';
 import 'experiment_snapshot.dart';
+import 'hint_model.dart';
 import 'practice_attempt_snapshot.dart';
 
 /// Practice stays independent of the solver's graph bounds, saved values and
@@ -130,6 +131,13 @@ class _AlgebraPracticeScreenState extends State<AlgebraPracticeScreen> {
   @override
   Widget build(BuildContext context) {
     final tutor = widget.tutor;
+    final adaptive =
+        !_done &&
+            !_revealed &&
+            _hintLevel > 0 &&
+            _feedback?.status == TutorCheck.incorrect
+        ? HintModel.advise(_step, _entries)
+        : null;
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
@@ -156,8 +164,8 @@ class _AlgebraPracticeScreenState extends State<AlgebraPracticeScreen> {
                   const SizedBox(height: 8),
                   Text(
                     tutor.isPhysics
-                        ? 'Offline rule-based physics tutor. Use the supplied SI values and check the physical answer. Practice is temporary until you explicitly save an attempt.'
-                        : 'Offline rule-based tutor. Work from the original equation; exact algebraic roots are not restricted to the graph interval. Practice is temporary until you explicitly save an attempt.',
+                        ? 'Offline physics tutor: exact checks and tiny learned hints. Use the supplied SI values. Practice is temporary until you explicitly save an attempt.'
+                        : 'Offline algebra tutor: exact checks and tiny learned hints. Exact roots are not restricted to the graph interval. Practice is temporary until you explicitly save an attempt.',
                   ),
                   const SizedBox(height: 16),
                   LinearProgressIndicator(value: _index / tutor.steps.length),
@@ -306,6 +314,14 @@ class _AlgebraPracticeScreenState extends State<AlgebraPracticeScreen> {
                         child: Text(
                           _step.hint(_hintLevel, _entries),
                           key: const ValueKey('tutor-hint-text'),
+                        ),
+                      ),
+                    if (adaptive != null)
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          'Adaptive hint: ${adaptive.text}',
+                          key: const ValueKey('tutor-model-hint'),
                         ),
                       ),
                     TextButton(

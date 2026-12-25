@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "seed": 43171,
+  "architecture": [
+    12,
+    16,
+    6
+  ],
+  "parameters": 310,
+  "weight_precision": "signed int8, two float scale factors",
+  "train_samples": 6600,
+  "selected_epoch": 20,
+  "classes": [
+    "sign",
+    "reorder",
+    "reciprocal",
+    "scale",
+    "precision",
+    "recalculate"
+  ],
+  "validation": {
+    "samples": 1440,
+    "correct": 1435,
+    "accuracy": 0.996528,
+    "majority_baseline": 0.166667,
+    "margin_accepted": 1439,
+    "margin_correct": 1434,
+    "margin_accuracy": 0.996525,
+    "confusion": [
+      [
+        240,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        240,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        240,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        240,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        240,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        4,
+        0,
+        235
+      ]
+    ]
+  },
+  "held_out_test": {
+    "samples": 1800,
+    "correct": 1791,
+    "accuracy": 0.995,
+    "majority_baseline": 0.166667,
+    "margin_accepted": 1795,
+    "margin_correct": 1789,
+    "margin_accuracy": 0.996657,
+    "confusion": [
+      [
+        300,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        300,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        300,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        299,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        299,
+        0
+      ],
+      [
+        3,
+        0,
+        2,
+        2,
+        0,
+        293
+      ]
+    ]
+  },
+  "logit_margin_threshold": 0.65,
+  "data": "synthetic injected numeric mistakes; no real learner outcomes, no calibrated confidence"
+}
