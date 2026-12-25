@@ -249,6 +249,24 @@ class SavedStudyEntry {
               extra: 'time = ${k.duration} s',
             );
           }
+          if (e.isSolve) {
+            final s = e.solve!, model = s.formula.model;
+            final subject = switch (model.scene) {
+              FormulaScene.circuit ||
+              FormulaScene.power => SavedStudySubject.electrical,
+              FormulaScene.concentration ||
+              FormulaScene.amount => SavedStudySubject.chemistry,
+              FormulaScene.generic => SavedStudySubject.mathematics,
+              _ => SavedStudySubject.physics,
+            };
+            return exp(
+              subject,
+              'Equation solving study',
+              '${e.source}\nSolve ${s.unknown} · target ${s.target} · ${s.lower} to ${s.upper}',
+              extra:
+                  '${s.result.message} ${s.result.solutions.map((r) => r.value).join(" ")} ${s.formula.values.entries.where((v) => v.key != s.unknown).map((v) => '${v.key} = ${v.value}').join(" · ")}',
+            );
+          }
           if (e.isIntegral) {
             final i = e.integral!;
             return exp(

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'formula_engine.dart';
 
@@ -34,6 +35,39 @@ class FormulaSolveResult {
 /// of such polynomials. Never infer polynomial degree from sampled points.
 class FormulaSolver {
   static const _eps = 2.220446049250313e-16;
+
+  // Exact dyadic arithmetic on the already extracted binary64 coefficients.
+  // In particular, an endpoint whose rounded evaluation is zero need not
+  // be an exact root of those coefficients. This is not symbolic arithmetic
+  // on the original expression, which is checked separately.
+  static (BigInt, int) _dyadic(double x) {
+    final bytes = ByteData(8)..setFloat64(0, x);
+    final hi = bytes.getUint32(0), lo = bytes.getUint32(4);
+    final exponent = (hi >> 20) & 0x7ff;
+    var mantissa = (BigInt.from(hi & 0xfffff) << 32) | BigInt.from(lo);
+    if (exponent != 0) mantissa |= BigInt.one << 52;
+    if ((hi & 0x80000000) != 0) mantissa = -mantissa;
+    return (mantissa, (exponent == 0 ? 1 : exponent) - 1023 - 52);
+  }
+
+  static bool _exactZero(List<double> c, double x) {
+    final (m, e) = _dyadic(x);
+    final terms = <(BigInt, int)>[];
+    var power = BigInt.one;
+    for (var i = 0; i < 3; i++) {
+      final (coefficient, exponent) = _dyadic(c[i]);
+      final term = coefficient * power;
+      if (term != BigInt.zero) terms.add((term, exponent + i * e));
+      power *= m;
+    }
+    if (terms.isEmpty) return true;
+    final shift = terms.map((t) => t.$2).reduce(math.min);
+    var sum = BigInt.zero;
+    for (final (mantissa, exponent) in terms) {
+      sum += mantissa << (exponent - shift);
+    }
+    return sum == BigInt.zero;
+  }
 
   static FormulaSolveResult solve({
     required FormulaModel model,
@@ -179,13 +213,32 @@ class FormulaSolver {
     final solutions = <FormulaSolution>[];
     var uncertain = false;
     for (final candidate in candidates) {
-      final margin = 16 * _eps * math.max(1.0, candidate.abs());
-      if (candidate < lower - margin || candidate > upper + margin) continue;
-      final x = candidate.clamp(lower, upper).toDouble();
+      // Never promote an out-of-bounds root to a verified endpoint by
+      // rounding/clamping. A relative margin flags ambiguous membership
+      // without swallowing distinct, very small roots across zero.
+      if (candidate < lower || candidate > upper) {
+        final bound = candidate < lower ? lower : upper;
+        final margin = 16 * _eps * math.max(candidate.abs(), bound.abs());
+        if ((candidate - bound).abs() <= margin) uncertain = true;
+        continue;
+      }
+      final x = candidate;
+      // Near an interval edge, a merely rounded candidate cannot establish
+      // membership. Exact dyadic roots retain endpoint and near-edge controls.
+      bool near(double bound) =>
+          (x - bound).abs() <= 16 * _eps * math.max(x.abs(), bound.abs());
+      if ((near(lower) || near(upper)) && !_exactZero(c, x)) {
+        uncertain = true;
+        continue;
+      }
       // Cross multiplication can create roots at a zero denominator. Verify
       // the original equation and its domain; never accept these candidates.
       final output = evaluate(x);
       if (output == null) continue;
+      if ((x == lower || x == upper) && output != target) {
+        uncertain = true;
+        continue;
+      }
       if (model.crossesKnownDomainBreak(axis, values, x, x)) {
         uncertain = true;
         continue;

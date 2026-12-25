@@ -37,6 +37,32 @@ Future<void> tap(WidgetTester t, Finder f) async {
 }
 
 void main() {
+  test('bounded roots cannot be manufactured by clamping', () {
+    final outside = solve('y=x^2', 'x', 4, lo: 2.000000000000001, hi: 3);
+    expect(
+      outside.status,
+      anyOf(FormulaSolveStatus.none, FormulaSolveStatus.uncertain),
+    );
+    expect(outside.solutions, isEmpty);
+    final tiny = solve('y=x^2', 'x', 1e-40, lo: 0, hi: 1);
+    expect(tiny.status, FormulaSolveStatus.unique);
+    expect(tiny.solutions.single.value, closeTo(1e-20, 1e-35));
+    for (final bounds in [(2.0, 3.0), (1.0, 2.0)]) {
+      final exact = solve('y=x^2', 'x', 4, lo: bounds.$1, hi: bounds.$2);
+      expect(exact.status, FormulaSolveStatus.unique);
+      expect(exact.solutions.single.value, 2);
+    }
+    final rounded = solve('y=3*x', 'x', 1, lo: 1 / 3, hi: 1);
+    expect(rounded.status, FormulaSolveStatus.uncertain);
+    expect(rounded.solutions, isEmpty);
+    final otherSide = solve('y=x^2', 'x', 4, lo: 1, hi: 1.999999999999999);
+    expect(otherSide.solutions, isEmpty);
+    expect(
+      otherSide.status,
+      anyOf(FormulaSolveStatus.none, FormulaSolveStatus.uncertain),
+    );
+  });
+
   test('physics inverses solve actual inputs and verify original output', () {
     final cases = [
       (

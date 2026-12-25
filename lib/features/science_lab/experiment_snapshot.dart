@@ -9,6 +9,7 @@ import 'ideal_gas_study.dart';
 import 'ph_study.dart';
 import 'binomial_study.dart';
 import 'integral_snapshot.dart';
+import 'solve_snapshot.dart';
 import 'kinetics_study.dart';
 import 'thermal_study.dart';
 import 'wave_superposition.dart';
@@ -34,6 +35,7 @@ class ExperimentSnapshot {
     this.ph,
     this.binomial,
     this.integral,
+    this.solve,
     this.kinetics,
     this.enzyme,
     this.thermal,
@@ -66,6 +68,7 @@ class ExperimentSnapshot {
   final PhStudy? ph;
   final BinomialStudy? binomial;
   final IntegralStudySnapshot? integral;
+  final SolveStudySnapshot? solve;
   final KineticsStudy? kinetics;
   final EnzymeStudy? enzyme;
   final ThermalStudy? thermal;
@@ -93,6 +96,7 @@ class ExperimentSnapshot {
   bool get isPh => ph != null;
   bool get isBinomial => binomial != null;
   bool get isIntegral => integral != null;
+  bool get isSolve => solve != null;
   bool get isKinetics => kinetics != null;
   bool get isEnzyme => enzyme != null;
   bool get isThermal => thermal != null;
@@ -154,6 +158,9 @@ class ExperimentSnapshot {
   }) => ExperimentSnapshot.decode(
     ExperimentSnapshot._(source: source, binomial: study).encode(),
   );
+
+  factory ExperimentSnapshot.solve({required SolveStudySnapshot study}) =>
+      ExperimentSnapshot._(source: study.formula.source, solve: study);
 
   factory ExperimentSnapshot.integral({required IntegralStudySnapshot study}) =>
       ExperimentSnapshot._(source: study.formula.source, integral: study);
@@ -295,6 +302,8 @@ class ExperimentSnapshot {
         ? 'enzyme'
         : isKinetics
         ? 'kinetics'
+        : isSolve
+        ? 'formulaSolve'
         : isIntegral
         ? 'integral'
         : isDiffusion
@@ -370,6 +379,12 @@ class ExperimentSnapshot {
       'rateConstant': kinetics!.rateConstant.toString(),
       'duration': kinetics!.duration.toString(),
       'fraction': fraction.toString(),
+    } else if (isSolve) ...{
+      'formula': solve!.formula.encode(),
+      'unknown': solve!.unknown,
+      'target': solve!.target.toString(),
+      'lower': solve!.lower.toString(),
+      'upper': solve!.upper.toString(),
     } else if (isIntegral) ...{
       'formula': integral!.formula.encode(),
       'start': integral!.start.toString(),
@@ -432,6 +447,7 @@ class ExperimentSnapshot {
         worksheet != 'ph' &&
         worksheet != 'binomial' &&
         worksheet != 'integral' &&
+        worksheet != 'formulaSolve' &&
         worksheet != 'kinetics' &&
         worksheet != 'enzyme' &&
         worksheet != 'thermal' &&
@@ -508,6 +524,12 @@ class ExperimentSnapshot {
         'rateConstant',
         'duration',
         'fraction',
+      } else if (worksheet == 'formulaSolve') ...{
+        'formula',
+        'unknown',
+        'target',
+        'lower',
+        'upper',
       } else if (worksheet == 'integral') ...{
         'formula',
         'start',
@@ -753,6 +775,20 @@ class ExperimentSnapshot {
         source: source,
         kinetics: study,
         fraction: fraction,
+      );
+    }
+    if (worksheet == 'formulaSolve') {
+      final formula = IntegralStudySnapshot.decodeFormula(data['formula']);
+      final unknown = data['unknown'];
+      if (formula.source != source || unknown is! String) invalid();
+      return ExperimentSnapshot.solve(
+        study: SolveStudySnapshot.capture(
+          formula: formula,
+          unknown: unknown,
+          target: number('target'),
+          lower: number('lower'),
+          upper: number('upper'),
+        ),
       );
     }
     if (worksheet == 'integral') {

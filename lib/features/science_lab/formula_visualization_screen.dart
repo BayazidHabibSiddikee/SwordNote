@@ -55,7 +55,8 @@ class _FormulaVisualizationScreenState
     final original = WrittenPhysicsProblem.tryParse(
       widget.source ?? widget.initialSnapshot?.source ?? '',
     );
-    _originalPhysics = original != null &&
+    _originalPhysics =
+        original != null &&
             original.model.equation == model.equation &&
             original.model.scene == model.scene
         ? original
@@ -137,10 +138,18 @@ class _FormulaVisualizationScreenState
   Future<void> _solve() async {
     if (_errors.isNotEmpty) return;
     final selected = await Navigator.of(context).push<FormulaSolveSelection>(
-      MaterialPageRoute(builder: (_) => FormulaSolveScreen(
-        model: model, axis: _axis, values: Map.of(_values),
-        lower: _domain.start, upper: _domain.end,
-      )),
+      MaterialPageRoute(
+        builder: (_) => FormulaSolveScreen(
+          model: model,
+          axis: _axis,
+          values: Map.of(_values),
+          lower: _domain.start,
+          upper: _domain.end,
+          source:
+              widget.source ?? widget.initialSnapshot?.source ?? model.equation,
+          onSave: widget.onSaveExperiment,
+        ),
+      ),
     );
     if (!mounted || selected == null) return;
     final v = model.variables.firstWhere((v) => v.symbol == selected.symbol);
@@ -289,10 +298,21 @@ class _FormulaVisualizationScreenState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text('Original question', style: Theme.of(context).textTheme.titleMedium),
-                          SelectableText(original.source, key: const ValueKey('original-physics-question')),
-                          Text(original.request, key: const ValueKey('original-physics-values')),
-                          const Text('The live result uses the editable values below. Reset question values to return to these original inputs.'),
+                          Text(
+                            'Original question',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          SelectableText(
+                            original.source,
+                            key: const ValueKey('original-physics-question'),
+                          ),
+                          Text(
+                            original.request,
+                            key: const ValueKey('original-physics-values'),
+                          ),
+                          const Text(
+                            'The live result uses the editable values below. Reset question values to return to these original inputs.',
+                          ),
                         ],
                       ),
                     ),

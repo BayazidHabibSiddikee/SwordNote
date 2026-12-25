@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'formula_engine.dart';
 import 'formula_solve.dart';
+import 'formula_snapshot.dart';
+import 'solve_snapshot.dart';
+import 'experiment_snapshot.dart';
+import 'experiment_save_action.dart';
 import 'unit_conversion.dart';
 
 typedef FormulaSolveSelection = ({String symbol, double value});
@@ -21,11 +25,19 @@ class FormulaSolveScreen extends StatefulWidget {
     required this.values,
     required this.lower,
     required this.upper,
+    this.source,
+    this.initialStudy,
+    this.onSave,
+    this.allowApply = true,
   });
   final FormulaModel model;
   final String axis;
   final Map<String, double> values;
   final double lower, upper;
+  final String? source;
+  final SolveStudySnapshot? initialStudy;
+  final Future<void> Function(ExperimentSnapshot)? onSave;
+  final bool allowApply;
 
   @override
   State<FormulaSolveScreen> createState() => _FormulaSolveScreenState();
@@ -33,12 +45,19 @@ class FormulaSolveScreen extends StatefulWidget {
 
 class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
   late final Map<String, double> _fixed = Map.unmodifiable(widget.values);
-  late String _axis = widget.axis;
+  late String _axis = widget.initialStudy?.unknown ?? widget.axis;
   late final _target = TextEditingController(
-    text: widget.model.evaluate(_fixed)?.toString() ?? '',
+    text:
+        widget.initialStudy?.target.toString() ??
+        widget.model.evaluate(_fixed)?.toString() ??
+        '',
   );
-  late final _lower = TextEditingController(text: widget.lower.toString());
-  late final _upper = TextEditingController(text: widget.upper.toString());
+  late final _lower = TextEditingController(
+    text: (widget.initialStudy?.lower ?? widget.lower).toString(),
+  );
+  late final _upper = TextEditingController(
+    text: (widget.initialStudy?.upper ?? widget.upper).toString(),
+  );
 
   FormulaVariable get _unknown =>
       widget.model.variables.firstWhere((v) => v.symbol == _axis);
@@ -71,6 +90,25 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
         ),
         onChanged: (_) => setState(() {}),
       );
+
+  ExperimentSnapshot _capture() => ExperimentSnapshot.solve(
+    study: SolveStudySnapshot.capture(
+      formula:
+          widget.initialStudy?.formula ??
+          FormulaSnapshot.capture(
+            source: widget.source ?? widget.model.equation,
+            model: widget.model,
+            values: _fixed,
+            axis: widget.axis,
+            domainMin: widget.lower,
+            domainMax: widget.upper,
+          ),
+      unknown: _axis,
+      target: UnitConversion.parseNumber(_target.text),
+      lower: UnitConversion.parseNumber(_lower.text),
+      upper: UnitConversion.parseNumber(_upper.text),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -191,21 +229,39 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
                           Text(
                             'Check: ${m.output} ≈ ${_fmt(root.output)}${_unit(m.unit)}',
                           ),
-                          OutlinedButton(
-                            key: ValueKey('solve-use-$i'),
-                            onPressed: () => Navigator.pop(context, (
-                              symbol: v.symbol,
-                              value: root.value,
-                            )),
-                            child: const Text('Use this value in formula'),
-                          ),
+                          if (_fmt(root.value) != root.value.toString())
+                            Text('Numeric value: ${root.value}'),
+                          if (widget.allowApply)
+                            OutlinedButton(
+                              key: ValueKey('solve-use-$i'),
+                              onPressed: () => Navigator.pop(context, (
+                                symbol: v.symbol,
+                                value: root.value,
+                              )),
+                              child: const Text('Use this value in formula'),
+                            ),
                         ],
                       ],
                     ),
                   ),
                 ),
-                const Text(
-                  'Approximate real numeric solutions within the chosen interval; no change is made until you choose a value.',
+                if (widget.onSave != null) ...[
+                  ExperimentSaveAction(
+                    snapshot: null,
+                    capture: SolveStudySnapshot.canSave(solved.status)
+                        ? _capture
+                        : null,
+                    onSave: widget.onSave!,
+                  ),
+                  if (!SolveStudySnapshot.canSave(solved.status))
+                    const Text(
+                      'Resolve the equation and interval before saving.',
+                    ),
+                ],
+                Text(
+                  widget.allowApply
+                      ? 'Approximate real numeric solutions within the chosen interval; no change is made until you choose a value.'
+                      : 'Reopened study. Editing or saving a copy does not apply any root to the original formula.',
                 ),
               ],
             ),

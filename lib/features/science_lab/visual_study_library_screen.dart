@@ -8,6 +8,7 @@ import 'study_report.dart';
 import 'study_report_screen.dart';
 import 'formula_visualization_screen.dart';
 import 'formula_integral_screen.dart';
+import 'formula_solve_screen.dart';
 import 'text_visualization_screen.dart';
 import 'vector_snapshot.dart';
 import 'vector_study_screen.dart';
@@ -227,6 +228,18 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                 source: snapshot.source,
                 initialFraction: snapshot.fraction!,
                 onSave: widget.saveExperiment,
+              )
+            : snapshot.isSolve
+            ? FormulaSolveScreen(
+                model: snapshot.solve!.formula.model,
+                axis: snapshot.solve!.formula.axis,
+                values: snapshot.solve!.formula.values,
+                lower: snapshot.solve!.formula.domainMin,
+                upper: snapshot.solve!.formula.domainMax,
+                initialStudy: snapshot.solve,
+                source: snapshot.source,
+                onSave: widget.saveExperiment,
+                allowApply: false,
               )
             : snapshot.isIntegral
             ? FormulaIntegralScreen(

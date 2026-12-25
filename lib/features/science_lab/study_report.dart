@@ -176,6 +176,27 @@ class StudyReport {
         'Calculated disappearance rate: ${_n(s.rate)} mol/L/s',
         'Assumptions: abstract irreversible A → B, 1:1, constant k and fixed volume, no reverse or parallel reactions or transport limitations. Zero order stops at depletion. Calculated model, not measured data or a chemical-specific procedure.',
       ]);
+    } else if (experiment != null && experiment.isSolve) {
+      title = 'Equation solving study';
+      source = experiment.source;
+      final s = experiment.solve!, f = s.formula;
+      final v = f.model.variables.firstWhere((v) => v.symbol == s.unknown);
+      lines.addAll([
+        'Equation: ${f.model.equation}',
+        'Unknown: ${s.unknown} ${v.unit}'.trimRight(),
+        'Target: ${s.target} ${f.model.unit}'.trimRight(),
+        'Saved interval: ${s.lower} to ${s.upper}',
+        for (final fixed in f.model.variables.where(
+          (v) => v.symbol != s.unknown,
+        ))
+          'Fixed ${fixed.symbol} = ${f.values[fixed.symbol]} ${fixed.unit}'
+              .trimRight(),
+        s.result.message,
+        for (final r in s.result.solutions)
+          '${s.unknown} ≈ ${r.value} ${v.unit}; check ${f.model.output} ≈ ${r.output} ${f.model.unit}'
+              .trimRight(),
+        'Assumptions: bounded real numerical solving for structurally recognized quadratic/linear equations or one quotient; not a general symbolic proof. No alternative is applied automatically.',
+      ]);
     } else if (experiment != null && experiment.isIntegral) {
       title = 'Definite integral study';
       source = experiment.source;

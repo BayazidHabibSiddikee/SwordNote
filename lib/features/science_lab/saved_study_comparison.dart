@@ -112,6 +112,8 @@ class StudyMetricSet {
     }
     final e = entry.experiment;
     if (e == null) return null;
+    // Root sets can differ in count and identity; compare independent reports.
+    if (e.isSolve) return null;
     if (e.isGeometry) {
       final g = e.geometry!;
       input(
@@ -520,6 +522,14 @@ class SavedStudyComparison {
   factory SavedStudyComparison.compare(SavedStudyEntry a, SavedStudyEntry b) {
     if (!a.available || !b.available || a.pin.id == b.pin.id)
       throw const FormatException('Choose two different available studies.');
+    if (a.experiment?.isSolve == true || b.experiment?.isSolve == true) {
+      return SavedStudyComparison._(
+        a,
+        b,
+        const [],
+        'Review the two independent results. Distinct solution sets cannot be paired as scalar differences.',
+      );
+    }
     final left = StudyMetricSet.fromEntry(a),
         right = StudyMetricSet.fromEntry(b);
     if (left == null || right == null || left.signature != right.signature) {
