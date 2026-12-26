@@ -13,17 +13,21 @@ class RecognitionResult {
   final ChartOutput? chart;
   final List<String> alternatives;
   final String? error;
+  final bool needsModelSetup;
   const RecognitionResult({
     required this.text,
     this.chart,
     this.alternatives = const [],
     this.error,
+    this.needsModelSetup = false,
   });
-  const RecognitionResult.failure(String message)
-    : text = '',
-      chart = null,
-      alternatives = const [],
-      error = message;
+  const RecognitionResult.failure(
+    String message, {
+    this.needsModelSetup = false,
+  }) : text = '',
+       chart = null,
+       alternatives = const [],
+       error = message;
 
   /// Preserve the SDK ranking and exact strings; scores are not confidence percentages.
   factory RecognitionResult.fromCandidates(Iterable<String> candidates) {

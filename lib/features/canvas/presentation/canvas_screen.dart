@@ -354,6 +354,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   bool _isSelectingCadRegion = false;
   bool _selectionForRecognition = false;
   bool _selectedRecognitionBusy = false;
+  bool _selectedModelSetupNeeded = false;
+  bool _selectedModelDownloading = false;
   bool _selectedRecognitionFailed = false;
   String? _selectionOwner;
   int _selectionGeneration = 0;
@@ -983,6 +985,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       setState(() {
         _paintRevision++;
         _selectedRecognitionError = null;
+        _selectedModelSetupNeeded = false;
+        _selectedModelDownloading = false;
         _selectedRecognitionFailed = false;
         _cadSelectionStart = details.localPosition;
         _cadSelectionRect = Rect.fromPoints(
@@ -2167,6 +2171,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _selectedRecognitionBusy = false;
       _selectedRecognitionFailed = false;
       _selectedRecognitionError = null;
+      _selectedModelSetupNeeded = false;
+      _selectedModelDownloading = false;
       _cadSelectionStart = null;
       _cadSelectionRect = null;
     });
@@ -2188,6 +2194,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     _selectedRecognitionBusy = false;
     _selectedRecognitionFailed = false;
     _selectedRecognitionError = null;
+    _selectedModelSetupNeeded = false;
+    _selectedModelDownloading = false;
     _cadSelectionStart = null;
     _cadSelectionRect = null;
   }
@@ -2245,7 +2253,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     await _openVisualizationText('', const [], inkReference: capture);
   }
 
-  Future<void> _recognizeSelectedRegion() async {
+  Future<void> _recognizeSelectedRegion({bool setup = false}) async {
     final capture = _captureSelectedInk();
     if (capture == null) return;
     final owner = _currentVisualOwner();
@@ -2255,10 +2263,34 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _selectedRecognitionBusy = true;
       _selectedRecognitionFailed = false;
       _selectedRecognitionError = null;
+      _selectedModelSetupNeeded = false;
+      _selectedModelDownloading = false;
     });
     RecognitionResult result;
     try {
-      result = await ref.read(modelServiceProvider).recognizeContent(
+      final service = ref.read(modelServiceProvider);
+      if (setup) {
+        setState(() => _selectedModelDownloading = true);
+        final ready = await service.load();
+        if (!mounted || generation != _selectionGeneration) return;
+        if (_activeOwner() != owner || _paintRevision != revision ||
+            ModalRoute.of(context)?.isCurrent != true || _leaving) {
+          _cancelCadSelection();
+          return;
+        }
+        if (!ready) {
+          setState(() {
+            _selectedRecognitionBusy = false;
+            _selectedModelDownloading = false;
+            _selectedRecognitionFailed = true;
+            _selectedModelSetupNeeded = true;
+            _selectedRecognitionError = 'Download failed. Connect to Wi-Fi and try again.';
+          });
+          return;
+        }
+        setState(() => _selectedModelDownloading = false);
+      }
+      result = await service.recognizeContent(
         capture.strokes,
         writingWidth: capture.writingArea.width,
         writingHeight: capture.writingArea.height,
@@ -2281,6 +2313,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         _selectedRecognitionBusy = false;
         _selectedRecognitionFailed = true;
         _selectedRecognitionError = result.error ?? 'No handwriting was recognized.';
+        _selectedModelSetupNeeded = result.needsModelSetup || _selectedModelDownloading;
+        _selectedModelDownloading = false;
       });
       return;
     }
@@ -2678,7 +2712,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                   Text(
                                     _selectionForRecognition
                                         ? (_selectedRecognitionBusy
-                                            ? 'Recognizing selected handwriting locally…'
+                                            ? (_selectedModelDownloading ? 'Downloading handwriting model on Wi-Fi…' : 'Recognizing selected handwriting locally…')
                                             : _cadSelectionRect == null
                                                 ? 'Draw a rectangle around one handwritten equation.'
                                                 : 'Selected ink is ready for recognition.')
@@ -2706,7 +2740,13 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                               : _typeSelectedRegion,
                                           child: const Text('Type instead'),
                                         ),
-                                      if (_cadSelectionRect != null)
+                                      if (_selectionForRecognition && _selectedModelSetupNeeded && !_selectedRecognitionBusy)
+                                        FilledButton(
+                                          key: const ValueKey('setup-selected-ink'),
+                                          onPressed: () => _recognizeSelectedRegion(setup: true),
+                                          child: const Text('Set up handwriting'),
+                                        ),
+                                      if (_cadSelectionRect != null && !_selectedModelSetupNeeded)
                                         FilledButton(
                                           onPressed: _selectedRecognitionBusy ||
                                                   _cadSelectionStart != null

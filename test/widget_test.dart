@@ -1625,6 +1625,41 @@ void main() {
     expect(model.calls,2);
   });
 
+  testWidgets('Missing handwriting model can be set up without losing selection', (tester) async {
+    final model = _FakeModelService(
+      text: 'Whole notebook transcript',
+      responsesByCall: const {
+        2: RecognitionResult.failure('Model unavailable.', needsModelSetup: true),
+        3: RecognitionResult(text: 'F = mg'),
+      },
+    );
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390,844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:const MaterialApp(home:CanvasScreen())));
+    await tester.pump();
+    await tester.dragFrom(const Offset(95,300),const Offset(60,25));
+    await tester.pump(const Duration(milliseconds:901)); await tester.pump();
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    final select = find.byKey(const ValueKey('recognize-selected-ink'));
+    await tester.ensureVisible(select); await tester.tap(select); await tester.pump();
+    await tester.dragFrom(const Offset(50,280),const Offset(150,110)); await tester.pump();
+    await tester.tap(find.text('Recognize selection')); await tester.pumpAndSettle();
+    final savedSamples = model.lastStrokes!.map((s)=>s.map((p)=>[p.x,p.y,p.timestamp]).toList()).toList();
+    expect(model.loads,0);
+    await tester.tap(find.byKey(const ValueKey('setup-selected-ink'))); await tester.pumpAndSettle();
+    expect(model.loads,1);
+    expect(model.calls,3);
+    expect(model.lastStrokes!.map((s)=>s.map((p)=>[p.x,p.y,p.timestamp]).toList()).toList(),savedSamples);
+    expect(find.byKey(const ValueKey('visualization-input')),findsOneWidget);
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('visualization-input'))).controller!.text,'F = mg');
+  });
+
   testWidgets('Selected recognition retries the same region and displays its correctable reference', (tester) async {
     final model = _FakeModelService(
       text: 'Whole notebook transcript',
@@ -2472,6 +2507,9 @@ class _FakeModelService implements ModelService {
   final RecognitionResult? laterResult;
   final Completer<RecognitionResult>? laterFuture;
   final Map<int,RecognitionResult> responsesByCall;
+  int loads = 0;
+  @override
+  Future<bool> load() async { loads++; return true; }
   int calls = 0;
   List<List<InkSample>>? lastStrokes;
   Size? lastWritingArea;

@@ -24,6 +24,8 @@ import 'formula_solve_screen.dart';
 import 'written_chemistry_problem.dart';
 import 'written_measurement_problem.dart';
 import 'formula_engine.dart';
+import 'implicit_equation.dart';
+import 'implicit_equation_screen.dart';
 import 'bangla_numerals.dart';
 import 'formula_visualization_screen.dart';
 import 'formula_snapshot.dart';
@@ -158,6 +160,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   final _parser = VisualizationParser();
   final _formulaParser = FormulaParser();
   FormulaModel? _formula;
+  ImplicitEquation? _implicit;
   ChemicalComposition? _composition;
   VectorStudy? _vector;
   VectorSpanStudy? _span;
@@ -238,6 +241,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _validate() {
     _request = null;
     _formula = null;
+    _implicit = null;
     _composition = null;
     _vector = null;
     _span = null;
@@ -590,7 +594,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
         _formulaParser.looksLikeFormula(_text.text)) {
       final result = _formulaParser.parse(_text.text);
       _formula = result.model;
-      _error = result.error;
+      _implicit = _formula == null ? ImplicitEquation.tryParse(_text.text) : null;
+      _error = _implicit != null ? null : result.error;
       return;
     }
     _written = WrittenMathProblem.tryParse(_text.text);
@@ -1253,6 +1258,11 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       );
       return;
     }
+    if (_implicit case final relation?) {
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ImplicitEquationScreen(equation: relation)));
+      return;
+    }
     final formula = _formula;
     if (formula != null) {
       FocusScope.of(context).unfocus();
@@ -1427,7 +1437,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           maxLengthEnforcement: MaxLengthEnforcement.none,
                           decoration: InputDecoration(
                             hintText:
-                                'F = mg, y = sin(x), or molar mass of H2O',
+                                'F = mg, z = sin(xy), or y = sin(xy)',
                             labelText: 'One complete equation or question',
                             errorText: _error,
                             errorMaxLines: 5,
@@ -1435,7 +1445,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           onChanged: (_) => setState(_validate),
                         ),
                         if (_request != null ||
-                            _formula != null ||
+                            _formula != null || _implicit != null ||
                             _composition != null ||
                             _vector != null ||
                             _ridgeRegression != null || _probabilityCalibration != null || _logisticTraining != null || _rankingCurves != null || _binaryClassification != null || _gradientDescent != null || _weightedComparison != null || _binomialInterval != null || _samplingDistribution != null || _jointProbability != null || _rcSampling != null || _unitCircle != null || _differenceEquation != null || _zTransform != null || _locusGeometry != null || _rootLocus != null || _frequency != null || _routhStability != null || _blockAlgebra != null || _stepPerformance != null || _transferResponse != null || _controlState != null || _elimination != null || _matrix != null || _span != null ||
@@ -1568,7 +1578,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? '${_span!.dimensions}D vector span and basis'
                                       : _composition != null
                                       ? 'Composition of ${_composition!.formula}'
-                                      : _formula?.equation ??
+                                      : _implicit?.source ?? _formula?.equation ??
                                             _summary(_request!),
                                 ),
                                 const SizedBox(height: 3),
@@ -1633,7 +1643,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Exact linear independence, basis and target membership with coordinate projections.'
                                       : _composition != null
                                       ? 'Local formula-unit atom counts, estimated molar mass and mass percentages.'
-                                      : _formula?.description ??
+                                      : (_implicit != null ? 'Approximate x-y relation; no output variable is isolated.' : null) ?? _formula?.description ??
                                             _request!.description,
                                   style: const TextStyle(
                                     color: AppTheme.muted,
@@ -1900,7 +1910,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           key: const ValueKey('visualize-submit'),
                           onPressed:
                               _request != null ||
-                                  _formula != null ||
+                                  _formula != null || _implicit != null ||
                                   _composition != null ||
                                   _vector != null ||
                                   _ridgeRegression != null || _probabilityCalibration != null || _logisticTraining != null || _rankingCurves != null || _binaryClassification != null || _gradientDescent != null || _weightedComparison != null || _binomialInterval != null || _samplingDistribution != null || _jointProbability != null || _rcSampling != null || _unitCircle != null || _differenceEquation != null || _zTransform != null || _locusGeometry != null || _rootLocus != null || _frequency != null || _routhStability != null || _blockAlgebra != null || _stepPerformance != null || _transferResponse != null || _controlState != null || _elimination != null || _matrix != null || _span != null ||
@@ -1943,7 +1953,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           label: const Text('Find textbook-style examples'),
                         ),
                         if (_request == null &&
-                            _formula == null &&
+                            _formula == null && _implicit == null &&
                             _composition == null &&
                             _vector == null &&
                             _concentration == null &&

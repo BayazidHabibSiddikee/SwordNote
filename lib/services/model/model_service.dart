@@ -88,7 +88,8 @@ class ModelService {
       // provides an explicit one-time setup action instead.
       if (!await isModelReady()) {
         return const RecognitionResult.failure(
-          'Handwriting model unavailable. Open Settings and set up handwriting on Wi-Fi.',
+          'Handwriting model unavailable. Please set up handwriting on Wi-Fi once; your ink stays here.',
+          needsModelSetup: true,
         );
       }
 

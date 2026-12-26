@@ -611,6 +611,62 @@ class FormulaParser {
     return invalid ? null : expanded;
   }
 
+  static String? _naturalMathProducts(String source) {
+    const functions = {'sin', 'cos', 'tan', 'sqrt', 'abs', 'ln',
+      'arcsin', 'arccos', 'arctan'};
+    const constants = {'pi', 'e', 'theta'};
+    // Do not turn arbitrary OCR words such as "secret" into products.
+    final classroom = RegExp(r'^[abcxyzuvmknghtr]{2}$');
+    final coordinates = RegExp(r'^[abcxyz]{3}$');
+    final tokenPattern = RegExp(r'[A-Za-z][A-Za-z0-9_]*|[0-9]+(?:\.[0-9]*)?|\.[0-9]+|[+*/^().-]');
+    final tokens = <String>[];
+    var position = 0;
+    for (final token in tokenPattern.allMatches(source)) {
+      if (source.substring(position, token.start).trim().isNotEmpty) return null;
+      final word = token[0]!;
+      position = token.end;
+      if (RegExp(r'^[A-Za-z]').hasMatch(word) &&
+          !functions.contains(word) && !constants.contains(word) && word.length > 1) {
+        // A number after a variable is an ambiguous subscript, not x*2.
+        if (classroom.hasMatch(word) || coordinates.hasMatch(word)) {
+          tokens.addAll(word.split(''));
+        } else {
+          return null;
+        }
+      } else {
+        tokens.add(word);
+      }
+    }
+    if (source.substring(position).trim().isNotEmpty || tokens.isEmpty) return null;
+    bool identifier(String value) => RegExp(r'^[A-Za-z]').hasMatch(value);
+    bool number(String value) => RegExp(r'^(?:[0-9]|\.[0-9])').hasMatch(value);
+    bool classroomLetter(String value) => RegExp(r'^[abcxyzuvmknghtr]$').hasMatch(value);
+    final out = StringBuffer();
+    String? previous;
+    for (final token in tokens) {
+      if (previous != null) {
+        final leftValue = number(previous) || previous == ')' || identifier(previous);
+        final rightValue = identifier(token) || token == '(' || number(token);
+        if (leftValue && rightValue) {
+          if (functions.contains(previous)) {
+            if (token != '(') return null;
+          } else {
+            if (number(token) && previous != ')') return null;
+            if (identifier(previous) && identifier(token) &&
+                !((classroomLetter(previous) && classroomLetter(token)) ||
+                  (classroomLetter(previous) && functions.contains(token)))) {
+              return null;
+            }
+            out.write('*');
+          }
+        }
+      }
+      out.write(token);
+      previous = token;
+    }
+    return out.toString();
+  }
+
   bool looksLikeFormula(String input) {
     final s = normalizeBanglaNumerals(input).trim().replaceFirst(
       RegExp(r'^(?:plot|graph|visualize|show)\s+', caseSensitive: false),
@@ -696,8 +752,7 @@ class FormulaParser {
         );
       }
     }
-    // Keep explicit expression syntax. A formula such as F=mg is recognized
-    // only by catalog, otherwise adjacent symbols must be disambiguated.
+    // Keep named physics relationships distinct from general arithmetic.
     final match = RegExp(
       r'^([A-Za-z][A-Za-z0-9_]*|f\s*\(\s*x\s*\))\s*=\s*(.+)$',
     ).firstMatch(s);
@@ -707,21 +762,17 @@ class FormulaParser {
         'Use one explicit equation, for example y = x^2 or F = mg.',
       );
     final output = match[1]!.replaceAll(RegExp(r'\s+'), '');
-    // Outside explicitly declared physics notation, never join separate
-    // symbol tokens (p i is not pi; s in(x) is not sin(x)).
-    if (RegExp(r'[A-Za-z_]\s+[A-Za-z0-9_]').hasMatch(match[2]!)) {
+    // Tokenize first: never merge whitespace inside identifiers or numbers.
+    // Classroom coordinate products (xy, ab, xyz) are explicit products in
+    // the interpreted equation. Unknown multi-letter words stay errors.
+    final natural = _naturalMathProducts(match[2]!);
+    if (natural == null) {
       return const FormulaParseResult(
         null,
-        'Separate symbols with explicit operators, for example x*y.',
+        'Use a known function or single-letter variables. Group ambiguous products with parentheses.',
       );
     }
-    var rhs = match[2]!
-        .replaceAll(RegExp(r'\s+'), '')
-        .replaceAllMapped(
-          RegExp(r'(\d|\))([A-Za-z])'),
-          (m) => '${m[1]}*${m[2]}',
-        )
-        .replaceAllMapped(RegExp(r'(\d|\))\('), (m) => '${m[1]}*(');
+    final rhs = natural;
     if (!RegExp(r'^[A-Za-z0-9_+\-*/^().]+$').hasMatch(rhs) ||
         rhs.length > 160) {
       return const FormulaParseResult(
@@ -781,7 +832,7 @@ class FormulaParser {
     if (names.contains(output))
       return const FormulaParseResult(
         null,
-        'Put the output variable alone on the left, and independent variables on the right.',
+        'This equation contains its output variable on both sides. It needs an implicit equation graph, not a function plot.',
       );
     if (names.length > 6)
       return const FormulaParseResult(

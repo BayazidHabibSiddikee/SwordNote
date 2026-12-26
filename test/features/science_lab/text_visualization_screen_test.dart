@@ -3,6 +3,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
 
 void main() {
+  testWidgets('reported sine relation opens an implicit graph without stars', (tester) async {
+    tester.view.physicalSize = const Size(360, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const MaterialApp(home: TextVisualizationScreen(initialText: 'y = sin(xy)')));
+    final submit = find.byKey(const ValueKey('visualize-submit'));
+    expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('Implicit equation'), findsOneWidget);
+    expect(find.byKey(const ValueKey('implicit-equation-plot')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('typed values produce a computed visual, not a preset', (
     tester,
   ) async {
