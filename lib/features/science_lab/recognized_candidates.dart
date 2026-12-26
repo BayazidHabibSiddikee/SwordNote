@@ -13,6 +13,7 @@ import 'transfer_response_study.dart';
 import 'step_performance_study.dart';
 import 'block_algebra_study.dart';
 import 'root_locus_study.dart';
+import 'locus_geometry_study.dart';
 import 'routh_stability_study.dart';
 import 'frequency_response_study.dart';
 import 'unit_conversion.dart';
@@ -50,11 +51,14 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
     final performance = StepPerformanceStudy.looksLikeRequest(line);
     final block = BlockAlgebraStudy.looksLikeRequest(line);
     final frequency = FrequencyResponseStudy.looksLikeRequest(line);
+    final geometryLocus = LocusGeometryStudy.looksLikeRequest(line);
     final locus = RootLocusStudy.looksLikeRequest(line);
     final routh = RouthStabilityStudy.looksLikeRequest(line);
     if (line.isEmpty ||
         line.length >
-            (locus
+            (geometryLocus
+                ? LocusGeometryStudy.maxSourceLength
+                : locus
                 ? RootLocusStudy.maxSourceLength
                 : frequency
                 ? FrequencyResponseStudy.maxSourceLength
@@ -87,6 +91,7 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
         transfer ||
         performance ||
         block ||
+        geometryLocus ||
         locus ||
         routh ||
         frequency) {

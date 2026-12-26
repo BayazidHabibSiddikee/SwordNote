@@ -41,6 +41,7 @@ import 'package:swordnote/features/science_lab/nyquist_criterion_screen.dart';
 import 'package:swordnote/features/science_lab/resonance_screen.dart';
 import 'package:swordnote/features/science_lab/margin_screen.dart';
 import 'package:swordnote/features/science_lab/root_locus_screen.dart';
+import 'package:swordnote/features/science_lab/locus_geometry_screen.dart';
 import 'package:swordnote/features/science_lab/visual_study_library_screen.dart';
 import 'package:swordnote/features/science_lab/visualization_catalog.dart';
 import 'package:swordnote/features/science_lab/wave_superposition_screen.dart';
@@ -99,6 +100,12 @@ Type expectedScreen(String id) => switch (id) {
   'vector-high-dimensional' => VectorStudyScreen,
   'vector-span' || 'vector-dependent' => VectorSpanScreen,
   'matrix-product' || 'matrix-transform' => MatrixStudyScreen,
+  'control-locus-geometry-quadratic' ||
+  'control-locus-geometry-cubic' ||
+  'control-locus-geometry-zero' ||
+  'control-locus-geometry-cancel' ||
+  'control-locus-geometry-negative' ||
+  'control-locus-geometry-distinct' => LocusGeometryScreen,
   'control-locus-quadratic' ||
   'control-locus-cubic' ||
   'control-locus-boundary' ||
@@ -311,6 +318,7 @@ void main() {
     'control-nyquist-critical',
     'control-criterion-canceled',
     'control-resonance-notch',
+    'control-locus-geometry-distinct',
     'control-locus-boundary',
     'control-margins-regular',
     'control-routh-zero-row',

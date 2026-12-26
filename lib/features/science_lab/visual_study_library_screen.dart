@@ -21,6 +21,7 @@ import 'transfer_response_screen.dart';
 import 'step_performance_screen.dart';
 import 'block_algebra_screen.dart';
 import 'root_locus_screen.dart';
+import 'locus_geometry_screen.dart';
 import 'routh_stability_screen.dart';
 import 'frequency_response_screen.dart';
 import 'frequency_response_study.dart';
@@ -182,7 +183,13 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isRootLocus
+        builder: (_) => snapshot.isLocusGeometry
+            ? LocusGeometryScreen(
+                source: snapshot.source,
+                initial: snapshot.locusGeometry!,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isRootLocus
             ? RootLocusScreen(
                 source: snapshot.source,
                 initial: snapshot.rootLocus!,

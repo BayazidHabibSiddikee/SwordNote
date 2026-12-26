@@ -261,6 +261,20 @@ class StudyMetricSet {
         'Same exact angular frequency. Principal phase differences may wrap; undefined and infinite values are not finite comparison metrics.',
       );
     }
+    if (e.isLocusGeometry) {
+      final s = e.locusGeometry!, a = s.originalCounts;
+      output('left', 'Original left-half-plane roots', a.left);
+      output('axis', 'Original imaginary-axis roots', a.axis);
+      output('right', 'Original right-half-plane roots', a.right);
+      return finish(
+        [
+          'locusGeometry',
+          s.originalD.coefficients.join(','),
+          s.originalN.coefficients.join(','),
+        ],
+        'Same original factored rational family; root counts do not establish equal locations.',
+      );
+    }
     if (e.isRootLocus) {
       final s = e.rootLocus!, a = s.analysis;
       output('left', 'Left-half-plane roots', a.left);

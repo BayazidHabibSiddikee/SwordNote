@@ -35,7 +35,7 @@ The worksheets below are original examples, not imported textbook exercises.
    zero first-column/all-zero row cases, continuous/discrete boundary
    conditions. Scope: mathematical textbook examples.
 5. **Stages 112–113 implement complex frequency response, Bode magnitude/phase, and exact crossover classification.** See BODE_FREQUENCY_MATHEMATICS.md and FREQUENCY_CROSSOVER_MATHEMATICS.md. Stage 114 adds conjugate Nyquist compact frequency loci and exact critical-point hits (NYQUIST_COMPLEX_RESPONSE_MATHEMATICS.md). Stage 115 adds the exact algebraic Nyquist criterion with open/characteristic root counts and explicit contour limitations (NYQUIST_CRITERION_MATHEMATICS.md). Stage 116 adds exact frequency extrema and DC-relative half-power bandwidth (RESONANCE_BANDWIDTH_MATHEMATICS.md). Stage 117 adds exact global crossover candidates and qualified gain/phase margins (MARGIN_MATHEMATICS.md).
-6. **Stage 118: exact classroom root-locus families.** See ROOT_LOCUS_MATHEMATICS.md. Classical compensation remains future work. Bounded rational examples,
+6. **Stages 118–119: exact classroom root-locus families and real-factor geometry.** See ROOT_LOCUS_MATHEMATICS.md and LOCUS_GEOMETRY_MATHEMATICS.md. Classical compensation remains future work. Bounded rational examples,
    pole trajectories as a mathematical parameter varies, asymptotes and
    breakaway conditions; PI/PD/PID and lead/lag concepts, saturation as
    a classroom nonlinear model, comparisons and student hints.

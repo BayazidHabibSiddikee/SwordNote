@@ -172,6 +172,26 @@ class StudyReport {
         } on FormatException catch (e) {
           lines.add('Crossover analysis unavailable: ${e.message}');
         }
+    } else if (experiment != null && experiment.isLocusGeometry) {
+      final s = experiment.locusGeometry!;
+      title = 'Root-locus geometry';
+      source = experiment.source.length > 800
+          ? experiment.source.substring(0, 800) + '…'
+          : experiment.source;
+      lines.addAll([
+        s.request,
+        s.summary,
+        'Centroid: ${s.centroid}; angles: ${s.angles.join(", ")} degrees',
+        'Positive intervals: ${s.intervals.where((i) => i.positiveGain).map((i) => i.label).join(", ")}',
+        'Canceled factors: ${s.canceled.join(", ")}',
+        'Stationary points: ${s.stationary.length}',
+        for (final p in s.stationary)
+          '${p.location}; ${p.gainLabel}; ${p.kind}',
+        s.probeLabel,
+        'Original left: ${s.originalCounts.left}; axis: ${s.originalCounts.axis}; right: ${s.originalCounts.right}',
+        'Reduced left: ${s.reducedCounts.left}; axis: ${s.reducedCounts.axis}; right: ${s.reducedCounts.right}',
+        'Certified real intervals and stationary root isolation; rays are asymptotes, not full trajectories.',
+      ]);
     } else if (experiment != null && experiment.isRootLocus) {
       final s = experiment.rootLocus!;
       title = 'Root locus';

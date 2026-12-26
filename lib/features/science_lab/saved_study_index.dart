@@ -165,6 +165,15 @@ class SavedStudyEntry {
               extra: s.request,
             );
           }
+          if (e.isLocusGeometry) {
+            final s = e.locusGeometry!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Root-locus geometry',
+              s.summary,
+              extra: s.request,
+            );
+          }
           if (e.isRootLocus) {
             final s = e.rootLocus!;
             return exp(

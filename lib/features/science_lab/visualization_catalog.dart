@@ -23,6 +23,7 @@ import 'transfer_response_study.dart';
 import 'step_performance_study.dart';
 import 'block_algebra_study.dart';
 import 'root_locus_study.dart';
+import 'locus_geometry_study.dart';
 import 'routh_stability_study.dart';
 import 'frequency_response_study.dart';
 import 'nyquist_study.dart';
@@ -612,6 +613,54 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      "control-locus-geometry-quadratic",
+      VisualSubject.mathematics,
+      "Real-axis quadratic breakaway",
+      LocusGeometryStudy.quadraticExample,
+      "Only (−3,−1) is included. K=−(s+1)(s+3), derivative −2s−4; maximum K=1 at s=−2. Asymptotes ±90°, centroid −2.",
+      keywords: "root locus real axis asymptote centroid stationary roots",
+    ),
+    VisualModelEntry(
+      "control-locus-geometry-cubic",
+      VisualSubject.mathematics,
+      "Repeated cubic asymptotes",
+      LocusGeometryStudy.cubicExample,
+      "Three asymptotes at 60°, 180°, 300° through −1; only (−∞,−1) is included. The triple starting pole is excluded from positive-gain stationary candidates.",
+      keywords: "root locus real axis asymptote centroid stationary roots",
+    ),
+    VisualModelEntry(
+      "control-locus-geometry-zero",
+      VisualSubject.mathematics,
+      "Finite zero and asymptote centroid",
+      LocusGeometryStudy.zeroExample,
+      "Positive intervals are (−5,−3) and (−2,−1). Two asymptotes through (−9+2)/2=−7/2 at 90° and 270°.",
+      keywords: "root locus real axis asymptote centroid stationary roots",
+    ),
+    VisualModelEntry(
+      "control-locus-geometry-cancel",
+      VisualSubject.mathematics,
+      "Common factor and original roots",
+      LocusGeometryStudy.cancellationExample,
+      "Reduced roots −2 twice; original characteristic retains +1, so one right-half-plane root remains. The reduced rational geometry excludes the common pole-zero factor.",
+      keywords: "root locus real axis asymptote centroid stationary roots",
+    ),
+    VisualModelEntry(
+      "control-locus-geometry-negative",
+      VisualSubject.mathematics,
+      "Signed-scale real-axis parity",
+      LocusGeometryStudy.negativeExample,
+      "Even parity selects (−∞,−3) and (−1,∞), angles 0° and 180° through −2. At s=0, K=3 gives an origin root.",
+      keywords: "root locus real axis asymptote centroid stationary roots",
+    ),
+    VisualModelEntry(
+      "control-locus-geometry-distinct",
+      VisualSubject.mathematics,
+      "Distinct cubic stationary candidate",
+      LocusGeometryStudy.separateExample,
+      "D′=3s²+14s+14; roots (−7±√7)/3. Only (−7+√7)/3 lies in the positive-gain interval (−2,−1); the other is excluded.",
+      keywords: "root locus real axis asymptote centroid stationary roots",
     ),
     VisualModelEntry(
       "control-locus-quadratic",

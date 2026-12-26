@@ -31,6 +31,7 @@ import 'transfer_response_study.dart';
 import 'step_performance_study.dart';
 import 'block_algebra_study.dart';
 import 'root_locus_study.dart';
+import 'locus_geometry_study.dart';
 import 'routh_stability_study.dart';
 import 'frequency_response_study.dart';
 import 'nyquist_criterion_study.dart';
@@ -70,6 +71,7 @@ class ExperimentSnapshot {
     this.blockAlgebra,
     this.frequencyResponse,
     this.rootLocus,
+    this.locusGeometry,
     this.routhStability,
     this.probe,
     this.gasAxis,
@@ -117,6 +119,7 @@ class ExperimentSnapshot {
   final BlockAlgebraStudy? blockAlgebra;
   final FrequencyResponseStudy? frequencyResponse;
   final RootLocusStudy? rootLocus;
+  final LocusGeometryStudy? locusGeometry;
   final RouthStabilityStudy? routhStability;
   final double? probe;
   final GasAxis? gasAxis;
@@ -152,6 +155,7 @@ class ExperimentSnapshot {
   bool get isStepPerformance => stepPerformance != null;
   bool get isBlockAlgebra => blockAlgebra != null;
   bool get isFrequencyResponse => frequencyResponse != null;
+  bool get isLocusGeometry => locusGeometry != null;
   bool get isRootLocus => rootLocus != null;
   bool get isRouthStability => routhStability != null;
   bool get isFractions => fractions != null;
@@ -163,6 +167,13 @@ class ExperimentSnapshot {
     required FrequencyResponseStudy study,
   }) => ExperimentSnapshot.decode(
     ExperimentSnapshot._(source: source, frequencyResponse: study).encode(),
+  );
+
+  factory ExperimentSnapshot.locusGeometry({
+    required String source,
+    required LocusGeometryStudy study,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, locusGeometry: study).encode(),
   );
 
   factory ExperimentSnapshot.rootLocus({
@@ -403,7 +414,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isRootLocus
+    'worksheet': isLocusGeometry
+        ? 'locusGeometry'
+        : isRootLocus
         ? 'rootLocus'
         : isFrequencyResponse
         ? 'frequencyResponse'
@@ -465,7 +478,9 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isRootLocus) ...{
+    if (isLocusGeometry) ...{
+      'geometryLocus': locusGeometry!.request,
+    } else if (isRootLocus) ...{
       'locus': rootLocus!.request,
     } else if (isFrequencyResponse) ...{
       'bode': frequencyResponse!.request,
@@ -639,6 +654,7 @@ class ExperimentSnapshot {
         worksheet != 'stepPerformance' &&
         worksheet != 'blockAlgebra' &&
         worksheet != 'frequencyResponse' &&
+        worksheet != 'locusGeometry' &&
         worksheet != 'rootLocus' &&
         worksheet != 'routhStability')
       invalid();
@@ -647,7 +663,9 @@ class ExperimentSnapshot {
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'rootLocus') ...{
+      if (worksheet == 'locusGeometry') ...{
+        'geometryLocus',
+      } else if (worksheet == 'rootLocus') ...{
         'locus',
       } else if (worksheet == 'frequencyResponse') ...{
         'bode',
@@ -784,7 +802,9 @@ class ExperimentSnapshot {
     if (source is! String) invalid();
     final csv = worksheet == 'data' && data.containsKey('csvHeader');
     if (source.length >
-        (worksheet == 'rootLocus'
+        (worksheet == 'locusGeometry'
+            ? LocusGeometryStudy.maxSourceLength
+            : worksheet == 'rootLocus'
             ? RootLocusStudy.maxSourceLength
             : worksheet == 'frequencyResponse'
             ? FrequencyResponseStudy.maxSourceLength
@@ -817,6 +837,14 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'locusGeometry') {
+      LocusGeometryStudy.parse(source);
+      final raw = data['geometryLocus'];
+      if (raw is! String) invalid();
+      final study = LocusGeometryStudy.parse(raw);
+      if (study.request != raw) invalid();
+      return ExperimentSnapshot._(source: source, locusGeometry: study);
+    }
     if (worksheet == 'rootLocus') {
       RootLocusStudy.parse(source);
       final raw = data['locus'];
