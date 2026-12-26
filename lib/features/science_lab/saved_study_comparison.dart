@@ -262,6 +262,17 @@ class StudyMetricSet {
         'Same exact angular frequency. Principal phase differences may wrap; undefined and infinite values are not finite comparison metrics.',
       );
     }
+    if (e.isDifferenceEquation) {
+      final s = e.differenceEquation!, p = s.selected;
+      double? finite(double v) => v.isFinite ? v : null;
+      output('total', 'Total sample', finite(zNumber(p.total)));
+      output('zeroInput', 'Zero-input sample', finite(zNumber(p.zeroInput)));
+      output('zeroState', 'Zero-state sample', finite(zNumber(p.zeroState)));
+      return finish(
+        ['differenceEquation', s.index],
+        'Same discrete index; inputs and histories may differ. Finite samples are not stability claims.',
+      );
+    }
     if (e.isZTransform) {
       final s = e.zTransform!, p = s.probeValue;
       double? finite(double v) => v.isFinite ? v : null;

@@ -23,6 +23,7 @@ import 'block_algebra_screen.dart';
 import 'root_locus_screen.dart';
 import 'locus_geometry_screen.dart';
 import 'z_transform_screen.dart';
+import 'difference_equation_screen.dart';
 import 'routh_stability_screen.dart';
 import 'frequency_response_screen.dart';
 import 'frequency_response_study.dart';
@@ -184,7 +185,13 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isZTransform
+        builder: (_) => snapshot.isDifferenceEquation
+            ? DifferenceEquationScreen(
+                source: snapshot.source,
+                initial: snapshot.differenceEquation!,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isZTransform
             ? ZTransformScreen(
                 source: snapshot.source,
                 initial: snapshot.zTransform!,

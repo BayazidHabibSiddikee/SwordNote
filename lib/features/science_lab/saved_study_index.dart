@@ -165,6 +165,15 @@ class SavedStudyEntry {
               extra: s.request,
             );
           }
+          if (e.isDifferenceEquation) {
+            final s = e.differenceEquation!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Difference equations',
+              s.summary,
+              extra: s.request,
+            );
+          }
           if (e.isZTransform) {
             final s = e.zTransform!;
             return exp(

@@ -173,6 +173,20 @@ class StudyReport {
         } on FormatException catch (e) {
           lines.add('Crossover analysis unavailable: ${e.message}');
         }
+    } else if (experiment != null && experiment.isDifferenceEquation) {
+      final s = experiment.differenceEquation!, p = s.selected;
+      title = 'Difference equations';
+      source = briefExact(experiment.source, 800);
+      lines.addAll([
+        s.request,
+        s.summary,
+        s.equation,
+        'k=${p.k}; total ${briefExact(p.total.toString())}; zero-input ${briefExact(p.zeroInput.toString())}; zero-state ${briefExact(p.zeroState.toString())}; impulse ${briefExact(p.impulse.toString())}',
+        s.transformRelation,
+        s.transfer,
+        if (s.canceled) s.reducedTransfer,
+        'Exact finite recurrence verified against zero-state convolution and superposition. Formal unilateral relation, no infinite-time stability claim.',
+      ]);
     } else if (experiment != null && experiment.isZTransform) {
       final s = experiment.zTransform!;
       title = 'Z-transform';

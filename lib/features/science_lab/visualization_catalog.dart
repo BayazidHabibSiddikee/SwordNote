@@ -25,6 +25,7 @@ import 'block_algebra_study.dart';
 import 'root_locus_study.dart';
 import 'locus_geometry_study.dart';
 import 'z_transform_study.dart';
+import 'difference_equation_study.dart';
 import 'routh_stability_study.dart';
 import 'frequency_response_study.dart';
 import 'nyquist_study.dart';
@@ -614,6 +615,54 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      "control-difference-step",
+      VisualSubject.mathematics,
+      "First-order unit step",
+      DifferenceEquationStudy.stepExample,
+      "1, 3/2, 7/4. Zero-input is zero; zero-state equals the total.",
+      keywords: "discrete difference equation recurrence convolution zero input zero state unilateral transform",
+    ),
+    VisualModelEntry(
+      "control-difference-mixed",
+      VisualSubject.mathematics,
+      "Initial history and superposition",
+      DifferenceEquationStudy.mixedExample,
+      "Zero-input y[2]=1/4; zero-state y[2]=7/4. Total is 2.",
+      keywords: "discrete difference equation recurrence convolution zero input zero state unilateral transform",
+    ),
+    VisualModelEntry(
+      "control-difference-delay",
+      VisualSubject.mathematics,
+      "One-sample delayed unit impulse",
+      DifferenceEquationStudy.delayExample,
+      "0, 1, 1/2. Transfer q/(1−q/2), with q=z⁻¹.",
+      keywords: "discrete difference equation recurrence convolution zero input zero state unilateral transform",
+    ),
+    VisualModelEntry(
+      "control-difference-second",
+      VisualSubject.mathematics,
+      "Repeated-root recurrence",
+      DifferenceEquationStudy.secondExample,
+      "1, 1, 3/4, 1/2. The characteristic (z−1/2)² has a repeated root.",
+      keywords: "discrete difference equation recurrence convolution zero input zero state unilateral transform",
+    ),
+    VisualModelEntry(
+      "control-difference-finite",
+      VisualSubject.mathematics,
+      "Finite input and convolution",
+      DifferenceEquationStudy.finiteExample,
+      "The zero-state transfer reduces to 1; y follows u exactly, so y[2]=−1.",
+      keywords: "discrete difference equation recurrence convolution zero input zero state unilateral transform",
+    ),
+    VisualModelEntry(
+      "control-difference-cancel",
+      VisualSubject.mathematics,
+      "Canceled zero-state factor and history",
+      DifferenceEquationStudy.cancellationExample,
+      "Zero-state follows the impulse and is 0 at k=2. Zero-input is 2³=8. Total y[2]=8 even though the reduced zero-state transfer is 1.",
+      keywords: "discrete difference equation recurrence convolution zero input zero state unilateral transform",
     ),
     VisualModelEntry(
       "control-z-finite",
