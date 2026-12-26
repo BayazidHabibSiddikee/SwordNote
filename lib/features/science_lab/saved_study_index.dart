@@ -165,6 +165,15 @@ class SavedStudyEntry {
               extra: s.request,
             );
           }
+          if (e.isRcSampling) {
+            final s = e.rcSampling!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'RC sampling comparison',
+              s.summary,
+              extra: s.request,
+            );
+          }
           if (e.isUnitCircle) {
             final s = e.unitCircle!;
             return exp(

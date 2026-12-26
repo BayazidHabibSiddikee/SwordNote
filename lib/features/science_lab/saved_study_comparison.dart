@@ -262,6 +262,21 @@ class StudyMetricSet {
         'Same exact angular frequency. Principal phase differences may wrap; undefined and infinite values are not finite comparison metrics.',
       );
     }
+    if (e.isRcSampling) {
+      final s = e.rcSampling!, p = s.selected;
+      output('ideal', 'Ideal sample (approx.)', p.ideal, 'V');
+      output(
+        'numerical',
+        'Numerical sample (approx.)',
+        zNumber(p.value(s.method)),
+        'V',
+      );
+      output('error', 'Signed sample error (approx.)', p.error(s.method), 'V');
+      return finish(
+        ['rcSampling', p.time.toString()],
+        'Same exact sample time. Different parameters and numerical methods may be compared; numerical approximation is not physical measurement error.',
+      );
+    }
     if (e.isUnitCircle) {
       final s = e.unitCircle!, c = s.counts;
       output('inside', 'Inside unit disk', c.inside);

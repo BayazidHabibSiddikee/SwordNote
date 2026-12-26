@@ -1370,6 +1370,78 @@ const _curriculumExamples = <CurriculumExample>[
     modelInstruction: "Inspect the component plot, select different projection axes, and compare with the full vector cosine similarity.",
   ),
   CurriculumExample(
+    id: "college-control-sampling-tau",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Sample the RC response at one time constant",
+    problem: "For R=1000 Ω and C=100 µF, compare the first ideal unit-step sample at T=τ with forward Euler.",
+    worked: "τ=0.1 s. Ideal y[1]=1−exp(−1)≈0.632121 V. Forward Euler a=0 gives y[1]=1 V; error ≈0.367879 V.",
+    keywords:
+        "RC sampling time constant numerical Euler trapezoid exact sample",
+    modelInput: "Sampling: R=1000; C=100; T=1/10; initial=0; target=1; n=10; index=1; method=forward",
+    modelInstruction: "Compare equal sample times and exact numerical poles; analytical exponential values are approximate.",
+  ),
+  CurriculumExample(
+    id: "college-control-sampling-boundary",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Numerical boundary at twice the time constant",
+    problem: "At T=0.2 s, why does forward Euler alternate rather than converge for the same ideal RC model?",
+    worked: "r=2, Euler pole −1; y[1]=2, y[2]=0. The ideal pole exp(−2)≈0.135335 is strictly inside. The numerical deviation does not decay.",
+    keywords:
+        "RC sampling time constant numerical Euler trapezoid exact sample",
+    modelInput: "Sampling: R=1000; C=100; T=1/5; initial=0; target=1; n=10; index=2; method=forward",
+    modelInstruction: "Compare equal sample times and exact numerical poles; analytical exponential values are approximate.",
+  ),
+  CurriculumExample(
+    id: "college-control-sampling-outside",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Growing numerical response versus ideal decay",
+    problem: "Compare numerical and ideal responses at T=0.25 s.",
+    worked: "r=5/2 gives Euler a=−3/2; y[1]=5/2 and y[2]=−5/4. Ideal a=exp(−2.5)≈0.082085; y[2]=1−exp(−5)≈0.993262.",
+    keywords:
+        "RC sampling time constant numerical Euler trapezoid exact sample",
+    modelInput: "Sampling: R=1000; C=100; T=1/4; initial=0; target=1; n=10; index=2; method=forward",
+    modelInstruction: "Compare equal sample times and exact numerical poles; analytical exponential values are approximate.",
+  ),
+  CurriculumExample(
+    id: "college-control-sampling-backward",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Backward Euler at the same sample interval",
+    problem: "With the same ideal RC circuit and T=0.25 s, calculate the backward Euler first sample.",
+    worked: "a=1/(1+5/2)=2/7, y[1]=5/7. The method pole is inside, but the value differs from the analytic sample ≈0.917915.",
+    keywords:
+        "RC sampling time constant numerical Euler trapezoid exact sample",
+    modelInput: "Sampling: R=1000; C=100; T=1/4; initial=0; target=1; n=10; index=1; method=backward",
+    modelInstruction: "Compare equal sample times and exact numerical poles; analytical exponential values are approximate.",
+  ),
+  CurriculumExample(
+    id: "college-control-sampling-trapezoid",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Trapezoidal approximation and alternating decay",
+    problem: "For T/τ=5/2, find the trapezoidal pole and first sample.",
+    worked: "a=(2−5/2)/(2+5/2)=−1/9. y[1]=10/9, with alternating decaying deviation. It is not the same monotonic trajectory as the ideal RC response.",
+    keywords:
+        "RC sampling time constant numerical Euler trapezoid exact sample",
+    modelInput: "Sampling: R=1000; C=100; T=1/4; initial=0; target=1; n=10; index=1; method=trapezoid",
+    modelInstruction: "Compare equal sample times and exact numerical poles; analytical exponential values are approximate.",
+  ),
+  CurriculumExample(
+    id: "college-control-sampling-initial",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Initial voltage above a held target",
+    problem: "An ideal RC model starts at 5 V and approaches a held 1 V target, T=0.05 s. Compare the first sample.",
+    worked: "The ideal is 1+4exp(−1/2)≈3.426123 V. Forward Euler a=1/2 gives 3 V. Both start at the same 5 V at k=0.",
+    keywords:
+        "RC sampling time constant numerical Euler trapezoid exact sample",
+    modelInput: "Sampling: R=1000; C=100; T=1/20; initial=5; target=1; n=12; index=1; method=forward",
+    modelInstruction: "Compare equal sample times and exact numerical poles; analytical exponential values are approximate.",
+  ),
+  CurriculumExample(
     id: "college-control-schur-stable",
     level: ExampleLevel.college,
     subject: ExampleSubject.mathematics,
@@ -2060,8 +2132,7 @@ const _curriculumExamples = <CurriculumExample>[
     worked: "RC=0.1 s. H(j10)=1/(1+j)=0.5−0.5j. Magnitude is 1/√2, −3.0103 dB and phase −45°.",
     keywords: "RC low-pass frequency response cutoff Bode",
     modelInput: "Bode: [1] / [0.1,1]; min=0.1; max=1000; probe=10",
-    modelInstruction:
-        "Compare gain and phase against the earlier RC charging example.",
+    modelInstruction: "Compare against an RC charging study using R=1000 Ω and C=100 µF (the older school default is 1000 µF), and the college sampling lesson with the same 0.1 s time constant.",
   ),
   CurriculumExample(
     id: "college-control-bode-integrator",

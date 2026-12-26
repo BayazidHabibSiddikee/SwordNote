@@ -12,6 +12,7 @@ import 'matrix_elimination.dart';
 import 'frequency_crossover_study.dart';
 import 'frequency_response_study.dart';
 import 'z_transform_study.dart';
+import 'rc_sampling_study.dart';
 import 'nyquist_study.dart';
 import 'nyquist_criterion_study.dart';
 import 'vector_span_study.dart';
@@ -173,6 +174,20 @@ class StudyReport {
         } on FormatException catch (e) {
           lines.add('Crossover analysis unavailable: ${e.message}');
         }
+    } else if (experiment != null && experiment.isRcSampling) {
+      final s = experiment.rcSampling!, p = s.selected;
+      title = 'RC sampling comparison';
+      source = briefExact(experiment.source, 800);
+      lines.addAll([
+        s.request,
+        s.summary,
+        'R=${s.resistance} ohm; C=${s.capacitanceUf} µF; τ=${s.tau} s; T=${s.period} s',
+        'Ideal pole ≈ ${s.idealPole}',
+        for (final m in RcSamplingMethod.values)
+          '${m.label}: exact pole ${s.coefficient(m)}; ${s.classification(m)}; max error ≈ ${s.maxError(m)} V',
+        'k=${s.index}; t=${p.time} s; ideal ≈ ${p.ideal} V; selected numerical exact ${briefExact(p.value(s.method).toString())} V; error ≈ ${p.error(s.method)} V',
+        'Ideal analytic solution evaluated approximately; numerical recurrences use exact rational arithmetic. Same sample times, no physical hardware claim.',
+      ]);
     } else if (experiment != null && experiment.isUnitCircle) {
       final s = experiment.unitCircle!, c = s.counts;
       title = 'Unit-circle stability';

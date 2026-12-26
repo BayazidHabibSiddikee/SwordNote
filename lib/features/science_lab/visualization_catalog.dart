@@ -27,6 +27,7 @@ import 'locus_geometry_study.dart';
 import 'z_transform_study.dart';
 import 'difference_equation_study.dart';
 import 'unit_circle_study.dart';
+import 'rc_sampling_study.dart';
 import 'routh_stability_study.dart';
 import 'frequency_response_study.dart';
 import 'nyquist_study.dart';
@@ -616,6 +617,54 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      "control-sampling-tau",
+      VisualSubject.mathematics,
+      "Sample the RC response at one time constant",
+      RcSamplingStudy.oneTauExample,
+      "τ=0.1 s. Ideal y[1]=1−exp(−1)≈0.632121 V. Forward Euler a=0 gives y[1]=1 V; error ≈0.367879 V.",
+      keywords: "RC sampling discretization Euler trapezoid numerical approximation time constant",
+    ),
+    VisualModelEntry(
+      "control-sampling-boundary",
+      VisualSubject.mathematics,
+      "Numerical boundary at twice the time constant",
+      RcSamplingStudy.boundaryExample,
+      "r=2, Euler pole −1; y[1]=2, y[2]=0. The ideal pole exp(−2)≈0.135335 is strictly inside. The numerical deviation does not decay.",
+      keywords: "RC sampling discretization Euler trapezoid numerical approximation time constant",
+    ),
+    VisualModelEntry(
+      "control-sampling-outside",
+      VisualSubject.mathematics,
+      "Growing numerical response versus ideal decay",
+      RcSamplingStudy.unstableExample,
+      "r=5/2 gives Euler a=−3/2; y[1]=5/2 and y[2]=−5/4. Ideal a=exp(−2.5)≈0.082085; y[2]=1−exp(−5)≈0.993262.",
+      keywords: "RC sampling discretization Euler trapezoid numerical approximation time constant",
+    ),
+    VisualModelEntry(
+      "control-sampling-backward",
+      VisualSubject.mathematics,
+      "Backward Euler at the same sample interval",
+      RcSamplingStudy.backwardExample,
+      "a=1/(1+5/2)=2/7, y[1]=5/7. The method pole is inside, but the value differs from the analytic sample ≈0.917915.",
+      keywords: "RC sampling discretization Euler trapezoid numerical approximation time constant",
+    ),
+    VisualModelEntry(
+      "control-sampling-trapezoid",
+      VisualSubject.mathematics,
+      "Trapezoidal approximation and alternating decay",
+      RcSamplingStudy.trapezoidExample,
+      "a=(2−5/2)/(2+5/2)=−1/9. y[1]=10/9, with alternating decaying deviation. It is not the same monotonic trajectory as the ideal RC response.",
+      keywords: "RC sampling discretization Euler trapezoid numerical approximation time constant",
+    ),
+    VisualModelEntry(
+      "control-sampling-initial",
+      VisualSubject.mathematics,
+      "Initial voltage above a held target",
+      RcSamplingStudy.initialExample,
+      "The ideal is 1+4exp(−1/2)≈3.426123 V. Forward Euler a=1/2 gives 3 V. Both start at the same 5 V at k=0.",
+      keywords: "RC sampling discretization Euler trapezoid numerical approximation time constant",
     ),
     VisualModelEntry(
       "control-schur-stable",
