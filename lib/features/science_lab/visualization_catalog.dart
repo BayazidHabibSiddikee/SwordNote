@@ -29,6 +29,7 @@ import 'difference_equation_study.dart';
 import 'unit_circle_study.dart';
 import 'rc_sampling_study.dart';
 import 'joint_probability_study.dart';
+import 'weighted_comparison_study.dart';
 import 'binomial_interval_study.dart';
 import 'sampling_distribution_study.dart';
 import 'routh_stability_study.dart';
@@ -620,6 +621,54 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      "stats-weighted-reversal",
+      VisualSubject.mathematics,
+      "Simpson reversal in fictional tutors",
+      WeightedComparisonStudy.reversalExample,
+      "A is higher in both groups, but pooled A=39/110 < B=82/110. Equal shared weights give A=3/5 and B=1/2.",
+      keywords: 'weighted average model evaluation Simpson paradox subgroup standardized accuracy statistics',
+    ),
+    VisualModelEntry(
+      "stats-weighted-balanced",
+      VisualSubject.mathematics,
+      "Identical observed group mix",
+      WeightedComparisonStudy.balancedExample,
+      "Pooled and standardized scores agree: A=3/5, B=1/2. No reversal.",
+      keywords: 'weighted average model evaluation Simpson paradox subgroup standardized accuracy statistics',
+    ),
+    VisualModelEntry(
+      "stats-weighted-missing",
+      VisualSubject.mathematics,
+      "Missing group cannot be scored",
+      WeightedComparisonStudy.missingExample,
+      "A pooled=9/10 but standardized A is undefined, not 9/20. B standardized=1/2.",
+      keywords: 'weighted average model evaluation Simpson paradox subgroup standardized accuracy statistics',
+    ),
+    VisualModelEntry(
+      "stats-weighted-zero",
+      VisualSubject.mathematics,
+      "Zero-weight missing group",
+      WeightedComparisonStudy.zeroExample,
+      "Only easy examples contribute; standardized A=9/10, B=4/5. This does not estimate performance on hard cases.",
+      keywords: 'weighted average model evaluation Simpson paradox subgroup standardized accuracy statistics',
+    ),
+    VisualModelEntry(
+      "stats-weighted-crossing",
+      VisualSubject.mathematics,
+      "Model ranking changes with shared weights",
+      WeightedComparisonStudy.crossingExample,
+      "Equal weights give A=B=3/5. More easy examples favor A; more hard examples favor B. Neither model wins every group.",
+      keywords: 'weighted average model evaluation Simpson paradox subgroup standardized accuracy statistics',
+    ),
+    VisualModelEntry(
+      "stats-weighted-three",
+      VisualSubject.mathematics,
+      "Three groups with unequal shared weights",
+      WeightedComparisonStudy.threeExample,
+      "Standardized A=29/40; B=27/40. Same target weights, but no causal claim.",
+      keywords: 'weighted average model evaluation Simpson paradox subgroup standardized accuracy statistics',
     ),
     VisualModelEntry(
       "stats-interval-coverage",

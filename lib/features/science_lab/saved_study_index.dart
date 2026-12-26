@@ -165,6 +165,15 @@ class SavedStudyEntry {
               extra: s.request,
             );
           }
+          if (e.isWeightedComparison) {
+            final s = e.weightedComparison!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Weighted model comparison',
+              s.summary,
+              extra: s.request,
+            );
+          }
           if (e.isBinomialInterval) {
             final s = e.binomialInterval!;
             return exp(

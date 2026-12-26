@@ -174,6 +174,18 @@ class StudyReport {
         } on FormatException catch (e) {
           lines.add('Crossover analysis unavailable: ${e.message}');
         }
+    } else if (experiment != null && experiment.isWeightedComparison) {
+      final s = experiment.weightedComparison!;
+      title = 'Weighted model comparison';
+      source = briefExact(experiment.source, 800);
+      lines.addAll([
+        s.request,
+        s.summary,
+        'Pooled A: ${s.pooledA} = ${s.pooledA.rate ?? "undefined"}; pooled B: ${s.pooledB} = ${s.pooledB.rate ?? "undefined"}',
+        'Strict subgroup reversal: ${s.reversal}',
+        'Shared weights: ${s.weights.join(", ")}; standardized A: ${s.standardizedA ?? "undefined"}; B: ${s.standardizedB ?? "undefined"}',
+        'Positive-weight missing groups make standardized scores undefined; zero-weight groups omitted. Descriptive arithmetic only, not causal evidence.',
+      ]);
     } else if (experiment != null && experiment.isBinomialInterval) {
       final s = experiment.binomialInterval!;
       title = 'Binomial confidence intervals';

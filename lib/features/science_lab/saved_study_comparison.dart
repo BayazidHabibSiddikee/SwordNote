@@ -263,6 +263,37 @@ class StudyMetricSet {
         'Same exact angular frequency. Principal phase differences may wrap; undefined and infinite values are not finite comparison metrics.',
       );
     }
+    if (e.isWeightedComparison) {
+      final s = e.weightedComparison!;
+      output(
+        'pooledA',
+        'A pooled',
+        s.pooledA.rate == null ? null : probabilityNumber(s.pooledA.rate!),
+      );
+      output(
+        'pooledB',
+        'B pooled',
+        s.pooledB.rate == null ? null : probabilityNumber(s.pooledB.rate!),
+      );
+      output(
+        'standardizedA',
+        'A standardized',
+        s.standardizedA == null ? null : probabilityNumber(s.standardizedA!),
+      );
+      output(
+        'standardizedB',
+        'B standardized',
+        s.standardizedB == null ? null : probabilityNumber(s.standardizedB!),
+      );
+      return finish(
+        [
+          'weightedComparison',
+          ...s.groups,
+          ...s.weights.map((w) => w.toString()),
+        ],
+        'Same ordered group labels and exact shared weights. Counts may differ; missing rates remain undefined. Descriptive comparison only.',
+      );
+    }
     if (e.isBinomialInterval) {
       final s = e.binomialInterval!;
       output('lower', 'Lower endpoint (approx.)', s.lower.approximate);
