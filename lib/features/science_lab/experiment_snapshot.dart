@@ -37,6 +37,7 @@ import 'difference_equation_study.dart';
 import 'unit_circle_study.dart';
 import 'rc_sampling_study.dart';
 import 'joint_probability_study.dart';
+import 'probability_calibration_study.dart';
 import 'logistic_training_study.dart';
 import 'ranking_curves_study.dart';
 import 'binary_classification_study.dart';
@@ -89,6 +90,7 @@ class ExperimentSnapshot {
     this.unitCircle,
     this.rcSampling,
     this.jointProbability,
+    this.probabilityCalibration,
     this.logisticTraining,
     this.rankingCurves,
     this.binaryClassification,
@@ -149,6 +151,7 @@ class ExperimentSnapshot {
   final UnitCircleStudy? unitCircle;
   final RcSamplingStudy? rcSampling;
   final JointProbabilityStudy? jointProbability;
+  final ProbabilityCalibrationStudy? probabilityCalibration;
   final LogisticTrainingStudy? logisticTraining;
   final RankingCurvesStudy? rankingCurves;
   final BinaryClassificationStudy? binaryClassification;
@@ -191,6 +194,7 @@ class ExperimentSnapshot {
   bool get isStepPerformance => stepPerformance != null;
   bool get isBlockAlgebra => blockAlgebra != null;
   bool get isFrequencyResponse => frequencyResponse != null;
+  bool get isProbabilityCalibration => probabilityCalibration != null;
   bool get isLogisticTraining => logisticTraining != null;
   bool get isRankingCurves => rankingCurves != null;
   bool get isBinaryClassification => binaryClassification != null;
@@ -215,6 +219,16 @@ class ExperimentSnapshot {
     required FrequencyResponseStudy study,
   }) => ExperimentSnapshot.decode(
     ExperimentSnapshot._(source: source, frequencyResponse: study).encode(),
+  );
+
+  factory ExperimentSnapshot.probabilityCalibration({
+    required String source,
+    required ProbabilityCalibrationStudy study,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(
+      source: source,
+      probabilityCalibration: study,
+    ).encode(),
   );
 
   factory ExperimentSnapshot.logisticTraining({
@@ -546,7 +560,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isLogisticTraining
+    'worksheet': isProbabilityCalibration
+        ? 'probabilityCalibration'
+        : isLogisticTraining
         ? 'logisticTraining'
         : isRankingCurves
         ? 'rankingCurves'
@@ -634,7 +650,9 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isLogisticTraining) ...{
+    if (isProbabilityCalibration) ...{
+      'probabilityCalibration': probabilityCalibration!.request,
+    } else if (isLogisticTraining) ...{
       'logisticTraining': logisticTraining!.request,
     } else if (isRankingCurves) ...{
       'rankingCurves': rankingCurves!.request,
@@ -834,6 +852,7 @@ class ExperimentSnapshot {
         worksheet != 'stepPerformance' &&
         worksheet != 'blockAlgebra' &&
         worksheet != 'frequencyResponse' &&
+        worksheet != 'probabilityCalibration' &&
         worksheet != 'logisticTraining' &&
         worksheet != 'rankingCurves' &&
         worksheet != 'binaryClassification' &&
@@ -855,7 +874,9 @@ class ExperimentSnapshot {
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'logisticTraining') ...{
+      if (worksheet == 'probabilityCalibration') ...{
+        'probabilityCalibration',
+      } else if (worksheet == 'logisticTraining') ...{
         'logisticTraining',
       } else if (worksheet == 'rankingCurves') ...{
         'rankingCurves',
@@ -1018,7 +1039,9 @@ class ExperimentSnapshot {
     if (source is! String) invalid();
     final csv = worksheet == 'data' && data.containsKey('csvHeader');
     if (source.length >
-        (worksheet == 'logisticTraining'
+        (worksheet == 'probabilityCalibration'
+            ? ProbabilityCalibrationStudy.maxSourceLength
+            : worksheet == 'logisticTraining'
             ? LogisticTrainingStudy.maxSourceLength
             : worksheet == 'rankingCurves'
             ? RankingCurvesStudy.maxSourceLength
@@ -1077,6 +1100,17 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'probabilityCalibration') {
+      ProbabilityCalibrationStudy.parse(source);
+      final raw = data['probabilityCalibration'];
+      if (raw is! String) invalid();
+      final study = ProbabilityCalibrationStudy.parse(raw);
+      if (study.request != raw) invalid();
+      return ExperimentSnapshot._(
+        source: source,
+        probabilityCalibration: study,
+      );
+    }
     if (worksheet == 'logisticTraining') {
       LogisticTrainingStudy.parse(source);
       final raw = data['logisticTraining'];

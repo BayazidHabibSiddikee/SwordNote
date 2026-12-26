@@ -263,6 +263,25 @@ class StudyMetricSet {
         'Same exact angular frequency. Principal phase differences may wrap; undefined and infinite values are not finite comparison metrics.',
       );
     }
+    if (e.isProbabilityCalibration) {
+      final s = e.probabilityCalibration!;
+      output('brierA', 'A Brier score', probabilityNumber(s.metricsA.brier));
+      output('brierB', 'B Brier score', probabilityNumber(s.metricsB.brier));
+      output(
+        'eceA',
+        'A binned absolute gap',
+        probabilityNumber(s.metricsA.ece),
+      );
+      output(
+        'eceB',
+        'B binned absolute gap',
+        probabilityNumber(s.metricsB.ece),
+      );
+      return finish(
+        ['probabilityCalibration', s.actual.join(","), s.binCount.toString()],
+        'Same ordered actual labels and equal-width bin count; label order alone does not prove underlying examples match. Brier is not calibration alone.',
+      );
+    }
     if (e.isLogisticTraining) {
       final s = e.logisticTraining!;
       output('trainLoss', 'Training cross entropy', s.training.loss);

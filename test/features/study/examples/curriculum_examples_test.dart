@@ -10,7 +10,7 @@ import '../../science_lab/chemical_composition_screen_test.dart' show reveal;
 void main() {
   test('every school grade and college has original examples, stable IDs and honest model flags', () {
     final entries = CurriculumExamples.entries;
-    expect(entries.length, 296);
+    expect(entries.length, 302);
     expect(entries.map((e) => e.id).toSet().length, entries.length);
     expect(entries.map((e) => e.level).toSet(), ExampleLevel.values.toSet());
     expect(
@@ -23,7 +23,7 @@ void main() {
         greaterThanOrEqualTo(10),
       );
     }
-    expect(entries.where((e) => e.hasModel).length, 248);
+    expect(entries.where((e) => e.hasModel).length, 254);
     for (final e in entries) {
       expect(e.problem.trim(), isNotEmpty);
       expect(e.worked.trim(), isNotEmpty);
@@ -320,7 +320,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('296 examples · 248 with model links'), findsOneWidget);
+      expect(find.text('302 examples · 254 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );

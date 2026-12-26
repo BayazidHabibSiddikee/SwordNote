@@ -29,6 +29,7 @@ import 'difference_equation_study.dart';
 import 'unit_circle_study.dart';
 import 'rc_sampling_study.dart';
 import 'joint_probability_study.dart';
+import 'probability_calibration_study.dart';
 import 'logistic_training_study.dart';
 import 'ranking_curves_study.dart';
 import 'binary_classification_study.dart';
@@ -625,6 +626,54 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      "ml-calibration-confidence",
+      VisualSubject.mathematics,
+      "Same ranking, different reliability",
+      ProbabilityCalibrationStudy.confidenceExample,
+      "Both AUC=3/4, AP=11/16, accuracy=3/4. Observed rates 1/4,3/4. Brier A=3/16, B=91/400; B is overconfident on these fictional observations.",
+      keywords: 'probability calibration Brier reliability ECE ranking machine learning',
+    ),
+    VisualModelEntry(
+      "ml-calibration-perfect",
+      VisualSubject.mathematics,
+      "Perfect predictions versus cautious predictions",
+      ProbabilityCalibrationStudy.perfectExample,
+      "Both rank perfectly. Brier A=0, B=1/16. With four bins, B has weighted absolute gap 1/4.",
+      keywords: 'probability calibration Brier reliability ECE ranking machine learning',
+    ),
+    VisualModelEntry(
+      "ml-calibration-constant",
+      VisualSubject.mathematics,
+      "Constant forecast and prevalence",
+      ProbabilityCalibrationStudy.constantExample,
+      "Both AUC=1/2; observed prevalence 1/2. Brier A=1/4, B=5/16; A matches group rate despite no discrimination.",
+      keywords: 'probability calibration Brier reliability ECE ranking machine learning',
+    ),
+    VisualModelEntry(
+      "ml-calibration-empty",
+      VisualSubject.mathematics,
+      "Empty reliability bins",
+      ProbabilityCalibrationStudy.emptyExample,
+      "Only first and last bins contain observations. Empty bins have no mean or observed rate; Brier=0, weighted gap=0.",
+      keywords: 'probability calibration Brier reliability ECE ranking machine learning',
+    ),
+    VisualModelEntry(
+      "ml-calibration-oneClass",
+      VisualSubject.mathematics,
+      "Reliability with one actual class",
+      ProbabilityCalibrationStudy.oneClassExample,
+      "Brier A=0, B=107/300. AUC and AP undefined (no actual positives). Reliability and probability error are still defined.",
+      keywords: 'probability calibration Brier reliability ECE ranking machine learning',
+    ),
+    VisualModelEntry(
+      "ml-calibration-coarse",
+      VisualSubject.mathematics,
+      "Bins can hide calibration gaps",
+      ProbabilityCalibrationStudy.coarseExample,
+      "With 2 bins, one group mean and observed rate are both 1/4, gap zero. With 4 bins, weighted absolute gap=7/20. Brier is unchanged at 9/40.",
+      keywords: 'probability calibration Brier reliability ECE ranking machine learning',
     ),
     VisualModelEntry(
       "ml-logistic-balanced",

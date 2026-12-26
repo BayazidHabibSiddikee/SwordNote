@@ -174,6 +174,20 @@ class StudyReport {
         } on FormatException catch (e) {
           lines.add('Crossover analysis unavailable: ${e.message}');
         }
+    } else if (experiment != null && experiment.isProbabilityCalibration) {
+      final s = experiment.probabilityCalibration!;
+      title = 'Probability calibration';
+      source = briefExact(experiment.source, 800);
+      lines.addAll([
+        briefExact(s.request, 1000),
+        s.summary,
+        'Brier: A=${briefExact(s.metricsA.brier.toString())}; B=${briefExact(s.metricsB.brier.toString())}',
+        'Bin-weighted mean absolute gap: A=${briefExact(s.metricsA.ece.toString())}; B=${briefExact(s.metricsB.ece.toString())}',
+        'AUC: A=${s.metricsA.ranking.rocAuc ?? "undefined"}; B=${s.metricsB.ranking.rocAuc ?? "undefined"}; AP: A=${s.metricsA.ranking.averagePrecision ?? "undefined"}; B=${s.metricsB.ranking.averagePrecision ?? "undefined"}',
+        'Accuracy at 1/2: A=${s.metricsA.classification.accuracy}; B=${s.metricsB.classification.accuracy}',
+        'Selected bin ${s.metricsA.bins[s.selected].label}: A n=${s.metricsA.bins[s.selected].count}; B n=${s.metricsB.bins[s.selected].count}',
+        'Descriptive finite-sample reliability only. Brier is not calibration alone; empty bins undefined.',
+      ]);
     } else if (experiment != null && experiment.isLogisticTraining) {
       final s = experiment.logisticTraining!;
       title = 'Logistic regression training';

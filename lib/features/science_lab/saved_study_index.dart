@@ -165,6 +165,15 @@ class SavedStudyEntry {
               extra: s.request,
             );
           }
+          if (e.isProbabilityCalibration) {
+            final s = e.probabilityCalibration!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Probability calibration',
+              s.summary,
+              extra: s.request,
+            );
+          }
           if (e.isLogisticTraining) {
             final s = e.logisticTraining!;
             return exp(
