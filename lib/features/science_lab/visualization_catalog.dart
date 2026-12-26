@@ -22,6 +22,7 @@ import 'control_state_study.dart';
 import 'transfer_response_study.dart';
 import 'step_performance_study.dart';
 import 'block_algebra_study.dart';
+import 'root_locus_study.dart';
 import 'routh_stability_study.dart';
 import 'frequency_response_study.dart';
 import 'nyquist_study.dart';
@@ -611,6 +612,51 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      "control-locus-quadratic",
+      VisualSubject.mathematics,
+      "Quadratic pole meeting",
+      RootLocusStudy.quadraticExample,
+      "s=−2±√(1−K); K=1 gives the repeated root −2. Larger K produces a conjugate pair.",
+      keywords:
+          "root locus characteristic polynomial gain Routh Nyquist pole plane",
+    ),
+    VisualModelEntry(
+      "control-locus-cubic",
+      VisualSubject.mathematics,
+      "Shifted cubic starting branches",
+      RootLocusStudy.cubicExample,
+      "Let r=∛K=1. Roots are −2 and −1/2±i√3/2, all strictly left.",
+      keywords:
+          "root locus characteristic polynomial gain Routh Nyquist pole plane",
+    ),
+    VisualModelEntry(
+      "control-locus-boundary",
+      VisualSubject.mathematics,
+      "Cubic axis boundary",
+      RootLocusStudy.boundaryExample,
+      "r=2 gives −3 and ±i√3. Exactly two roots lie on the imaginary axis.",
+      keywords:
+          "root locus characteristic polynomial gain Routh Nyquist pole plane",
+    ),
+    VisualModelEntry(
+      "control-locus-right",
+      VisualSubject.mathematics,
+      "Cubic right half-plane pair",
+      RootLocusStudy.rightExample,
+      "r=3 gives −4 and 1/2±3i√3/2. Exactly two roots lie on the right.",
+      keywords:
+          "root locus characteristic polynomial gain Routh Nyquist pole plane",
+    ),
+    VisualModelEntry(
+      "control-locus-origin",
+      VisualSubject.mathematics,
+      "Quadratic origin crossing",
+      RootLocusStudy.originExample,
+      "K=3 makes the constant term zero; roots 0 and −2. Compare K below and above 3.",
+      keywords:
+          "root locus characteristic polynomial gain Routh Nyquist pole plane",
     ),
     VisualModelEntry(
       "control-margins-wrapped",

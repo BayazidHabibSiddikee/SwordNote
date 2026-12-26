@@ -172,6 +172,20 @@ class StudyReport {
         } on FormatException catch (e) {
           lines.add('Crossover analysis unavailable: ${e.message}');
         }
+    } else if (experiment != null && experiment.isRootLocus) {
+      final s = experiment.rootLocus!;
+      title = 'Root locus';
+      source = experiment.source;
+      lines.addAll([
+        s.request,
+        s.characteristic.expression,
+        s.summary,
+        'Left: ${s.analysis.left}; axis: ${s.analysis.axis}; right: ${s.analysis.right}',
+        s.meetingLabel,
+        s.boundaryLabel,
+        for (final p in s.poles) p.expression,
+        'Exact characteristic and Routh counts; figure approximates pole positions.',
+      ]);
     } else if (experiment != null && experiment.isRouthStability) {
       final s = experiment.routhStability!, a = s.analysis;
       title = 'Routh–Hurwitz stability';

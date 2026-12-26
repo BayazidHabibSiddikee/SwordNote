@@ -30,6 +30,7 @@ import 'control_state_study.dart';
 import 'transfer_response_study.dart';
 import 'step_performance_study.dart';
 import 'block_algebra_study.dart';
+import 'root_locus_study.dart';
 import 'routh_stability_study.dart';
 import 'frequency_response_study.dart';
 import 'nyquist_criterion_study.dart';
@@ -68,6 +69,7 @@ class ExperimentSnapshot {
     this.stepPerformance,
     this.blockAlgebra,
     this.frequencyResponse,
+    this.rootLocus,
     this.routhStability,
     this.probe,
     this.gasAxis,
@@ -114,6 +116,7 @@ class ExperimentSnapshot {
   final StepPerformanceStudy? stepPerformance;
   final BlockAlgebraStudy? blockAlgebra;
   final FrequencyResponseStudy? frequencyResponse;
+  final RootLocusStudy? rootLocus;
   final RouthStabilityStudy? routhStability;
   final double? probe;
   final GasAxis? gasAxis;
@@ -149,6 +152,7 @@ class ExperimentSnapshot {
   bool get isStepPerformance => stepPerformance != null;
   bool get isBlockAlgebra => blockAlgebra != null;
   bool get isFrequencyResponse => frequencyResponse != null;
+  bool get isRootLocus => rootLocus != null;
   bool get isRouthStability => routhStability != null;
   bool get isFractions => fractions != null;
   bool get isArithmetic => arithmetic != null;
@@ -159,6 +163,13 @@ class ExperimentSnapshot {
     required FrequencyResponseStudy study,
   }) => ExperimentSnapshot.decode(
     ExperimentSnapshot._(source: source, frequencyResponse: study).encode(),
+  );
+
+  factory ExperimentSnapshot.rootLocus({
+    required String source,
+    required RootLocusStudy study,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, rootLocus: study).encode(),
   );
 
   factory ExperimentSnapshot.routhStability({
@@ -392,7 +403,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isFrequencyResponse
+    'worksheet': isRootLocus
+        ? 'rootLocus'
+        : isFrequencyResponse
         ? 'frequencyResponse'
         : isRouthStability
         ? 'routhStability'
@@ -452,7 +465,9 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isFrequencyResponse) ...{
+    if (isRootLocus) ...{
+      'locus': rootLocus!.request,
+    } else if (isFrequencyResponse) ...{
       'bode': frequencyResponse!.request,
     } else if (isRouthStability) ...{
       'routh': routhStability!.request,
@@ -624,6 +639,7 @@ class ExperimentSnapshot {
         worksheet != 'stepPerformance' &&
         worksheet != 'blockAlgebra' &&
         worksheet != 'frequencyResponse' &&
+        worksheet != 'rootLocus' &&
         worksheet != 'routhStability')
       invalid();
     final common = {
@@ -631,7 +647,9 @@ class ExperimentSnapshot {
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'frequencyResponse') ...{
+      if (worksheet == 'rootLocus') ...{
+        'locus',
+      } else if (worksheet == 'frequencyResponse') ...{
         'bode',
       } else if (worksheet == 'routhStability') ...{
         'routh',
@@ -766,7 +784,9 @@ class ExperimentSnapshot {
     if (source is! String) invalid();
     final csv = worksheet == 'data' && data.containsKey('csvHeader');
     if (source.length >
-        (worksheet == 'frequencyResponse'
+        (worksheet == 'rootLocus'
+            ? RootLocusStudy.maxSourceLength
+            : worksheet == 'frequencyResponse'
             ? FrequencyResponseStudy.maxSourceLength
             : worksheet == 'routhStability'
             ? RouthStabilityStudy.maxSourceLength
@@ -797,6 +817,16 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'rootLocus') {
+      RootLocusStudy.parse(source);
+      final raw = data['locus'];
+      if (raw is! String) invalid();
+      final study = RootLocusStudy.parse(raw);
+      if (study.request != raw) invalid();
+      study.analysis;
+      study.tracks;
+      return ExperimentSnapshot._(source: source, rootLocus: study);
+    }
     if (worksheet == 'frequencyResponse') {
       FrequencyResponseStudy.parse(source);
       final raw = data['bode'];

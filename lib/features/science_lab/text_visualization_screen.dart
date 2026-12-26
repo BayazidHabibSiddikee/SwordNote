@@ -45,6 +45,8 @@ import 'step_performance_screen.dart';
 import 'block_algebra_study.dart';
 import 'block_algebra_screen.dart';
 import 'routh_stability_study.dart';
+import 'root_locus_study.dart';
+import 'root_locus_screen.dart';
 import 'frequency_response_study.dart';
 import 'routh_stability_screen.dart';
 import 'frequency_response_screen.dart';
@@ -136,6 +138,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   StepPerformanceStudy? _stepPerformance;
   BlockAlgebraStudy? _blockAlgebra;
   FrequencyResponseStudy? _frequency;
+  RootLocusStudy? _rootLocus;
   RouthStabilityStudy? _routhStability;
   ConcentrationStudy? _concentration;
   DiffusionStudy? _diffusion;
@@ -200,6 +203,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _stepPerformance = null;
     _blockAlgebra = null;
     _frequency = null;
+    _rootLocus = null;
     _routhStability = null;
     _concentration = null;
     _diffusion = null;
@@ -234,8 +238,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     final performanceInput=StepPerformanceStudy.looksLikeRequest(_text.text);
     final blockInput=BlockAlgebraStudy.looksLikeRequest(_text.text);
     final frequencyInput=FrequencyResponseStudy.looksLikeRequest(_text.text);
+    final locusInput=RootLocusStudy.looksLikeRequest(_text.text);
     final routhInput=RouthStabilityStudy.looksLikeRequest(_text.text);
-    final inputLimit = frequencyInput ? FrequencyResponseStudy.maxSourceLength : routhInput ? RouthStabilityStudy.maxSourceLength : blockInput ? BlockAlgebraStudy.maxSourceLength : performanceInput ? StepPerformanceStudy.maxSourceLength : transferInput ? TransferResponseStudy.maxSourceLength : stateInput ? ControlStateStudy.maxSourceLength : eliminationInput ? MatrixElimination.maxSourceLength : matrixInput ? MatrixStudy.maxSourceLength : spanInput
+    final inputLimit = locusInput ? RootLocusStudy.maxSourceLength : frequencyInput ? FrequencyResponseStudy.maxSourceLength : routhInput ? RouthStabilityStudy.maxSourceLength : blockInput ? BlockAlgebraStudy.maxSourceLength : performanceInput ? StepPerformanceStudy.maxSourceLength : transferInput ? TransferResponseStudy.maxSourceLength : stateInput ? ControlStateStudy.maxSourceLength : eliminationInput ? MatrixElimination.maxSourceLength : matrixInput ? MatrixStudy.maxSourceLength : spanInput
         ? VectorSpanStudy.maxSourceLength
         : vectorInput
         ? VectorStudy.maxSourceLength
@@ -250,6 +255,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       return;
     }
     if(frequencyInput){try{_frequency=FrequencyResponseStudy.parse(_text.text);_error=null;}on FormatException catch(e){_frequency=null;_error=e.message;}return;}
+    if(locusInput){try{_rootLocus=RootLocusStudy.parse(_text.text);_rootLocus!.analysis;_error=null;}on FormatException catch(e){_rootLocus=null;_error=e.message;}return;}
     if(routhInput){try{_routhStability=RouthStabilityStudy.parse(_text.text);_error=null;}on FormatException catch(e){_routhStability=null;_error=e.message;}return;}
     if(blockInput){
       try{_blockAlgebra=BlockAlgebraStudy.parse(_text.text);_blockAlgebra!.reducedDenominator;_error=null;}on FormatException catch(e){_blockAlgebra=null;_error=e.message;}return;
@@ -1057,6 +1063,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     }
     final frequency=_frequency;
     if(frequency!=null){final source=_text.text;FocusScope.of(context).unfocus();Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>FrequencyResponseStudy.isMarginRequest(source)?MarginScreen(source:source,initial:frequency,onSave:widget.onSaveExperiment):FrequencyResponseStudy.isResonanceRequest(source)?ResonanceScreen(source:source,initial:frequency,onSave:widget.onSaveExperiment):FrequencyResponseStudy.isCriterionRequest(source)?NyquistCriterionScreen(source:source,initial:frequency,onSave:widget.onSaveExperiment):FrequencyResponseStudy.isNyquistRequest(source)?NyquistScreen(source:source,initial:frequency,onSave:widget.onSaveExperiment):FrequencyResponseScreen(source:source,initial:frequency,onSave:widget.onSaveExperiment)));return;}
+    final locus=_rootLocus;
+    if(locus!=null){final source=_text.text;FocusScope.of(context).unfocus();Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>RootLocusScreen(source:source,initial:locus,onSave:widget.onSaveExperiment)));return;}
     final routhStability=_routhStability;
     if(routhStability!=null){final source=_text.text;FocusScope.of(context).unfocus();Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>RouthStabilityScreen(source:source,initial:routhStability,onSave:widget.onSaveExperiment)));return;}
     final blockAlgebra=_blockAlgebra;
@@ -1292,7 +1300,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           controller: _text,
                           minLines: 3,
                           maxLines: 5,
-                          maxLength: FrequencyResponseStudy.looksLikeRequest(_text.text) ? FrequencyResponseStudy.maxSourceLength : RouthStabilityStudy.looksLikeRequest(_text.text) ? RouthStabilityStudy.maxSourceLength : BlockAlgebraStudy.looksLikeRequest(_text.text) ? BlockAlgebraStudy.maxSourceLength : StepPerformanceStudy.looksLikeRequest(_text.text) ? StepPerformanceStudy.maxSourceLength : TransferResponseStudy.looksLikeRequest(_text.text) ? TransferResponseStudy.maxSourceLength : ControlStateStudy.looksLikeRequest(_text.text) ? ControlStateStudy.maxSourceLength : MatrixElimination.looksLikeRequest(_text.text) ? MatrixElimination.maxSourceLength : MatrixStudy.looksLikeRequest(_text.text) ? MatrixStudy.maxSourceLength : VectorSpanStudy.looksLikeRequest(_text.text)
+                          maxLength: RootLocusStudy.looksLikeRequest(_text.text) ? RootLocusStudy.maxSourceLength : FrequencyResponseStudy.looksLikeRequest(_text.text) ? FrequencyResponseStudy.maxSourceLength : RouthStabilityStudy.looksLikeRequest(_text.text) ? RouthStabilityStudy.maxSourceLength : BlockAlgebraStudy.looksLikeRequest(_text.text) ? BlockAlgebraStudy.maxSourceLength : StepPerformanceStudy.looksLikeRequest(_text.text) ? StepPerformanceStudy.maxSourceLength : TransferResponseStudy.looksLikeRequest(_text.text) ? TransferResponseStudy.maxSourceLength : ControlStateStudy.looksLikeRequest(_text.text) ? ControlStateStudy.maxSourceLength : MatrixElimination.looksLikeRequest(_text.text) ? MatrixElimination.maxSourceLength : MatrixStudy.looksLikeRequest(_text.text) ? MatrixStudy.maxSourceLength : VectorSpanStudy.looksLikeRequest(_text.text)
                               ? VectorSpanStudy.maxSourceLength
                               : VectorStudy.looksLikeRequest(_text.text)
                               ? VectorStudy.maxSourceLength : 512,
@@ -1310,7 +1318,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _formula != null ||
                             _composition != null ||
                             _vector != null ||
-                            _frequency != null || _routhStability != null || _blockAlgebra != null || _stepPerformance != null || _transferResponse != null || _controlState != null || _elimination != null || _matrix != null || _span != null ||
+                            _rootLocus != null || _frequency != null || _routhStability != null || _blockAlgebra != null || _stepPerformance != null || _transferResponse != null || _controlState != null || _elimination != null || _matrix != null || _span != null ||
                             _concentration != null ||
                             _diffusion != null ||
                             _data != null ||
@@ -1422,7 +1430,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? '${_vector!.dimensions}-dimensional vector study'
                                       : _frequency != null
                                       ? (FrequencyResponseStudy.isMarginRequest(_text.text) ? "Gain and phase margins" : FrequencyResponseStudy.isResonanceRequest(_text.text) ? "Resonance and bandwidth" : FrequencyResponseStudy.isCriterionRequest(_text.text) ? "Nyquist mathematical criterion" : FrequencyResponseStudy.isNyquistRequest(_text.text) ? "Nyquist complex-plane frequency response" : _frequency!.summary)
-                                      : _routhStability != null
+                                      : _rootLocus != null ? _rootLocus!.summary : _routhStability != null
                                       ? _routhStability!.summary
                                       : _blockAlgebra != null
                                       ? _blockAlgebra!.summary
@@ -1487,7 +1495,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Local vector arithmetic, projections, magnitude, products, angles and component plots.'
                                       : _frequency != null
                                       ? (FrequencyResponseStudy.isMarginRequest(_text.text) ? 'Exact crossover candidates and anchored phase margin.' : FrequencyResponseStudy.isResonanceRequest(_text.text) ? 'Exact stationary points and DC half-power cutoff.' : FrequencyResponseStudy.isCriterionRequest(_text.text) ? 'Exact root counts and contour validity for abstract unity feedback.' : FrequencyResponseStudy.isNyquistRequest(_text.text) ? 'Complex-plane conjugate branches and exact probe.' : 'Exact complex probe and logarithmic gain and phase plots.')
-                                      : _routhStability != null
+                                      : _rootLocus != null ? 'Exact characteristic and classroom pole trajectories.' : _routhStability != null
                                       ? 'Exact Routh array and root counts, including special cases.'
                                       : _blockAlgebra != null
                                       ? 'Exact series, parallel and feedback algebra, with block diagrams and probe checks.'
@@ -1775,7 +1783,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _formula != null ||
                                   _composition != null ||
                                   _vector != null ||
-                                  _frequency != null || _routhStability != null || _blockAlgebra != null || _stepPerformance != null || _transferResponse != null || _controlState != null || _elimination != null || _matrix != null || _span != null ||
+                                  _rootLocus != null || _frequency != null || _routhStability != null || _blockAlgebra != null || _stepPerformance != null || _transferResponse != null || _controlState != null || _elimination != null || _matrix != null || _span != null ||
                                   _concentration != null ||
                                   _diffusion != null ||
                                   _data != null ||
