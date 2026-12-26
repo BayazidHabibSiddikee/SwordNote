@@ -43,13 +43,16 @@ class StudyReport {
       final nyquist = FrequencyResponseStudy.isNyquistRequest(
         experiment.source,
       );
+      final margins = FrequencyResponseStudy.isMarginRequest(experiment.source);
       final resonance = FrequencyResponseStudy.isResonanceRequest(
         experiment.source,
       );
       final criterion = FrequencyResponseStudy.isCriterionRequest(
         experiment.source,
       );
-      title = resonance
+      title = margins
+          ? 'Gain and phase margins'
+          : resonance
           ? 'Resonance and bandwidth'
           : criterion
           ? 'Nyquist criterion'
@@ -93,7 +96,26 @@ class StudyReport {
           'Both conjugate frequency branches; no sampled winding or encirclement verdict.',
         );
       }
-      if (resonance) {
+      if (margins) {
+        try {
+          final a = MarginAnalysis.compute(s);
+          lines.addAll([
+            'Abstract unity negative feedback; global positive-frequency roots, not sampled counts.',
+            'Gain candidates: ${a.realContinuum ? "real-axis continuum" : "${a.gain.length} globally, ${a.gain.where((p) => p.inView).length} in view"}',
+            'Phase candidates: ${a.unityContinuum ? "unity continuum" : "${a.phase.length} globally, ${a.phase.where((p) => p.inView).length} in view"}',
+            'Conventional gain margin dB: ${a.conventionalGainDb ?? "withheld"}; phase margin degrees: ${a.conventionalPhaseDegrees ?? "withheld"}',
+            if (a.summaryIssue != null) 'Summary guard: ${a.summaryIssue}',
+            'Phase branch anchored: ${a.phaseAnchor}',
+            for (final p in a.gain)
+              'ω≈${p.interval.omega.toStringAsPrecision(8)}, gain candidate ${p.gainMarginDb ?? "withheld"} dB; ${p.direction.label}${p.critical ? "; exact critical hit" : ""}',
+            for (final p in a.phase)
+              'ω≈${p.interval.omega.toStringAsPrecision(8)}, principal ${p.principalPhase ?? "withheld"}°, branch offset ${p.phaseMargin ?? "withheld"}°; ${p.direction.label}',
+            'Exact global root isolation with numerical midpoint estimates; withheld is not zero or infinity. No internal stability inference.',
+          ]);
+        } on FormatException catch (e) {
+          lines.add('Margin analysis unavailable: ${e.message}');
+        }
+      } else if (resonance) {
         try {
           final a = ResonanceAnalysis.compute(s);
           lines.addAll([

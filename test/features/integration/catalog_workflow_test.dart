@@ -39,6 +39,7 @@ import 'package:swordnote/features/science_lab/frequency_response_screen.dart';
 import 'package:swordnote/features/science_lab/nyquist_screen.dart';
 import 'package:swordnote/features/science_lab/nyquist_criterion_screen.dart';
 import 'package:swordnote/features/science_lab/resonance_screen.dart';
+import 'package:swordnote/features/science_lab/margin_screen.dart';
 import 'package:swordnote/features/science_lab/visual_study_library_screen.dart';
 import 'package:swordnote/features/science_lab/visualization_catalog.dart';
 import 'package:swordnote/features/science_lab/wave_superposition_screen.dart';
@@ -97,6 +98,13 @@ Type expectedScreen(String id) => switch (id) {
   'vector-high-dimensional' => VectorStudyScreen,
   'vector-span' || 'vector-dependent' => VectorSpanScreen,
   'matrix-product' || 'matrix-transform' => MatrixStudyScreen,
+  'control-margins-wrapped' ||
+  'control-margins-regular' ||
+  'control-margins-critical' ||
+  'control-margins-multiple' ||
+  'control-margins-tangent' ||
+  'control-margins-allpass' ||
+  'control-margins-axis-pole' => MarginScreen,
   'control-resonance-rc' ||
   'control-resonance-peak' ||
   'control-resonance-allpass' ||
@@ -297,6 +305,7 @@ void main() {
     'control-nyquist-critical',
     'control-criterion-canceled',
     'control-resonance-notch',
+    'control-margins-regular',
     'control-routh-zero-row',
   ]) {
     for (final size in [const Size(360, 760), const Size(800, 1000)]) {

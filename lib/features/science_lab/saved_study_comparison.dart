@@ -158,6 +158,39 @@ class StudyMetricSet {
       );
     }
     if (e.isFrequencyResponse) {
+      if (FrequencyResponseStudy.isMarginRequest(e.source)) {
+        try {
+          final a = MarginAnalysis.compute(e.frequencyResponse!);
+          output(
+            'gainMargin',
+            'Conventional gain margin',
+            a.conventionalGainDb,
+            'dB',
+          );
+          output(
+            'phaseMargin',
+            'Conventional phase margin',
+            a.conventionalPhaseDegrees,
+            'degrees',
+          );
+          output(
+            'gainCount',
+            'Global isolated negative-real points',
+            a.realContinuum ? null : a.gain.length,
+          );
+          output(
+            'phaseCount',
+            'Global isolated unity-gain points',
+            a.unityContinuum ? null : a.phase.length,
+          );
+          return finish(
+            ['marginAnalysis'],
+            'Same conservative abstract-loop assumptions. Withheld values are neither zero nor infinite.',
+          );
+        } on FormatException {
+          return null;
+        }
+      }
       if (FrequencyResponseStudy.isResonanceRequest(e.source)) {
         try {
           final a = ResonanceAnalysis.compute(e.frequencyResponse!);

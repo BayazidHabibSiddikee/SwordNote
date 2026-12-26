@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'block_algebra_study.dart';
 import 'frequency_response_study.dart';
+import 'nyquist_criterion_study.dart';
 import 'vector_span_study.dart';
 
 final _two = SpanFraction(BigInt.two, BigInt.one);
@@ -620,5 +621,336 @@ class ResonanceAnalysis {
         : after > 0
         ? CrossoverDirection.rising
         : CrossoverDirection.falling;
+  }
+}
+
+class GainMarginCandidate {
+  const GainMarginCandidate({
+    required this.interval,
+    required this.direction,
+    required this.inView,
+    required this.originalUndefined,
+    required this.critical,
+    required this.gainMarginDb,
+  });
+  final CrossoverInterval interval;
+  final CrossoverDirection direction;
+  final bool inView, originalUndefined, critical;
+  final double? gainMarginDb;
+  double? get factor {
+    if (gainMarginDb == null) return null;
+    final v = math.exp(gainMarginDb! * math.ln10 / 20);
+    return v.isFinite && v > 0 ? v : null;
+  }
+}
+
+class PhaseMarginCandidate {
+  const PhaseMarginCandidate({
+    required this.interval,
+    required this.direction,
+    required this.inView,
+    required this.originalUndefined,
+    required this.critical,
+    required this.principalPhase,
+    required this.continuousPhase,
+  });
+  final CrossoverInterval interval;
+  final CrossoverDirection direction;
+  final bool inView, originalUndefined, critical;
+  final double? principalPhase, continuousPhase;
+
+  /// Degree offset relative to the explicitly anchored −180 degree branch.
+  double? get phaseMargin =>
+      continuousPhase == null ? null : 180 + continuousPhase!;
+}
+
+/// Mathematical candidates for a specified abstract unity negative-feedback
+/// loop. They are not a design instruction or a proof from a plotted curve.
+class MarginAnalysis {
+  MarginAnalysis._({
+    required this.loop,
+    required this.criterion,
+    required this.unityContinuum,
+    required this.realContinuum,
+    required this.gain,
+    required this.phase,
+    required this.positiveReal,
+    required this.excludedPhase,
+    required this.dcUnity,
+    required this.dcNegative,
+    required this.infinityUnity,
+    required this.infinityNegative,
+    required this.phaseAnchor,
+    required this.summaryIssue,
+  });
+  final FrequencyResponseStudy loop;
+  final NyquistCriterionStudy criterion;
+  final bool unityContinuum,
+      realContinuum,
+      dcUnity,
+      dcNegative,
+      infinityUnity,
+      infinityNegative,
+      phaseAnchor;
+  final List<GainMarginCandidate> gain;
+  final List<PhaseMarginCandidate> phase;
+  final int positiveReal, excludedPhase;
+  final String? summaryIssue;
+  static const regularExample =
+      'Margins: [2]/[1,3,3,1]; min=0.01; max=100; probe=1';
+  static const wrappedExample =
+      'Margins: [27]/[1,3,3,1]; min=0.1; max=10; probe=1';
+  static const criticalExample =
+      'Margins: [8]/[1,3,3,1]; min=0.01; max=100; probe=1';
+  static const multipleExample =
+      'Margins: [7.5]/[1,2,10]; min=2; max=3; probe=2';
+  static const tangentExample =
+      'Margins: [6]/[1,2,10]; min=0.1; max=10; probe=1';
+  static const allPassExample =
+      'Margins: [-1,1]/[1,1]; min=0.01; max=100; probe=1';
+  static const poleExample = 'Margins: [1]/[1,0]; min=0.01; max=100; probe=1';
+  bool get conventionalGainAvailable =>
+      summaryIssue == null &&
+      !realContinuum &&
+      !unityContinuum &&
+      phase.length <= 1 &&
+      gain.length == 1 &&
+      gain.single.direction == CrossoverDirection.rising &&
+      gain.single.gainMarginDb != null &&
+      gain.single.gainMarginDb! > 0 &&
+      !gain.single.critical;
+  bool get conventionalPhaseAvailable =>
+      summaryIssue == null &&
+      !unityContinuum &&
+      !realContinuum &&
+      gain.length <= 1 &&
+      phase.length == 1 &&
+      phase.single.direction == CrossoverDirection.falling &&
+      !phase.single.critical &&
+      phase.single.continuousPhase != null &&
+      phase.single.continuousPhase! > -180 &&
+      phase.single.continuousPhase! <= 0;
+  double? get conventionalGainDb =>
+      conventionalGainAvailable ? gain.single.gainMarginDb : null;
+  double? get conventionalPhaseDegrees =>
+      conventionalPhaseAvailable ? phase.single.phaseMargin : null;
+  factory MarginAnalysis.compute(FrequencyResponseStudy s) {
+    final criterion = NyquistCriterionStudy(s);
+    criterion.verify();
+    final n = _parts(s.reducedNumerator), d = _parts(s.reducedDenominator);
+    final an = _norm(n), bn = _norm(d), q = an - bn;
+    final i = n.odd * d.even - n.even * d.odd,
+        r = n.even * d.even + _t * n.odd * d.odd;
+    final gainRoots = _Sturm(q), imagRoots = _Sturm(i), realRoots = _Sturm(r);
+    final validPhase = i.isZero
+        ? BlockPolynomial.zero
+        : imagRoots.polynomial.exactDivide(
+            BlockPolynomial.gcd(imagRoots.polynomial, r),
+          );
+    final phaseRoots = _Sturm(validPhase);
+    final shared = q.isZero
+        ? validPhase
+        : i.isZero
+        ? BlockPolynomial.zero
+        : BlockPolynomial.gcd(gainRoots.polynomial, validPhase);
+    final sharedRoots = _Sturm(shared);
+    final phaseAvoid = i.isZero
+        ? realRoots
+        : _Sturm(
+            imagRoots.polynomial.exactDivide(
+              BlockPolynomial.gcd(imagRoots.polynomial, gainRoots.polynomial),
+            ),
+          );
+    final op = _parts(s.denominator);
+    final originalSingular = BlockPolynomial.gcd(op.even, op.odd);
+    final viewLo = s.minimum * s.minimum, viewHi = s.maximum * s.maximum;
+    SpanFraction max(SpanFraction a, SpanFraction b) => _cmp(a, b) > 0 ? a : b;
+    SpanFraction min(SpanFraction a, SpanFraction b) => _cmp(a, b) < 0 ? a : b;
+    bool overlapRoot(_Sturm roots, CrossoverInterval x, CrossoverInterval y) {
+      final lo = max(x.lower, y.lower), hi = min(x.upper, y.upper);
+      return _cmp(lo, hi) <= 0 && roots.closed(lo, hi) > 0;
+    }
+
+    bool inView(_Sturm roots, CrossoverInterval x) =>
+        overlapRoot(roots, x, CrossoverInterval(viewLo, viewHi));
+    bool originalUndefined(_Sturm roots, CrossoverInterval x) =>
+        _Sturm(BlockPolynomial.gcd(roots.polynomial, originalSingular))
+            .closed(x.lower, x.upper) >
+        0;
+    List<CrossoverInterval> global(_Sturm roots, {_Sturm? avoid}) {
+      if (roots.polynomial.isZero) return [];
+      final bound = ResonanceAnalysis._strictRootBound(roots.polynomial);
+      final values = roots
+          .isolate(SpanFraction.zero, bound, avoid: avoid)
+          .where((p) => !p.upper.isZero)
+          .toList();
+      if (values.length != roots.positiveCount)
+        throw const FormatException(
+          'Global crossover isolation could not be certified.',
+        );
+      return values;
+    }
+
+    double? gainDb(CrossoverInterval root) {
+      final x = root.midpoint, num = an.at(x), den = bn.at(x);
+      if (num.isZero || den.isZero || num.n.isNegative || den.n.isNegative)
+        return null;
+      return ResonanceAnalysis.db(num / den);
+    }
+
+    double? principal(CrossoverInterval root) {
+      final x = root.midpoint, real = r.at(x), imag = i.at(x);
+      if (real.isZero && imag.isZero) return null;
+      final lr = ComplexFraction.logAbs(real),
+          li = ComplexFraction.logAbs(imag) + .5 * ComplexFraction.logAbs(x),
+          m = math.max(lr, li);
+      return math.atan2(
+            imag.n.sign * math.exp(li - m),
+            real.n.sign * math.exp(lr - m),
+          ) *
+          180 /
+          math.pi;
+    }
+
+    final dc = s.at(SpanFraction.zero);
+    final dcUnity = dc != null && dc.normSquared == SpanFraction.one;
+    final dcNegative = dc != null && dc.real.n.isNegative;
+    final infinity =
+        s.reducedNumerator.isZero ||
+            s.reducedNumerator.degree < s.reducedDenominator.degree
+        ? SpanFraction.zero
+        : s.reducedNumerator.lead / s.reducedDenominator.lead;
+    final infinityUnity =
+        infinity == SpanFraction.one ||
+        infinity == SpanFraction.zero - SpanFraction.one;
+    final infinityNegative = infinity.n.isNegative;
+    final zeroRoots = _Sturm(BlockPolynomial.gcd(n.even, n.odd));
+    final poleRoots = _Sturm(BlockPolynomial.gcd(d.even, d.odd));
+    final anchor =
+        dc != null &&
+        !dc.isZero &&
+        dc.real.n.sign > 0 &&
+        zeroRoots.positiveCount == 0 &&
+        poleRoots.positiveCount == 0;
+    final negative = <GainMarginCandidate>[];
+    final classified = <({CrossoverInterval interval, int sign})>[];
+    var positive = 0;
+    for (final x in global(phaseRoots, avoid: realRoots)) {
+      final sign = r.at(x.midpoint).n.sign;
+      if (sign == 0)
+        throw const FormatException('Could not certify the real-axis sign.');
+      classified.add((interval: x, sign: sign));
+      if (sign > 0) {
+        positive++;
+        continue;
+      }
+      final critical = q.isZero || sharedRoots.closed(x.lower, x.upper) > 0;
+      final angle = principal(x), db = gainDb(x);
+      final margin = critical
+          ? 0.0
+          : angle != null && (angle.abs() - 180).abs() < .01 && db != null
+          ? -db
+          : null;
+      negative.add(
+        GainMarginCandidate(
+          interval: x,
+          direction: ResonanceAnalysis._direction(i, x),
+          inView: inView(phaseRoots, x),
+          originalUndefined: originalUndefined(phaseRoots, x),
+          critical: critical,
+          gainMarginDb: margin,
+        ),
+      );
+    }
+    final phases = <PhaseMarginCandidate>[];
+    for (final x in global(gainRoots, avoid: phaseAvoid)) {
+      final same = classified
+          .where((v) => overlapRoot(sharedRoots, v.interval, x))
+          .toList();
+      final isShared = same.isNotEmpty;
+      final angle = isShared
+          ? (same.single.sign < 0 ? -180.0 : 0.0)
+          : principal(x);
+      final db = gainDb(x);
+      final critical =
+          isShared && same.single.sign < 0 ||
+          i.isZero && r.at(x.midpoint).n.isNegative;
+      final accepted = critical
+          ? -180.0
+          : isShared || db != null && db.abs() < .01
+          ? angle
+          : null;
+      double? continuous;
+      if (anchor && !critical && accepted != null) {
+        var turns = 0;
+        for (final p in negative) {
+          if (overlapRoot(sharedRoots, p.interval, x)) continue;
+          bool earlier;
+          if (_cmp(p.interval.upper, x.lower) <= 0)
+            earlier = true;
+          else if (_cmp(p.interval.lower, x.upper) >= 0)
+            earlier = false;
+          else {
+            final end = min(p.interval.upper, x.lower);
+            earlier =
+                _cmp(p.interval.lower, end) <= 0 &&
+                phaseRoots.closed(p.interval.lower, end) > 0;
+            // The gain interval excludes every nonshared phase root. Shared
+            // roots of other gain points cannot lie in this interval either.
+            if (overlapRoot(phaseRoots, p.interval, x))
+              throw const FormatException(
+                'Phase branch order is ambiguous within the root isolation budget.',
+              );
+          }
+          if (earlier) {
+            if (p.direction == CrossoverDirection.rising) turns--;
+            if (p.direction == CrossoverDirection.falling) turns++;
+          }
+        }
+        continuous = accepted + 360 * turns;
+      }
+      phases.add(
+        PhaseMarginCandidate(
+          interval: x,
+          direction: ResonanceAnalysis._direction(q, x),
+          inView: inView(gainRoots, x),
+          originalUndefined: originalUndefined(gainRoots, x),
+          critical: critical,
+          principalPhase: accepted,
+          continuousPhase: continuous,
+        ),
+      );
+    }
+    String? summary;
+    if (criterion.contourIssue != null)
+      summary = criterion.contourIssue;
+    else if (criterion.reducedOpen.right > 0 || !criterion.reducedStrictHurwitz)
+      summary = 'The assumed reduced loop lacks a strictly stable open-loop and characteristic baseline.';
+    else if (s.canceled)
+      summary = 'Original factors are canceled; only reduced external candidates are shown.';
+    else if (!anchor)
+      summary = 'Continuous phase is not anchored to positive nonzero DC or crosses a frequency-axis zero/pole.';
+    else if (s.reducedNumerator.degree >= s.reducedDenominator.degree)
+      summary = 'This conservative single-margin lesson requires a strictly proper loop.';
+    else if (dcUnity || dcNegative || infinityUnity || infinityNegative)
+      summary = 'DC or high-frequency limit meets a boundary or negative-real direction; isolated finite points alone are insufficient.';
+    return MarginAnalysis._(
+      loop: s,
+      criterion: criterion,
+      unityContinuum: q.isZero,
+      realContinuum: i.isZero,
+      gain: List.unmodifiable(negative),
+      phase: List.unmodifiable(phases),
+      positiveReal: positive,
+      excludedPhase: i.isZero
+          ? 0
+          : imagRoots.positiveCount - phaseRoots.positiveCount,
+      dcUnity: dcUnity,
+      dcNegative: dcNegative,
+      infinityUnity: infinityUnity,
+      infinityNegative: infinityNegative,
+      phaseAnchor: anchor,
+      summaryIssue: summary,
+    );
   }
 }

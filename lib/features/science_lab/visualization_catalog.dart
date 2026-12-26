@@ -613,6 +613,68 @@ class VisualizationCatalog {
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
     ),
     VisualModelEntry(
+      "control-margins-wrapped",
+      VisualSubject.mathematics,
+      "Continuous phase past the branch cut",
+      MarginAnalysis.wrappedExample,
+      "Compare the principal angle to the exact DC-anchored lift.",
+      keywords: "frequency response phase wrapping Nyquist margin",
+    ),
+    VisualModelEntry(
+      "control-margins-regular",
+      VisualSubject.mathematics,
+      "Single conventional margins",
+      MarginAnalysis.regularExample,
+      "Compare the phase offset and gain factor with exact crossover counts.",
+      keywords:
+          "frequency response gain phase margins crossover argument principle",
+    ),
+    VisualModelEntry(
+      "control-margins-critical",
+      VisualSubject.mathematics,
+      "Critical boundary margins",
+      MarginAnalysis.criticalExample,
+      "Exact \u22121 hit withholds the conventional stable-loop summary.",
+      keywords:
+          "frequency response gain phase margins crossover argument principle",
+    ),
+    VisualModelEntry(
+      "control-margins-multiple",
+      VisualSubject.mathematics,
+      "Multiple global unity crossings",
+      MarginAnalysis.multipleExample,
+      "Two global crossings even though none is inside the shown range.",
+      keywords:
+          "frequency response gain phase margins crossover argument principle",
+    ),
+    VisualModelEntry(
+      "control-margins-tangent",
+      VisualSubject.mathematics,
+      "Tangential unity gain",
+      MarginAnalysis.tangentExample,
+      "A tangency is not the simple downward unity crossing of a textbook phase margin.",
+      keywords:
+          "frequency response gain phase margins crossover argument principle",
+    ),
+    VisualModelEntry(
+      "control-margins-allpass",
+      VisualSubject.mathematics,
+      "All-pass continuum",
+      MarginAnalysis.allPassExample,
+      "A continuum of unity points is not an isolated gain crossover.",
+      keywords:
+          "frequency response gain phase margins crossover argument principle",
+    ),
+    VisualModelEntry(
+      "control-margins-axis-pole",
+      VisualSubject.mathematics,
+      "Integrator phase-anchor guard",
+      MarginAnalysis.poleExample,
+      "Show principal phase separately when DC anchoring is unavailable.",
+      keywords:
+          "frequency response gain phase margins crossover argument principle",
+    ),
+    VisualModelEntry(
       "control-resonance-rc",
       VisualSubject.mathematics,
       "RC half-power cutoff",

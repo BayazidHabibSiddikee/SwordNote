@@ -152,7 +152,9 @@ class SavedStudyEntry {
             final s = e.frequencyResponse!;
             return exp(
               SavedStudySubject.mathematics,
-              FrequencyResponseStudy.isResonanceRequest(e.source)
+              FrequencyResponseStudy.isMarginRequest(e.source)
+                  ? 'Gain and phase margins'
+                  : FrequencyResponseStudy.isResonanceRequest(e.source)
                   ? 'Resonance and bandwidth'
                   : FrequencyResponseStudy.isCriterionRequest(e.source)
                   ? 'Nyquist criterion'
