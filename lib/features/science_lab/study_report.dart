@@ -174,6 +174,18 @@ class StudyReport {
         } on FormatException catch (e) {
           lines.add('Crossover analysis unavailable: ${e.message}');
         }
+    } else if (experiment != null && experiment.isSamplingDistribution) {
+      final s = experiment.samplingDistribution!;
+      title = 'Sampling distributions';
+      source = briefExact(experiment.source, 800);
+      lines.addAll([
+        briefExact(s.request, 1200),
+        s.summary,
+        'Population mean: ${briefExact(s.populationMean.toString())}; variance: ${briefExact(s.populationVariance.toString())}',
+        'Sample mean expectation: ${briefExact(s.distributionMean.toString())}; variance: ${briefExact(s.distributionVariance.toString())}; standard error ≈ ${s.standardError}',
+        'Threshold: ${s.threshold}; P(equal)=${briefExact(s.atThreshold.toString())}; P(at most)=${briefExact(s.atMost.toString())}; P(at least)=${briefExact(s.atLeast.toString())}',
+        'Exact finite IID sampling with replacement; no normal approximation or inference about an unknown population.',
+      ]);
     } else if (experiment != null && experiment.isJointProbability) {
       final s = experiment.jointProbability!;
       title = 'Joint probability';

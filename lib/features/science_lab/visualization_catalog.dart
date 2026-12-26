@@ -29,6 +29,7 @@ import 'difference_equation_study.dart';
 import 'unit_circle_study.dart';
 import 'rc_sampling_study.dart';
 import 'joint_probability_study.dart';
+import 'sampling_distribution_study.dart';
 import 'routh_stability_study.dart';
 import 'frequency_response_study.dart';
 import 'nyquist_study.dart';
@@ -618,6 +619,62 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      "stats-sampling-coin",
+      VisualSubject.mathematics,
+      "Two IID fair coin outcomes",
+      SamplingDistributionStudy.coinExample,
+      "Means 0,1/2,1 have masses 1/4,1/2,1/4. E[X̄]=1/2 and Var(X̄)=1/8.",
+      keywords: "sampling distribution IID mean variance convolution standard error cumulative probability",
+    ),
+    VisualModelEntry(
+      "stats-sampling-die",
+      VisualSubject.mathematics,
+      "Sample mean of two fair dice",
+      SamplingDistributionStudy.dieExample,
+      "Six ordered pairs sum to seven, so probability 6/36=1/6. Var(X̄)=35/24.",
+      keywords: "sampling distribution IID mean variance convolution standard error cumulative probability",
+    ),
+    VisualModelEntry(
+      "stats-sampling-weighted",
+      VisualSubject.mathematics,
+      "Weighted IID Bernoulli sample mean",
+      SamplingDistributionStudy.weightedExample,
+      "Exactly two successes: 6×(1/4)²×(3/4)²=27/128. Mean 1/4; variance 3/64.",
+      keywords: "sampling distribution IID mean variance convolution standard error cumulative probability",
+    ),
+    VisualModelEntry(
+      "stats-sampling-rational",
+      VisualSubject.mathematics,
+      "Rational and negative support",
+      SamplingDistributionStudy.rationalExample,
+      "The ordered pairs (−1,2),(2,−1),(1/2,1/2) share mean 1/2, so probability 1/3. Var(X̄)=3/4.",
+      keywords: "sampling distribution IID mean variance convolution standard error cumulative probability",
+    ),
+    VisualModelEntry(
+      "stats-sampling-counts",
+      VisualSubject.mathematics,
+      "Sampling with replacement from a count population",
+      SamplingDistributionStudy.countsExample,
+      "Two 20s and one 10: 3×(3/4)²×(1/4)=27/64. Population variance 75/4, sample mean variance 25/4.",
+      keywords: "sampling distribution IID mean variance convolution standard error cumulative probability",
+    ),
+    VisualModelEntry(
+      "stats-sampling-gap",
+      VisualSubject.mathematics,
+      "Nonattainable mean threshold",
+      SamplingDistributionStudy.gapExample,
+      "The threshold is not attainable, so equality probability 0. P(X̄≤1/4)=1/4 (mean zero only). P(X̄≥1/4)=3/4.",
+      keywords: "sampling distribution IID mean variance convolution standard error cumulative probability",
+    ),
+    VisualModelEntry(
+      "stats-sampling-constant",
+      VisualSubject.mathematics,
+      "Degenerate distribution",
+      SamplingDistributionStudy.constantExample,
+      "The sample mean is always 5, with mass 1 and variance 0. Increasing sample size does not create a normal distribution.",
+      keywords: "sampling distribution IID mean variance convolution standard error cumulative probability",
     ),
     VisualModelEntry(
       "stats-joint-independent",

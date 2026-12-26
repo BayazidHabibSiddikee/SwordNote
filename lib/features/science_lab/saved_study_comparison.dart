@@ -263,6 +263,28 @@ class StudyMetricSet {
         'Same exact angular frequency. Principal phase differences may wrap; undefined and infinite values are not finite comparison metrics.',
       );
     }
+    if (e.isSamplingDistribution) {
+      final s = e.samplingDistribution!;
+      output(
+        'mean',
+        'Mean of sample mean',
+        probabilityNumber(s.distributionMean),
+      );
+      output(
+        'variance',
+        'Sample mean variance',
+        probabilityNumber(s.distributionVariance),
+      );
+      output(
+        'atMost',
+        'P(sample mean ≤ threshold)',
+        probabilityNumber(s.atMost),
+      );
+      return finish(
+        ['samplingDistribution', s.threshold.toString()],
+        'Same exact threshold; sample sizes and population distributions may differ. Exact inputs and IID model retained.',
+      );
+    }
     if (e.isJointProbability) {
       final s = e.jointProbability!;
       double? finite(double v) => v.isFinite ? v : null;

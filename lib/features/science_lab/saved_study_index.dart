@@ -165,6 +165,15 @@ class SavedStudyEntry {
               extra: s.request,
             );
           }
+          if (e.isSamplingDistribution) {
+            final s = e.samplingDistribution!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Sampling distributions',
+              s.summary,
+              extra: s.request,
+            );
+          }
           if (e.isJointProbability) {
             final s = e.jointProbability!;
             return exp(

@@ -47,6 +47,7 @@ import 'package:swordnote/features/science_lab/difference_equation_screen.dart';
 import 'package:swordnote/features/science_lab/unit_circle_screen.dart';
 import 'package:swordnote/features/science_lab/rc_sampling_screen.dart';
 import 'package:swordnote/features/science_lab/joint_probability_screen.dart';
+import 'package:swordnote/features/science_lab/sampling_distribution_screen.dart';
 import 'package:swordnote/features/science_lab/visual_study_library_screen.dart';
 import 'package:swordnote/features/science_lab/visualization_catalog.dart';
 import 'package:swordnote/features/science_lab/wave_superposition_screen.dart';
@@ -105,6 +106,13 @@ Type expectedScreen(String id) => switch (id) {
   'vector-high-dimensional' => VectorStudyScreen,
   'vector-span' || 'vector-dependent' => VectorSpanScreen,
   'matrix-product' || 'matrix-transform' => MatrixStudyScreen,
+  'stats-sampling-coin' ||
+  'stats-sampling-die' ||
+  'stats-sampling-weighted' ||
+  'stats-sampling-rational' ||
+  'stats-sampling-counts' ||
+  'stats-sampling-gap' ||
+  'stats-sampling-constant' => SamplingDistributionScreen,
   'stats-joint-independent' ||
   'stats-joint-positive' ||
   'stats-joint-negative' ||
@@ -353,6 +361,7 @@ void main() {
     'control-nyquist-critical',
     'control-criterion-canceled',
     'control-resonance-notch',
+    'stats-sampling-die',
     'stats-joint-uncorrelated',
     'control-sampling-outside',
     'control-schur-repeated',
