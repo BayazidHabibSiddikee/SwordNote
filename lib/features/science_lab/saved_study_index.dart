@@ -165,6 +165,15 @@ class SavedStudyEntry {
               extra: s.request,
             );
           }
+          if (e.isZTransform) {
+            final s = e.zTransform!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Z-transform',
+              s.summary,
+              extra: s.request,
+            );
+          }
           if (e.isLocusGeometry) {
             final s = e.locusGeometry!;
             return exp(

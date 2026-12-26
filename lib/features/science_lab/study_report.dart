@@ -11,6 +11,7 @@ import 'vector_study.dart';
 import 'matrix_elimination.dart';
 import 'frequency_crossover_study.dart';
 import 'frequency_response_study.dart';
+import 'z_transform_study.dart';
 import 'nyquist_study.dart';
 import 'nyquist_criterion_study.dart';
 import 'vector_span_study.dart';
@@ -172,6 +173,22 @@ class StudyReport {
         } on FormatException catch (e) {
           lines.add('Crossover analysis unavailable: ${e.message}');
         }
+    } else if (experiment != null && experiment.isZTransform) {
+      final s = experiment.zTransform!;
+      title = 'Z-transform';
+      source = briefExact(experiment.source, 800);
+      lines.addAll([
+        s.request,
+        s.summary,
+        briefExact(s.formula, 1200),
+        'ROC: ${s.rocLabel}; unit circle included: ${s.unitCircleIncluded}',
+        'Selected x[${s.index}] = ${briefExact(s.selected.toString())}',
+        'Probe: ${exactComplexText(s.z)}; ${s.inRoc ? briefExact(exactComplexText(s.probeValue)) : "outside ROC; transform undefined"}',
+        'Window sum: ${briefExact(exactComplexText(s.partial))}',
+        if (s.omitted != null)
+          'Omitted contribution: ${briefExact(exactComplexText(s.omitted))}',
+        'Exact sums and convergence criteria for finite or one-sided geometric sequences; finite sample plots are not convergence evidence.',
+      ]);
     } else if (experiment != null && experiment.isLocusGeometry) {
       final s = experiment.locusGeometry!;
       title = 'Root-locus geometry';

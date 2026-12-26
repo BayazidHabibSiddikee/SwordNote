@@ -24,6 +24,7 @@ import 'step_performance_study.dart';
 import 'block_algebra_study.dart';
 import 'root_locus_study.dart';
 import 'locus_geometry_study.dart';
+import 'z_transform_study.dart';
 import 'routh_stability_study.dart';
 import 'frequency_response_study.dart';
 import 'nyquist_study.dart';
@@ -613,6 +614,54 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      "control-z-finite",
+      VisualSubject.mathematics,
+      "Finite bilateral sequence",
+      ZTransformStudy.finiteExample,
+      "X(z)=z+2+3/z, defined at finite z≠0. At z=2, X=11/2.",
+      keywords: "discrete sequence z transform convergence bilateral geometric complex probe",
+    ),
+    VisualModelEntry(
+      "control-z-right",
+      VisualSubject.mathematics,
+      "Right-sided decaying geometric sequence",
+      ZTransformStudy.rightExample,
+      "X(z)=z/(z−1/2) for |z|>1/2; X(2)=4/3. x[3]=1/8.",
+      keywords: "discrete sequence z transform convergence bilateral geometric complex probe",
+    ),
+    VisualModelEntry(
+      "control-z-left",
+      VisualSubject.mathematics,
+      "Same rational formula, different region",
+      ZTransformStudy.leftExample,
+      "X(z)=z/(z−1/2) for |z|<1/2, including zero. At z=1/4 the transform is −1. The same rational expression has a different sequence and ROC.",
+      keywords: "discrete sequence z transform convergence bilateral geometric complex probe",
+    ),
+    VisualModelEntry(
+      "control-z-outside",
+      VisualSubject.mathematics,
+      "Finite sum outside the ROC",
+      ZTransformStudy.outsideExample,
+      "Ratio a/z=2, so its infinite sum diverges even though a finite window sum exists. The rational value outside ROC is not the convergent transform.",
+      keywords: "discrete sequence z transform convergence bilateral geometric complex probe",
+    ),
+    VisualModelEntry(
+      "control-z-complex",
+      VisualSubject.mathematics,
+      "Complex probe with alternating sequence",
+      ZTransformStudy.complexExample,
+      "X(i)=i/(i+1/2)=4/5+2i/5. The probe is in |z|>1/2. x[3]=−1/8.",
+      keywords: "discrete sequence z transform convergence bilateral geometric complex probe",
+    ),
+    VisualModelEntry(
+      "control-z-delay",
+      VisualSubject.mathematics,
+      "Shifted left sequence and excluded origin",
+      ZTransformStudy.delayExample,
+      "X(z)=−z^(−1)/(z−2); 0<|z|<2. The nonzero sample x[1]=1/2 introduces an origin pole, even though the inner disk is otherwise included.",
+      keywords: "discrete sequence z transform convergence bilateral geometric complex probe",
     ),
     VisualModelEntry(
       "control-locus-geometry-quadratic",

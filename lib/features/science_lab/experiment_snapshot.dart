@@ -32,6 +32,7 @@ import 'step_performance_study.dart';
 import 'block_algebra_study.dart';
 import 'root_locus_study.dart';
 import 'locus_geometry_study.dart';
+import 'z_transform_study.dart';
 import 'routh_stability_study.dart';
 import 'frequency_response_study.dart';
 import 'nyquist_criterion_study.dart';
@@ -72,6 +73,7 @@ class ExperimentSnapshot {
     this.frequencyResponse,
     this.rootLocus,
     this.locusGeometry,
+    this.zTransform,
     this.routhStability,
     this.probe,
     this.gasAxis,
@@ -120,6 +122,7 @@ class ExperimentSnapshot {
   final FrequencyResponseStudy? frequencyResponse;
   final RootLocusStudy? rootLocus;
   final LocusGeometryStudy? locusGeometry;
+  final ZTransformStudy? zTransform;
   final RouthStabilityStudy? routhStability;
   final double? probe;
   final GasAxis? gasAxis;
@@ -155,6 +158,7 @@ class ExperimentSnapshot {
   bool get isStepPerformance => stepPerformance != null;
   bool get isBlockAlgebra => blockAlgebra != null;
   bool get isFrequencyResponse => frequencyResponse != null;
+  bool get isZTransform => zTransform != null;
   bool get isLocusGeometry => locusGeometry != null;
   bool get isRootLocus => rootLocus != null;
   bool get isRouthStability => routhStability != null;
@@ -167,6 +171,13 @@ class ExperimentSnapshot {
     required FrequencyResponseStudy study,
   }) => ExperimentSnapshot.decode(
     ExperimentSnapshot._(source: source, frequencyResponse: study).encode(),
+  );
+
+  factory ExperimentSnapshot.zTransform({
+    required String source,
+    required ZTransformStudy study,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, zTransform: study).encode(),
   );
 
   factory ExperimentSnapshot.locusGeometry({
@@ -414,7 +425,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isLocusGeometry
+    'worksheet': isZTransform
+        ? 'zTransform'
+        : isLocusGeometry
         ? 'locusGeometry'
         : isRootLocus
         ? 'rootLocus'
@@ -478,7 +491,9 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isLocusGeometry) ...{
+    if (isZTransform) ...{
+      'zTransform': zTransform!.request,
+    } else if (isLocusGeometry) ...{
       'geometryLocus': locusGeometry!.request,
     } else if (isRootLocus) ...{
       'locus': rootLocus!.request,
@@ -654,6 +669,7 @@ class ExperimentSnapshot {
         worksheet != 'stepPerformance' &&
         worksheet != 'blockAlgebra' &&
         worksheet != 'frequencyResponse' &&
+        worksheet != 'zTransform' &&
         worksheet != 'locusGeometry' &&
         worksheet != 'rootLocus' &&
         worksheet != 'routhStability')
@@ -663,7 +679,9 @@ class ExperimentSnapshot {
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'locusGeometry') ...{
+      if (worksheet == 'zTransform') ...{
+        'zTransform',
+      } else if (worksheet == 'locusGeometry') ...{
         'geometryLocus',
       } else if (worksheet == 'rootLocus') ...{
         'locus',
@@ -802,7 +820,9 @@ class ExperimentSnapshot {
     if (source is! String) invalid();
     final csv = worksheet == 'data' && data.containsKey('csvHeader');
     if (source.length >
-        (worksheet == 'locusGeometry'
+        (worksheet == 'zTransform'
+            ? ZTransformStudy.maxSourceLength
+            : worksheet == 'locusGeometry'
             ? LocusGeometryStudy.maxSourceLength
             : worksheet == 'rootLocus'
             ? RootLocusStudy.maxSourceLength
@@ -837,6 +857,14 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'zTransform') {
+      ZTransformStudy.parse(source);
+      final raw = data['zTransform'];
+      if (raw is! String) invalid();
+      final study = ZTransformStudy.parse(raw);
+      if (study.request != raw) invalid();
+      return ExperimentSnapshot._(source: source, zTransform: study);
+    }
     if (worksheet == 'locusGeometry') {
       LocusGeometryStudy.parse(source);
       final raw = data['geometryLocus'];

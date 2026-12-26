@@ -1,5 +1,6 @@
 import 'nyquist_criterion_study.dart';
 import 'frequency_response_study.dart';
+import 'z_transform_study.dart';
 import 'frequency_crossover_study.dart';
 
 import 'dart:convert';
@@ -259,6 +260,25 @@ class StudyMetricSet {
       return finish(
         ['frequencyResponse', s.probe.toString()],
         'Same exact angular frequency. Principal phase differences may wrap; undefined and infinite values are not finite comparison metrics.',
+      );
+    }
+    if (e.isZTransform) {
+      final s = e.zTransform!, p = s.probeValue;
+      double? finite(double v) => v.isFinite ? v : null;
+      output('sample', 'Selected sample', finite(zNumber(s.selected)));
+      output(
+        'real',
+        'Real part of transform',
+        p == null ? null : finite(zNumber(p.real)),
+      );
+      output(
+        'imaginary',
+        'Imaginary part of transform',
+        p == null ? null : finite(zNumber(p.imaginary)),
+      );
+      return finish(
+        ['zTransform', s.index, s.z.real.toString(), s.z.imaginary.toString()],
+        'Same index and exact complex probe; transform metrics are withheld outside the ROC.',
       );
     }
     if (e.isLocusGeometry) {

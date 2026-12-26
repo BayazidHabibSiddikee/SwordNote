@@ -39,7 +39,7 @@ The worksheets below are original examples, not imported textbook exercises.
    pole trajectories as a mathematical parameter varies, asymptotes and
    breakaway conditions; PI/PD/PID and lead/lag concepts, saturation as
    a classroom nonlinear model, comparisons and student hints.
-7. **Digital control mathematics.** z-transform, discrete dynamics,
+7. **Stage 120: bilateral z-transform and discrete sequences.** See Z_TRANSFORM_MATHEMATICS.md. Next: difference equations and discrete stability mathematics. z-transform, discrete dynamics,
    sampling/aliasing, difference equations, discretized classroom
    transfer functions and Schur/Jury tests.
 8. **State-space extension.** A/B/C/D dimensions, forced versus
