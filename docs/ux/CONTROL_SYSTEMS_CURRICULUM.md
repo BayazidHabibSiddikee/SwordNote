@@ -34,7 +34,7 @@ The worksheets below are original examples, not imported textbook exercises.
    exact block algebra, characteristic equations and Routh–Hurwitz table including
    zero first-column/all-zero row cases, continuous/discrete boundary
    conditions. Scope: mathematical textbook examples.
-5. **Stages 112–113 implement complex frequency response, Bode magnitude/phase, and exact crossover classification.** See BODE_FREQUENCY_MATHEMATICS.md and FREQUENCY_CROSSOVER_MATHEMATICS.md. Stage 114 adds conjugate Nyquist compact frequency loci and exact critical-point hits (NYQUIST_COMPLEX_RESPONSE_MATHEMATICS.md). Stage 115 adds the exact algebraic Nyquist criterion with open/characteristic root counts and explicit contour limitations (NYQUIST_CRITERION_MATHEMATICS.md). Next: resonance/bandwidth and carefully qualified margin concepts.
+5. **Stages 112–113 implement complex frequency response, Bode magnitude/phase, and exact crossover classification.** See BODE_FREQUENCY_MATHEMATICS.md and FREQUENCY_CROSSOVER_MATHEMATICS.md. Stage 114 adds conjugate Nyquist compact frequency loci and exact critical-point hits (NYQUIST_COMPLEX_RESPONSE_MATHEMATICS.md). Stage 115 adds the exact algebraic Nyquist criterion with open/characteristic root counts and explicit contour limitations (NYQUIST_CRITERION_MATHEMATICS.md). Stage 116 adds exact frequency extrema and DC-relative half-power bandwidth (RESONANCE_BANDWIDTH_MATHEMATICS.md). Next: carefully qualified margin concepts.
 6. **Root locus and classical compensation.** Bounded rational examples,
    pole trajectories as a mathematical parameter varies, asymptotes and
    breakaway conditions; PI/PD/PID and lead/lag concepts, saturation as

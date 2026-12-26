@@ -7,6 +7,7 @@ import 'experiment_snapshot.dart';
 import 'frequency_response_study.dart';
 import 'frequency_crossover_study.dart';
 import 'nyquist_screen.dart';
+import 'resonance_screen.dart';
 
 String _display(double? v) {
   if (v == null) return 'undefined';
@@ -215,6 +216,22 @@ class _FrequencyResponseScreenState extends State<FrequencyResponseScreen> {
               '121 log-spaced samples. Exact pole/zero interval detection prevents joining across singularities. Principal phase wraps at ±180°; sampled unwrapping restarts after gaps and may miss rapid between-sample rotation. Curves are approximate, not a crossover or stability-margin certificate.',
             ),
             const SizedBox(height: 16),
+            OutlinedButton.icon(
+              key: const ValueKey('open-resonance'),
+              icon: const Icon(Icons.show_chart),
+              label: const Text('Explore resonance and bandwidth'),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ResonanceScreen(
+                      source: s.request.replaceFirst('Bode:', 'Resonance:'),
+                      initial: s,
+                      onSave: widget.onSave,
+                    ),
+                  ),
+                );
+              },
+            ),
             OutlinedButton.icon(
               key: const ValueKey('open-nyquist'),
               icon: const Icon(Icons.show_chart),

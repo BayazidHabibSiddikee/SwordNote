@@ -18,9 +18,15 @@ enum BlockConnection {
 /// Euclidean GCD retain exact canonical decimal coefficients, not a
 /// numerical root cancellation tolerance.
 class BlockPolynomial {
-  factory BlockPolynomial(Iterable<SpanFraction> input) {
+  factory BlockPolynomial(Iterable<SpanFraction> input) =>
+      BlockPolynomial._bounded(input, 8);
+
+  /// Extended bound for internal products such as magnitude derivatives.
+  factory BlockPolynomial.extended(Iterable<SpanFraction> input) =>
+      BlockPolynomial._bounded(input, 16);
+  factory BlockPolynomial._bounded(Iterable<SpanFraction> input, int limit) {
     final values = input.toList();
-    if (values.isEmpty || values.length > 9)
+    if (values.isEmpty || values.length > limit + 1)
       throw const FormatException(
         'Polynomial order exceeds the bounded worksheet.',
       );
@@ -28,9 +34,14 @@ class BlockPolynomial {
     while (start < values.length - 1 && values[start].isZero) {
       start++;
     }
-    return BlockPolynomial._(List.unmodifiable(values.skip(start)));
+    return BlockPolynomial._(List.unmodifiable(values.skip(start)), limit);
   }
-  const BlockPolynomial._(this.coefficients);
+  const BlockPolynomial._(this.coefficients, this._limit);
+  final int _limit;
+  BlockPolynomial withCoefficients(Iterable<SpanFraction> values) =>
+      BlockPolynomial._bounded(values, _limit);
+  int _combinedLimit(BlockPolynomial other) =>
+      _limit > other._limit ? _limit : other._limit;
   final List<SpanFraction> coefficients;
   static final zero = BlockPolynomial([SpanFraction.zero]);
   static final one = BlockPolynomial([SpanFraction.one]);
@@ -48,7 +59,7 @@ class BlockPolynomial {
   }
 
   BlockPolynomial scale(SpanFraction k) =>
-      BlockPolynomial(coefficients.map((v) => v * k));
+      withCoefficients(coefficients.map((v) => v * k));
   BlockPolynomial get monic => isZero ? this : scale(SpanFraction.one / lead);
   BlockPolynomial operator +(BlockPolynomial b) {
     final n = coefficients.length > b.coefficients.length
@@ -56,8 +67,9 @@ class BlockPolynomial {
         : b.coefficients.length;
     SpanFraction get(List<SpanFraction> a, int i) =>
         i < n - a.length ? SpanFraction.zero : a[i - (n - a.length)];
-    return BlockPolynomial(
+    return BlockPolynomial._bounded(
       List.generate(n, (i) => get(coefficients, i) + get(b.coefficients, i)),
+      _combinedLimit(b),
     );
   }
 
@@ -65,15 +77,18 @@ class BlockPolynomial {
       this + b.scale(SpanFraction.zero - SpanFraction.one);
   BlockPolynomial operator *(BlockPolynomial b) {
     if (isZero || b.isZero) return zero;
-    if (degree + b.degree > 8)
-      throw const FormatException('Combined polynomial order exceeds eight.');
+    final limit = _combinedLimit(b);
+    if (degree + b.degree > limit)
+      throw const FormatException(
+        'Combined polynomial order exceeds the bounded worksheet.',
+      );
     final c = List.filled(degree + b.degree + 1, SpanFraction.zero);
     for (var i = 0; i < coefficients.length; i++) {
       for (var j = 0; j < b.coefficients.length; j++) {
         c[i + j] = c[i + j] + coefficients[i] * b.coefficients[j];
       }
     }
-    return BlockPolynomial(c);
+    return BlockPolynomial._bounded(c, limit);
   }
 
   ({BlockPolynomial quotient, BlockPolynomial remainder}) divide(
@@ -91,12 +106,19 @@ class BlockPolynomial {
       q[q.length - 1 - shift] = k;
       final next =
           rem -
-          b * BlockPolynomial([k, ...List.filled(shift, SpanFraction.zero)]);
+          b *
+              BlockPolynomial._bounded([
+                k,
+                ...List.filled(shift, SpanFraction.zero),
+              ], _combinedLimit(b));
       if (!next.isZero && next.degree >= before)
         throw const FormatException('Exact polynomial reduction failed.');
       rem = next;
     }
-    return (quotient: BlockPolynomial(q), remainder: rem);
+    return (
+      quotient: BlockPolynomial._bounded(q, _combinedLimit(b)),
+      remainder: rem,
+    );
   }
 
   BlockPolynomial exactDivide(BlockPolynomial b) {

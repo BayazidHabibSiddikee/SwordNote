@@ -9,7 +9,7 @@ final _t = BlockPolynomial([SpanFraction.one, SpanFraction.zero]);
 int _cmp(SpanFraction a, SpanFraction b) => (a.n * b.d).compareTo(b.n * a.d);
 BlockPolynomial _derivative(BlockPolynomial p) => p.degree == 0
     ? BlockPolynomial.zero
-    : BlockPolynomial(
+    : p.withCoefficients(
         List.generate(
           p.degree,
           (i) =>
@@ -47,7 +47,7 @@ class CrossoverInterval {
   final SpanFraction lower, upper;
   bool get exact => lower == upper;
   SpanFraction get midpoint => (lower + upper) / _two;
-  double get omega => math.sqrt(FrequencyResponseStudy.number(midpoint));
+  double get omega => math.exp(.5 * ComplexFraction.logAbs(midpoint));
   String get label => exact ? 't = $lower' : '$lower < t < $upper';
 }
 
@@ -378,5 +378,247 @@ class CriticalFrequencyAnalysis {
       ),
       dcHit,
     );
+  }
+}
+
+enum FrequencyExtremumKind { peak, minimum, stationary }
+
+class FrequencyExtremum {
+  const FrequencyExtremum(
+    this.interval,
+    this.kind,
+    this.originalUndefined,
+    this.zeroNotch,
+    this.gainDb,
+  );
+  final CrossoverInterval interval;
+  final FrequencyExtremumKind kind;
+  final bool originalUndefined, zeroNotch;
+  final double? gainDb;
+}
+
+class HalfPowerPoint {
+  const HalfPowerPoint(this.interval, this.direction, this.originalUndefined);
+  final CrossoverInterval interval;
+  final CrossoverDirection direction;
+  final bool originalUndefined;
+}
+
+enum BandwidthStatus { finite, undefinedDc, poleInterrupts, noFiniteCutoff }
+
+/// Resonance of a generic proper reduced rational function, not a feedback
+/// or physical-system stability inference. Exact extrema and cutoff
+/// classification use t=ω², not sampled plot slopes.
+class ResonanceAnalysis {
+  ResonanceAnalysis._({
+    required this.a,
+    required this.b,
+    required this.stationaryPolynomial,
+    required this.halfPowerPolynomial,
+    required this.dcSquared,
+    required this.infinitySquared,
+    required this.flat,
+    required this.poles,
+    required this.dcPole,
+    required this.globalStationaryCount,
+    required this.extrema,
+    required this.globalHalfPowerCount,
+    required this.halfPower,
+    required this.bandwidthStatus,
+    required this.bandwidth,
+  });
+  final BlockPolynomial a, b, stationaryPolynomial;
+  final BlockPolynomial? halfPowerPolynomial;
+  final SpanFraction? dcSquared;
+  final SpanFraction infinitySquared;
+  final bool flat, dcPole;
+  final int poles;
+  final int? globalStationaryCount, globalHalfPowerCount;
+  final List<FrequencyExtremum> extrema;
+  final List<HalfPowerPoint> halfPower;
+  final BandwidthStatus bandwidthStatus;
+  final HalfPowerPoint? bandwidth;
+  bool get unboundedGain => dcPole || poles > 0;
+  static double db(SpanFraction magnitudeSquared) =>
+      10 * ComplexFraction.logAbs(magnitudeSquared) / math.ln10;
+  static const rcExample =
+      'Resonance: [1]/[0.1,1]; min=0.1; max=1000; probe=10';
+  static const peakExample =
+      'Resonance: [10]/[1,2,10]; min=0.1; max=10; probe=1';
+  static const allPassExample =
+      'Resonance: [-1,1]/[1,1]; min=0.01; max=100; probe=1';
+  static const zeroDcExample =
+      'Resonance: [1,0]/[1,1]; min=0.01; max=100; probe=1';
+  static const poleExample = 'Resonance: [1]/[1,0,2]; min=0.1; max=10; probe=1';
+  static const tangentExample =
+      'Resonance: [1,2,1]/[-1,2,1]; min=0.1; max=10; probe=1';
+  static const bandGapExample =
+      'Resonance: [1,0,4]/[1,2,4]; min=0.1; max=20; probe=1';
+
+  factory ResonanceAnalysis.compute(FrequencyResponseStudy s) {
+    // Norm-squared polynomials have degree ≤8; A'B−AB' can reach 15.
+    // Only these internal polynomials use the explicit wider order bound.
+    final a = BlockPolynomial.extended(
+          _norm(_parts(s.reducedNumerator)).coefficients,
+        ),
+        b = BlockPolynomial.extended(
+          _norm(_parts(s.reducedDenominator)).coefficients,
+        );
+    final a0 = a.at(SpanFraction.zero), b0 = b.at(SpanFraction.zero);
+    final dc = b0.isZero ? null : a0 / b0;
+    final infinity = a.isZero || a.degree < b.degree
+        ? SpanFraction.zero
+        : a.lead / b.lead;
+    final stationary = _derivative(a) * b - a * _derivative(b);
+    final poleRoots = _Sturm(b), positivePoles = poleRoots.positiveCount;
+    final lo = s.minimum * s.minimum, hi = s.maximum * s.maximum;
+    final originalParts = _parts(s.denominator);
+    final originalSingular = BlockPolynomial.gcd(
+      originalParts.even,
+      originalParts.odd,
+    );
+    _Sturm sharedRoots(BlockPolynomial p, BlockPolynomial other) =>
+        _Sturm(BlockPolynomial.gcd(_squareFree(p), other));
+    bool hasRoot(_Sturm r, CrossoverInterval i) =>
+        r.closed(i.lower, i.upper) > 0;
+    final extrema = <FrequencyExtremum>[];
+    int? stationaryCount;
+    if (!stationary.isZero) {
+      final sq = _squareFree(stationary);
+      // Poles may appear as roots of the formal derivative numerator. Remove
+      // every such distinct root before locating finite stationary points.
+      final valid = sq.exactDivide(BlockPolynomial.gcd(sq, b));
+      final roots = _Sturm(valid),
+          cancellations = sharedRoots(valid, originalSingular),
+          notches = sharedRoots(valid, a);
+      stationaryCount = roots.positiveCount;
+      for (final i in roots.isolate(lo, hi, avoid: poleRoots)) {
+        final kind = _direction(stationary, i);
+        final zero = hasRoot(notches, i), value = b.at(i.midpoint);
+        double? gain;
+        if (zero) {
+          gain = double.negativeInfinity;
+        } else if (!value.isZero) {
+          try {
+            final estimate = a.at(i.midpoint) / value;
+            if (!estimate.n.isNegative && !estimate.isZero) gain = db(estimate);
+          } on FormatException {
+            /* keep exact root */
+          }
+        }
+        extrema.add(
+          FrequencyExtremum(
+            i,
+            kind == CrossoverDirection.falling
+                ? FrequencyExtremumKind.peak
+                : kind == CrossoverDirection.rising
+                ? FrequencyExtremumKind.minimum
+                : FrequencyExtremumKind.stationary,
+            hasRoot(cancellations, i),
+            zero,
+            gain,
+          ),
+        );
+      }
+    }
+    BlockPolynomial? halfEq;
+    int? count;
+    final half = <HalfPowerPoint>[];
+    HalfPowerPoint? bandwidth;
+    var status = BandwidthStatus.undefinedDc;
+    if (dc != null && !dc.isZero) {
+      halfEq = a.scale(_two * b0) - b.scale(a0);
+      final roots = _Sturm(halfEq),
+          cancel = sharedRoots(halfEq, originalSingular);
+      count = roots.positiveCount;
+      HalfPowerPoint point(CrossoverInterval i) =>
+          HalfPowerPoint(i, _direction(halfEq!, i), hasRoot(cancel, i));
+      for (final i in roots.isolate(lo, hi, avoid: poleRoots)) {
+        half.add(point(i));
+      }
+      // A Cauchy bound is strictly larger than every positive real root.
+      // Isolate globally to identify an endpoint even outside the plot.
+      final bound = _strictRootBound(roots.polynomial);
+      final global = roots
+          .isolate(SpanFraction.zero, bound, avoid: poleRoots)
+          .where((i) => !i.upper.isZero)
+          .toList();
+      if (global.length != count)
+        throw const FormatException(
+          "Global half-power count exceeds isolation bound.",
+        );
+      HalfPowerPoint? falling;
+      for (final i in global) {
+        final p = point(i);
+        if (p.direction == CrossoverDirection.falling) {
+          falling = p;
+          break;
+        }
+      }
+      if (falling != null &&
+          poleRoots.openClosed(SpanFraction.zero, falling.interval.upper) ==
+              0) {
+        status = BandwidthStatus.finite;
+        bandwidth = falling;
+      } else if (positivePoles > 0) {
+        status = BandwidthStatus.poleInterrupts;
+      } else {
+        status = BandwidthStatus.noFiniteCutoff;
+      }
+    }
+    return ResonanceAnalysis._(
+      a: a,
+      b: b,
+      stationaryPolynomial: stationary,
+      halfPowerPolynomial: halfEq,
+      dcSquared: dc,
+      infinitySquared: infinity,
+      flat: stationary.isZero,
+      poles: positivePoles,
+      dcPole: b0.isZero,
+      globalStationaryCount: stationaryCount,
+      extrema: List.unmodifiable(extrema),
+      globalHalfPowerCount: count,
+      halfPower: List.unmodifiable(half),
+      bandwidthStatus: status,
+      bandwidth: bandwidth,
+    );
+  }
+  static SpanFraction _strictRootBound(BlockPolynomial p) {
+    var max = SpanFraction.zero;
+    for (final c in p.coefficients.skip(1)) {
+      final ratio = c / p.lead, abs = SpanFraction(ratio.n.abs(), ratio.d);
+      if (_cmp(abs, max) > 0) max = abs;
+    }
+    return max + _two;
+  }
+
+  static CrossoverDirection _direction(BlockPolynomial p, CrossoverInterval i) {
+    int before, after;
+    if (i.exact) {
+      var d = p, multiplicity = 0;
+      while (d.at(i.lower).isZero && !d.isZero) {
+        d = _derivative(d);
+        multiplicity++;
+      }
+      if (d.isZero)
+        throw const FormatException('Could not classify a stationary root.');
+      after = d.at(i.lower).n.sign;
+      before = multiplicity.isEven ? after : -after;
+    } else {
+      before = p.at(i.lower).n.sign;
+      after = p.at(i.upper).n.sign;
+      if (before == 0 || after == 0)
+        throw const FormatException(
+          'Could not classify signs at isolated root.',
+        );
+    }
+    return before == after
+        ? (after > 0
+              ? CrossoverDirection.touchAbove
+              : CrossoverDirection.touchBelow)
+        : after > 0
+        ? CrossoverDirection.rising
+        : CrossoverDirection.falling;
   }
 }

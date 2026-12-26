@@ -43,10 +43,15 @@ class StudyReport {
       final nyquist = FrequencyResponseStudy.isNyquistRequest(
         experiment.source,
       );
+      final resonance = FrequencyResponseStudy.isResonanceRequest(
+        experiment.source,
+      );
       final criterion = FrequencyResponseStudy.isCriterionRequest(
         experiment.source,
       );
-      title = criterion
+      title = resonance
+          ? 'Resonance and bandwidth'
+          : criterion
           ? 'Nyquist criterion'
           : nyquist
           ? 'Nyquist complex response'
@@ -88,7 +93,22 @@ class StudyReport {
           'Both conjugate frequency branches; no sampled winding or encirclement verdict.',
         );
       }
-      if (criterion) {
+      if (resonance) {
+        try {
+          final a = ResonanceAnalysis.compute(s);
+          lines.addAll([
+            'DC |H|²: ${excerpt(a.dcSquared?.toString() ?? "undefined", 150)}; high-frequency |H|²: ${excerpt(a.infinitySquared.toString(), 150)}',
+            'Strict positive frequency poles: ${a.poles}; DC pole: ${a.dcPole}',
+            'Stationary: ${a.flat ? "flat magnitude" : "${a.extrema.length} in range; ${a.globalStationaryCount} globally"}; half-power: ${a.globalHalfPowerCount ?? "undefined"} globally',
+            'Bandwidth status: ${a.bandwidthStatus.name}${a.bandwidth == null ? "" : "; ω≈${a.bandwidth!.interval.omega.isFinite && a.bandwidth!.interval.omega > 0 ? a.bandwidth!.interval.omega.toStringAsPrecision(10) : "outside numeric display"} rad/s; ${excerpt(a.bandwidth!.interval.label, 150)}"}',
+            for (final p in a.extrema)
+              '${p.kind.name} ω≈${p.interval.omega.toStringAsPrecision(8)} rad/s, gain≈${p.gainDb}dB; ${excerpt(p.interval.label, 100)}',
+            'Half-power reference is the reduced finite nonzero DC magnitude; local extrema and global cutoff are classified algebraically, not from sampled plots.',
+          ]);
+        } on FormatException catch (e) {
+          lines.add('Resonance analysis unavailable: ${e.message}');
+        }
+      } else if (criterion) {
         try {
           final a = NyquistCriterionStudy(s);
           a.verify();

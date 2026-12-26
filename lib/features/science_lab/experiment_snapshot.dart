@@ -33,6 +33,7 @@ import 'block_algebra_study.dart';
 import 'routh_stability_study.dart';
 import 'frequency_response_study.dart';
 import 'nyquist_criterion_study.dart';
+import 'frequency_crossover_study.dart';
 import '../biology/enzyme_study.dart';
 
 /// Source and exact learner inputs only. No recorded outputs or executable code.
@@ -803,6 +804,8 @@ class ExperimentSnapshot {
       final study = FrequencyResponseStudy.parse(raw);
       if (study.request != raw) invalid();
       study.samples;
+      if (FrequencyResponseStudy.isResonanceRequest(source))
+        ResonanceAnalysis.compute(study);
       if (FrequencyResponseStudy.isCriterionRequest(source)) {
         final criterion = NyquistCriterionStudy(study);
         criterion.verify();

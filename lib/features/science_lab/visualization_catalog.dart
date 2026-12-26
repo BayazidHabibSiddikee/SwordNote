@@ -26,6 +26,7 @@ import 'routh_stability_study.dart';
 import 'frequency_response_study.dart';
 import 'nyquist_study.dart';
 import 'nyquist_criterion_study.dart';
+import 'frequency_crossover_study.dart';
 import '../biology/enzyme_study.dart';
 
 enum VisualSubject {
@@ -610,6 +611,62 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      "control-resonance-rc",
+      VisualSubject.mathematics,
+      "RC half-power cutoff",
+      ResonanceAnalysis.rcExample,
+      "Find the first DC-relative half-power cutoff from exact algebra.",
+      keywords: "frequency resonance bandwidth half power cutoff extrema",
+    ),
+    VisualModelEntry(
+      "control-resonance-peak",
+      VisualSubject.mathematics,
+      "Second-order resonance peak",
+      ResonanceAnalysis.peakExample,
+      "Classify an actual local magnitude maximum, not a nearest sample.",
+      keywords: "frequency resonance bandwidth half power cutoff extrema",
+    ),
+    VisualModelEntry(
+      "control-resonance-allpass",
+      VisualSubject.mathematics,
+      "Flat all-pass magnitude",
+      ResonanceAnalysis.allPassExample,
+      "A flat magnitude has no isolated peak and no finite half-power cutoff.",
+      keywords: "frequency resonance bandwidth half power cutoff extrema",
+    ),
+    VisualModelEntry(
+      "control-resonance-zero-dc",
+      VisualSubject.mathematics,
+      "Zero-DC reference",
+      ResonanceAnalysis.zeroDcExample,
+      "A zero DC gain cannot define the usual relative half-power bandwidth.",
+      keywords: "frequency resonance bandwidth half power cutoff extrema",
+    ),
+    VisualModelEntry(
+      "control-resonance-pole",
+      VisualSubject.mathematics,
+      "Pole interrupts the passband",
+      ResonanceAnalysis.poleExample,
+      "A frequency pole prevents a continuous DC-connected passband.",
+      keywords: "frequency resonance bandwidth half power cutoff extrema",
+    ),
+    VisualModelEntry(
+      "control-resonance-notch",
+      VisualSubject.mathematics,
+      "Two half-power crossings",
+      ResonanceAnalysis.bandGapExample,
+      "Find the first downward root and distinguish later recovery.",
+      keywords: "frequency resonance bandwidth half power cutoff extrema",
+    ),
+    VisualModelEntry(
+      "control-resonance-tangent",
+      VisualSubject.mathematics,
+      "Half-power tangency",
+      ResonanceAnalysis.tangentExample,
+      "A touch from above does not terminate a passband.",
+      keywords: "frequency resonance bandwidth half power cutoff extrema",
     ),
     VisualModelEntry(
       "control-criterion-stable",

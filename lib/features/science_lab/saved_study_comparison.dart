@@ -1,5 +1,6 @@
 import 'nyquist_criterion_study.dart';
 import 'frequency_response_study.dart';
+import 'frequency_crossover_study.dart';
 
 import 'dart:convert';
 
@@ -157,6 +158,35 @@ class StudyMetricSet {
       );
     }
     if (e.isFrequencyResponse) {
+      if (FrequencyResponseStudy.isResonanceRequest(e.source)) {
+        try {
+          final a = ResonanceAnalysis.compute(e.frequencyResponse!);
+          output(
+            'stationary',
+            'Global stationary root count',
+            a.globalStationaryCount,
+          );
+          output(
+            'half',
+            'Global half-power root count',
+            a.globalHalfPowerCount,
+          );
+          output(
+            'cutoff',
+            'DC-connected half-power cutoff',
+            (a.bandwidth?.interval.omega ?? 0) > 0
+                ? a.bandwidth!.interval.omega
+                : null,
+            'rad/s',
+          );
+          return finish(
+            ['resonance'],
+            'Exact classifications with approximate root frequencies. Undefined cutoff is not zero or infinity.',
+          );
+        } on FormatException {
+          return null;
+        }
+      }
       if (FrequencyResponseStudy.isCriterionRequest(e.source)) {
         try {
           final a = NyquistCriterionStudy(e.frequencyResponse!);
