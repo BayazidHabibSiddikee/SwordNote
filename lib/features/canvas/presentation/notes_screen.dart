@@ -50,9 +50,8 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Cloud sync failed: $error')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Cloud sync failed: $error')));
       }
     } finally {
       if (mounted) setState(() => _syncing = false);
@@ -87,6 +86,8 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: notes.when(
+            skipLoadingOnRefresh: false,
+            skipLoadingOnReload: false,
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (_, _) => Center(
               child: Column(
@@ -189,9 +190,9 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                                         ? Icons.note_add_outlined
                                         : Icons.search_off,
                                     size: 44,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
                                   ),
                                   const SizedBox(height: 12),
                                   Text(
@@ -238,16 +239,46 @@ class _NoteTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final account = ref.watch(authUserProvider);
+    final owner = account.asData?.value?.id;
+    final preview = account.asData == null || !noteVisibleTo(note, owner)
+        ? null
+        : ref.watch(
+            notebookPreviewProvider((
+              id: note.id,
+              owner: owner,
+              updatedAt: note.updatedAt,
+            )),
+          );
     return Card(
       child: ListTile(
         leading: SizedBox(
           width: 72,
           height: 52,
-          child: note.diagrams.isEmpty
-              ? CustomPaint(painter: _NotePreviewPainter(note.strokes))
-              : _diagramPreview(note.diagrams.first),
+          child:
+              preview?.when(
+                skipLoadingOnRefresh: false,
+                skipLoadingOnReload: false,
+                loading: () => const Icon(
+                  Icons.note_outlined,
+                  semanticLabel: 'Loading notebook preview',
+                ),
+                error: (_, _) => const Icon(
+                  Icons.broken_image_outlined,
+                  semanticLabel: 'Preview unavailable; open notebook',
+                ),
+                data: (value) => value == null || value.limited
+                    ? const Icon(
+                        Icons.note_alt_outlined,
+                        semanticLabel: 'Open notebook to view full canvas',
+                      )
+                    : value.diagram != null
+                    ? _diagramPreview(value.diagram!)
+                    : CustomPaint(painter: _NotePreviewPainter(value.strokes)),
+              ) ??
+              const Icon(Icons.note_outlined),
         ),
-        title: Text(note.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(note.title, maxLines: 2, overflow: TextOverflow.ellipsis),
         subtitle: Text(
           '${noteSubjectLabels(note).join(' · ')} · ${_dateLabel(note.updatedAt, context)} · Saved locally',
           maxLines: 2,
@@ -294,6 +325,7 @@ class _NoteTile extends ConsumerWidget {
     return Image.memory(
       Uint8List.fromList(decoded),
       fit: BoxFit.cover,
+      cacheWidth: 144,
       errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined),
     );
   }

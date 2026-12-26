@@ -2612,6 +2612,8 @@ class _FakeCanvasRepository extends CanvasRepository {
   Future<List<CanvasNote>> listNotesForUser(String userId) async => const [];
 
   @override
+  Future<List<CanvasNote>> listNotebookSummaries({String? ownerId}) => listNotes(ownerId: ownerId);
+  @override
   Future<List<CanvasNote>> listNotes({String? ownerId}) async =>
       savedNote == null ? const [] : [_hydrate(savedNote!)];
 }
@@ -2658,6 +2660,8 @@ class _ListCanvasRepository extends CanvasRepository {
           otherTitle:notes.firstWhere((n)=>n.id==(link.source==id?link.target:link.source)).title,
           relation:link.relation,outgoing:link.source==id),
   ];
+  @override
+  Future<List<CanvasNote>> listNotebookSummaries({String? ownerId}) => listNotes(ownerId: ownerId);
   @override
   Future<List<CanvasNote>> listNotes({String? ownerId}) async => List.of(notes);
   @override

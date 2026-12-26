@@ -19,6 +19,8 @@ class ProjectsRepository extends CanvasRepository {
   links = [];
   bool fail = false;
   @override
+  Future<List<CanvasNote>> listNotebookSummaries({String? ownerId}) => listNotes(ownerId: ownerId);
+  @override
   Future<List<CanvasNote>> listNotes({String? ownerId}) async => notes;
   @override
   Future<List<StudyProject>> listStudyProjects(String? ownerId) async =>

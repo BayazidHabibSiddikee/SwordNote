@@ -129,6 +129,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 ),
                 const SizedBox(height: 20),
                 notes.when(
+                  skipLoadingOnRefresh: false,
+                  skipLoadingOnReload: false,
                   loading: () => const Card(
                     child: Padding(
                       padding: EdgeInsets.all(20),

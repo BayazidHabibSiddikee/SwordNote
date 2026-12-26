@@ -857,6 +857,7 @@ class CanvasRepository {
   }
 
   Future<void> save(CanvasNote note, {bool claimGuest = false}) async {
+    if (note.summaryOnly) throw StateError('Open the full notebook before saving it.');
     await (await database).transaction((tx) async {
       final existing = await tx.query(
         'canvas_notes',
@@ -933,6 +934,60 @@ class CanvasRepository {
     return rows.map(CanvasNote.fromRow).toList(growable: false);
   }
 
+  /// Read-only summaries used by Home, saved notes, projects and revision.
+  /// Cloud sync and editing continue to use full rows.
+  Future<List<CanvasNote>> listNotebookSummaries({String? ownerId}) async {
+    final rows = await (await database).rawQuery(
+      '''
+      SELECT n.id, n.owner_user_id, n.title, n.recognized_text,
+        n.flashcards_json, n.created_at, n.updated_at,
+        '[]' AS strokes_json, '[]' AS elements_json, s.payload AS study_payload
+      FROM canvas_notes n
+      LEFT JOIN note_study_content s ON s.note_id = n.id
+        AND s.owner_scope = CASE WHEN n.owner_user_id IS NULL THEN 'guest'
+          ELSE 'account:' || n.owner_user_id END
+      WHERE n.owner_user_id IS NULL OR n.owner_user_id = ?
+      ORDER BY n.updated_at DESC, n.id ASC
+      ''',
+      [ownerId],
+    );
+    return rows.map((row) => CanvasNote.fromRow(row, summaryOnly: true)).toList(growable: false);
+  }
+
+  /// Only load preview bytes for a visible tile, not the entire collection.
+  /// Large canvas fields deliberately produce a placeholder rather than a
+  /// misleading incomplete thumbnail. The full notebook remains unchanged.
+  Future<({List<CanvasStroke> strokes, CanvasDiagram? diagram, bool limited})?>
+      getNotebookPreview(String id, String? ownerId) async {
+    final rows = await (await database).rawQuery(
+      '''
+      SELECT
+        CASE WHEN length(CAST(strokes_json AS BLOB)) <= 131072 THEN strokes_json ELSE NULL END AS ink,
+        CASE WHEN length(CAST(elements_json AS BLOB)) <= 262144 THEN elements_json ELSE NULL END AS diagrams
+      FROM canvas_notes
+      WHERE id = ? AND (owner_user_id IS NULL OR owner_user_id = ?)
+      LIMIT 1
+      ''',
+      [id, ownerId],
+    );
+    if (rows.isEmpty) return null;
+    final row = rows.single;
+    final ink = row['ink'] as String?;
+    final diagrams = row['diagrams'] as String?;
+    if (ink == null || diagrams == null) {
+      return (strokes: <CanvasStroke>[], diagram: null, limited: true);
+    }
+    final decodedDiagrams = jsonDecode(diagrams) as List;
+    if (decodedDiagrams.isNotEmpty) {
+      return (strokes: <CanvasStroke>[], diagram: CanvasDiagram.fromJson(decodedDiagrams.first as Map<String, dynamic>), limited: false);
+    }
+    return (
+      strokes: (jsonDecode(ink) as List).map((item) => CanvasStroke.fromJson(item as Map<String, dynamic>)).toList(growable: false),
+      diagram: null,
+      limited: false,
+    );
+  }
+
   /// Text-only view for the cross-notebook search. The bounded query never
   /// selects stroke or diagram JSON (including embedded image bytes).
   Future<({List<CanvasNote> notes, int total})> listStudySearchPage(
@@ -965,7 +1020,7 @@ class CanvasRepository {
         ''',
         [ownerId, limit],
       );
-      return (notes: rows.map(CanvasNote.fromRow).toList(growable: false), total: total);
+      return (notes: rows.map((row) => CanvasNote.fromRow(row, summaryOnly: true)).toList(growable: false), total: total);
     });
   }
 

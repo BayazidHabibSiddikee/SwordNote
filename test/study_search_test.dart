@@ -50,6 +50,8 @@ class _Repo extends CanvasRepository {
   bool fail = false;
   Completer<List<StudySource>>? delayed;
   @override
+  Future<List<CanvasNote>> listNotebookSummaries({String? ownerId}) => listNotes(ownerId: ownerId);
+  @override
   Future<List<CanvasNote>> listNotes({String? ownerId}) async {
     scopes.add(ownerId);
     return notes;

@@ -12,11 +12,27 @@ final canvasRepositoryProvider = Provider<CanvasRepository>(
 final savedNotesProvider = FutureProvider.autoDispose<List<CanvasNote>>((
   ref,
 ) async {
-  final owner = ref.watch(authUserProvider).asData?.value?.id;
-  final notes = await ref
-      .watch(canvasRepositoryProvider)
-      .listNotes(ownerId: owner);
+  final account = ref.watch(authUserProvider.future);
+  final repository = ref.watch(canvasRepositoryProvider);
+  final owner = (await account)?.id;
+  final notes = await repository.listNotebookSummaries(ownerId: owner);
   return sortedNotes(
     notes.where((note) => noteVisibleTo(note, owner)).toList(),
   );
 });
+
+typedef NotebookPreviewKey = ({String id, String? owner, DateTime updatedAt});
+typedef NotebookPreview = ({
+  List<CanvasStroke> strokes,
+  CanvasDiagram? diagram,
+  bool limited,
+});
+
+final notebookPreviewProvider = FutureProvider.autoDispose
+    .family<NotebookPreview?, NotebookPreviewKey>((ref, key) async {
+      final account = ref.watch(authUserProvider.future);
+      final repository = ref.watch(canvasRepositoryProvider);
+      final owner = (await account)?.id;
+      if (owner != key.owner) return null;
+      return repository.getNotebookPreview(key.id, owner);
+    });

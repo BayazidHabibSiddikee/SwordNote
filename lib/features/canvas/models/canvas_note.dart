@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+
 import 'study_content.dart';
 
 enum BrushType { pen, pencil, marker, watercolor, airbrush, eraser }
@@ -132,6 +133,8 @@ class CanvasNote {
   final List<CanvasDiagram> diagrams;
   final List<CanvasFlashcard> flashcards;
   final String recognizedText;
+  // Listing projections are read-only; they intentionally omit full canvas data.
+  final bool summaryOnly;
   // Local-only typed content. Intentionally excluded from cloud state and base row writes.
   final StudyContent studyContent;
   final DateTime createdAt;
@@ -145,6 +148,7 @@ class CanvasNote {
     this.diagrams = const [],
     this.flashcards = const [],
     this.recognizedText = '',
+    this.summaryOnly = false,
     this.studyContent = const StudyContent.empty(),
     required this.createdAt,
     required this.updatedAt,
@@ -155,37 +159,45 @@ class CanvasNote {
     return '${DateTime.now().microsecondsSinceEpoch}-$randomSuffix';
   }
 
-  Map<String, Object?> toRow() => {
-    'id': id,
-    'owner_user_id': ownerUserId,
-    'title': title,
-    'strokes_json': jsonEncode(
-      strokes.map((stroke) => stroke.toJson()).toList(),
-    ),
-    'elements_json': jsonEncode(
-      diagrams.map((diagram) => diagram.toJson()).toList(),
-    ),
-    'flashcards_json': jsonEncode(
-      flashcards.map((card) => card.toJson()).toList(),
-    ),
-    'recognized_text': recognizedText,
-    'created_at': createdAt.millisecondsSinceEpoch,
-    'updated_at': updatedAt.millisecondsSinceEpoch,
-  };
+  Map<String, Object?> toRow() {
+    if (summaryOnly)
+      throw StateError('Open the full notebook before saving it.');
+    return {
+      'id': id,
+      'owner_user_id': ownerUserId,
+      'title': title,
+      'strokes_json': jsonEncode(
+        strokes.map((stroke) => stroke.toJson()).toList(),
+      ),
+      'elements_json': jsonEncode(
+        diagrams.map((diagram) => diagram.toJson()).toList(),
+      ),
+      'flashcards_json': jsonEncode(
+        flashcards.map((card) => card.toJson()).toList(),
+      ),
+      'recognized_text': recognizedText,
+      'created_at': createdAt.millisecondsSinceEpoch,
+      'updated_at': updatedAt.millisecondsSinceEpoch,
+    };
+  }
 
-  Map<String, Object?> toCloudRow(String userId) => {
-    'user_id': userId,
-    'note_id': id,
-    'title': title,
-    'state_json': {
-      'strokes': strokes.map((stroke) => stroke.toJson()).toList(),
-      'diagrams': diagrams.map((diagram) => diagram.toJson()).toList(),
-      'flashcards': flashcards.map((card) => card.toJson()).toList(),
-      'recognizedText': recognizedText,
-    },
-    'created_at': createdAt.toUtc().toIso8601String(),
-    'updated_at': updatedAt.toUtc().toIso8601String(),
-  };
+  Map<String, Object?> toCloudRow(String userId) {
+    if (summaryOnly)
+      throw StateError('Open the full notebook before syncing it.');
+    return {
+      'user_id': userId,
+      'note_id': id,
+      'title': title,
+      'state_json': {
+        'strokes': strokes.map((stroke) => stroke.toJson()).toList(),
+        'diagrams': diagrams.map((diagram) => diagram.toJson()).toList(),
+        'flashcards': flashcards.map((card) => card.toJson()).toList(),
+        'recognizedText': recognizedText,
+      },
+      'created_at': createdAt.toUtc().toIso8601String(),
+      'updated_at': updatedAt.toUtc().toIso8601String(),
+    };
+  }
 
   factory CanvasNote.fromCloudRow(Map<String, dynamic> row) {
     final state = row['state_json'];
@@ -200,16 +212,17 @@ class CanvasNote {
       'elements_json': state['diagrams'] ?? const <dynamic>[],
       'flashcards_json': state['flashcards'] ?? const <dynamic>[],
       'recognized_text': state['recognizedText'] ?? '',
-      'created_at': DateTime.parse(
-        row['created_at'] as String,
-      ).millisecondsSinceEpoch,
-      'updated_at': DateTime.parse(
-        row['updated_at'] as String,
-      ).millisecondsSinceEpoch,
+      'created_at': DateTime.parse(row['created_at'] as String)
+          .millisecondsSinceEpoch,
+      'updated_at': DateTime.parse(row['updated_at'] as String)
+          .millisecondsSinceEpoch,
     });
   }
 
-  factory CanvasNote.fromRow(Map<String, Object?> row) {
+  factory CanvasNote.fromRow(
+    Map<String, Object?> row, {
+    bool summaryOnly = false,
+  }) {
     final decodedStrokes = row['strokes_json'];
     final List<dynamic> strokesJson = decodedStrokes is String
         ? (jsonDecode(decodedStrokes) as List<dynamic>)
@@ -228,6 +241,7 @@ class CanvasNote {
         : decodedFlashcards as List<dynamic>;
     return CanvasNote(
       id: row['id'] as String,
+      summaryOnly: summaryOnly,
       ownerUserId: row['owner_user_id'] as String?,
       title: row['title'] as String,
       strokes: strokesJson
