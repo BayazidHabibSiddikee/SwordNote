@@ -40,7 +40,7 @@ class DataCsvImport {
     if (rows.length < (hasHeader ? 3 : 2))
       throw const FormatException('Enter at least two complete data rows.');
     String xLabel = '', yLabel = '';
-    final tokens = <String>[];
+    final tokens = <String>[], originalTokens = <({String x, String y})>[];
     for (var i = 0; i < rows.length; i++) {
       final line = i + 1;
       final cells = _cells(rows[i], line);
@@ -73,8 +73,11 @@ class DataCsvImport {
       }
       // Tokens are validated, not evaluated as formulas or silently rounded.
       // Normalize decimal tokens to shortest round-trip representation.
+      originalTokens.add((x: cells[0], y: cells[1]));
       tokens.add('(${double.parse(cells[0])},${double.parse(cells[1])})');
     }
+    // Validate exact lexical identities before converting to binary64 labels.
+    DataStudy.validateCoordinatePrecision(originalTokens);
     final pairs = 'Data: ${tokens.join(',')}';
     if (pairs.length > 4096)
       throw const FormatException(

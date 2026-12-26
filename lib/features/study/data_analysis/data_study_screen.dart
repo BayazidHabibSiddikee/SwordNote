@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'data_study.dart';
+import 'data_number_format.dart';
 import 'data_diagnostics_screen.dart';
 import 'linear_regression_lesson_screen.dart';
 import 'data_csv_import.dart';
@@ -214,7 +215,7 @@ class _DataStudyScreenState extends State<DataStudyScreen> {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   Text(
-                    'Observed $y: ${_number(study.minY)} to ${_number(study.maxY)}',
+                    'Observed $y: ${dataCoordinate(study.minY)} to ${dataCoordinate(study.maxY)}',
                   ),
                   Semantics(
                     label:
@@ -234,7 +235,11 @@ class _DataStudyScreenState extends State<DataStudyScreen> {
                     ),
                   ),
                   Text(
-                    'Observed $x: ${_number(study.minX)} to ${_number(study.maxX)}',
+                    'Observed $x: ${dataCoordinate(study.minX)} to ${dataCoordinate(study.maxX)}',
+                  ),
+                  Text(
+                    'Plot offsets: Δx = x − ${dataCoordinate(study.minX)}; Δy = y − ${dataCoordinate(study.points.first.y)}',
+                    key: const ValueKey('data-plot-origin'),
                   ),
                   const Text('Dots = observations · Line = fit (when enabled)'),
                   const SizedBox(height: 12),
@@ -249,8 +254,8 @@ class _DataStudyScreenState extends State<DataStudyScreen> {
                             key: const ValueKey('data-count'),
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
-                          Text('Mean $x = ${_number(study.meanX)}'),
-                          Text('Mean $y = ${_number(study.meanY)}'),
+                          Text('Mean $x = ${dataCoordinate(study.meanX)}'),
+                          Text('Mean $y = ${dataCoordinate(study.meanY)}'),
                           if (fit == null)
                             const Text(
                               'Linear fit undefined: all x values are equal.',
@@ -260,7 +265,13 @@ class _DataStudyScreenState extends State<DataStudyScreen> {
                               'Slope: ${_number(fit.slope)}',
                               key: const ValueKey('data-slope'),
                             ),
-                            Text('Intercept: ${_number(fit.intercept)}'),
+                            Text(
+                              'Intercept (approx.): ${_number(fit.intercept)}',
+                            ),
+                            Text(
+                              'Centered fit: ŷ = ${dataCoordinate(fit.originY)} + (${dataCoordinate(fit.offsetY)} + ${dataCoordinate(fit.slope)} × ((x − ${dataCoordinate(fit.originX)}) − ${dataCoordinate(fit.offsetX)}))',
+                              key: const ValueKey('data-centered-fit'),
+                            ),
                             Text(
                               fit.rSquared == null
                                   ? 'R² undefined: all y values are equal.'
@@ -351,11 +362,25 @@ class _Scatter extends CustomPainter {
       math.max(1, size.height - 42),
     );
     final fit = study.fit;
-    final lowX = study.minX, highX = study.maxX;
-    var lowY = study.minY, highY = study.maxY;
+    final xOrigin = study.minX, yOrigin = study.points.first.y;
+    const lowX = 0.0;
+    final highX = study.maxX - xOrigin;
+    var lowY = study.minY - yOrigin, highY = study.maxY - yOrigin;
     if (showFit && fit != null) {
-      lowY = math.min(lowY, math.min(fit.predict(lowX), fit.predict(highX)));
-      highY = math.max(highY, math.max(fit.predict(lowX), fit.predict(highX)));
+      lowY = math.min(
+        lowY,
+        math.min(
+          fit.relativePrediction(study.minX),
+          fit.relativePrediction(study.maxX),
+        ),
+      );
+      highY = math.max(
+        highY,
+        math.max(
+          fit.relativePrediction(study.minX),
+          fit.relativePrediction(study.maxX),
+        ),
+      );
     }
     final dx = highX == lowX
         ? math.max(1.0, lowX.abs() * .05)
@@ -413,15 +438,19 @@ class _Scatter extends CustomPainter {
     }
     if (showFit && fit != null) {
       canvas.drawLine(
-        at(lowX, fit.predict(lowX)),
-        at(highX, fit.predict(highX)),
+        at(lowX, fit.relativePrediction(study.minX)),
+        at(highX, fit.relativePrediction(study.maxX)),
         Paint()
           ..color = line
           ..strokeWidth = 2.5,
       );
     }
     for (final p in study.points) {
-      canvas.drawCircle(at(p.x, p.y), 4, Paint()..color = dot);
+      canvas.drawCircle(
+        at(p.x - xOrigin, p.y - yOrigin),
+        4,
+        Paint()..color = dot,
+      );
     }
   }
 

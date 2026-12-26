@@ -81,10 +81,10 @@ class LinearFit {
 
   /// Work in centered coordinates. Residuals are evaluated before adding
   /// the large absolute Y origin, preserving small model errors where possible.
-  double _relativePrediction(double x) =>
+  double relativePrediction(double x) =>
       offsetY + slope * ((x - originX) - offsetX);
-  double predict(double x) => originY + _relativePrediction(x);
-  double residual(Observation p) => (p.y - originY) - _relativePrediction(p.x);
+  double predict(double x) => originY + relativePrediction(x);
+  double residual(Observation p) => (p.y - originY) - relativePrediction(p.x);
 }
 
 typedef ResidualObservation = ({
@@ -125,9 +125,59 @@ class DataStudy {
   DataStudy._(List<Observation> values) : points = List.unmodifiable(values);
   final List<Observation> points;
   static const example = 'Data: (1, 2), (2, 4), (3, 6), (4, 7)';
+  static const shiftedRegressionExample =
+      'Data: (999999996,999999990),(999999997,999999992),(999999998,999999994),(999999999,999999996)';
   static const maxPoints = 80;
   static final _prefix = RegExp(r'^\s*data\s*:', caseSensitive: false);
   static bool looksLikeRequest(String text) => _prefix.hasMatch(text);
+
+  /// Canonical exact decimal identity for detecting distinct source values
+  /// that collapse to a single binary64 coordinate. No huge powers of ten
+  /// are constructed, and equivalent spellings (1, 1.0, 1e0) remain duplicates.
+  static String _decimalIdentity(String token) {
+    final pieces = token.toLowerCase().split('e');
+    final mantissa = pieces.first;
+    final sign = mantissa.startsWith('-') ? '-' : '';
+    final unsigned = mantissa.replaceFirst(RegExp(r'^[+-]'), '');
+    final dot = unsigned.indexOf('.');
+    final places = dot < 0 ? 0 : unsigned.length - dot - 1;
+    final digits = unsigned
+        .replaceAll('.', '')
+        .replaceFirst(RegExp(r'^0+'), '');
+    if (digits.isEmpty) return '0';
+    final exponent = pieces.length == 2
+        ? BigInt.parse(pieces.last)
+        : BigInt.zero;
+    final normalized = digits.replaceFirst(RegExp(r'0+$'), '');
+    final power =
+        exponent -
+        BigInt.from(places) +
+        BigInt.from(digits.length - normalized.length);
+    return '$sign${normalized}e$power';
+  }
+
+  /// Input tokens have already passed the finite decimal/range checks.
+  static void validateCoordinatePrecision(
+    Iterable<({String x, String y})> rows,
+  ) {
+    final xIdentities = <double, String>{}, yIdentities = <double, String>{};
+    void check(Map<double, String> seen, String raw, String axis) {
+      final value = double.parse(raw),
+          identity = _decimalIdentity(raw),
+          prior = seen[value];
+      if (prior != null && prior != identity)
+        throw FormatException(
+          'Distinct $axis coordinates round to the same stored floating-point value. Use smaller offsets or fewer significant digits; no data was merged.',
+        );
+      seen[value] = identity;
+    }
+
+    for (final row in rows) {
+      check(xIdentities, row.x, 'x');
+      check(yIdentities, row.y, 'y');
+    }
+  }
+
   static final _pair = RegExp(
     r'\(\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*,\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*\)',
   );
@@ -138,6 +188,7 @@ class DataStudy {
     }
     final rest = text.replaceFirst(_prefix, '').trim();
     final values = <Observation>[];
+    final originalTokens = <({String x, String y})>[];
     var previous = 0;
     for (final match in _pair.allMatches(rest)) {
       final separator = rest.substring(previous, match.start).trim();
@@ -164,6 +215,7 @@ class DataStudy {
           'Use finite values: zero or magnitudes from 10⁻⁹ to 10⁹.',
         );
       }
+      originalTokens.add((x: match[1]!, y: match[2]!));
       values.add((x: x!, y: y!));
       if (values.length > maxPoints) {
         throw const FormatException('Use at most 80 observations.');
@@ -173,7 +225,14 @@ class DataStudy {
     if (values.length < 2 || rest.substring(previous).trim().isNotEmpty) {
       throw const FormatException('Enter 2–80 complete (x, y) pairs only.');
     }
+    validateCoordinatePrecision(originalTokens);
     return DataStudy._(values);
+  }
+
+  DataStudy prefix(int count) {
+    if (count < 2 || count > points.length)
+      throw const FormatException('Choose at least two existing rows.');
+    return DataStudy._(points.take(count).toList());
   }
 
   double get minX => points.map((p) => p.x).reduce(math.min);

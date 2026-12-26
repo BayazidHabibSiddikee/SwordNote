@@ -56,7 +56,7 @@ import 'package:swordnote/features/science_lab/visualization_catalog.dart';
 import 'package:swordnote/features/science_lab/wave_superposition_screen.dart';
 import 'package:swordnote/features/study/data_analysis/data_study_screen.dart';
 
-import '../science_lab/chemical_composition_screen_test.dart' show reveal;
+import '../science_lab/vector_span_test.dart' show reveal;
 
 /// Independently enumerate expected specialized screens. Formula examples
 /// use the generic equation workbench; no demo is mistaken for a saveable pin.
@@ -238,7 +238,7 @@ Type expectedScreen(String id) => switch (id) {
   'matrix-eliminate-infinite' ||
   'matrix-eliminate-inconsistent' ||
   'matrix-eliminate-inverse' => MatrixEliminationScreen,
-  'scatter' => DataStudyScreen,
+  'scatter' || 'scatter-shifted' => DataStudyScreen,
   _ => FormulaVisualizationScreen,
 };
 Finder saveButton(Type type) {
@@ -370,6 +370,7 @@ void main() {
     'dilution',
     'enzyme',
     'reciprocal',
+    'scatter-shifted',
     'scatter',
     'uncertainty-product',
     'matrix-transform',

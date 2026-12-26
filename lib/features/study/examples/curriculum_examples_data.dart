@@ -3031,6 +3031,17 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "binary search sorted logarithmic complexity",
   ),
   CurriculumExample(
+    id: "college-ml-shifted-regression",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.computing,
+    title: "Regression with large offsets",
+    problem: "Use the first three pairs (999999996,999999990), (999999997,999999992), (999999998,999999994) to train; hold out (999999999,999999996). Compare the centered gradient update at rate 0.1 with analytical least squares.",
+    worked: "Training origin y=999999990; scaled responses 0,1/2,1. One step predicts a held-out response offset 1.2, error 4.8 and MSE 23.04. Training-only analytical slope 2 gives held-out residual 0. The origin is not rounded away.",
+    keywords: "machine learning regression precision large offset centered gradient descent",
+    modelInput: "Data: (999999996,999999990),(999999997,999999992),(999999998,999999994),(999999999,999999996)",
+    modelInstruction: "Open Learn ML, retain three training rows, and adjust rate and steps; compare the reference and learned predictions.",
+  ),
+  CurriculumExample(
     id: "college-ml-regression",
     level: ExampleLevel.college,
     subject: ExampleSubject.computing,

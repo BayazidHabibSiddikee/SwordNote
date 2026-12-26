@@ -1745,6 +1745,14 @@ class VisualizationCatalog {
       keywords: 'trigonometry oscillation',
     ),
     VisualModelEntry(
+      'scatter-shifted',
+      VisualSubject.data,
+      'Regression with large offsets',
+      DataStudy.shiftedRegressionExample,
+      'Centered coordinates retain small differences. Train on the first three rows; analytical training-only slope 2, held-out residual 0.',
+      keywords: 'regression numerical precision large offset centered data machine learning',
+    ),
+    VisualModelEntry(
       'scatter',
       VisualSubject.data,
       'Paired data and linear fit',

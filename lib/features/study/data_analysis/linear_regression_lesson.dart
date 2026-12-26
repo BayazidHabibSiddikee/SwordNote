@@ -36,7 +36,18 @@ class LinearRegressionLesson {
         'Training x values must vary. Choose a different split or data.',
       );
     }
-    _scaleY = training.map((p) => p.y.abs()).reduce(math.max);
+    // Retain the original zero-output initialization on ordinary data.
+    // For tightly clustered responses far from zero, use the first training
+    // response as a numerical origin and initialize at that reference level.
+    final candidateY = training.first.y;
+    final deviation = training
+        .map((p) => (p.y - candidateY).abs())
+        .reduce(math.max);
+    _originY = candidateY != 0 && deviation < candidateY.abs() / 1024
+        ? candidateY
+        : 0;
+    _scaleY = training.map((p) => (p.y - _originY).abs()).reduce(math.max);
+    referenceFit = data.prefix(trainingCount).fit!;
     if (_scaleY == 0) _scaleY = 1;
     _history.add(trainingLoss);
   }
@@ -46,7 +57,8 @@ class LinearRegressionLesson {
   final List<Observation> points;
   final int trainingCount;
   final double learningRate;
-  late final double _originX, _offsetX, _scaleX;
+  late final double _originX, _offsetX, _scaleX, _originY;
+  late final LinearFit referenceFit;
   late double _scaleY;
   final _history = <double>[];
   double _weight = 0, _bias = 0;
@@ -55,22 +67,40 @@ class LinearRegressionLesson {
   int get steps => _steps;
   double get weight => _weight;
   double get bias => _bias;
+  double get xOrigin => _originX;
+  double get xOffset => _offsetX;
+  double get yOrigin => _originY;
   double get xCenter => _originX + _offsetX;
   double get xScale => _scaleX;
   double get yScale => _scaleY;
   int get holdoutCount => points.length - trainingCount;
   double get slope => _weight * _scaleY / _scaleX;
-  double get intercept => _bias * _scaleY - slope * xCenter;
+  double get intercept => _originY + _bias * _scaleY - slope * xCenter;
   List<double> get lossHistory => List.unmodifiable(_history);
 
   double _scaledX(double x) => ((x - _originX) - _offsetX) / _scaleX;
   double _prediction(double x) => _weight * _scaledX(x) + _bias;
-  double predict(double x) => _scaleY * _prediction(x);
+  double predictRelative(double x) => _scaleY * _prediction(x);
+  double predict(double x) => _originY + predictRelative(x);
+  double residual(Observation p) => (p.y - _originY) - predictRelative(p.x);
+  double _scaledY(double y) => (y - _originY) / _scaleY;
+  double _referenceMse(Iterable<Observation> rows) {
+    var total = 0.0, n = 0;
+    for (final p in rows) {
+      final r = referenceFit.residual(p);
+      total += r * r;
+      n++;
+    }
+    return total / n;
+  }
+
+  double get referenceTrainingMse => _referenceMse(points.take(trainingCount));
+  double get referenceHoldoutMse => _referenceMse(points.skip(trainingCount));
 
   double _loss(Iterable<Observation> rows) {
     var total = 0.0, n = 0;
     for (final p in rows) {
-      final e = _prediction(p.x) - p.y / _scaleY;
+      final e = _prediction(p.x) - _scaledY(p.y);
       total += e * e;
       n++;
     }
@@ -93,7 +123,7 @@ class LinearRegressionLesson {
       var dw = 0.0, db = 0.0;
       for (final p in points.take(trainingCount)) {
         final z = _scaledX(p.x);
-        final e = _prediction(p.x) - p.y / _scaleY;
+        final e = _prediction(p.x) - _scaledY(p.y);
         dw += e * z;
         db += e;
       }

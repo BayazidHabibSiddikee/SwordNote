@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'data_study.dart';
+import 'data_number_format.dart';
 
 String _n(double? value) => value == null
     ? 'Unavailable'
@@ -35,9 +36,11 @@ class DataDiagnosticsScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(label, style: Theme.of(context).textTheme.titleMedium),
-          Text('Mean: ${_n(s.mean)}'),
-          Text('Median: ${_n(s.median)}'),
-          Text('Minimum: ${_n(s.minimum)} · maximum: ${_n(s.maximum)}'),
+          Text('Mean: ${dataCoordinate(s.mean)}'),
+          Text('Median: ${dataCoordinate(s.median)}'),
+          Text(
+            'Minimum: ${dataCoordinate(s.minimum)} · maximum: ${dataCoordinate(s.maximum)}',
+          ),
           Text('Range: ${_n(s.range)}'),
           Text('Sample variance (n−1): ${_n(s.sampleVariance)}'),
           Text(
@@ -214,9 +217,14 @@ class DataDiagnosticsScreen extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(_n(d.x.minimum)),
+                      Flexible(child: Text(dataCoordinate(d.x.minimum))),
                       const Text('X →'),
-                      Text(_n(d.x.maximum)),
+                      Flexible(
+                        child: Text(
+                          dataCoordinate(d.x.maximum),
+                          textAlign: TextAlign.end,
+                        ),
+                      ),
                     ],
                   ),
                   const Text(

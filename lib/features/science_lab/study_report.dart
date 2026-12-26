@@ -814,8 +814,8 @@ class StudyReport {
           'Original input format: reviewed CSV; ${experiment.csvHeader! ? 'first row interpreted as column labels' : 'no header row'}. Raw CSV above is unchanged; saved pairs below may contain student edits.',
         'Saved pairs: ${experiment.pairs}',
         'Observations: ${d.points.length}',
-        'Mean X: ${_n(d.meanX)}; mean Y: ${_n(d.meanY)}',
-        'Median X: ${_n(d.summaryX.median)}; median Y: ${_n(d.summaryY.median)}',
+        'Mean X: ${d.meanX}; mean Y: ${d.meanY}',
+        'Median X: ${d.summaryX.median}; median Y: ${d.summaryY.median}',
         'X sample variance: ${_n(d.summaryX.sampleVariance)}; sample standard deviation: ${_n(d.summaryX.sampleStandardDeviation)}',
         'Y sample variance: ${_n(d.summaryY.sampleVariance)}; sample standard deviation: ${_n(d.summaryY.sampleStandardDeviation)}',
         'X range: ${_n(d.summaryX.range)}; Y range: ${_n(d.summaryY.range)} (sample variance uses n−1)',
@@ -827,7 +827,8 @@ class StudyReport {
       } else {
         lines.addAll([
           'Computed least-squares slope: ${_n(fit.slope)}',
-          'Intercept: ${_n(fit.intercept)}',
+          'Intercept: ${_n(fit.intercept)} (approx.)',
+          'Centered fit: ŷ = ${fit.originY} + (${fit.offsetY} + ${fit.slope} × ((x − ${fit.originX}) − ${fit.offsetX}))',
           'R²: ${_n(fit.rSquared)}; Pearson r: ${_n(fit.correlation)}',
           'Residual definition: observed Y − fitted Y at each observed X.',
           'Sum of squared residuals: ${_n(d.diagnostics.sumSquaredErrors)}; RMSE (divide by n before square root): ${_n(d.diagnostics.rootMeanSquaredError)}',
