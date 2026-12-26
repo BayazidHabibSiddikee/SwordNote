@@ -132,6 +132,13 @@ abstract interface class CloudSyncRemote {
   String? get currentUserId;
   Future<List<Map<String, dynamic>>> listRows(String owner);
 
+  /// Read only the exact reviewed account/note/revision, never a newer copy.
+  Future<Map<String, dynamic>?> readVersion(
+    String owner,
+    String noteId,
+    String revision,
+  );
+
   /// Insert only absent rows, or update only the exact observed revision.
   Future<bool> write(String owner, CanvasNote note, String? expectedRevision);
 }
@@ -168,6 +175,26 @@ class SupabaseCloudSyncRemote implements CloudSyncRemote {
       if (page.length < _pageSize) return rows;
       offset += _pageSize;
     }
+  }
+
+  @override
+  Future<Map<String, dynamic>?> readVersion(
+    String owner,
+    String noteId,
+    String revision,
+  ) async {
+    _requireOwner(owner);
+    final result = await client
+        .from('canvas_states')
+        .select(
+          'user_id,note_id,title,state_json,created_at,updated_at,sync_revision',
+        )
+        .eq('user_id', owner)
+        .eq('note_id', noteId)
+        .eq('sync_revision', revision)
+        .maybeSingle();
+    _requireOwner(owner);
+    return result;
   }
 
   @override
@@ -219,6 +246,54 @@ class CloudSyncService {
   final CloudSyncRemote? remote;
   final CanvasRepository localRepository;
   bool _running = false;
+
+  /// Explicit recovery is read-only on the server, and insert-only locally.
+  /// It preserves the old conflict and leaves the new copy eligible for a
+  /// later separately confirmed account sync.
+  Future<CanvasNote> recoverCloudCopy({
+    required CloudSyncResult report,
+    required CloudSyncIssue issue,
+    required bool isPro,
+    required bool Function() current,
+  }) async {
+    if (!isPro) throw const CloudSyncProRequiredException();
+    final target = remote;
+    final owner = report.ownerId;
+    final revision = issue.cloudRevision;
+    if (target == null) throw const CloudSyncNotConfiguredException();
+    if (_running) throw StateError('Sync or recovery is already running.');
+    if (!report.issues.contains(issue) ||
+        issue.cloudTitle == null ||
+        revision == null ||
+        !_revisionPattern.hasMatch(revision)) {
+      throw StateError('No reviewed cloud version is available.');
+    }
+    bool sameAccount() => current() && target.currentUserId == owner;
+    void requireCurrent() {
+      if (!sameAccount()) throw StateError('Account changed during recovery.');
+    }
+
+    requireCurrent();
+    _running = true;
+    try {
+      final row = await target.readVersion(owner, issue.noteId, revision);
+      requireCurrent();
+      if (row == null ||
+          row['user_id'] != owner ||
+          row['note_id'] != issue.noteId ||
+          row['sync_revision'] != revision) {
+        throw StateError('Cloud edition no longer matches the reviewed copy.');
+      }
+      final source = CanvasNote.fromCloudRow(row);
+      return await localRepository.recoverCloudCopy(
+        source: source,
+        ownerId: owner,
+        current: sameAccount,
+      );
+    } finally {
+      _running = false;
+    }
+  }
 
   Future<CloudSyncResult> sync({required bool isPro}) async {
     if (!isPro) throw const CloudSyncProRequiredException();
@@ -330,7 +405,15 @@ class CloudSyncService {
         downloaded: downloads.applied,
         unchanged: plan.unchanged,
         guestSkipped: guestCount,
-        issues: List.unmodifiable([...issues, ...downloads.issues]),
+        issues: List.unmodifiable([
+          for (final issue in [...issues, ...downloads.issues])
+            issue.withCloudRevision(
+              issue.cloudTitle != null &&
+                      issue.reason != CloudSyncIssueReason.cloudChanged
+                  ? revisions[issue.noteId]
+                  : null,
+            ),
+        ]),
       );
     } finally {
       _running = false;

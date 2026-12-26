@@ -20,6 +20,7 @@ void main() {
     );
     final calls = <http.Request>[];
     var insertConflict = true;
+    var recoveryRead = false;
     final client = SupabaseClient(
       'https://example.test',
       'test-public-key',
@@ -33,6 +34,13 @@ void main() {
             request.url.queryParameters['select'],
             contains('sync_revision'),
           );
+          if (recoveryRead) {
+            expect(request.url.queryParameters['note_id'], 'eq.note');
+            expect(
+              request.url.queryParameters['sync_revision'],
+              'eq.$revision',
+            );
+          }
           return http.Response(
             jsonEncode([
               {...note.toCloudRow(owner), 'sync_revision': revision},
@@ -104,12 +112,18 @@ void main() {
     );
     final remote = SupabaseCloudSyncRemote(client);
     expect((await remote.listRows(owner)).single['sync_revision'], revision);
+    recoveryRead = true;
+    expect(
+      (await remote.readVersion(owner, 'note', revision))?['note_id'],
+      'note',
+    );
+    recoveryRead = false;
     expect(await remote.write(owner, note, revision), isFalse);
     expect(await remote.write(owner, note, null), isFalse);
     expect(await remote.write(owner, note, null), isTrue);
     final before = calls.length;
     await expectLater(remote.write('bob', note, null), throwsStateError);
     expect(calls.length, before);
-    expect(calls.map((r) => r.method), ['GET', 'PATCH', 'POST', 'POST']);
+    expect(calls.map((r) => r.method), ['GET', 'GET', 'PATCH', 'POST', 'POST']);
   });
 }

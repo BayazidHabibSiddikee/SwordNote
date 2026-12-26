@@ -41,11 +41,11 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
+          scrollable: true,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           title: const Text('Sync account notebooks?'),
-          content: const SingleChildScrollView(
-            child: Text(
-              'Account-owned titles, ink, diagrams, recognized text and flashcards sync to this account. Guest notebooks, typed sections, source files and saved visual studies stay local. Conflicts are left for review.',
-            ),
+          content: const Text(
+            'Account-owned titles, ink, diagrams, recognized text and flashcards sync to this account. Guest notebooks, typed sections, source files and saved visual studies stay local. Conflicts are left for review.',
           ),
           actions: [
             TextButton(

@@ -1120,6 +1120,38 @@ class CanvasRepository {
     });
   }
 
+  /// Recover cloud base content under a new identity. No baseline, original
+  /// note, or local-only side data is modified; never use replace/upsert.
+  Future<CanvasNote> recoverCloudCopy({
+    required CanvasNote source,
+    required String ownerId,
+    required bool Function() current,
+  }) async {
+    void requireCurrent() {
+      if (!current()) throw StateError('Account changed during recovery.');
+    }
+    requireCurrent();
+    if (source.ownerUserId != ownerId || source.summaryOnly) {
+      throw StateError('Invalid recovered notebook owner or content.');
+    }
+    final now = DateTime.now();
+    final copy = CanvasNote(
+      id: CanvasNote.createId(), ownerUserId: ownerId,
+      title: '${source.title} (Cloud recovery)',
+      strokes: source.strokes, diagrams: source.diagrams,
+      flashcards: source.flashcards, recognizedText: source.recognizedText,
+      createdAt: now, updatedAt: now,
+    );
+    if (copy.id == source.id) throw StateError('Recovery ID collision.');
+    await (await database).transaction((tx) async {
+      requireCurrent();
+      await tx.insert('canvas_notes', copy.toRow(),
+        conflictAlgorithm: ConflictAlgorithm.abort);
+      requireCurrent();
+    });
+    return copy;
+  }
+
   Future<List<CanvasNote>> listNotesForUser(String userId) async {
     final rows = await (await database).rawQuery(
       '$_joinStudyContent WHERE n.owner_user_id = ? ORDER BY n.updated_at DESC',

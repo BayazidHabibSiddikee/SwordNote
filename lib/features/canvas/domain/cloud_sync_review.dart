@@ -69,6 +69,7 @@ class CloudSyncIssue {
     this.cloudTitle,
     this.localUpdatedAt,
     this.cloudUpdatedAt,
+    this.cloudRevision,
   });
   factory CloudSyncIssue.copies(
     CloudSyncIssueReason reason, {
@@ -86,4 +87,16 @@ class CloudSyncIssue {
   final CloudSyncIssueReason reason;
   final String? localTitle, cloudTitle;
   final DateTime? localUpdatedAt, cloudUpdatedAt;
+  // Opaque server revision, never rendered. Only populated by a completed sync.
+  final String? cloudRevision;
+
+  CloudSyncIssue withCloudRevision(String? revision) => CloudSyncIssue(
+    noteId: noteId,
+    reason: reason,
+    localTitle: localTitle,
+    cloudTitle: cloudTitle,
+    localUpdatedAt: localUpdatedAt,
+    cloudUpdatedAt: cloudUpdatedAt,
+    cloudRevision: revision,
+  );
 }

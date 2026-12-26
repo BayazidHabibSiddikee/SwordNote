@@ -42,6 +42,28 @@ class FakeRemote implements CloudSyncRemote {
   }
 
   @override
+  Future<Map<String, dynamic>?> readVersion(
+    String owner,
+    String noteId,
+    String revision,
+  ) async {
+    expect(owner, currentUserId);
+    final candidates = rows
+        .where(
+          (r) =>
+              r['user_id'] == owner &&
+              r['note_id'] == noteId &&
+              r['sync_revision'] == revision,
+        )
+        .toList();
+    await duringRead?.call();
+    if (failRead) throw StateError('network offline');
+    return candidates.isEmpty
+        ? null
+        : Map<String, dynamic>.of(candidates.single);
+  }
+
+  @override
   Future<bool> write(
     String owner,
     CanvasNote note,
@@ -79,6 +101,134 @@ Future<void> baseline(CanvasRepository repo, List<CanvasNote> agreed) async {
 }
 
 void main() {
+  test('recover exact reviewed cloud edition as separate account-owned notebook, preserving both originals and local studies', () async {
+    final repo = await openHost();
+    final local = version('same', 'Local mechanics', 'alice', 0);
+    await repo.save(local);
+    await repo.saveFormulaPin('same', 'alice', forceModel());
+    final cloud = CanvasNote(
+      id: 'same',
+      ownerUserId: 'alice',
+      title: 'Cloud mechanics',
+      strokes: local.strokes,
+      flashcards: const [CanvasFlashcard(front: 'Force?', back: 'F=ma')],
+      recognizedText: 'F=ma',
+      createdAt: at,
+      updatedAt: at,
+      diagrams: const [
+        CanvasDiagram(
+          title: 'Figure',
+          assetPath: 'diagram',
+          x: 0,
+          y: 0,
+          width: 20,
+          height: 20,
+        ),
+      ],
+    );
+    final remote = FakeRemote()..rows.add(remoteRow(cloud, 1));
+    final service = CloudSyncService.withRemote(
+      remote: remote,
+      localRepository: repo,
+    );
+    final report = await service.sync(isPro: true);
+    final issue = report.issues.single;
+    expect(issue.cloudRevision, revision(1));
+    final copy = await service.recoverCloudCopy(
+      report: report,
+      issue: issue,
+      isPro: true,
+      current: () => true,
+    );
+    expect(copy.id, isNot('same'));
+    expect(copy.ownerUserId, 'alice');
+    final saved = (await repo.getById(copy.id, ownerId: 'alice'))!;
+    expect(saved.title, 'Cloud mechanics (Cloud recovery)');
+    expect(saved.recognizedText, 'F=ma');
+    expect(saved.flashcards.single.back, 'F=ma');
+    expect(saved.diagrams.single.title, 'Figure');
+    expect(
+      saved.strokes.map((s) => s.toJson()),
+      cloud.strokes.map((s) => s.toJson()),
+    );
+    expect(await repo.getById(copy.id, ownerId: 'bob'), isNull);
+    expect(await repo.getById(copy.id), isNull);
+    expect((await repo.getById('same', ownerId: 'alice'))!.title, local.title);
+    expect(await repo.listFormulaPins('same', 'alice'), hasLength(1));
+    expect(await repo.listFormulaPins(copy.id, 'alice'), isEmpty);
+    expect(remote.rows.single['title'], cloud.title);
+    expect(remote.writes, isEmpty);
+    expect(await repo.listCloudSyncBaselines('alice'), isEmpty);
+    final next = await service.sync(isPro: true);
+    expect(next.uploaded, 1);
+    expect(remote.writes.single.id, copy.id);
+    expect(next.issues.single.noteId, 'same');
+  });
+
+  test('changed or missing remote revision, offline, expired Pro and account change never insert recovery', () async {
+    final repo = await openHost();
+    await repo.save(version('same', 'Local', 'alice', 0));
+    final cloud = version('same', 'Cloud', 'alice', 1);
+    final remote = FakeRemote()..rows.add(remoteRow(cloud, 1));
+    final service = CloudSyncService.withRemote(
+      remote: remote,
+      localRepository: repo,
+    );
+    final report = await service.sync(isPro: true);
+    final issue = report.issues.single;
+    Future<CanvasNote> recover({bool pro = true, bool Function()? current}) =>
+        service.recoverCloudCopy(
+          report: report,
+          issue: issue,
+          isPro: pro,
+          current: current ?? () => true,
+        );
+    remote.rows[0] = remoteRow(cloud, 2);
+    await expectLater(recover(), throwsStateError);
+    remote.rows.clear();
+    await expectLater(recover(), throwsStateError);
+    remote.rows.add(remoteRow(cloud, 1));
+    remote.failRead = true;
+    await expectLater(recover(), throwsStateError);
+    remote.failRead = false;
+    await expectLater(
+      recover(pro: false),
+      throwsA(isA<CloudSyncProRequiredException>()),
+    );
+    await expectLater(recover(current: () => false), throwsStateError);
+    remote.duringRead = () async {
+      remote.currentUserId = 'bob';
+    };
+    await expectLater(recover(), throwsStateError);
+    expect((await repo.listNotesForUser('alice')).single.id, 'same');
+    expect(await repo.listNotesForUser('bob'), isEmpty);
+    expect(remote.writes, isEmpty);
+  });
+
+  test('recovery insert rolls back if active account changes during SQLite transaction', () async {
+    final repo = await openHost();
+    final source = version('source', 'Cloud', 'alice', 0);
+    var checks = 0;
+    await expectLater(
+      repo.recoverCloudCopy(
+        source: source,
+        ownerId: 'alice',
+        current: () => ++checks < 3,
+      ),
+      throwsStateError,
+    );
+    expect(await repo.listNotesForUser('alice'), isEmpty);
+    await expectLater(
+      repo.recoverCloudCopy(
+        source: source,
+        ownerId: 'bob',
+        current: () => true,
+      ),
+      throwsStateError,
+    );
+    expect(await repo.listNotesForUser('bob'), isEmpty);
+  });
+
   test('actual SQLite remembers agreed content, syncs one-sided edits, then preserves both divergent copies', () async {
     final repo = await openHost();
     final original = version('same', 'Original', 'alice', 0);
