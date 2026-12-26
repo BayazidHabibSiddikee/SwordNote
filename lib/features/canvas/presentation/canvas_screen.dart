@@ -2255,7 +2255,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     await _openVisualizationText('', const [], inkReference: capture);
   }
 
-  Future<void> _recognizeSelectedRegion({bool setup = false, bool mathSymbols = false}) async {
+  Future<void> _recognizeSelectedRegion({bool setup = false, bool mathSymbols = false, bool expandedMath = true}) async {
     final capture = _captureSelectedInk();
     if (capture == null) return;
     final owner = _currentVisualOwner();
@@ -2295,6 +2295,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       result = mathSymbols
           ? await service.recognizeMathSymbols(
               capture.strokes,
+              expanded: expandedMath,
               writingWidth: capture.writingArea.width,
               writingHeight: capture.writingArea.height,
             )
@@ -2733,7 +2734,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                             : 'Selected area is ready to send to CAD.',
                                   ),
                                   if (_selectionForRecognition && _cadSelectionRect != null && !_selectedRecognitionBusy && _selectedRecognitionError == null)
-                                    const Text('Math OCR: simple handwritten digits, x/y/z/w and operators. Text recognition uses the language model.', style: TextStyle(fontSize: 12)),
+                                    const Text('Choose Basic maths for simple symbols, Expanded OCR for Latin letters, or text recognition. Review any uncertain result.', style: TextStyle(fontSize: 12)),
                                   if (_selectedRecognitionError != null)
                                     Text(_selectedRecognitionError!, key: const ValueKey('selected-ink-error')),
                                   Wrap(
@@ -2755,12 +2756,26 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                           child: const Text('Type instead'),
                                         ),
                                       if (_selectionForRecognition && _cadSelectionRect != null)
-                                        FilledButton.tonal(
+                                        PopupMenuButton<bool>(
                                           key: const ValueKey('recognize-math-symbols'),
-                                          onPressed: _selectedRecognitionBusy || _cadSelectionStart != null
-                                              ? null
-                                              : () => _recognizeSelectedRegion(mathSymbols: true),
-                                          child: const Text('Math OCR'),
+                                          tooltip: 'Choose math OCR mode',
+                                          enabled: !_selectedRecognitionBusy && _cadSelectionStart == null,
+                                          onSelected: (expanded) => _recognizeSelectedRegion(
+                                            mathSymbols: true, expandedMath: expanded,
+                                          ),
+                                          itemBuilder: (_) => const [
+                                            PopupMenuItem(value: true, child: Text('Expanded OCR (beta)')),
+                                            PopupMenuItem(value: false, child: Text('Basic maths')),
+                                          ],
+                                          child: const Padding(
+                                            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                                            child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                              Icon(Icons.calculate_outlined, size: 20),
+                                              SizedBox(width: 5),
+                                              Text('Math OCR'),
+                                              Icon(Icons.expand_more),
+                                            ]),
+                                          ),
                                         ),
                                       if (_selectionForRecognition && _selectedModelSetupNeeded && !_selectedRecognitionBusy)
                                         FilledButton(

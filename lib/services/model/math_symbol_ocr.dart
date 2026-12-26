@@ -7,7 +7,7 @@ import 'models.dart';
 
 /// Tiny local OCR for a deliberately bounded alphabet and one-line ink.
 /// It is not a full mathematical expression recognizer: superscripts,
-/// stacked fractions, parentheses, arbitrary letters and matrices can have
+/// stacked fractions, parentheses, non-Latin symbols and matrices can have
 /// multiple spatial interpretations and must use a different recognizer.
 class MathSymbolOcr {
   const MathSymbolOcr();
@@ -19,7 +19,7 @@ class MathSymbolOcr {
   static const _minimumScore = .75;
   static const _unsupported =
       'Math OCR could not read this safely. Use a smaller single-line selection '
-      'with digits, +, −, /, = and w, x, y, z; review or enter the text manually.';
+      'with digits, Latin letters, +, −, / and =; review or enter the text manually.';
 
   static final _w1 = _decode(mathSymbolLayer1Weights);
   static final _w2 = _decode(mathSymbolLayer2Weights);
@@ -29,7 +29,10 @@ class MathSymbolOcr {
     return Int8List.view(bytes.buffer, bytes.offsetInBytes, bytes.length);
   }
 
-  RecognitionResult recognize(List<List<InkSample>> input) {
+  RecognitionResult recognize(
+    List<List<InkSample>> input, {
+    bool expanded = true,
+  }) {
     if (input.isEmpty ||
         input.length > maxStrokes ||
         input.any((s) => s.isEmpty)) {
@@ -60,6 +63,7 @@ class MathSymbolOcr {
       return const RecognitionResult.failure(_unsupported);
     }
     final glyphs = <String>[];
+    final alternatives = <int, List<String>>{};
     for (var i = 0; i < groups.length; ++i) {
       final group = groups[i], box = boxes[i];
       // Equals is not a learned class. It is a separate narrow layout rule.
@@ -73,37 +77,16 @@ class MathSymbolOcr {
         return const RecognitionResult.failure(_unsupported);
       }
       final scores = _predict(_raster(group, box));
-      final order = List<int>.generate(scores.length, (j) => j)
-        ..sort((a, b) => scores[b].compareTo(scores[a]));
-      final top = order.first;
-      final margin = scores[top] - scores[order[1]];
-      final relative =
-          1 /
-          scores.fold<double>(
-            0,
-            (sum, score) => sum + math.exp(score - scores[top]),
-          );
-      if (margin < _minimumMargin || relative < _minimumScore) {
-        return const RecognitionResult.failure(_unsupported);
-      }
-      final label = mathSymbolLabels[top];
-      // A dot could be decimal or multiplication. The source dataset doesn't
-      // distinguish these contexts; never silently choose one in a formula.
-      if (label == 'dot') {
-        return const RecognitionResult.failure(_unsupported);
-      }
-      glyphs.add(switch (label) {
-        'minus' => '-',
-        'plus' => '+',
-        'slash' => '/',
-        _ => label,
-      });
+      final reading = _interpret(scores, expanded: expanded);
+      if (reading == null) return const RecognitionResult.failure(_unsupported);
+      glyphs.add(reading.first);
+      if (reading.length > 1) alternatives[i] = reading.skip(1).toList();
     }
     if (!_isBaseline(boxes, glyphs)) {
       return const RecognitionResult.failure(_unsupported);
     }
     final text = glyphs.join();
-    if (!RegExp(r'^[0-9wxyz+\-/=]+$').hasMatch(text) ||
+    if (!RegExp(r'^[0-9A-Za-z+\-/=]+$').hasMatch(text) ||
         '='.allMatches(text).length > 1 ||
         text.startsWith('=') ||
         text.endsWith('=') ||
@@ -112,7 +95,138 @@ class MathSymbolOcr {
     }
     // The UI must show the original ink and this hypothesis for review.
     // Scores are not calibrated probabilities or claims of correctness.
-    return RecognitionResult.fromCandidates([text]);
+    if (alternatives.values.fold<int>(0, (n, values) => n + values.length) >
+        4) {
+      return const RecognitionResult.failure(
+        'Several characters are ambiguous. Select fewer symbols or enter the text manually.',
+      );
+    }
+    // Each uncertain position gets a reviewable alternative. Never silently
+    // substitute a physical quantity's case or confuse letters with digits.
+    final candidates = [text];
+    for (final entry in alternatives.entries) {
+      for (final alternate in entry.value) {
+        final variant = List<String>.of(glyphs)..[entry.key] = alternate;
+        candidates.add(variant.join());
+      }
+    }
+    // If there is room, include a combined interpretation to avoid requiring
+    // the reader to manually edit multiple uncertain positions.
+    if (alternatives.length > 1 && candidates.length < 5) {
+      final variant = List<String>.of(glyphs);
+      for (final entry in alternatives.entries) {
+        variant[entry.key] = entry.value.first;
+      }
+      candidates.add(variant.join());
+    }
+    return RecognitionResult.fromCandidates(candidates);
+  }
+
+  /// Exact-case predictions remain exact when evidence is strong. Groups
+  /// allow uncertain case/digit lookalikes to be shown as explicit candidate
+  /// alternatives, rather than incorrectly forcing one reading or evaluating it.
+  static List<String>? _interpret(
+    List<double> scores, {
+    required bool expanded,
+  }) {
+    // Basic maths is an explicit user-selected restricted vocabulary, not
+    // an automatic fallback after a broad recognition fails.
+    const oldLabels = {
+      '0',
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+      '8',
+      '9',
+      'dot',
+      'minus',
+      'plus',
+      'slash',
+      'w',
+      'x',
+      'y',
+      'z',
+    };
+    if (!expanded) {
+      scores = [
+        for (var i = 0; i < scores.length; i++)
+          if (oldLabels.contains(mathSymbolLabels[i]))
+            scores[i]
+          else
+            double.negativeInfinity,
+      ];
+    }
+    final order = List<int>.generate(scores.length, (i) => i)
+      ..sort((a, b) => scores[b].compareTo(scores[a]));
+    final top = order.first, label = mathSymbolLabels[top];
+    if (label == 'dot') return null;
+    final relativeWeights = scores
+        .map((score) => math.exp(score - scores[top]))
+        .toList();
+    final sum = relativeWeights.fold<double>(0, (a, b) => a + b);
+    final probabilities = relativeWeights.map((w) => w / sum).toList();
+    final isLetter = RegExp(r'^[A-Za-z]$').hasMatch(label);
+    final group = <String>{label};
+    if (isLetter) {
+      group.add(label.toUpperCase());
+      group.add(label.toLowerCase());
+    }
+    // Common visual lookalikes. They are not normalized into one symbol;
+    // each candidate remains the original model's own spelling.
+    for (final confusable in [
+      {'O', 'o', '0'},
+      {'I', 'i', 'L', 'l', '1'},
+      {'S', 's', '5'},
+      {'Z', 'z', '2'},
+      {'B', 'b', '8'},
+      {'plus', 't', 'T'},
+    ]) {
+      if (confusable.contains(label)) group.addAll(confusable);
+    }
+    final sameGroup = order
+        .where((i) => group.contains(mathSymbolLabels[i]))
+        .toList();
+    final plausible = sameGroup.where((i) => probabilities[i] >= .08).toList();
+    final groupWeight = sameGroup.fold<double>(
+      0,
+      (sum, i) => sum + probabilities[i],
+    );
+    final outside = order
+        .where((i) => !group.contains(mathSymbolLabels[i]))
+        .firstOrNull;
+    final outsideWeight = outside == null ? 0.0 : probabilities[outside];
+    final margin = scores[top] - scores[order[1]];
+    final strong =
+        margin >= _minimumMargin && probabilities[top] >= _minimumScore;
+    if (!strong &&
+        (plausible.length < 2 ||
+            groupWeight < _minimumScore ||
+            (outsideWeight > 0 &&
+                math.log(groupWeight / outsideWeight) < _minimumMargin))) {
+      return null;
+    }
+    final options = plausible.map((i) => mathSymbolLabels[i]).toList();
+    if (options.isEmpty) return null;
+    // When x/X, y/Y or z/Z are the only plausible alternatives, the compact
+    // maths composer keeps conventional lowercase first and shows uppercase
+    // as an explicit option. Strong readings otherwise preserve exact case.
+    if (!strong &&
+        const {'x', 'y', 'z'}.contains(label.toLowerCase()) &&
+        options.every((value) => value.toLowerCase() == label.toLowerCase())) {
+      options.remove(label.toLowerCase());
+      options.insert(0, label.toLowerCase());
+    }
+    String display(String value) => switch (value) {
+      'minus' => '-',
+      'plus' => '+',
+      'slash' => '/',
+      _ => value,
+    };
+    return options.map(display).toList();
   }
 
   // Merge overlapping x projections, including disjoint horizontal equals
@@ -167,7 +281,7 @@ class MathSymbolOcr {
     if (boxes.length <= 1) return true;
     final body = <_Box>[
       for (var i = 0; i < boxes.length; i++)
-        if (RegExp(r'^[0-9wxyz]$').hasMatch(labels[i])) boxes[i],
+        if (RegExp(r'^[0-9A-Za-z]$').hasMatch(labels[i])) boxes[i],
     ];
     if (body.isEmpty) return false;
     final heights = body.map((b) => b.height).toList()..sort();
@@ -177,7 +291,7 @@ class MathSymbolOcr {
     if (h <= 1e-8) return false;
     for (var i = 0; i < boxes.length; i++) {
       final b = boxes[i];
-      final normal = RegExp(r'^[0-9wxyz]$').hasMatch(labels[i]);
+      final normal = RegExp(r'^[0-9A-Za-z]$').hasMatch(labels[i]);
       // Explicitly reject displaced and tiny glyphs instead of turning a
       // superscript into ordinary multiplication/concatenation.
       if ((b.cy - center).abs() > h * .32 ||

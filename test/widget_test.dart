@@ -1702,7 +1702,9 @@ void main() {
     await tester.dragFrom(origin+const Offset(60,165),const Offset(220,70));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('recognize-math-symbols'))); await tester.pumpAndSettle();
+    await tester.tap(find.text('Basic maths')); await tester.pumpAndSettle();
     expect(model.mathCalls,1);
+    expect(model.lastMathExpanded,false);
     expect(model.calls,nativeCalls);
     expect(model.loads,0);
     expect(tester.widget<TextField>(find.byKey(const ValueKey('visualization-input'))).controller!.text,'x=2+3');
@@ -2611,14 +2613,17 @@ class _FakeModelService implements ModelService {
   final Completer<RecognitionResult>? laterFuture;
   final Map<int,RecognitionResult> responsesByCall;
   int mathCalls = 0;
+  bool? lastMathExpanded;
   @override
   Future<RecognitionResult> recognizeMathSymbols(
     List<List<InkSample>> strokes, {
     required double writingWidth,
     required double writingHeight,
+    bool expanded = true,
   }) async {
     mathCalls++;
-    return const MathSymbolOcr().recognize(strokes);
+    lastMathExpanded = expanded;
+    return const MathSymbolOcr().recognize(strokes, expanded: expanded);
   }
   int loads = 0;
   @override

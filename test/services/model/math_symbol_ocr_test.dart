@@ -52,25 +52,91 @@ List<List<InkSample>> equation() => [
   ], x: 56),
 ];
 
+List<List<InkSample>> physicsEquation() => [
+  stroke([(0, 0), (0, 6), (0, 13)]),
+  stroke([(0, 0), (5, 0), (9, 0)]),
+  stroke([(0, 6), (4, 6), (7, 6)]),
+  stroke([(0, 0), (5, 0), (10, 0)], x: 15, y: 3),
+  stroke([(0, 0), (5, 0), (10, 0)], x: 15, y: 7),
+  stroke(
+    [
+      (0, 0),
+      (0, 9),
+      (0, 0),
+      (2, 0),
+      (4, 2),
+      (4, 9),
+      (4, 2),
+      (6, 0),
+      (8, 1),
+      (9, 3),
+      (9, 9),
+    ],
+    x: 31,
+    y: 2,
+  ),
+  stroke(
+    [
+      (8, 0),
+      (6, 0),
+      (3, 1),
+      (1, 3),
+      (1, 6),
+      (3, 8),
+      (6, 8),
+      (8, 6),
+      (8, 0),
+      (8, 9),
+      (7, 13),
+      (4, 14),
+      (1, 12),
+    ],
+    x: 45,
+    y: 1,
+  ),
+];
+
 void main() {
   test(
     'trained classifier decodes a drawn x and is translation/scale invariant',
     () {
       const ocr = MathSymbolOcr();
-      final a = ocr.recognize(glyphX());
+      final a = ocr.recognize(glyphX(), expanded: false);
       expect(a.error, isNull, reason: a.error);
       expect(a.text, 'x');
-      final b = ocr.recognize(glyphX(x: 500, y: 200, scale: 11));
+      final b = ocr.recognize(
+        glyphX(x: 500, y: 200, scale: 11),
+        expanded: false,
+      );
       expect(b.text, 'x');
     },
   );
 
   test('learned glyph classifier and bounded equality layout decode a baseline equation', () {
-    final result = const MathSymbolOcr().recognize(equation());
+    final result = const MathSymbolOcr().recognize(equation(), expanded: false);
     expect(result.error, isNull, reason: result.error);
     expect(result.text, 'x=2+3');
     expect(result.needsModelSetup, isFalse);
   });
+
+  test('expanded mode returns explicit case and lookalike alternatives', () {
+    final reading = const MathSymbolOcr().recognize(equation());
+    expect(reading.error, isNull, reason: reading.error);
+    expect([reading.text, ...reading.alternatives], contains('x=2+3'));
+    expect([reading.text, ...reading.alternatives], contains('X=2+3'));
+    expect(reading.alternatives.length, lessThanOrEqualTo(4));
+  });
+
+  test(
+    'expanded mode declines an ambiguous F=mg drawing instead of guessing',
+    () {
+      final result = const MathSymbolOcr().recognize(physicsEquation());
+      expect(result.error, isNotNull);
+      expect(result.text, isEmpty);
+      expect(result.alternatives, isEmpty);
+      expect(result.needsModelSetup, isFalse);
+    },
+  );
 
   test(
     'refuses unsupported displaced superscript and excessive/invalid ink',
@@ -118,6 +184,7 @@ void main() {
       equation(),
       writingWidth: 100,
       writingHeight: 30,
+      expanded: false,
     );
     expect(result.text, 'x=2+3');
     expect(result.needsModelSetup, isFalse);

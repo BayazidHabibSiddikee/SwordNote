@@ -8,6 +8,7 @@ import '../../archive/presentation/archive_screen.dart';
 import 'handwriting_diagnostics_screen.dart';
 import 'ink_training_screen.dart';
 import 'ink_baseline_screen.dart';
+import 'math_ocr_benchmark_screen.dart';
 
 class StudentSettingsScreen extends ConsumerStatefulWidget {
   const StudentSettingsScreen({super.key});
@@ -125,12 +126,19 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          const Card(
+          Card(
             child: ListTile(
-              leading: Icon(Icons.calculate_outlined),
-              title: Text('Math OCR · built in'),
-              subtitle: Text(
-                'Recognize short, single-line digits and symbols offline. Open a notebook, select ink, then choose Math OCR. Review its result before use.',
+              key: const ValueKey('open-math-ocr-benchmark'),
+              leading: const Icon(Icons.calculate_outlined),
+              title: const Text('Math OCR · built in'),
+              subtitle: const Text(
+                'Test the offline model on six simple equations. No raw handwriting is saved or sent.',
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const MathOcrBenchmarkScreen(),
+                ),
               ),
             ),
           ),

@@ -135,6 +135,7 @@ class ModelService {
     List<List<InkSample>> strokes, {
     required double writingWidth,
     required double writingHeight,
+    bool expanded = true,
   }) async {
     if (_closed) {
       return const RecognitionResult.failure(
@@ -151,7 +152,10 @@ class ModelService {
     }
     // Native handwriting/ML Kit availability is intentionally independent.
     // The bounded pure Dart classifier is run off the UI isolate.
-    return compute(_recognizeMathSymbols, strokes);
+    return compute(_recognizeMathSymbols, (
+      strokes: strokes,
+      expanded: expanded,
+    ));
   }
 
   Future<void> unload() async {
@@ -161,5 +165,9 @@ class ModelService {
   }
 }
 
-RecognitionResult _recognizeMathSymbols(List<List<InkSample>> strokes) =>
-    const MathSymbolOcr().recognize(strokes);
+RecognitionResult _recognizeMathSymbols(
+  ({List<List<InkSample>> strokes, bool expanded}) request,
+) => const MathSymbolOcr().recognize(
+  request.strokes,
+  expanded: request.expanded,
+);

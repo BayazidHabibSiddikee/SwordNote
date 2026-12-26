@@ -17,5 +17,11 @@ void main() {
       'Basic Handwritten Math Symbols Dataset (BHMSDS)',
     ], license);
   });
+  LicenseRegistry.addLicense(() async* {
+    final license = await rootBundle.loadString(
+      'docs/recognition/third_party/FEMNIST_LEAF_LICENSE.txt',
+    );
+    yield LicenseEntryWithLineBreaks(['Flower Labs FEMNIST / LEAF'], license);
+  });
   runApp(const SwordNoteStartup());
 }
