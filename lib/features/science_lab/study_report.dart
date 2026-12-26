@@ -174,6 +174,19 @@ class StudyReport {
         } on FormatException catch (e) {
           lines.add('Crossover analysis unavailable: ${e.message}');
         }
+    } else if (experiment != null && experiment.isRankingCurves) {
+      final s = experiment.rankingCurves!;
+      title = 'ROC and precision–recall';
+      source = briefExact(experiment.source, 800);
+      lines.addAll([
+        briefExact(s.request, 1000),
+        s.summary,
+        'Positives: ${s.positives}; negatives: ${s.negatives}; prevalence: ${s.prevalence}',
+        'ROC trapezoid AUC: ${s.rocAuc ?? "undefined"}; independent rank AUC: ${s.rankAuc ?? "undefined"}',
+        'Average precision (noninterpolated AP): ${s.averagePrecision ?? "undefined"}',
+        'Selected point ${s.selected}: ${s.current.label}; TP=${s.current.tp}, TN=${s.current.tn}, FP=${s.current.fp}, FN=${s.current.fn}',
+        'Tied scores enter simultaneously. Precision undefined at no predicted positives; AP is not trapezoidal PR area.',
+      ]);
     } else if (experiment != null && experiment.isBinaryClassification) {
       final s = experiment.binaryClassification!;
       title = 'Binary classification';

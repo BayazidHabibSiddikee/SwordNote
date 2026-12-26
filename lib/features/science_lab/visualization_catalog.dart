@@ -29,6 +29,7 @@ import 'difference_equation_study.dart';
 import 'unit_circle_study.dart';
 import 'rc_sampling_study.dart';
 import 'joint_probability_study.dart';
+import 'ranking_curves_study.dart';
 import 'binary_classification_study.dart';
 import 'gradient_descent_study.dart';
 import 'weighted_comparison_study.dart';
@@ -623,6 +624,62 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      "ml-ranking-mixed",
+      VisualSubject.mathematics,
+      "ROC AUC and average precision",
+      RankingCurvesStudy.mixedExample,
+      "Positive-negative rank wins 6/9 = 2/3. AP = (1+2/3+3/5)/3 = 34/45.",
+      keywords: 'ROC precision recall ranking average precision AUC threshold machine learning',
+    ),
+    VisualModelEntry(
+      "ml-ranking-tie",
+      VisualSubject.mathematics,
+      "ROC with a tied positive-negative pair",
+      RankingCurvesStudy.tieExample,
+      "Three wins and one tie give (3+1/2)/4=7/8. Group both tied scores; AP=1/2+1/3=5/6.",
+      keywords: 'ROC precision recall ranking average precision AUC threshold machine learning',
+    ),
+    VisualModelEntry(
+      "ml-ranking-allTie",
+      VisualSubject.mathematics,
+      "All scores identical",
+      RankingCurvesStudy.allTieExample,
+      "Only above-max and score-1 operating points exist; AUC=1/2, AP=1/4 (prevalence).",
+      keywords: 'ROC precision recall ranking average precision AUC threshold machine learning',
+    ),
+    VisualModelEntry(
+      "ml-ranking-perfect",
+      VisualSubject.mathematics,
+      "Perfect ranking",
+      RankingCurvesStudy.perfectExample,
+      "Every positive outranks every negative; ROC AUC=1 and AP=1 on these observations.",
+      keywords: 'ROC precision recall ranking average precision AUC threshold machine learning',
+    ),
+    VisualModelEntry(
+      "ml-ranking-reverse",
+      VisualSubject.mathematics,
+      "Reversed ranking",
+      RankingCurvesStudy.reverseExample,
+      "Every positive ranks below every negative. AUC=0. AP=(1/3+1/2)/2=5/12.",
+      keywords: 'ROC precision recall ranking average precision AUC threshold machine learning',
+    ),
+    VisualModelEntry(
+      "ml-ranking-noPositive",
+      VisualSubject.mathematics,
+      "No actual positives",
+      RankingCurvesStudy.noPositiveExample,
+      "ROC AUC, PR and AP are undefined: no actual positives. No precision assigned to the empty prediction set.",
+      keywords: 'ROC precision recall ranking average precision AUC threshold machine learning',
+    ),
+    VisualModelEntry(
+      "ml-ranking-noNegative",
+      VisualSubject.mathematics,
+      "No actual negatives",
+      RankingCurvesStudy.noNegativeExample,
+      "ROC AUC undefined (no negatives). Each nonempty predicted set has precision 1, so AP=1.",
+      keywords: 'ROC precision recall ranking average precision AUC threshold machine learning',
     ),
     VisualModelEntry(
       "ml-classification-mixed",

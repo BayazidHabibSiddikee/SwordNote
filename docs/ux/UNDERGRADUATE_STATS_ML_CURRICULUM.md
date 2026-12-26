@@ -7,7 +7,7 @@ vectors/matrices, and the introductory linear regression training lesson.
 
 1. Stage 124: exact joint distributions, marginal and conditional probabilities,
    independence, expectations, variance and covariance. See JOINT_PROBABILITY_MATHEMATICS.md.
-2. Stage 125: exact finite IID sample-mean distributions (SAMPLING_DISTRIBUTION_MATHEMATICS.md). Stage 126: exact binomial confidence intervals and coverage (BINOMIAL_INTERVAL_MATHEMATICS.md). Stage 127: exact subgroup weighting and Simpson reversal (WEIGHTED_MODEL_COMPARISON.md). Stage 128: exact diagonal quadratic gradient descent (GRADIENT_DESCENT_MATHEMATICS.md). Stage 129: regression precision audit (REGRESSION_NUMERICAL_PRECISION.md). Stage 130: exact binary classification evaluation (BINARY_CLASSIFICATION_MATHEMATICS.md). Next: threshold sweeps and introductory logistic training.
+2. Stage 125: exact finite IID sample-mean distributions (SAMPLING_DISTRIBUTION_MATHEMATICS.md). Stage 126: exact binomial confidence intervals and coverage (BINOMIAL_INTERVAL_MATHEMATICS.md). Stage 127: exact subgroup weighting and Simpson reversal (WEIGHTED_MODEL_COMPARISON.md). Stage 128: exact diagonal quadratic gradient descent (GRADIENT_DESCENT_MATHEMATICS.md). Stage 129: regression precision audit (REGRESSION_NUMERICAL_PRECISION.md). Stage 130: exact binary classification evaluation (BINARY_CLASSIFICATION_MATHEMATICS.md). Stage 131: exact ROC/PR threshold sweeps (RANKING_CURVE_MATHEMATICS.md). Next: introductory logistic training.
 3. Numerical optimization: derivatives, gradients, convex quadratic examples
    and convergence/difference between exact and approximate updates.
 4. Audit and expand interpretable regression and classification lessons;

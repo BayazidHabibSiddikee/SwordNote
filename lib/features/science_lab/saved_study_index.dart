@@ -165,6 +165,15 @@ class SavedStudyEntry {
               extra: s.request,
             );
           }
+          if (e.isRankingCurves) {
+            final s = e.rankingCurves!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'ROC and precision–recall',
+              s.summary,
+              extra: s.request,
+            );
+          }
           if (e.isBinaryClassification) {
             final s = e.binaryClassification!;
             return exp(

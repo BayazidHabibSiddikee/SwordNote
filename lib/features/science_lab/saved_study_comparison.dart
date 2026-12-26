@@ -263,6 +263,25 @@ class StudyMetricSet {
         'Same exact angular frequency. Principal phase differences may wrap; undefined and infinite values are not finite comparison metrics.',
       );
     }
+    if (e.isRankingCurves) {
+      final s = e.rankingCurves!;
+      output(
+        'auc',
+        'ROC AUC',
+        s.rocAuc == null ? null : probabilityNumber(s.rocAuc!),
+      );
+      output(
+        'ap',
+        'Average precision',
+        s.averagePrecision == null
+            ? null
+            : probabilityNumber(s.averagePrecision!),
+      );
+      return finish(
+        ['rankingCurves', s.actual.join(",")],
+        'Same ordered actual labels; scores may differ. Label order alone does not prove underlying examples match. AP is not trapezoidal PR area.',
+      );
+    }
     if (e.isBinaryClassification) {
       final s = e.binaryClassification!;
       output('accuracy', 'Accuracy', probabilityNumber(s.accuracy));

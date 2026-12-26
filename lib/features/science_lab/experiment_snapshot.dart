@@ -37,6 +37,7 @@ import 'difference_equation_study.dart';
 import 'unit_circle_study.dart';
 import 'rc_sampling_study.dart';
 import 'joint_probability_study.dart';
+import 'ranking_curves_study.dart';
 import 'binary_classification_study.dart';
 import 'gradient_descent_study.dart';
 import 'weighted_comparison_study.dart';
@@ -87,6 +88,7 @@ class ExperimentSnapshot {
     this.unitCircle,
     this.rcSampling,
     this.jointProbability,
+    this.rankingCurves,
     this.binaryClassification,
     this.gradientDescent,
     this.weightedComparison,
@@ -145,6 +147,7 @@ class ExperimentSnapshot {
   final UnitCircleStudy? unitCircle;
   final RcSamplingStudy? rcSampling;
   final JointProbabilityStudy? jointProbability;
+  final RankingCurvesStudy? rankingCurves;
   final BinaryClassificationStudy? binaryClassification;
   final GradientDescentStudy? gradientDescent;
   final WeightedComparisonStudy? weightedComparison;
@@ -185,6 +188,7 @@ class ExperimentSnapshot {
   bool get isStepPerformance => stepPerformance != null;
   bool get isBlockAlgebra => blockAlgebra != null;
   bool get isFrequencyResponse => frequencyResponse != null;
+  bool get isRankingCurves => rankingCurves != null;
   bool get isBinaryClassification => binaryClassification != null;
   bool get isGradientDescent => gradientDescent != null;
   bool get isWeightedComparison => weightedComparison != null;
@@ -207,6 +211,13 @@ class ExperimentSnapshot {
     required FrequencyResponseStudy study,
   }) => ExperimentSnapshot.decode(
     ExperimentSnapshot._(source: source, frequencyResponse: study).encode(),
+  );
+
+  factory ExperimentSnapshot.rankingCurves({
+    required String source,
+    required RankingCurvesStudy study,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, rankingCurves: study).encode(),
   );
 
   factory ExperimentSnapshot.binaryClassification({
@@ -524,7 +535,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isBinaryClassification
+    'worksheet': isRankingCurves
+        ? 'rankingCurves'
+        : isBinaryClassification
         ? 'binaryClassification'
         : isGradientDescent
         ? 'gradientDescent'
@@ -608,7 +621,9 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isBinaryClassification) ...{
+    if (isRankingCurves) ...{
+      'rankingCurves': rankingCurves!.request,
+    } else if (isBinaryClassification) ...{
       'binaryClassification': binaryClassification!.request,
     } else if (isGradientDescent) ...{
       'gradientDescent': gradientDescent!.request,
@@ -804,6 +819,7 @@ class ExperimentSnapshot {
         worksheet != 'stepPerformance' &&
         worksheet != 'blockAlgebra' &&
         worksheet != 'frequencyResponse' &&
+        worksheet != 'rankingCurves' &&
         worksheet != 'binaryClassification' &&
         worksheet != 'gradientDescent' &&
         worksheet != 'weightedComparison' &&
@@ -823,7 +839,9 @@ class ExperimentSnapshot {
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'binaryClassification') ...{
+      if (worksheet == 'rankingCurves') ...{
+        'rankingCurves',
+      } else if (worksheet == 'binaryClassification') ...{
         'binaryClassification',
       } else if (worksheet == 'gradientDescent') ...{
         'gradientDescent',
@@ -982,7 +1000,9 @@ class ExperimentSnapshot {
     if (source is! String) invalid();
     final csv = worksheet == 'data' && data.containsKey('csvHeader');
     if (source.length >
-        (worksheet == 'binaryClassification'
+        (worksheet == 'rankingCurves'
+            ? RankingCurvesStudy.maxSourceLength
+            : worksheet == 'binaryClassification'
             ? BinaryClassificationStudy.maxSourceLength
             : worksheet == 'gradientDescent'
             ? GradientDescentStudy.maxSourceLength
@@ -1037,6 +1057,14 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'rankingCurves') {
+      RankingCurvesStudy.parse(source);
+      final raw = data['rankingCurves'];
+      if (raw is! String) invalid();
+      final study = RankingCurvesStudy.parse(raw);
+      if (study.request != raw) invalid();
+      return ExperimentSnapshot._(source: source, rankingCurves: study);
+    }
     if (worksheet == 'binaryClassification') {
       BinaryClassificationStudy.parse(source);
       final raw = data['binaryClassification'];
