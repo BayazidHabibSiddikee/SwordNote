@@ -36,6 +36,7 @@ import 'z_transform_study.dart';
 import 'difference_equation_study.dart';
 import 'unit_circle_study.dart';
 import 'rc_sampling_study.dart';
+import 'joint_probability_study.dart';
 import 'routh_stability_study.dart';
 import 'frequency_response_study.dart';
 import 'nyquist_criterion_study.dart';
@@ -80,6 +81,7 @@ class ExperimentSnapshot {
     this.differenceEquation,
     this.unitCircle,
     this.rcSampling,
+    this.jointProbability,
     this.routhStability,
     this.probe,
     this.gasAxis,
@@ -132,6 +134,7 @@ class ExperimentSnapshot {
   final DifferenceEquationStudy? differenceEquation;
   final UnitCircleStudy? unitCircle;
   final RcSamplingStudy? rcSampling;
+  final JointProbabilityStudy? jointProbability;
   final RouthStabilityStudy? routhStability;
   final double? probe;
   final GasAxis? gasAxis;
@@ -167,6 +170,7 @@ class ExperimentSnapshot {
   bool get isStepPerformance => stepPerformance != null;
   bool get isBlockAlgebra => blockAlgebra != null;
   bool get isFrequencyResponse => frequencyResponse != null;
+  bool get isJointProbability => jointProbability != null;
   bool get isRcSampling => rcSampling != null;
   bool get isUnitCircle => unitCircle != null;
   bool get isDifferenceEquation => differenceEquation != null;
@@ -183,6 +187,13 @@ class ExperimentSnapshot {
     required FrequencyResponseStudy study,
   }) => ExperimentSnapshot.decode(
     ExperimentSnapshot._(source: source, frequencyResponse: study).encode(),
+  );
+
+  factory ExperimentSnapshot.jointProbability({
+    required String source,
+    required JointProbabilityStudy study,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, jointProbability: study).encode(),
   );
 
   factory ExperimentSnapshot.rcSampling({
@@ -458,7 +469,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isRcSampling
+    'worksheet': isJointProbability
+        ? 'jointProbability'
+        : isRcSampling
         ? 'rcSampling'
         : isUnitCircle
         ? 'unitCircle'
@@ -530,7 +543,9 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isRcSampling) ...{
+    if (isJointProbability) ...{
+      'jointProbability': jointProbability!.request,
+    } else if (isRcSampling) ...{
       'rcSampling': rcSampling!.request,
     } else if (isUnitCircle) ...{
       'unitCircle': unitCircle!.request,
@@ -714,6 +729,7 @@ class ExperimentSnapshot {
         worksheet != 'stepPerformance' &&
         worksheet != 'blockAlgebra' &&
         worksheet != 'frequencyResponse' &&
+        worksheet != 'jointProbability' &&
         worksheet != 'rcSampling' &&
         worksheet != 'unitCircle' &&
         worksheet != 'differenceEquation' &&
@@ -727,7 +743,9 @@ class ExperimentSnapshot {
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'rcSampling') ...{
+      if (worksheet == 'jointProbability') ...{
+        'jointProbability',
+      } else if (worksheet == 'rcSampling') ...{
         'rcSampling',
       } else if (worksheet == 'unitCircle') ...{
         'unitCircle',
@@ -874,7 +892,9 @@ class ExperimentSnapshot {
     if (source is! String) invalid();
     final csv = worksheet == 'data' && data.containsKey('csvHeader');
     if (source.length >
-        (worksheet == 'rcSampling'
+        (worksheet == 'jointProbability'
+            ? JointProbabilityStudy.maxSourceLength
+            : worksheet == 'rcSampling'
             ? RcSamplingStudy.maxSourceLength
             : worksheet == 'unitCircle'
             ? UnitCircleStudy.maxSourceLength
@@ -917,6 +937,14 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'jointProbability') {
+      JointProbabilityStudy.parse(source);
+      final raw = data['jointProbability'];
+      if (raw is! String) invalid();
+      final study = JointProbabilityStudy.parse(raw);
+      if (study.request != raw) invalid();
+      return ExperimentSnapshot._(source: source, jointProbability: study);
+    }
     if (worksheet == 'rcSampling') {
       RcSamplingStudy.parse(source);
       final raw = data['rcSampling'];

@@ -165,6 +165,15 @@ class SavedStudyEntry {
               extra: s.request,
             );
           }
+          if (e.isJointProbability) {
+            final s = e.jointProbability!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Joint probability',
+              s.summary,
+              extra: s.request,
+            );
+          }
           if (e.isRcSampling) {
             final s = e.rcSampling!;
             return exp(

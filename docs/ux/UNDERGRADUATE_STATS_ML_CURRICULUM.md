@@ -1,0 +1,21 @@
+# Undergraduate probability, statistics and ML learning track
+
+Prioritize offline, interpretable, worked classroom mathematics rather than
+research-grade models. Foundation already includes exact fractions,
+binomial distribution, categorical charts, numerical data diagnostics,
+vectors/matrices, and the introductory linear regression training lesson.
+
+1. Stage 124: exact joint distributions, marginal and conditional probabilities,
+   independence, expectations, variance and covariance. See JOINT_PROBABILITY_MATHEMATICS.md.
+2. Sampling distributions, common discrete/continuous distributions and
+   confidence intervals with explicit assumptions and undefined cases.
+3. Numerical optimization: derivatives, gradients, convex quadratic examples
+   and convergence/difference between exact and approximate updates.
+4. Audit and expand interpretable regression and classification lessons;
+   preserve actual input precision, separate training from evaluation, and
+   show uncertainty or unsupported cases honestly.
+5. Validate the learning workflow, saved notes, source/recognition pipeline,
+   tiny hint model and real-device experience before a release.
+
+This is a development sequence, not a claim that all stages or the whole
+undergraduate curriculum are complete. Chemistry remains deferred.

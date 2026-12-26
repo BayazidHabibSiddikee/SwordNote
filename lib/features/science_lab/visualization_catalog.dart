@@ -28,6 +28,7 @@ import 'z_transform_study.dart';
 import 'difference_equation_study.dart';
 import 'unit_circle_study.dart';
 import 'rc_sampling_study.dart';
+import 'joint_probability_study.dart';
 import 'routh_stability_study.dart';
 import 'frequency_response_study.dart';
 import 'nyquist_study.dart';
@@ -617,6 +618,54 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      "stats-joint-independent",
+      VisualSubject.mathematics,
+      "Independent discrete variables",
+      JointProbabilityStudy.independentExample,
+      "P(X=0)=1/2, P(Y=1)=2/3; every cell equals its marginal product. P(Y=1|X=0)=2/3.",
+      keywords: "joint discrete probability marginal conditional independence covariance correlation statistics",
+    ),
+    VisualModelEntry(
+      "stats-joint-positive",
+      VisualSubject.mathematics,
+      "Perfect positive dependence",
+      JointProbabilityStudy.positiveExample,
+      "E[X]=E[Y]=1/2, E[XY]=1/2, covariance=1/4. Both variances=1/4, so correlation=1.",
+      keywords: "joint discrete probability marginal conditional independence covariance correlation statistics",
+    ),
+    VisualModelEntry(
+      "stats-joint-negative",
+      VisualSubject.mathematics,
+      "Perfect negative dependence",
+      JointProbabilityStudy.negativeExample,
+      "E[X]=E[Y]=1/2, E[XY]=0, covariance=−1/4 and correlation=−1.",
+      keywords: "joint discrete probability marginal conditional independence covariance correlation statistics",
+    ),
+    VisualModelEntry(
+      "stats-joint-uncorrelated",
+      VisualSubject.mathematics,
+      "Uncorrelated but dependent",
+      JointProbabilityStudy.uncorrelatedExample,
+      "E[X]=E[XY]=0; covariance=0. But P(Y=0|X=0)=1, while P(Y=0)=1/3. Thus they are dependent.",
+      keywords: "joint discrete probability marginal conditional independence covariance correlation statistics",
+    ),
+    VisualModelEntry(
+      "stats-joint-zero",
+      VisualSubject.mathematics,
+      "Conditioning on zero evidence",
+      JointProbabilityStudy.zeroEvidenceExample,
+      "P(X=0)=0, so conditional probability is undefined, not zero. X has zero variance, and correlation is undefined.",
+      keywords: "joint discrete probability marginal conditional independence covariance correlation statistics",
+    ),
+    VisualModelEntry(
+      "stats-joint-counts",
+      VisualSubject.mathematics,
+      "Observed contingency table",
+      JointProbabilityStudy.countsExample,
+      "Total=30, P(Y=1|X=1)=7/10. E[X]=1/3, E[Y]=1/2, E[XY]=7/30, covariance=1/15. This describes the observed distribution.",
+      keywords: "joint discrete probability marginal conditional independence covariance correlation statistics",
     ),
     VisualModelEntry(
       "control-sampling-tau",

@@ -26,6 +26,7 @@ import 'z_transform_screen.dart';
 import 'difference_equation_screen.dart';
 import 'unit_circle_screen.dart';
 import 'rc_sampling_screen.dart';
+import 'joint_probability_screen.dart';
 import 'routh_stability_screen.dart';
 import 'frequency_response_screen.dart';
 import 'frequency_response_study.dart';
@@ -187,7 +188,13 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isRcSampling
+        builder: (_) => snapshot.isJointProbability
+            ? JointProbabilityScreen(
+                source: snapshot.source,
+                initial: snapshot.jointProbability!,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isRcSampling
             ? RcSamplingScreen(
                 source: snapshot.source,
                 initial: snapshot.rcSampling!,

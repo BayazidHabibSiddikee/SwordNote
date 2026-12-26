@@ -174,6 +174,22 @@ class StudyReport {
         } on FormatException catch (e) {
           lines.add('Crossover analysis unavailable: ${e.message}');
         }
+    } else if (experiment != null && experiment.isJointProbability) {
+      final s = experiment.jointProbability!;
+      title = 'Joint probability';
+      source = briefExact(experiment.source, 800);
+      lines.addAll([
+        briefExact(s.request, 1400),
+        s.summary,
+        'Input total: ${s.total}',
+        'Selected X=${s.x[s.row]}, Y=${s.y[s.column]}; joint: ${briefExact(s.selected.toString())}; marginal product: ${briefExact(s.independentProduct.toString())}',
+        'P(Y|X): ${s.conditionalY == null ? "undefined (zero evidence)" : briefExact(s.conditionalY![s.column].toString())}; P(X|Y): ${s.conditionalX == null ? "undefined (zero evidence)" : briefExact(s.conditionalX![s.row].toString())}',
+        s.independent ? 'Independent' : 'Dependent',
+        'E[X]: ${briefExact(s.meanX.toString())}; E[Y]: ${briefExact(s.meanY.toString())}',
+        'Var(X): ${briefExact(s.varianceX.toString())}; Var(Y): ${briefExact(s.varianceY.toString())}',
+        'Covariance: ${briefExact(s.covariance.toString())}; correlation (approx.): ${s.correlation ?? "undefined or numeric display withheld"}',
+        'Exact finite distribution moments; empirical counts are not population inference.',
+      ]);
     } else if (experiment != null && experiment.isRcSampling) {
       final s = experiment.rcSampling!, p = s.selected;
       title = 'RC sampling comparison';

@@ -1,6 +1,7 @@
 import 'nyquist_criterion_study.dart';
 import 'frequency_response_study.dart';
 import 'z_transform_study.dart';
+import 'joint_probability_study.dart';
 import 'frequency_crossover_study.dart';
 
 import 'dart:convert';
@@ -260,6 +261,25 @@ class StudyMetricSet {
       return finish(
         ['frequencyResponse', s.probe.toString()],
         'Same exact angular frequency. Principal phase differences may wrap; undefined and infinite values are not finite comparison metrics.',
+      );
+    }
+    if (e.isJointProbability) {
+      final s = e.jointProbability!;
+      double? finite(double v) => v.isFinite ? v : null;
+      output(
+        'joint',
+        'Selected joint probability',
+        finite(probabilityNumber(s.selected)),
+      );
+      output(
+        'covariance',
+        'Covariance',
+        finite(probabilityNumber(s.covariance)),
+      );
+      output('correlation', 'Correlation (approx.)', s.correlation);
+      return finish(
+        ['jointProbability', s.x.join(','), s.y.join(','), s.row, s.column],
+        'Same supports and selected cell; empirical and assigned probability tables describe distributions, not population inference.',
       );
     }
     if (e.isRcSampling) {
