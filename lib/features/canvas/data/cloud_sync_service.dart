@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../domain/cloud_sync_review.dart';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/canvas_note.dart';
@@ -22,78 +24,106 @@ class CloudSyncProRequiredException implements Exception {
 
 class CloudSyncResult {
   const CloudSyncResult({
+    required this.ownerId,
     required this.uploaded,
     required this.downloaded,
     required this.unchanged,
     this.guestSkipped = 0,
-    this.conflicts = 0,
+    this.issues = const [],
   });
 
-  final int guestSkipped, conflicts;
-  final int uploaded;
-  final int downloaded;
-  final int unchanged;
+  final String ownerId;
+  final int guestSkipped, uploaded, downloaded, unchanged;
+  final List<CloudSyncIssue> issues;
+  int get conflicts => issues.length;
 }
 
 class CloudSyncPlan {
   const CloudSyncPlan({
     required this.toUpload,
     required this.toDownload,
-    required this.unchanged,
-    this.conflicts = 0,
+    required this.agreed,
+    required this.issues,
   });
 
-  final int conflicts;
-  final List<CanvasNote> toUpload;
-  final List<CanvasNote> toDownload;
-  final int unchanged;
+  final List<CloudSyncIssue> issues;
+  final List<CanvasNote> toUpload, toDownload, agreed;
+  int get unchanged => agreed.length;
+  int get conflicts => issues.length;
 
   factory CloudSyncPlan.resolve(
     List<CanvasNote> localNotes,
-    List<CanvasNote> cloudNotes,
-  ) {
+    List<CanvasNote> cloudNotes, {
+    Map<String, String> baselines = const {},
+  }) {
     final localById = {for (final note in localNotes) note.id: note};
     final cloudById = {for (final note in cloudNotes) note.id: note};
-    final uploads = <CanvasNote>[];
-    final downloads = <CanvasNote>[];
-    var equal = 0, conflicts = 0;
-
+    final uploads = <CanvasNote>[],
+        downloads = <CanvasNote>[],
+        agreed = <CanvasNote>[];
+    final issues = <CloudSyncIssue>[];
     for (final local in localNotes) {
-      final cloud = cloudById[local.id];
-      final localTime = local.updatedAt.millisecondsSinceEpoch;
-      final cloudTime = cloud?.updatedAt.millisecondsSinceEpoch;
-      if (cloud == null || localTime > cloudTime!) {
-        uploads.add(local);
-      } else if (cloudTime > localTime) {
-        downloads.add(cloud);
-      } else {
-        if (_contentKey(local) == _contentKey(cloud)) {
-          equal++;
+      final cloud = cloudById[local.id], baseline = baselines[local.id];
+      if (cloud == null) {
+        if (baseline == null) {
+          uploads.add(local);
         } else {
-          // Unequal content on the same millisecond is ambiguous. Preserve
-          // both copies instead of deciding that either one is latest.
-          conflicts++;
+          issues.add(
+            CloudSyncIssue.copies(
+              CloudSyncIssueReason.cloudMissing,
+              local: local,
+            ),
+          );
         }
+        continue;
+      }
+      final localDigest = cloudContentDigest(local),
+          remoteDigest = cloudContentDigest(cloud);
+      if (localDigest == remoteDigest) {
+        agreed.add(local);
+      } else if (baseline == null) {
+        issues.add(
+          CloudSyncIssue.copies(
+            CloudSyncIssueReason.unknownHistory,
+            local: local,
+            cloud: cloud,
+          ),
+        );
+      } else if (localDigest == baseline) {
+        downloads.add(cloud);
+      } else if (remoteDigest == baseline) {
+        uploads.add(local);
+      } else {
+        issues.add(
+          CloudSyncIssue.copies(
+            CloudSyncIssueReason.bothEdited,
+            local: local,
+            cloud: cloud,
+          ),
+        );
       }
     }
     for (final cloud in cloudNotes) {
-      if (!localById.containsKey(cloud.id)) downloads.add(cloud);
+      if (!localById.containsKey(cloud.id)) {
+        if (baselines[cloud.id] == null) {
+          downloads.add(cloud);
+        } else {
+          issues.add(
+            CloudSyncIssue.copies(
+              CloudSyncIssueReason.localMissing,
+              cloud: cloud,
+            ),
+          );
+        }
+      }
     }
     return CloudSyncPlan(
       toUpload: List.unmodifiable(uploads),
       toDownload: List.unmodifiable(downloads),
-      unchanged: equal,
-      conflicts: conflicts,
+      agreed: List.unmodifiable(agreed),
+      issues: List.unmodifiable(issues),
     );
   }
-
-  static String _contentKey(CanvasNote note) => jsonEncode({
-    'title': note.title,
-    'strokes': note.strokes.map((stroke) => stroke.toJson()).toList(),
-    'diagrams': note.diagrams.map((diagram) => diagram.toJson()).toList(),
-    'flashcards': note.flashcards.map((card) => card.toJson()).toList(),
-    'recognizedText': note.recognizedText,
-  });
 }
 
 /// A narrow transport boundary; tests use a deterministic in-memory remote.
@@ -235,9 +265,20 @@ class CloudSyncService {
         revisions[note.id] = revision;
         cloudNotes.add(note);
       }
-      final plan = CloudSyncPlan.resolve(owned, cloudNotes);
+      final baselines = await localRepository.listCloudSyncBaselines(userId);
+      requireSameAccount();
+      final plan = CloudSyncPlan.resolve(
+        owned,
+        cloudNotes,
+        baselines: baselines,
+      );
       final originalById = {for (final n in owned) n.id: n};
-      var conflicts = plan.conflicts, uploaded = 0;
+      final cloudById = {for (final n in cloudNotes) n.id: n};
+      final issues = [...plan.issues];
+      final agreed = <String, String>{
+        for (final n in plan.agreed) n.id: cloudContentDigest(n),
+      };
+      var uploaded = 0;
 
       // Finish network writes first; a network or authorization error must
       // not apply any local downloads. Remote partial success is retryable.
@@ -248,15 +289,28 @@ class CloudSyncService {
         if (latest == null ||
             latest.ownerUserId != userId ||
             jsonEncode(latest.toRow()) != jsonEncode(note.toRow())) {
-          conflicts++;
+          issues.add(
+            CloudSyncIssue.copies(
+              CloudSyncIssueReason.localChanged,
+              local: note,
+              cloud: cloudById[note.id],
+            ),
+          );
           continue;
         }
         final written = await target.write(userId, note, revisions[note.id]);
         requireSameAccount();
         if (written) {
           uploaded++;
+          agreed[note.id] = cloudContentDigest(note);
         } else {
-          conflicts++;
+          issues.add(
+            CloudSyncIssue.copies(
+              CloudSyncIssueReason.cloudChanged,
+              local: note,
+              cloud: cloudById[note.id],
+            ),
+          );
         }
       }
       requireSameAccount();
@@ -267,14 +321,16 @@ class CloudSyncService {
             (incoming: n, expected: originalById[n.id]),
         ],
         current: current,
+        acknowledged: agreed,
       );
       requireSameAccount();
       return CloudSyncResult(
+        ownerId: userId,
         uploaded: uploaded,
         downloaded: downloads.applied,
         unchanged: plan.unchanged,
         guestSkipped: guestCount,
-        conflicts: conflicts + downloads.skipped,
+        issues: List.unmodifiable([...issues, ...downloads.issues]),
       );
     } finally {
       _running = false;

@@ -12,6 +12,8 @@ import 'package:swordnote/providers/canvas_providers.dart';
 import '../models/canvas_note.dart';
 import '../domain/note_library.dart';
 import 'canvas_screen.dart';
+import '../data/cloud_sync_service.dart';
+import 'cloud_sync_review_screen.dart';
 
 class NotesScreen extends ConsumerStatefulWidget {
   const NotesScreen({super.key});
@@ -22,6 +24,7 @@ class NotesScreen extends ConsumerStatefulWidget {
 
 class _NotesScreenState extends ConsumerState<NotesScreen> {
   bool _syncing = false;
+  CloudSyncResult? _lastSync;
   final _search = TextEditingController();
   String? _subject;
   @override
@@ -64,7 +67,12 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
       final result = await ref
           .read(cloudSyncServiceProvider)
           .sync(isPro: ref.read(subscriptionStatusProvider).isPro);
-      if (mounted) ref.invalidate(savedNotesProvider);
+      if (!mounted ||
+          ref.read(authUserProvider).asData?.value?.id != owner ||
+          result.ownerId != owner)
+        return;
+      ref.invalidate(savedNotesProvider);
+      setState(() => _lastSync = result);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -72,11 +80,17 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
               'Cloud sync complete · ${result.uploaded} uploaded · '
               '${result.downloaded} downloaded · ${result.guestSkipped} guest notes kept local · ${result.conflicts} conflicts skipped',
             ),
+            action: result.issues.isEmpty
+                ? null
+                : SnackBarAction(
+                    label: 'Review',
+                    onPressed: () => _review(result),
+                  ),
           ),
         );
       }
     } catch (error) {
-      if (mounted) {
+      if (mounted && ref.read(authUserProvider).asData?.value?.id == owner) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('Cloud sync failed: $error')));
       }
@@ -85,16 +99,43 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
     }
   }
 
+  void _review(CloudSyncResult report) {
+    if (!mounted ||
+        ref.read(authUserProvider).asData?.value?.id != report.ownerId ||
+        _lastSync != report)
+      return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => CloudSyncReviewScreen(result: report),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final notes = ref.watch(savedNotesProvider);
+    final owner = ref.watch(authUserProvider).asData?.value?.id;
+    ref.listen(authUserProvider, (_, next) {
+      if (_lastSync != null && next.asData?.value?.id != _lastSync!.ownerId) {
+        setState(() => _lastSync = null);
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      }
+    });
+    final report = _lastSync;
     final canSync =
-        ref.watch(authUserProvider).asData?.value != null &&
-        ref.watch(subscriptionStatusProvider).isPro;
+        owner != null && ref.watch(subscriptionStatusProvider).isPro;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Saved notes'),
         actions: [
+          if (report != null &&
+              report.ownerId == owner &&
+              report.issues.isNotEmpty)
+            IconButton(
+              tooltip: 'Review sync conflicts',
+              icon: const Icon(Icons.rule),
+              onPressed: () => _review(report),
+            ),
           if (canSync)
             IconButton(
               tooltip: 'Sync notes to cloud',

@@ -4,6 +4,7 @@ import 'package:path/path.dart' as path;
 import 'package:sqflite/sqflite.dart';
 
 import '../models/canvas_note.dart';
+import '../domain/cloud_sync_review.dart';
 import '../../archive/data/study_archive_repository.dart';
 import '../models/study_content.dart';
 import '../../study/domain/revision_planner.dart';
@@ -28,7 +29,7 @@ class CanvasRepository {
     final databasePath = path.join(await getDatabasesPath(), 'swordnote.db');
     return openDatabase(
       databasePath,
-      version: 10,
+      version: 11,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE canvas_notes (
@@ -50,6 +51,7 @@ class CanvasRepository {
         await _createProjects(db);
         await _createReadingSources(db);
         await PdfBookshelfRepository.createTables(db);
+        await _createCloudSyncBaselines(db);
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -73,8 +75,18 @@ class CanvasRepository {
         if (oldVersion < 8) await _createProjects(db);
         if (oldVersion < 9) await _createReadingSources(db);
         if (oldVersion < 10) await PdfBookshelfRepository.createTables(db);
+        if (oldVersion < 11) await _createCloudSyncBaselines(db);
       },
     );
+  }
+
+  static Future<void> _createCloudSyncBaselines(Database db) async {
+    await db.execute('''CREATE TABLE IF NOT EXISTS note_sync_baselines (
+      note_id TEXT NOT NULL,
+      owner_user_id TEXT NOT NULL,
+      digest TEXT NOT NULL,
+      PRIMARY KEY(note_id, owner_user_id)
+    )''');
   }
 
   static Future<void> _createFormulaPins(Database db) async {
@@ -1033,18 +1045,32 @@ class CanvasRepository {
   /// Compare against the exact base row the sync planner observed. A local
   /// concurrent edit, new note, deletion or owner collision remains intact.
   /// All eligible downloads commit together; side tables are never replaced.
-  Future<({int applied, int skipped})> applyCloudDownloads({
+  Future<Map<String, String>> listCloudSyncBaselines(String ownerId) async {
+    final rows = await (await database).query('note_sync_baselines',
+      columns: ['note_id', 'digest'], where: 'owner_user_id = ?', whereArgs: [ownerId]);
+    return {
+      for (final row in rows)
+        if (row['note_id'] is String && row['digest'] is String &&
+            RegExp(r'^[a-f0-9]{64}$').hasMatch(row['digest'] as String))
+          row['note_id'] as String: row['digest'] as String,
+    };
+  }
+
+  Future<({int applied, List<CloudSyncIssue> issues})> applyCloudDownloads({
     required String ownerId,
     required List<({CanvasNote incoming, CanvasNote? expected})> changes,
     required bool Function() current,
+    Map<String, String> acknowledged = const {},
   }) async {
     void requireCurrent() {
       if (!current()) throw StateError('Account changed during download.');
     }
     requireCurrent();
-    if (changes.isEmpty) return (applied: 0, skipped: 0);
+    if (changes.isEmpty && acknowledged.isEmpty) return (applied: 0, issues: <CloudSyncIssue>[]);
     return (await database).transaction((tx) async {
-      var applied = 0, skipped = 0;
+      var applied = 0;
+      final issues = <CloudSyncIssue>[];
+      final accepted = Map<String, String>.of(acknowledged);
       final seen = <String>{};
       for (final change in changes) {
         requireCurrent();
@@ -1059,11 +1085,11 @@ class CanvasRepository {
           where: 'id = ?', whereArgs: [incoming.id], limit: 1);
         requireCurrent();
         if (owners.isEmpty) {
-          if (expected != null) { skipped++; continue; }
+          if (expected != null) { issues.add(CloudSyncIssue.copies(CloudSyncIssueReason.localChanged, local: expected, cloud: incoming)); continue; }
           await tx.insert('canvas_notes', incoming.toRow());
         } else {
           if (owners.single['owner_user_id'] != ownerId || expected == null) {
-            skipped++;
+            issues.add(CloudSyncIssue.copies(CloudSyncIssueReason.localIdentityCollision, cloud: incoming));
             continue;
           }
           final rows = await tx.query('canvas_notes',
@@ -1072,7 +1098,7 @@ class CanvasRepository {
           requireCurrent();
           if (rows.isEmpty || jsonEncode(CanvasNote.fromRow(rows.single).toRow()) !=
               jsonEncode(expected.toRow())) {
-            skipped++;
+            issues.add(CloudSyncIssue.copies(CloudSyncIssueReason.localChanged, local: expected, cloud: incoming));
             continue;
           }
           await tx.update('canvas_notes', incoming.toRow(),
@@ -1080,9 +1106,17 @@ class CanvasRepository {
         }
         requireCurrent();
         applied++;
+        accepted[incoming.id] = cloudContentDigest(incoming);
+      }
+      for (final entry in accepted.entries) {
+        requireCurrent();
+        if (!RegExp(r'^[a-f0-9]{64}$').hasMatch(entry.value)) throw StateError('Invalid sync baseline.');
+        await tx.insert('note_sync_baselines', {
+          'note_id': entry.key, 'owner_user_id': ownerId, 'digest': entry.value,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
       requireCurrent();
-      return (applied: applied, skipped: skipped);
+      return (applied: applied, issues: List<CloudSyncIssue>.unmodifiable(issues));
     });
   }
 

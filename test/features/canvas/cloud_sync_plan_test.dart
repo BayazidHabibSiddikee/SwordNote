@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swordnote/features/canvas/data/cloud_sync_service.dart';
+import 'package:swordnote/features/canvas/domain/cloud_sync_review.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
 
 void main() {
@@ -14,17 +15,66 @@ void main() {
     expect(plan.unchanged, 0);
   });
 
-  test('last-write-wins when local and cloud copies have different times', () {
-    final olderLocal = _note('same', DateTime.utc(2026, 12, 22));
-    final newerRemote = _note('same', DateTime.utc(2026, 12, 23));
-    final newerLocal = _note('same', DateTime.utc(2026, 12, 24));
-
-    final download = CloudSyncPlan.resolve([olderLocal], [newerRemote]);
-    final upload = CloudSyncPlan.resolve([newerLocal], [newerRemote]);
-
-    expect(download.toDownload.single.updatedAt, newerRemote.updatedAt);
-    expect(upload.toUpload.single.updatedAt, newerLocal.updatedAt);
+  test('one changed side follows the known content baseline regardless of clock order', () {
+    final original = _note(
+      'same',
+      DateTime.utc(2026, 12, 22),
+      title: 'Original',
+    );
+    final local = _note(
+      'same',
+      DateTime.utc(2026, 12, 21),
+      title: 'Local edit',
+    );
+    final remote = _note(
+      'same',
+      DateTime.utc(2026, 12, 23),
+      title: 'Remote edit',
+    );
+    final baseline = {'same': cloudContentDigest(original)};
+    final download = CloudSyncPlan.resolve(
+      [original],
+      [remote],
+      baselines: baseline,
+    );
+    final upload = CloudSyncPlan.resolve(
+      [local],
+      [original],
+      baselines: baseline,
+    );
+    expect(download.toDownload.single.title, 'Remote edit');
+    expect(upload.toUpload.single.title, 'Local edit');
+    final conflict = CloudSyncPlan.resolve(
+      [local],
+      [remote],
+      baselines: baseline,
+    );
+    expect(conflict.issues.single.reason, CloudSyncIssueReason.bothEdited);
+    expect(conflict.toUpload, isEmpty);
+    expect(conflict.toDownload, isEmpty);
   });
+
+  test(
+    'missing previously synced side is deferred, never recreated automatically',
+    () {
+      final n = _note('same', DateTime.utc(2026));
+      final baseline = {'same': cloudContentDigest(n)};
+      expect(
+        CloudSyncPlan.resolve(
+          [n],
+          [],
+          baselines: baseline,
+        ).issues.single.reason,
+        CloudSyncIssueReason.cloudMissing,
+      );
+      expect(
+        CloudSyncPlan.resolve([], [
+          n,
+        ], baselines: baseline).issues.single.reason,
+        CloudSyncIssueReason.localMissing,
+      );
+    },
+  );
 
   test(
     'reports different content on a timestamp tie and skips identical notes',
@@ -45,6 +95,10 @@ void main() {
       expect(conflict.toUpload, isEmpty);
       expect(conflict.toDownload, isEmpty);
       expect(conflict.conflicts, 1);
+      expect(
+        conflict.issues.single.reason,
+        CloudSyncIssueReason.unknownHistory,
+      );
       final identical = CloudSyncPlan.resolve([local], [sameRemote]);
       expect(identical.toUpload, isEmpty);
       expect(identical.toDownload, isEmpty);

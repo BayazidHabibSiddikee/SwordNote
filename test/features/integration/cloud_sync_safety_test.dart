@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swordnote/features/canvas/data/cloud_sync_service.dart';
+import 'package:swordnote/features/canvas/domain/cloud_sync_review.dart';
+import 'package:swordnote/features/canvas/data/canvas_repository.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
 import 'package:swordnote/features/canvas/models/study_content.dart';
 
@@ -65,7 +67,83 @@ class FakeRemote implements CloudSyncRemote {
   }
 }
 
+Future<void> baseline(CanvasRepository repo, List<CanvasNote> agreed) async {
+  await repo.applyCloudDownloads(
+    ownerId: 'alice',
+    changes: [],
+    acknowledged: {
+      for (final note in agreed) note.id: cloudContentDigest(note),
+    },
+    current: () => true,
+  );
+}
+
 void main() {
+  test('actual SQLite remembers agreed content, syncs one-sided edits, then preserves both divergent copies', () async {
+    final repo = await openHost();
+    final original = version('same', 'Original', 'alice', 0);
+    await repo.save(original);
+    final remote = FakeRemote()..rows.add(remoteRow(original, 1));
+    final service = CloudSyncService.withRemote(
+      remote: remote,
+      localRepository: repo,
+    );
+    expect((await service.sync(isPro: true)).unchanged, 1);
+    expect(
+      (await repo.listCloudSyncBaselines('alice'))['same'],
+      cloudContentDigest(original),
+    );
+    expect(await repo.listCloudSyncBaselines('bob'), isEmpty);
+    final local = version('same', 'Local edit', 'alice', 1);
+    await repo.save(local);
+    expect((await service.sync(isPro: true)).uploaded, 1);
+    expect(
+      (await repo.listCloudSyncBaselines('alice'))['same'],
+      cloudContentDigest(local),
+    );
+    await repo.save(version('same', 'Another local edit', 'alice', 2));
+    remote.rows[0] = remoteRow(version('same', 'Cloud edit', 'alice', 3), 5);
+    final result = await service.sync(isPro: true);
+    expect(result.issues.single.reason, CloudSyncIssueReason.bothEdited);
+    expect(result.issues.single.localTitle, 'Another local edit');
+    expect(result.issues.single.cloudTitle, 'Cloud edit');
+    expect(
+      (await repo.getById('same', ownerId: 'alice'))!.title,
+      'Another local edit',
+    );
+    expect(remote.rows.single['title'], 'Cloud edit');
+    expect(remote.writes.length, 1);
+    expect(
+      (await repo.listCloudSyncBaselines('alice'))['same'],
+      cloudContentDigest(local),
+    );
+    final archive = await repo.archive.capture('alice');
+    expect(archive.counts, isNot(contains('note_sync_baselines')));
+    remote.rows.clear();
+    expect(
+      (await service.sync(isPro: true)).issues.single.reason,
+      CloudSyncIssueReason.cloudMissing,
+    );
+    expect(remote.rows, isEmpty);
+  });
+
+  test('different preexisting copies with no common history do not sync by timestamp', () async {
+    final repo = await openHost();
+    await repo.save(version('same', 'Old local', 'alice', 0));
+    final remote = FakeRemote()
+      ..rows.add(remoteRow(version('same', 'New remote', 'alice', 9), 1));
+    final result = await CloudSyncService.withRemote(
+      remote: remote,
+      localRepository: repo,
+    ).sync(isPro: true);
+    expect(result.issues.single.reason, CloudSyncIssueReason.unknownHistory);
+    expect(result.downloaded, 0);
+    expect(result.uploaded, 0);
+    expect(remote.writes, isEmpty);
+    expect((await repo.getById('same', ownerId: 'alice'))!.title, 'Old local');
+    expect(await repo.listCloudSyncBaselines('alice'), isEmpty);
+  });
+
   test('atomic download transaction rolls back when the local account changes mid-apply', () async {
     final repo = await openHost();
     final baseline = version('a', 'Original A', 'alice', 0);
@@ -124,6 +202,7 @@ void main() {
     await repo.save(makeNote('foreign', 'Other private notebook', 'bob'));
     await repo.save(version('upload', 'New local', 'alice', 2));
     await repo.save(version('download', 'Old local', 'alice', 0));
+    await baseline(repo, [version('download', 'Old local', 'alice', 0)]);
     await repo.saveFormulaPin('download', 'alice', forceModel());
     await repo.saveStudyContent(
       'download',
@@ -148,6 +227,14 @@ void main() {
     expect(result.downloaded, 2);
     expect(result.guestSkipped, 1);
     expect(result.conflicts, 2);
+    expect(
+      result.issues.every(
+        (i) =>
+            i.localTitle == null &&
+            i.reason == CloudSyncIssueReason.localIdentityCollision,
+      ),
+      isTrue,
+    );
     expect(remote.writes, [(id: 'upload', revision: null)]);
     expect((await repo.getById('guest'))!.title, 'Guest draft');
     expect(
@@ -167,6 +254,10 @@ void main() {
     await repo.save(version('local-edit', 'Before sync', 'alice', 0));
     await repo.save(version('remote-edit', 'Local update', 'alice', 2));
     await repo.save(version('upload-edit', 'Upload snapshot', 'alice', 0));
+    await baseline(repo, [
+      version('local-edit', 'Before sync', 'alice', 0),
+      version('remote-edit', 'Remote older', 'alice', 0),
+    ]);
     final remote = FakeRemote()
       ..rows.addAll([
         remoteRow(version('local-edit', 'Remote newer', 'alice', 1), 5),
@@ -215,6 +306,9 @@ void main() {
         version('down', 'Keep local until sync succeeds', 'alice', 0),
       );
       await repo.save(version('up', 'Local upload', 'alice', 0));
+      await baseline(repo, [
+        version('down', 'Keep local until sync succeeds', 'alice', 0),
+      ]);
       final remote = FakeRemote()
         ..failWrite = true
         ..rows.add(remoteRow(version('down', 'Remote newer', 'alice', 1), 1));
