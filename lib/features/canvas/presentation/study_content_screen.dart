@@ -292,7 +292,7 @@ class _StudyContentScreenState extends State<StudyContentScreen>
       if (didPop || _leaving) return;
       _leaving = true;
       try {
-        if (await _save() && mounted && !_dirty) Navigator.of(context).pop();
+        if (await _save() && context.mounted && !_dirty) Navigator.of(context).pop();
       } finally {
         _leaving = false;
       }

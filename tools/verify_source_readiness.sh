@@ -22,7 +22,7 @@ git check-ignore -q .env || { echo 'FAIL: .env must be ignored.' >&2; exit 1; }
 export CI=true FLUTTER_SUPPRESS_ANALYTICS=true
 "$flutter_bin" --no-version-check --suppress-analytics --version --machine |
   "$python_bin" -c 'import json,sys; v=json.load(sys.stdin); sys.exit("FAIL: expected Flutter 3.50.4") if v.get("frameworkVersion")!="3.50.4" else print("PASS: pinned Flutter 3.50.4")'
-"$flutter_bin" --no-version-check --suppress-analytics analyze --no-pub --no-fatal-infos --no-fatal-warnings
+"$flutter_bin" --no-version-check --suppress-analytics analyze --no-pub --no-fatal-infos --fatal-warnings
 "$flutter_bin" --no-version-check --suppress-analytics test --no-pub --reporter expanded --concurrency=8
 "$python_bin" -m unittest discover -s test/storage -p 'test_*.py'
 "$python_bin" -m unittest discover -s test/tools -p 'test_*.py'

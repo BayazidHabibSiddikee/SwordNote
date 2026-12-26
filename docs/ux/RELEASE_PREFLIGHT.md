@@ -9,9 +9,20 @@ dependencies, package an APK, deploy, or exercise a live cloud service.
 The command checks the ignored, untracked Flutter config asset and the blank
 template; verifies the Flutter version; runs analyzer, Flutter tests, SQLite
 storage and Python tools tests, and the mocked backend suite; then checks the
-lockfile and config again. Analyzer errors and test failures stop the command;
-existing analyzer warnings and infos remain nonfatal and visible. A local
-test environment must be prepared using the locked dependency versions.
+lockfile and config again. Since Stage 145, analyzer errors **and warnings**
+stop the command before regression tests. Informational diagnostics such as
+style and deprecation debt remain visible and nonfatal; this does not mean
+the analyzer reports zero informational findings. Async BuildContext safety,
+direct dependencies and unnecessary imports are promoted to warnings.
+A local test environment must be prepared using the locked dependency versions.
+The HTTP test library is now declared directly as a dev dependency; its
+version and content hash are unchanged from the existing lockfile.
+
+The source-gate fixture tests exercise the real shell entry point with
+synthetic Flutter warning and wrong-version exits, confirming neither can
+reach tests or print a success message. Stage 145 also temporarily introduced
+a real unused-import warning and confirmed the pinned analyzer stops before
+running regressions; the temporary probe is not part of the source tree.
 
 ## Bundled client configuration
 
@@ -37,7 +48,7 @@ regular file is valid for the offline application. Do not commit the real
 
 ## Outstanding release gates
 
-- Review analyzer warnings and the source test results; a passing command is
+- Review remaining analyzer informational diagnostics and source test results; a passing command is
   not a release certification.
 - Follow [DEVICE_READINESS.md](DEVICE_READINESS.md) on actual phone and tablet,
   including migration, recovery, offline reopen, stylus use and accessibility.

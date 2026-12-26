@@ -33,7 +33,7 @@ class _CloudSyncReviewScreenState extends ConsumerState<CloudSyncReviewScreen> {
       final note = await ref
           .read(canvasRepositoryProvider)
           .getById(noteId, ownerId: widget.result.ownerId);
-      if (!_current) return;
+      if (!mounted || !_current) return;
       if (note == null || note.ownerUserId != widget.result.ownerId) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -46,7 +46,7 @@ class _CloudSyncReviewScreenState extends ConsumerState<CloudSyncReviewScreen> {
         MaterialPageRoute<void>(builder: (_) => CanvasScreen(noteId: note.id)),
       );
     } catch (_) {
-      if (_current)
+      if (mounted && _current)
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Could not open this local notebook.')),
         );
@@ -84,7 +84,7 @@ class _CloudSyncReviewScreenState extends ConsumerState<CloudSyncReviewScreen> {
           ],
         ),
       );
-      if (!_current || confirmed != true) return;
+      if (!mounted || !_current || confirmed != true) return;
       final copy = await ref
           .read(cloudSyncServiceProvider)
           .recoverCloudCopy(
@@ -94,7 +94,7 @@ class _CloudSyncReviewScreenState extends ConsumerState<CloudSyncReviewScreen> {
             current: () =>
                 _current && ref.read(subscriptionStatusProvider).isPro,
           );
-      if (!_current) return;
+      if (!mounted || !_current) return;
       ref.invalidate(savedNotesProvider);
       setState(() => _recovered[issue.noteId] = copy.id);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -105,7 +105,7 @@ class _CloudSyncReviewScreenState extends ConsumerState<CloudSyncReviewScreen> {
         ),
       );
     } catch (_) {
-      if (_current)
+      if (mounted && _current)
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(

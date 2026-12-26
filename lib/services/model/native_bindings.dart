@@ -2,8 +2,6 @@
 // This file defines the native function signatures that Flutter calls.
 library;
 
-import 'dart:ffi' as ffi;
-import 'dart:io' show Platform;
 
 // Note: This uses Platform Channel approach instead of FFI for simplicity.
 // The actual native bridge communicates via MethodChannel in the Kotlin side.

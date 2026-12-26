@@ -100,7 +100,7 @@ class _ScopedSearchState extends ConsumerState<_ScopedSearch> {
       final note = await ref
           .read(canvasRepositoryProvider)
           .getById(match.noteId, ownerId: widget.owner);
-      if (!_current(token)) return;
+      if (!mounted || !_current(token)) return;
       if (note == null ||
           (note.ownerUserId != null && note.ownerUserId != widget.owner)) {
         _clear();

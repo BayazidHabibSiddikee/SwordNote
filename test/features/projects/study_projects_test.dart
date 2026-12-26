@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
 import 'package:swordnote/features/canvas/data/canvas_repository.dart';
 import 'package:swordnote/features/projects/domain/study_projects.dart';
-import 'package:swordnote/features/projects/presentation/study_projects_screen.dart';
 import 'package:swordnote/features/projects/presentation/connected_notes_screen.dart';
 import 'package:swordnote/providers/canvas_providers.dart';
 import 'package:swordnote/ui/screens/home_screen.dart';
