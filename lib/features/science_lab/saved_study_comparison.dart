@@ -263,6 +263,31 @@ class StudyMetricSet {
         'Same exact angular frequency. Principal phase differences may wrap; undefined and infinite values are not finite comparison metrics.',
       );
     }
+    if (e.isGradientDescent) {
+      final s = e.gradientDescent!;
+      output(
+        'initialLoss',
+        'Initial loss',
+        probabilityNumber(s.trajectory.first.loss),
+      );
+      output(
+        'selectedLoss',
+        'Selected loss',
+        probabilityNumber(s.current.loss),
+      );
+      return finish(
+        [
+          'gradientDescent',
+          ...s.curvature.map((v) => v.toString()),
+          'center',
+          ...s.center.map((v) => v.toString()),
+          'start',
+          ...s.start.map((v) => v.toString()),
+          s.selected.toString(),
+        ],
+        'Same exact objective, start and selected iteration; learning rates may differ. Numeric displayed loss is approximate.',
+      );
+    }
     if (e.isWeightedComparison) {
       final s = e.weightedComparison!;
       output(

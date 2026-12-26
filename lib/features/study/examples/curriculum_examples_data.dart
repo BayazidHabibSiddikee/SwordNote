@@ -1370,6 +1370,93 @@ const _curriculumExamples = <CurriculumExample>[
     modelInstruction: "Inspect the component plot, select different projection axes, and compare with the full vector cosine similarity.",
   ),
   CurriculumExample(
+    id: "college-math-gradient-monotone",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Monotone gradient descent",
+    problem:
+        "Minimize L=(x−1)² from x=5 using step 1/4. Find x after two updates.",
+    worked: "Factor 1/2. x: 5→3→2; L=1 at k=2.",
+    keywords:
+        "gradient descent quadratic numerical optimization machine learning",
+    modelInput: "Gradient descent: a=[2]; center=[1]; start=[5]; rate=1/4; steps=6; at=2",
+    modelInstruction: "Change the learning rate, select an iteration, and inspect exact steps and loss.",
+  ),
+  CurriculumExample(
+    id: "college-math-gradient-alternating",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Oscillating contraction",
+    problem: "Minimize L=(x−1)² from x=5 using step 3/4.",
+    worked: "Factor −1/2. x: 5→−1→2; loss decreases although the sign of the error alternates.",
+    keywords:
+        "gradient descent quadratic numerical optimization machine learning",
+    modelInput: "Gradient descent: a=[2]; center=[1]; start=[5]; rate=3/4; steps=6; at=2",
+    modelInstruction: "Change the learning rate, select an iteration, and inspect exact steps and loss.",
+  ),
+  CurriculumExample(
+    id: "college-math-gradient-cycle",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Critical learning rate",
+    problem: "Use step 1 for L=(x−1)² from x=5.",
+    worked: "Factor −1; x alternates 5 and −3, loss remains 16.",
+    keywords:
+        "gradient descent quadratic numerical optimization machine learning",
+    modelInput:
+        "Gradient descent: a=[2]; center=[1]; start=[5]; rate=1; steps=6; at=3",
+    modelInstruction: "Change the learning rate, select an iteration, and inspect exact steps and loss.",
+  ),
+  CurriculumExample(
+    id: "college-math-gradient-divergent",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Learning rate too large",
+    problem: "Use step 5/4 for L=(x−1)² from x=5.",
+    worked: "Factor −3/2; x becomes −5, then 10. Loss grows 16→36→81.",
+    keywords:
+        "gradient descent quadratic numerical optimization machine learning",
+    modelInput: "Gradient descent: a=[2]; center=[1]; start=[5]; rate=5/4; steps=6; at=2",
+    modelInstruction: "Change the learning rate, select an iteration, and inspect exact steps and loss.",
+  ),
+  CurriculumExample(
+    id: "college-math-gradient-anisotropic",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Two-dimensional quadratic",
+    problem: "Minimize (x²+4y²)/2 from (4,4) with step 1/4.",
+    worked: "Factors 3/4 and 0; next position (3,0), loss 9/2.",
+    keywords:
+        "gradient descent quadratic numerical optimization machine learning",
+    modelInput: "Gradient descent: a=[1,4]; center=[0,0]; start=[4,4]; rate=1/4; steps=8; at=1",
+    modelInstruction: "Change the learning rate, select an iteration, and inspect exact steps and loss.",
+  ),
+  CurriculumExample(
+    id: "college-math-gradient-flat",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Flat direction and nonunique minimum",
+    problem: "Minimize (x−1)² + 0(y−3)² from (5,9), step 1/2.",
+    worked: "x reaches 1 in one update; y stays 9. Loss is zero, and every point with x=1 is a minimum.",
+    keywords:
+        "gradient descent quadratic numerical optimization machine learning",
+    modelInput: "Gradient descent: a=[2,0]; center=[1,3]; start=[5,9]; rate=1/2; steps=4; at=1",
+    modelInstruction: "Change the learning rate, select an iteration, and inspect exact steps and loss.",
+  ),
+  CurriculumExample(
+    id: "college-math-gradient-frozen",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Zero learning rate",
+    problem: "Take four gradient updates with step zero from x=5 for L=(x−1)².",
+    worked: "x stays 5, loss remains 16; the gradient is 8 so the point is not stationary.",
+    keywords:
+        "gradient descent quadratic numerical optimization machine learning",
+    modelInput:
+        "Gradient descent: a=[2]; center=[1]; start=[5]; rate=0; steps=4; at=4",
+    modelInstruction: "Change the learning rate, select an iteration, and inspect exact steps and loss.",
+  ),
+  CurriculumExample(
     id: "college-stats-weighted-reversal",
     level: ExampleLevel.college,
     subject: ExampleSubject.mathematics,

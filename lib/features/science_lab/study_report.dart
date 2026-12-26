@@ -174,6 +174,19 @@ class StudyReport {
         } on FormatException catch (e) {
           lines.add('Crossover analysis unavailable: ${e.message}');
         }
+    } else if (experiment != null && experiment.isGradientDescent) {
+      final s = experiment.gradientDescent!;
+      title = 'Gradient descent lab';
+      source = briefExact(experiment.source, 800);
+      lines.addAll([
+        s.request,
+        s.summary,
+        s.outcome,
+        'Exact factor(s): ${s.factors.join(", ")}; selected iteration: ${s.selected}',
+        'Selected x: ${briefExact(s.current.position.join(", "), 320)}; gradient: ${briefExact(s.current.gradient.join(", "), 320)}',
+        'Initial loss: ${briefExact(s.trajectory.first.loss.toString())}; selected loss: ${briefExact(s.current.loss.toString())}',
+        'Separable convex quadratic and deterministic fixed rate; plots approximate.',
+      ]);
     } else if (experiment != null && experiment.isWeightedComparison) {
       final s = experiment.weightedComparison!;
       title = 'Weighted model comparison';

@@ -165,6 +165,15 @@ class SavedStudyEntry {
               extra: s.request,
             );
           }
+          if (e.isGradientDescent) {
+            final s = e.gradientDescent!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Gradient descent lab',
+              s.summary,
+              extra: s.request,
+            );
+          }
           if (e.isWeightedComparison) {
             final s = e.weightedComparison!;
             return exp(

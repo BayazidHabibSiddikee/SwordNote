@@ -27,6 +27,7 @@ import 'difference_equation_screen.dart';
 import 'unit_circle_screen.dart';
 import 'rc_sampling_screen.dart';
 import 'joint_probability_screen.dart';
+import 'gradient_descent_screen.dart';
 import 'weighted_comparison_screen.dart';
 import 'binomial_interval_screen.dart';
 import 'sampling_distribution_screen.dart';
@@ -191,7 +192,13 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isWeightedComparison
+        builder: (_) => snapshot.isGradientDescent
+            ? GradientDescentScreen(
+                source: snapshot.source,
+                initial: snapshot.gradientDescent!,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isWeightedComparison
             ? WeightedComparisonScreen(
                 source: snapshot.source,
                 initial: snapshot.weightedComparison!,

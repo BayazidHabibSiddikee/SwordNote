@@ -37,6 +37,7 @@ import 'difference_equation_study.dart';
 import 'unit_circle_study.dart';
 import 'rc_sampling_study.dart';
 import 'joint_probability_study.dart';
+import 'gradient_descent_study.dart';
 import 'weighted_comparison_study.dart';
 import 'binomial_interval_study.dart';
 import 'sampling_distribution_study.dart';
@@ -85,6 +86,7 @@ class ExperimentSnapshot {
     this.unitCircle,
     this.rcSampling,
     this.jointProbability,
+    this.gradientDescent,
     this.weightedComparison,
     this.binomialInterval,
     this.samplingDistribution,
@@ -141,6 +143,7 @@ class ExperimentSnapshot {
   final UnitCircleStudy? unitCircle;
   final RcSamplingStudy? rcSampling;
   final JointProbabilityStudy? jointProbability;
+  final GradientDescentStudy? gradientDescent;
   final WeightedComparisonStudy? weightedComparison;
   final BinomialIntervalStudy? binomialInterval;
   final SamplingDistributionStudy? samplingDistribution;
@@ -179,6 +182,7 @@ class ExperimentSnapshot {
   bool get isStepPerformance => stepPerformance != null;
   bool get isBlockAlgebra => blockAlgebra != null;
   bool get isFrequencyResponse => frequencyResponse != null;
+  bool get isGradientDescent => gradientDescent != null;
   bool get isWeightedComparison => weightedComparison != null;
   bool get isBinomialInterval => binomialInterval != null;
   bool get isSamplingDistribution => samplingDistribution != null;
@@ -199,6 +203,13 @@ class ExperimentSnapshot {
     required FrequencyResponseStudy study,
   }) => ExperimentSnapshot.decode(
     ExperimentSnapshot._(source: source, frequencyResponse: study).encode(),
+  );
+
+  factory ExperimentSnapshot.gradientDescent({
+    required String source,
+    required GradientDescentStudy study,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, gradientDescent: study).encode(),
   );
 
   factory ExperimentSnapshot.weightedComparison({
@@ -502,7 +513,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isWeightedComparison
+    'worksheet': isGradientDescent
+        ? 'gradientDescent'
+        : isWeightedComparison
         ? 'weightedComparison'
         : isBinomialInterval
         ? 'binomialInterval'
@@ -582,7 +595,9 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isWeightedComparison) ...{
+    if (isGradientDescent) ...{
+      'gradientDescent': gradientDescent!.request,
+    } else if (isWeightedComparison) ...{
       'weightedComparison': weightedComparison!.request,
     } else if (isBinomialInterval) ...{
       'binomialInterval': binomialInterval!.request,
@@ -774,6 +789,7 @@ class ExperimentSnapshot {
         worksheet != 'stepPerformance' &&
         worksheet != 'blockAlgebra' &&
         worksheet != 'frequencyResponse' &&
+        worksheet != 'gradientDescent' &&
         worksheet != 'weightedComparison' &&
         worksheet != 'binomialInterval' &&
         worksheet != 'samplingDistribution' &&
@@ -791,7 +807,9 @@ class ExperimentSnapshot {
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'weightedComparison') ...{
+      if (worksheet == 'gradientDescent') ...{
+        'gradientDescent',
+      } else if (worksheet == 'weightedComparison') ...{
         'weightedComparison',
       } else if (worksheet == 'binomialInterval') ...{
         'binomialInterval',
@@ -946,7 +964,9 @@ class ExperimentSnapshot {
     if (source is! String) invalid();
     final csv = worksheet == 'data' && data.containsKey('csvHeader');
     if (source.length >
-        (worksheet == 'weightedComparison'
+        (worksheet == 'gradientDescent'
+            ? GradientDescentStudy.maxSourceLength
+            : worksheet == 'weightedComparison'
             ? WeightedComparisonStudy.maxSourceLength
             : worksheet == 'binomialInterval'
             ? BinomialIntervalStudy.maxSourceLength
@@ -997,6 +1017,14 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'gradientDescent') {
+      GradientDescentStudy.parse(source);
+      final raw = data['gradientDescent'];
+      if (raw is! String) invalid();
+      final study = GradientDescentStudy.parse(raw);
+      if (study.request != raw) invalid();
+      return ExperimentSnapshot._(source: source, gradientDescent: study);
+    }
     if (worksheet == 'weightedComparison') {
       WeightedComparisonStudy.parse(source);
       final raw = data['weightedComparison'];

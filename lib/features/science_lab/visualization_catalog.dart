@@ -29,6 +29,7 @@ import 'difference_equation_study.dart';
 import 'unit_circle_study.dart';
 import 'rc_sampling_study.dart';
 import 'joint_probability_study.dart';
+import 'gradient_descent_study.dart';
 import 'weighted_comparison_study.dart';
 import 'binomial_interval_study.dart';
 import 'sampling_distribution_study.dart';
@@ -621,6 +622,62 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      "math-gradient-monotone",
+      VisualSubject.mathematics,
+      "Monotone gradient descent",
+      GradientDescentStudy.monotoneExample,
+      "Factor 1/2. x: 5→3→2; L=1 at k=2.",
+      keywords: 'gradient descent convex quadratic optimization learning rate machine learning loss',
+    ),
+    VisualModelEntry(
+      "math-gradient-alternating",
+      VisualSubject.mathematics,
+      "Oscillating contraction",
+      GradientDescentStudy.alternatingExample,
+      "Factor −1/2. x: 5→−1→2; loss decreases although the sign of the error alternates.",
+      keywords: 'gradient descent convex quadratic optimization learning rate machine learning loss',
+    ),
+    VisualModelEntry(
+      "math-gradient-cycle",
+      VisualSubject.mathematics,
+      "Critical learning rate",
+      GradientDescentStudy.cycleExample,
+      "Factor −1; x alternates 5 and −3, loss remains 16.",
+      keywords: 'gradient descent convex quadratic optimization learning rate machine learning loss',
+    ),
+    VisualModelEntry(
+      "math-gradient-divergent",
+      VisualSubject.mathematics,
+      "Learning rate too large",
+      GradientDescentStudy.divergentExample,
+      "Factor −3/2; x becomes −5, then 10. Loss grows 16→36→81.",
+      keywords: 'gradient descent convex quadratic optimization learning rate machine learning loss',
+    ),
+    VisualModelEntry(
+      "math-gradient-anisotropic",
+      VisualSubject.mathematics,
+      "Two-dimensional quadratic",
+      GradientDescentStudy.anisotropicExample,
+      "Factors 3/4 and 0; next position (3,0), loss 9/2.",
+      keywords: 'gradient descent convex quadratic optimization learning rate machine learning loss',
+    ),
+    VisualModelEntry(
+      "math-gradient-flat",
+      VisualSubject.mathematics,
+      "Flat direction and nonunique minimum",
+      GradientDescentStudy.flatExample,
+      "x reaches 1 in one update; y stays 9. Loss is zero, and every point with x=1 is a minimum.",
+      keywords: 'gradient descent convex quadratic optimization learning rate machine learning loss',
+    ),
+    VisualModelEntry(
+      "math-gradient-frozen",
+      VisualSubject.mathematics,
+      "Zero learning rate",
+      GradientDescentStudy.frozenExample,
+      "x stays 5, loss remains 16; the gradient is 8 so the point is not stationary.",
+      keywords: 'gradient descent convex quadratic optimization learning rate machine learning loss',
     ),
     VisualModelEntry(
       "stats-weighted-reversal",
