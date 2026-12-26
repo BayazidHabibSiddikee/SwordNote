@@ -93,7 +93,7 @@ class _RouthStabilityScreenState extends State<RouthStabilityScreen> {
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const Text(
-            'Degree 1–8. Enter descending coefficients, including zeros (e.g. [1,2,0,3]). Integers and fractions are exact; decimal/scientific inputs use canonical stored decimals. The leading coefficient is normalized positive without changing roots.',
+            'Degree 1–8. Enter descending coefficients, including zeros (e.g. [1,2,0,3]). Integers, fractions and bounded typed decimal/scientific inputs are exact. The leading coefficient is normalized positive without changing roots.',
           ),
           const SizedBox(height: 12),
           TextField(

@@ -35,6 +35,7 @@ import 'package:swordnote/features/science_lab/transfer_response_screen.dart';
 import 'package:swordnote/features/science_lab/step_performance_screen.dart';
 import 'package:swordnote/features/science_lab/block_algebra_screen.dart';
 import 'package:swordnote/features/science_lab/routh_stability_screen.dart';
+import 'package:swordnote/features/science_lab/frequency_response_screen.dart';
 import 'package:swordnote/features/science_lab/visual_study_library_screen.dart';
 import 'package:swordnote/features/science_lab/visualization_catalog.dart';
 import 'package:swordnote/features/science_lab/wave_superposition_screen.dart';
@@ -93,6 +94,11 @@ Type expectedScreen(String id) => switch (id) {
   'vector-high-dimensional' => VectorStudyScreen,
   'vector-span' || 'vector-dependent' => VectorSpanScreen,
   'matrix-product' || 'matrix-transform' => MatrixStudyScreen,
+  'control-bode-rc' ||
+  'control-bode-integrator' ||
+  'control-bode-all-pass' ||
+  'control-bode-axis-pole' ||
+  'control-bode-cancel' => FrequencyResponseScreen,
   'control-routh-stable' ||
   'control-routh-unstable' ||
   'control-routh-zero-pivot' ||
@@ -260,6 +266,7 @@ void main() {
     'control-transfer-first',
     'control-performance-under',
     'control-block-negative',
+    'control-bode-rc',
     'control-routh-zero-row',
   ]) {
     for (final size in [const Size(360, 760), const Size(800, 1000)]) {

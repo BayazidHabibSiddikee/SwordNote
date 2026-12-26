@@ -153,6 +153,20 @@ class StudyMetricSet {
         'Same shape with explicit measurements; calculated geometry, not physical measurement.',
       );
     }
+    if (e.isFrequencyResponse) {
+      final s = e.frequencyResponse!, r = s.at(s.probe);
+      output(
+        'db',
+        'Reduced gain',
+        r != null && r.decibels.isFinite ? r.decibels : null,
+        'dB',
+      );
+      output('phase', 'Principal phase', r?.phaseDegrees, 'degrees');
+      return finish(
+        ['frequencyResponse', s.probe.toString()],
+        'Same exact angular frequency. Principal phase differences may wrap; undefined and infinite values are not finite comparison metrics.',
+      );
+    }
     if (e.isRouthStability) {
       final s = e.routhStability!, a = s.analysis;
       output('left', 'Left-half-plane roots', a.left);

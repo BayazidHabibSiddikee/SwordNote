@@ -34,7 +34,7 @@ The worksheets below are original examples, not imported textbook exercises.
    exact block algebra, characteristic equations and Routh–Hurwitz table including
    zero first-column/all-zero row cases, continuous/discrete boundary
    conditions. Scope: mathematical textbook examples.
-5. **Frequency domain.** Complex frequency response, gain/phase, dB,
+5. **Stage 112 implements complex frequency response and Bode magnitude/phase.** See BODE_FREQUENCY_MATHEMATICS.md. Continue frequency domain with Complex frequency response, gain/phase, dB,
    Bode plots, resonance/bandwidth, gain and phase margins with multiple
    crossover caveats. Nyquist curves, encirclement and open-loop poles
    with contour/imaginary-axis-pole limitations explicitly handled.

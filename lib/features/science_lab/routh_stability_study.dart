@@ -1,8 +1,7 @@
 import 'block_algebra_study.dart';
 import 'transfer_response_study.dart' show polynomial;
 import 'vector_span_study.dart';
-import 'vector_study.dart';
-import 'bangla_numerals.dart';
+import 'exact_control_coefficient.dart';
 
 /// Polynomial in a positive infinitesimal ε, ascending powers. This is
 /// private exact algebra, not a tiny floating-point replacement.
@@ -190,7 +189,7 @@ class RouthStabilityStudy {
   static const originExample = 'Routh: [1,3,2,0,0]';
   static bool looksLikeRequest(String text) =>
       RegExp(r'^\s*routh\s*:', caseSensitive: false).hasMatch(text);
-  static RouthStabilityStudy parse(String input) {
+  static RouthStabilityStudy parse(String input, {bool legacy = false}) {
     if (!looksLikeRequest(input) || input.length > maxSourceLength)
       throw const FormatException(
         'Use Routh: [1,6,11,6] in descending powers.',
@@ -207,14 +206,7 @@ class RouthStabilityStudy {
     if (parts.length < 2 || parts.length > 9)
       throw const FormatException('Use degree 1–8.');
     return RouthStabilityStudy(
-      parts.map((s) {
-        final token = normalizeBanglaNumerals(s).trim().replaceAll('−', '-');
-        final f = RegExp(r'^([+\-]?\d{1,128})(?:\/(\d{1,128}))?$')
-            .firstMatch(token);
-        if (f != null)
-          return SpanFraction(BigInt.parse(f[1]!), BigInt.parse(f[2] ?? '1'));
-        return SpanFraction.decimal(VectorStudy.parseComponent(token));
-      }),
+      parts.map((s) => parseExactControlCoefficient(s, legacy: legacy)),
     );
   }
 

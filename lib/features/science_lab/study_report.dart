@@ -30,7 +30,25 @@ class StudyReport {
     final formula = entry.formula;
     String title, source;
     final lines = <String>[];
-    if (experiment != null && experiment.isRouthStability) {
+    if (experiment != null && experiment.isFrequencyResponse) {
+      final s = experiment.frequencyResponse!, r = s.at(s.probe);
+      String excerpt(String x, int n) => x.length <= n
+          ? x
+          : '${x.substring(0, n)}… [excerpt; full inputs in saved study]';
+      title = 'Bode frequency response';
+      source = excerpt(experiment.source, 800);
+      lines.addAll([
+        s.summary,
+        'Edited: ${excerpt(s.request, 1800)}',
+        if (s.canceled)
+          'Exact cancellation: ${excerpt(s.common.text, 800)}; reduced external response only.',
+        'Angular frequency probe: ${s.probe} rad/s; original defined: ${s.originalDefinedAt(s.probe)}',
+        'Exact reduced real: ${excerpt(r?.real.toString() ?? "undefined", 800)}; imaginary: ${excerpt(r?.imaginary.toString() ?? "undefined", 800)}',
+        'Gain (dB): ${r?.decibels}; principal phase (degrees): ${r?.phaseDegrees}',
+        'Computed log samples: ${s.samples.length}; pole/zero gap intervals: ${s.samples.where((p) => p.breakBefore).length}',
+        'Sampled curves do not establish crossover counts, margins or internal stability.',
+      ]);
+    } else if (experiment != null && experiment.isRouthStability) {
       final s = experiment.routhStability!, a = s.analysis;
       title = 'Routh–Hurwitz stability';
       String excerpt(String x, int n) => x.length <= n

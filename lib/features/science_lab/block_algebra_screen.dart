@@ -7,7 +7,9 @@ import 'experiment_snapshot.dart';
 import 'experiment_save_action.dart';
 import 'transfer_response_screen.dart';
 import 'routh_stability_study.dart';
+import 'frequency_response_study.dart';
 import 'routh_stability_screen.dart';
+import 'frequency_response_screen.dart';
 
 class BlockAlgebraScreen extends StatefulWidget {
   const BlockAlgebraScreen({
@@ -167,6 +169,30 @@ class _BlockAlgebraScreenState extends State<BlockAlgebraScreen> {
           ),
           if (s != null) ...[
             const SizedBox(height: 16),
+            OutlinedButton.icon(
+              key: const ValueKey('open-block-bode'),
+              icon: const Icon(Icons.show_chart),
+              label: const Text('Bode plots of original transfer'),
+              onPressed: () {
+                try {
+                  final study = FrequencyResponseStudy.parse(
+                    'Bode: ${s.rawNumerator.literal} / ${s.rawDenominator.literal}; min=0.01; max=100; probe=1',
+                  );
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => FrequencyResponseScreen(
+                        source: study.request,
+                        initial: study,
+                        onSave: widget.onSave,
+                      ),
+                    ),
+                  );
+                } on FormatException catch (e) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(e.message)));
+                }
+              },
+            ),
             OutlinedButton.icon(
               key: const ValueKey('open-original-routh'),
               icon: const Icon(Icons.table_chart_outlined),

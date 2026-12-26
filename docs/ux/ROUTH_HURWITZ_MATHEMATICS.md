@@ -3,8 +3,7 @@
 General offline educational polynomial mathematics. Input is a real
 characteristic polynomial of degree 1–8 with descending coefficients,
 including explicit zeros. Integers and ratios of integers are exact;
-ordinary decimal/scientific values use the existing bounded canonical
-decimal representation. The nonzero leading coefficient is normalized
+Stage 112 preserves typed bounded decimal/scientific coefficients directly as exact fractions. Previously saved canonical inputs remain unchanged. The nonzero leading coefficient is normalized
 to one. This is not a numerical pole-location solver or a hardware
 controller. Count roots including multiplicity.
 

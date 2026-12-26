@@ -146,6 +146,15 @@ class SavedStudyEntry {
             String extra = '',
           }) =>
               entry(s, title, subtitle, e.source, extra: extra, experiment: e);
+          if (e.isFrequencyResponse) {
+            final s = e.frequencyResponse!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Bode frequency response',
+              s.summary,
+              extra: s.request,
+            );
+          }
           if (e.isRouthStability) {
             final s = e.routhStability!, a = s.analysis;
             return exp(

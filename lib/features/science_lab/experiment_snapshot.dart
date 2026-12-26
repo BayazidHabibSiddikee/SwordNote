@@ -31,6 +31,7 @@ import 'transfer_response_study.dart';
 import 'step_performance_study.dart';
 import 'block_algebra_study.dart';
 import 'routh_stability_study.dart';
+import 'frequency_response_study.dart';
 import '../biology/enzyme_study.dart';
 
 /// Source and exact learner inputs only. No recorded outputs or executable code.
@@ -64,6 +65,7 @@ class ExperimentSnapshot {
     this.transferResponse,
     this.stepPerformance,
     this.blockAlgebra,
+    this.frequencyResponse,
     this.routhStability,
     this.probe,
     this.gasAxis,
@@ -109,6 +111,7 @@ class ExperimentSnapshot {
   final TransferResponseStudy? transferResponse;
   final StepPerformanceStudy? stepPerformance;
   final BlockAlgebraStudy? blockAlgebra;
+  final FrequencyResponseStudy? frequencyResponse;
   final RouthStabilityStudy? routhStability;
   final double? probe;
   final GasAxis? gasAxis;
@@ -143,10 +146,18 @@ class ExperimentSnapshot {
   bool get isTransferResponse => transferResponse != null;
   bool get isStepPerformance => stepPerformance != null;
   bool get isBlockAlgebra => blockAlgebra != null;
+  bool get isFrequencyResponse => frequencyResponse != null;
   bool get isRouthStability => routhStability != null;
   bool get isFractions => fractions != null;
   bool get isArithmetic => arithmetic != null;
   bool get isUncertainty => uncertainty != null;
+
+  factory ExperimentSnapshot.frequencyResponse({
+    required String source,
+    required FrequencyResponseStudy study,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, frequencyResponse: study).encode(),
+  );
 
   factory ExperimentSnapshot.routhStability({
     required String source,
@@ -379,7 +390,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isRouthStability
+    'worksheet': isFrequencyResponse
+        ? 'frequencyResponse'
+        : isRouthStability
         ? 'routhStability'
         : isBlockAlgebra
         ? 'blockAlgebra'
@@ -437,7 +450,9 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isRouthStability) ...{
+    if (isFrequencyResponse) ...{
+      'bode': frequencyResponse!.request,
+    } else if (isRouthStability) ...{
       'routh': routhStability!.request,
     } else if (isBlockAlgebra) ...{
       'blocks': blockAlgebra!.request,
@@ -606,6 +621,7 @@ class ExperimentSnapshot {
         worksheet != 'transferResponse' &&
         worksheet != 'stepPerformance' &&
         worksheet != 'blockAlgebra' &&
+        worksheet != 'frequencyResponse' &&
         worksheet != 'routhStability')
       invalid();
     final common = {
@@ -613,7 +629,9 @@ class ExperimentSnapshot {
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'routhStability') ...{
+      if (worksheet == 'frequencyResponse') ...{
+        'bode',
+      } else if (worksheet == 'routhStability') ...{
         'routh',
       } else if (worksheet == 'blockAlgebra') ...{
         'blocks',
@@ -746,7 +764,9 @@ class ExperimentSnapshot {
     if (source is! String) invalid();
     final csv = worksheet == 'data' && data.containsKey('csvHeader');
     if (source.length >
-        (worksheet == 'routhStability'
+        (worksheet == 'frequencyResponse'
+            ? FrequencyResponseStudy.maxSourceLength
+            : worksheet == 'routhStability'
             ? RouthStabilityStudy.maxSourceLength
             : worksheet == 'blockAlgebra'
             ? BlockAlgebraStudy.maxSourceLength
@@ -775,8 +795,22 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'frequencyResponse') {
+      FrequencyResponseStudy.parse(source);
+      final raw = data['bode'];
+      if (raw is! String) invalid();
+      final study = FrequencyResponseStudy.parse(raw);
+      if (study.request != raw) invalid();
+      study.samples;
+      return ExperimentSnapshot._(source: source, frequencyResponse: study);
+    }
     if (worksheet == 'routhStability') {
-      RouthStabilityStudy.parse(source);
+      try {
+        RouthStabilityStudy.parse(source);
+      } on FormatException {
+        // Legacy snapshots may contain a rounded-at-boundary original source.
+        RouthStabilityStudy.parse(source, legacy: true);
+      }
       final raw = data['routh'];
       if (raw is! String) invalid();
       final study = RouthStabilityStudy.parse(raw);
