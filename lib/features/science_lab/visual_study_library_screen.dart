@@ -578,39 +578,49 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 12,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            DropdownButton<SavedStudySubject?>(
-              key: const ValueKey('saved-study-subject'),
-              value: _subject,
-              items: [
-                const DropdownMenuItem<SavedStudySubject?>(
-                  value: null,
-                  child: Text('All subjects'),
+        DropdownButton<SavedStudySubject?>(
+          key: const ValueKey('saved-study-subject'),
+          value: _subject,
+          isExpanded: true,
+          items: [
+            const DropdownMenuItem<SavedStudySubject?>(
+              value: null,
+              child: Text(
+                'All subjects',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            for (final s in SavedStudySubject.values)
+              DropdownMenuItem<SavedStudySubject?>(
+                value: s,
+                child: Text(
+                  s.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                for (final s in SavedStudySubject.values)
-                  DropdownMenuItem<SavedStudySubject?>(
-                    value: s,
-                    child: Text(s.label),
-                  ),
-              ],
-              onChanged: (s) => setState(() => _subject = s),
-            ),
-            DropdownButton<SavedStudySort>(
-              key: const ValueKey('saved-study-sort'),
-              value: _sort,
-              items: [
-                for (final sort in SavedStudySort.values)
-                  DropdownMenuItem(value: sort, child: Text(sort.label)),
-              ],
-              onChanged: (s) {
-                if (s != null) setState(() => _sort = s);
-              },
-            ),
+              ),
           ],
+          onChanged: (s) => setState(() => _subject = s),
+        ),
+        DropdownButton<SavedStudySort>(
+          key: const ValueKey('saved-study-sort'),
+          value: _sort,
+          isExpanded: true,
+          items: [
+            for (final sort in SavedStudySort.values)
+              DropdownMenuItem(
+                value: sort,
+                child: Text(
+                  sort.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+          onChanged: (s) {
+            if (s != null) setState(() => _sort = s);
+          },
         ),
         Wrap(
           alignment: WrapAlignment.spaceBetween,

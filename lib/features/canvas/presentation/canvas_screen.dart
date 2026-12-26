@@ -2747,41 +2747,67 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Row(
-                      children: [
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Text(
-                            'Study tools',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Study cards',
-                          icon: const Icon(Icons.style_outlined),
-                          onPressed: _openStudyCards,
-                        ),
-                        IconButton(
-                          tooltip: 'Saved visualizations',
-                          icon: const Icon(Icons.bookmarks_outlined),
-                          onPressed: _openVisualStudyLibrary,
-                        ),
-                        if ((_recognitionResult ?? '').trim().isNotEmpty)
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final compact = constraints.maxWidth < 360 ||
+                            MediaQuery.textScalerOf(context).scale(14) > 20;
+                        final title = Text(
+                          'Study tools',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        );
+                        void toggle() => setState(
+                          () => _studyTrayExpanded = !_studyTrayExpanded,
+                        );
+                        final actions = <Widget>[
                           IconButton(
-                            tooltip: 'Visualize recognized text',
-                            icon: const Icon(Icons.auto_graph),
-                            onPressed: _openVisualization,
+                            tooltip: 'Study cards',
+                            icon: const Icon(Icons.style_outlined),
+                            onPressed: _openStudyCards,
                           ),
-                        TextButton(
-                          key: const ValueKey('study-tray-toggle'),
-                          onPressed: () => setState(
-                            () => _studyTrayExpanded = !_studyTrayExpanded,
+                          IconButton(
+                            tooltip: 'Saved visualizations',
+                            icon: const Icon(Icons.bookmarks_outlined),
+                            onPressed: _openVisualStudyLibrary,
                           ),
-                          child: Text(
-                            _studyTrayExpanded ? 'Collapse' : 'Expand',
-                          ),
-                        ),
-                      ],
+                          if ((_recognitionResult ?? '').trim().isNotEmpty)
+                            IconButton(
+                              tooltip: 'Visualize recognized text',
+                              icon: const Icon(Icons.auto_graph),
+                              onPressed: _openVisualization,
+                            ),
+                          if (compact)
+                            IconButton(
+                              key: const ValueKey('study-tray-toggle'),
+                              tooltip: _studyTrayExpanded
+                                  ? 'Collapse study tools'
+                                  : 'Expand study tools',
+                              icon: Icon(_studyTrayExpanded ? Icons.expand_more : Icons.expand_less),
+                              onPressed: toggle,
+                            )
+                          else
+                            TextButton(
+                              key: const ValueKey('study-tray-toggle'),
+                              onPressed: toggle,
+                              child: Text(_studyTrayExpanded ? 'Collapse' : 'Expand'),
+                            ),
+                        ];
+                        if (compact) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [title, ...actions],
+                            ),
+                          );
+                        }
+                        return Row(
+                          children: [
+                            const SizedBox(width: 16),
+                            Expanded(child: title),
+                            ...actions,
+                          ],
+                        );
+                      },
                     ),
                     if (_studyTrayExpanded)
                       ConstrainedBox(
@@ -3111,6 +3137,7 @@ class _StyleBar extends StatelessWidget {
                 const SizedBox(width: 8),
                 IconButton(
                   icon: const Icon(Icons.delete_outline, size: 20),
+                  tooltip: 'Clear canvas',
                   onPressed: onClear,
                 ),
               ],
@@ -3162,9 +3189,23 @@ class _Dot extends StatelessWidget {
   final VoidCallback onTap;
   const _Dot({required this.color, required this.sel, required this.onTap});
   @override
-  Widget build(BuildContext context) => GestureDetector(
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: sel,
+    label: 'Ink color ${switch (color.toARGB32()) {
+      0xFF38BDF8 => 'Sky blue',
+      0xFFA78BFA => 'Purple',
+      0xFF34D399 => 'Green',
+      0xFFFBBF24 => 'Amber',
+      0xFFF87171 => 'Red',
+      0xFFFFFFFF => 'White',
+      _ => 'Custom',
+    }}',
     onTap: onTap,
-    child: SizedBox(
+    excludeSemantics: true,
+    child: InkWell(
+      onTap: onTap,
+      child: SizedBox(
       width: 48,
       height: 48,
       child: Center(
@@ -3183,6 +3224,7 @@ class _Dot extends StatelessWidget {
           ),
         ),
       ),
+    ),
     ),
   );
 }

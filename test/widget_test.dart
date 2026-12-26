@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' show SemanticsAction, SemanticsFlag;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
@@ -745,6 +746,37 @@ void main() {
     expect(paints(committed),greaterThan(beforePan));
     expect(tester.takeException(),isNull);
     await tester.pumpWidget(const SizedBox.shrink()); await tester.pump();
+  });
+
+  testWidgets('Ink palette has named selected semantic buttons', (tester) async {
+    tester.view.physicalSize=const Size(390,844);
+    tester.view.devicePixelRatio=1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final semantics=tester.ensureSemantics();
+    try {
+      await tester.pumpWidget(ProviderScope(overrides:[
+        modelServiceProvider.overrideWithValue(_FakeModelService()),
+        canvasRepositoryProvider.overrideWithValue(_FakeCanvasRepository()),
+      ],child:const MaterialApp(home:CanvasScreen())));
+      await tester.pumpAndSettle();
+      Finder color(String name)=>find.byWidgetPredicate((w)=>w is Semantics&&w.properties.label=='Ink color $name');
+      final blue=color('Sky blue'), red=color('Red');
+      await tester.ensureVisible(blue);await tester.pumpAndSettle();
+      expect(tester.getSemantics(blue).getSemanticsData().hasFlag(SemanticsFlag.isSelected),isTrue);
+      await tester.ensureVisible(red);await tester.pumpAndSettle();
+      final node=tester.getSemantics(red);
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap),isTrue);
+      tester.binding.pipelineOwner.semanticsOwner!.performAction(node.id,SemanticsAction.tap);
+      await tester.pumpAndSettle();
+      expect(tester.getSemantics(red).getSemanticsData().hasFlag(SemanticsFlag.isSelected),isTrue);
+      final active=tester.widget<CustomPaint>(find.descendant(of:find.byKey(const ValueKey('active-ink-layer')),matching:find.byType(CustomPaint))).painter! as StrokePainter;
+      expect(active.currentColor,const Color(0xFFF87171));
+      expect(tester.takeException(),isNull);
+      await tester.pumpWidget(const SizedBox());await tester.pumpAndSettle();
+    } finally {
+      semantics.dispose();
+    }
   });
 
   testWidgets('Canvas grid can be hidden and shown', (tester) async {

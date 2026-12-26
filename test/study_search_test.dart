@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show SemanticsAction;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -45,12 +46,14 @@ class _Repo extends CanvasRepository {
   final notes = <CanvasNote>[];
   final sources = <StudySource>[];
   final pins = <SavedFormulaPin>[];
+  final pinsByNote = <String, List<SavedFormulaPin>>{};
   final scopes = <String?>[];
   final visited = <String>[];
   bool fail = false;
   Completer<List<StudySource>>? delayed;
   @override
-  Future<List<CanvasNote>> listNotebookSummaries({String? ownerId}) => listNotes(ownerId: ownerId);
+  Future<List<CanvasNote>> listNotebookSummaries({String? ownerId}) =>
+      listNotes(ownerId: ownerId);
   @override
   Future<List<CanvasNote>> listNotes({String? ownerId}) async {
     scopes.add(ownerId);
@@ -94,7 +97,7 @@ class _Repo extends CanvasRepository {
     String? ownerId,
   ) async {
     scopes.add(ownerId);
-    return id == 'guest' ? pins : [];
+    return pinsByNote[id] ?? (id == 'guest' ? pins : []);
   }
 
   @override
@@ -256,6 +259,142 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Accessible duplicate study titles identify the notebook, activate exact study, and exclude another profile',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final semantics = tester.ensureSemantics();
+
+      final repo = _Repo()
+        ..notes.addAll([
+          note('a', owner: 'alice', title: 'Algebra notebook'),
+          note('b', owner: 'alice', title: 'Mechanics notebook'),
+          note('c', owner: 'bob', title: 'Private other notebook'),
+        ]);
+      for (final (id, source) in [
+        ('a', 'Vectors (3, 4) + (-1, 2)'),
+        ('b', 'Vectors (8, 9) + (1, 2)'),
+        ('c', 'Vectors (17, 19) + (1, 2)'),
+      ]) {
+        repo.pinsByNote[id] = [
+          SavedFormulaPin(
+            id: 'pin-$id',
+            createdAt: DateTime(2026),
+            payload: VectorSnapshot.capture(
+              source: source,
+              model: VectorStudy.parse(source),
+            ).encode(),
+          ),
+        ];
+      }
+      const alice = User(
+        id: 'alice',
+        appMetadata: {},
+        userMetadata: {},
+        aud: 'authenticated',
+        createdAt: '2026-01-01',
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            canvasRepositoryProvider.overrideWithValue(repo),
+            authUserProvider.overrideWith((ref) => Stream.value(alice)),
+          ],
+          child: MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(2)),
+              child: child!,
+            ),
+            home: const StudySearchScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final query = find.byKey(const ValueKey('study-search-query'));
+      final submit = find.byKey(const ValueKey('study-search-submit'));
+      Future<void> reveal(Finder f) async {
+        await tester.scrollUntilVisible(
+          f,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.ensureVisible(f);
+        await tester.pumpAndSettle();
+      }
+
+      await reveal(query);
+      await tester.enterText(query, 'Cartesian vector study');
+      tester.testTextInput.hide();
+      await tester.pumpAndSettle();
+      await reveal(submit);
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      final first = find.bySemanticsLabel(
+        RegExp(
+          r'Saved visualization: Cartesian vector study\. Notebook: Algebra notebook\..*Result 1 of 2',
+          dotAll: true,
+        ),
+      );
+      final second = find.bySemanticsLabel(
+        RegExp(
+          r'Saved visualization: Cartesian vector study\. Notebook: Mechanics notebook\..*Result 2 of 2',
+          dotAll: true,
+        ),
+      );
+      await reveal(first);
+      expect(first, findsOneWidget);
+      expect(
+        tester
+            .getSemantics(first)
+            .getSemanticsData()
+            .hasAction(SemanticsAction.tap),
+        isTrue,
+      );
+      await reveal(second);
+      expect(second, findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp('Private other notebook')),
+        findsNothing,
+      );
+      final node = tester.getSemantics(second);
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      expect(repo.scopes, everyElement('alice'));
+      // The screen-reader action, not a simulated visual tap, resolves identity.
+      tester.binding.pipelineOwner.semanticsOwner!.performAction(
+        node.id,
+        SemanticsAction.tap,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<CanvasScreen>(
+              find.byType(CanvasScreen, skipOffstage: false),
+            )
+            .noteId,
+        'b',
+      );
+      expect(find.byType(VisualStudyLibraryScreen), findsOneWidget);
+      final pin = find.byKey(const ValueKey('saved-study-pin-b'));
+      await reveal(pin);
+      expect(find.byKey(const ValueKey('saved-study-pin-a')), findsNothing);
+      await tester.tap(pin);
+      await tester.pumpAndSettle();
+      final opened = tester.widget<VectorStudyScreen>(
+        find.byType(VectorStudyScreen),
+      );
+      expect(opened.initial.a.values, [8, 9]);
+      expect(opened.initial.b.values, [1, 2]);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+      semantics.dispose();
     },
   );
 

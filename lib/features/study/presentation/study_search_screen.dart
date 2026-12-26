@@ -45,6 +45,7 @@ class _ScopedSearchState extends ConsumerState<_ScopedSearch> {
   StudySearchResult? _result;
   String? _error;
   bool _busy = false;
+  bool _opening = false;
   int _generation = 0;
 
   @override
@@ -92,6 +93,8 @@ class _ScopedSearchState extends ConsumerState<_ScopedSearch> {
   }
 
   Future<void> _open(StudyMatch match) async {
+    if (_opening) return;
+    _opening = true;
     final token = _generation;
     try {
       final note = await ref
@@ -118,6 +121,8 @@ class _ScopedSearchState extends ConsumerState<_ScopedSearch> {
         _clear();
         setState(() => _error = 'Could not open notebook. Search again.');
       }
+    } finally {
+      _opening = false;
     }
   }
 
@@ -134,7 +139,12 @@ class _ScopedSearchState extends ConsumerState<_ScopedSearch> {
               padding: const EdgeInsets.all(16),
               itemCount: 1 + (result?.matches.length ?? 0),
               itemBuilder: (context, index) {
-                if (index > 0) return _matchTile(result!.matches[index - 1]);
+                if (index > 0)
+                  return _matchTile(
+                    result!.matches[index - 1],
+                    index,
+                    result.matches.length,
+                  );
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -195,10 +205,13 @@ class _ScopedSearchState extends ConsumerState<_ScopedSearch> {
                         semanticsLabel: 'Searching local notebooks',
                       ),
                     if (_error != null)
-                      Text(
-                        _error!,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _error!,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
                         ),
                       ),
                     if (result != null) ...[
@@ -233,38 +246,49 @@ class _ScopedSearchState extends ConsumerState<_ScopedSearch> {
     );
   }
 
-  Widget _matchTile(StudyMatch match) => Card(
-    child: InkWell(
+  Widget _matchTile(StudyMatch match, int position, int count) {
+    final action = match.pinId == null
+        ? 'Open containing notebook'
+        : 'Find this saved visualization';
+    final label =
+        '${match.kind.label}: ${match.label}. '
+        'Notebook: ${match.noteTitle}. ${match.excerpt}. '
+        'Result $position of $count. $action.';
+    // Expose a single actionable semantic node for the whole row. The
+    // visible InkWell remains independently usable by touch and keyboard.
+    // An ordinal distinguishes even two genuinely identical saved studies.
+    return Semantics(
+      container: true,
+      button: true,
+      label: label,
       onTap: () => _open(match),
-      child: Semantics(
-        button: true,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${match.kind.label} · ${match.label}',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                match.noteTitle,
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 4),
-              Text(match.excerpt),
-              const SizedBox(height: 8),
-              Text(
-                match.pinId == null
-                    ? 'Open containing notebook'
-                    : 'Find this saved visualization',
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
-            ],
+      excludeSemantics: true,
+      child: Card(
+        child: InkWell(
+          onTap: () => _open(match),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${match.kind.label} · ${match.label}',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  match.noteTitle,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                Text(match.excerpt),
+                const SizedBox(height: 8),
+                Text(action, style: Theme.of(context).textTheme.labelLarge),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
