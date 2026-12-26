@@ -53,6 +53,9 @@ client-side configuration; never put a Supabase service-role key or other server
 secret in the app. If these values are absent, local notes and canvas tools still
 work and the Account screen explains that sign-in is unavailable.
 
+Before packaging, run the [source release preflight](docs/ux/RELEASE_PREFLIGHT.md).
+It validates the bundled client config and runs the offline source test suite.
+
 For Google sign-in, enable Google in Supabase Auth and add
 `com.swordnote.swordnote://auth-callback` to the Supabase redirect allow list.
 
