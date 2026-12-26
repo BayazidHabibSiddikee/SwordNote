@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:swordnote/features/cad/cad_feature.dart';
 import 'package:swordnote/features/subscription/providers/subscription_providers.dart';
 import 'package:swordnote/services/api/cad_api_client.dart';
+
 import 'cad_widgets.dart';
 
 /// Orthographic view slots students fill from technical-drawing class.
@@ -38,7 +39,7 @@ class _CadScreenState extends ConsumerState<CadScreen> {
     if (widget.initialSketch case final Uint8List sketch) {
       _views['iso'] = sketch;
     }
-    _refreshHealth();
+    // No implicit network probe when opening an unconfigured or offline app.
   }
 
   Future<void> _refreshHealth() async {
@@ -80,7 +81,7 @@ class _CadScreenState extends ConsumerState<CadScreen> {
       setState(() {
         _working = false;
         if (code == null) {
-          _error = 'Backend unreachable — start backend/ first.';
+          _error = 'CAD backend unavailable or request denied. Your original sketch is unchanged.';
         } else {
           _code = code;
         }
@@ -145,6 +146,7 @@ class _CadScreenState extends ConsumerState<CadScreen> {
   @override
   Widget build(BuildContext context) {
     final ready = _health?.ready ?? false;
+    final configured = ref.watch(cadApiClientProvider).isConfigured;
     final isPro = ref.watch(subscriptionStatusProvider).isPro;
     return Scaffold(
       appBar: AppBar(
@@ -155,8 +157,12 @@ class _CadScreenState extends ConsumerState<CadScreen> {
               Icons.cloud_outlined,
               color: ready ? Colors.green : Colors.orange,
             ),
-            tooltip: _health == null ? 'Backend offline' : _health!.device,
-            onPressed: _refreshHealth,
+            tooltip: !configured
+                ? 'CAD backend not configured'
+                : _health == null
+                ? 'Check backend status'
+                : _health!.device,
+            onPressed: configured ? _refreshHealth : null,
           ),
         ],
       ),
@@ -164,7 +170,9 @@ class _CadScreenState extends ConsumerState<CadScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            isPro
+            !configured
+                ? 'Cloud CAD is unavailable until an HTTPS backend is configured. Local study tools still work.'
+                : isPro
                 ? 'Photograph orthographic projections (1-8 views).'
                 : 'CAD generation and STEP export require SwordNote Pro.',
             style: TextStyle(color: Colors.grey[400], fontSize: 13),
@@ -194,7 +202,7 @@ class _CadScreenState extends ConsumerState<CadScreen> {
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
-            onPressed: (_views.isEmpty || _working || !isPro)
+            onPressed: (_views.isEmpty || _working || !isPro || !configured)
                 ? null
                 : _generate,
             icon: _working

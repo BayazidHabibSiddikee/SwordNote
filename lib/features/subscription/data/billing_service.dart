@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import '../../../core/config/public_service_config.dart';
+
 class BillingNotConfiguredException implements Exception {
   const BillingNotConfiguredException();
 
@@ -18,7 +20,7 @@ class BillingService {
   BillingService({
     required String? baseUrl,
     required String? Function() accessToken,
-  }) : _baseUrl = baseUrl?.trim(),
+  }) : _baseUrl = secureServiceBaseUrl(baseUrl),
        _accessToken = accessToken;
 
   final String? _baseUrl;
@@ -40,7 +42,10 @@ class BillingService {
     }
     final response = await _dio.post<Map<String, dynamic>>(
       '${baseUrl.replaceFirst(RegExp(r'/+$'), '')}/$path',
-      options: Options(headers: {'Authorization': 'Bearer $token'}),
+      options: Options(
+        followRedirects: false,
+        headers: {'Authorization': 'Bearer $token'},
+      ),
     );
     final rawUrl = response.data?['url'];
     final url = rawUrl is String ? Uri.tryParse(rawUrl) : null;

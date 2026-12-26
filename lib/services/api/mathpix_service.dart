@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
+import '../../core/config/public_service_config.dart';
+
 class MathpixNotConfiguredException implements Exception {
   const MathpixNotConfiguredException();
 
@@ -31,7 +33,7 @@ class MathpixService {
     required bool Function() isPro,
     required String? Function() accessToken,
     Dio? dio,
-  }) : _proxyBaseUrl = proxyBaseUrl?.trim(),
+  }) : _proxyBaseUrl = secureServiceBaseUrl(proxyBaseUrl),
        _isPro = isPro,
        _accessToken = accessToken,
        _dio = dio ?? Dio();
@@ -59,6 +61,7 @@ class MathpixService {
       '${baseUrl.replaceFirst(RegExp(r'/+$'), '')}/math/recognize',
       data: {'image_base64': base64Encode(image)},
       options: Options(
+        followRedirects: false,
         headers: {'Authorization': 'Bearer $token'},
         contentType: Headers.jsonContentType,
         receiveTimeout: const Duration(seconds: 45),
@@ -91,6 +94,7 @@ class MathpixService {
       '${baseUrl.replaceFirst(RegExp(r'/+$'), '')}/chemistry/recognize',
       data: {'image_base64': base64Encode(image)},
       options: Options(
+        followRedirects: false,
         headers: {'Authorization': 'Bearer $token'},
         contentType: Headers.jsonContentType,
         receiveTimeout: const Duration(seconds: 45),

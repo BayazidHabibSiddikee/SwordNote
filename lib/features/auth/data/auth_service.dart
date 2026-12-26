@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class AuthNotConfiguredException implements Exception {
@@ -22,8 +24,10 @@ class AuthService {
       yield null;
       return;
     }
-    yield client.auth.currentUser;
-    yield* client.auth.onAuthStateChange.map((change) => change.session?.user);
+    yield* localUserChanges(
+      client.auth.onAuthStateChange,
+      () => client.auth.currentUser,
+    );
   }
 
   Future<bool> createAccount({
@@ -61,4 +65,27 @@ class AuthService {
 
   SupabaseClient _requireClient() =>
       _client ?? (throw const AuthNotConfiguredException());
+}
+
+// A refresh network failure is not a sign-out. Preserve only the user's
+// current SDK-backed local session, never a separate cached identity.
+// A real sign-out/revocation still emits null; other errors fail closed.
+// Read currentUser rather than replaying an older event's session payload.
+Stream<User?> localUserChanges(
+  Stream<AuthState> events,
+  User? Function() currentUser,
+) async* {
+  yield currentUser();
+  yield* events.transform(
+    StreamTransformer<AuthState, User?>.fromHandlers(
+      handleData: (_, sink) => sink.add(currentUser()),
+      handleError: (error, stack, sink) {
+        if (error is AuthRetryableFetchException) {
+          sink.add(currentUser());
+        } else {
+          sink.addError(error, stack);
+        }
+      },
+    ),
+  );
 }

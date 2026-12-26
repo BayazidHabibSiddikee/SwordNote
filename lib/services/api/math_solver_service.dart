@@ -1,12 +1,14 @@
 import 'package:dio/dio.dart';
 
+import '../../core/config/public_service_config.dart';
+
 class MathSolverService {
   MathSolverService({
     required String? baseUrl,
     required bool Function() isPro,
     required String? Function() accessToken,
     Dio? dio,
-  }) : _baseUrl = baseUrl?.trim(),
+  }) : _baseUrl = secureServiceBaseUrl(baseUrl),
        _isPro = isPro,
        _accessToken = accessToken,
        _dio = dio ?? Dio();
@@ -27,12 +29,17 @@ class MathSolverService {
       throw StateError('Sign in before solving equations.');
     }
     if (equation.trim().isEmpty) {
-      throw ArgumentError.value(equation, 'equation', 'Equation cannot be empty.');
+      throw ArgumentError.value(
+        equation,
+        'equation',
+        'Equation cannot be empty.',
+      );
     }
     final response = await _dio.post<Map<String, dynamic>>(
       '${baseUrl.replaceFirst(RegExp(r'/+$'), '')}/math/solve',
       data: {'equation': equation.trim()},
       options: Options(
+        followRedirects: false,
         headers: {'Authorization': 'Bearer $token'},
         contentType: Headers.jsonContentType,
         receiveTimeout: const Duration(seconds: 20),

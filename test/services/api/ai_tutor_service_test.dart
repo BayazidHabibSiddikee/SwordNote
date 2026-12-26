@@ -57,6 +57,7 @@ void main() {
 
       expect(request?.path, 'https://api.example.test/ai/ask');
       expect(request?.headers['Authorization'], 'Bearer session-token');
+      expect(request?.followRedirects, isFalse);
       expect(request?.data['mode'], 'flashcards');
       expect(result.flashcards, hasLength(6));
       expect(result.flashcards.first.front, 'What is ATP?');

@@ -58,7 +58,7 @@ set -a && source .env && set +a
 uvicorn mathpix_app:app --host 0.0.0.0 --port 18766
 ```
 
-The Flutter app should set `SWORDNOTE_API_BASE_URL` to this server's base URL. The
+The Flutter app should set `SWORDNOTE_API_BASE_URL` to this server's HTTPS base URL. Leave it blank for local-only use. A separately configured HTTPS `SWORDNOTE_CAD_BASE_URL` enables optional CAD against the appropriate server; no cleartext emulator default is used. The
 proxy verifies the bearer token through Supabase Auth, reads `app_metadata` from
 the verified user, rejects non-Pro or expired subscriptions, then sends the image
 to Mathpix `/v3/text`. The Mathpix app key must remain server-side. The server
