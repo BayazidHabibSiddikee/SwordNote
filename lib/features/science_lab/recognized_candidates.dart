@@ -19,6 +19,7 @@ import 'difference_equation_study.dart';
 import 'unit_circle_study.dart';
 import 'rc_sampling_study.dart';
 import 'joint_probability_study.dart';
+import 'ridge_regression_study.dart';
 import 'probability_calibration_study.dart';
 import 'logistic_training_study.dart';
 import 'ranking_curves_study.dart';
@@ -64,6 +65,7 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
     final performance = StepPerformanceStudy.looksLikeRequest(line);
     final block = BlockAlgebraStudy.looksLikeRequest(line);
     final frequency = FrequencyResponseStudy.looksLikeRequest(line);
+    final ridge = RidgeRegressionStudy.looksLikeRequest(line);
     final calibration = ProbabilityCalibrationStudy.looksLikeRequest(line);
     final logistic = LogisticTrainingStudy.looksLikeRequest(line);
     final ranking = RankingCurvesStudy.looksLikeRequest(line);
@@ -82,7 +84,9 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
     final routh = RouthStabilityStudy.looksLikeRequest(line);
     if (line.isEmpty ||
         line.length >
-            (calibration
+            (ridge
+                ? RidgeRegressionStudy.maxSourceLength
+                : calibration
                 ? ProbabilityCalibrationStudy.maxSourceLength
                 : logistic
                 ? LogisticTrainingStudy.maxSourceLength
@@ -143,6 +147,7 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
         transfer ||
         performance ||
         block ||
+        ridge ||
         calibration ||
         logistic ||
         ranking ||

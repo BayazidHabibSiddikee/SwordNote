@@ -165,6 +165,15 @@ class SavedStudyEntry {
               extra: s.request,
             );
           }
+          if (e.isRidgeRegression) {
+            final s = e.ridgeRegression!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Ridge regularization',
+              s.summary,
+              extra: s.request,
+            );
+          }
           if (e.isProbabilityCalibration) {
             final s = e.probabilityCalibration!;
             return exp(

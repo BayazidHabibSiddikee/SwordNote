@@ -174,6 +174,18 @@ class StudyReport {
         } on FormatException catch (e) {
           lines.add('Crossover analysis unavailable: ${e.message}');
         }
+    } else if (experiment != null && experiment.isRidgeRegression) {
+      final s = experiment.ridgeRegression!;
+      title = 'Ridge regularization';
+      source = briefExact(experiment.source, 800);
+      lines.addAll([
+        briefExact(s.request, 1000),
+        s.summary,
+        'Chosen lambda: ${s.chosen.lambda}; validation MSE: ${briefExact(s.chosen.validationMse.toString())}',
+        'Browsed lambda: ${s.current.lambda}; slope: ${briefExact(s.current.slope.toString())}; training MSE: ${briefExact(s.current.trainingMse.toString())}; validation MSE: ${briefExact(s.current.validationMse.toString())}',
+        'Final test at validation choice: ${s.finalTestMse == null ? "not evaluated" : briefExact(s.finalTestMse.toString())}',
+        'Training prefix fits; validation selects smallest tied lambda; final test does not tune. Unpenalized intercept.',
+      ]);
     } else if (experiment != null && experiment.isProbabilityCalibration) {
       final s = experiment.probabilityCalibration!;
       title = 'Probability calibration';

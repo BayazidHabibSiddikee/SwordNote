@@ -29,6 +29,7 @@ import 'difference_equation_study.dart';
 import 'unit_circle_study.dart';
 import 'rc_sampling_study.dart';
 import 'joint_probability_study.dart';
+import 'ridge_regression_study.dart';
 import 'probability_calibration_study.dart';
 import 'logistic_training_study.dart';
 import 'ranking_curves_study.dart';
@@ -626,6 +627,54 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      "ml-ridge-shrink",
+      VisualSubject.mathematics,
+      "Ridge improves validation fit",
+      RidgeRegressionStudy.shrinkExample,
+      "Training variance 1, covariance 2; slopes 2,1,1/2. Validation MSE 1,0,1/4; choose λ=1 without using test.",
+      keywords: 'ridge regularization validation train test coefficient penalty machine learning',
+    ),
+    VisualModelEntry(
+      "ml-ridge-unregularized",
+      VisualSubject.mathematics,
+      "Regularization is not always better",
+      RidgeRegressionStudy.unregularizedExample,
+      "Unregularized λ=0 has validation MSE 0; positive penalties shrink the slope and increase validation error.",
+      keywords: 'ridge regularization validation train test coefficient penalty machine learning',
+    ),
+    VisualModelEntry(
+      "ml-ridge-tie",
+      VisualSubject.mathematics,
+      "Validation ties and deterministic choice",
+      RidgeRegressionStudy.tieExample,
+      "Both validation MSEs are 1/4; choose smaller λ=0. Do not consult final test to break the tie.",
+      keywords: 'ridge regularization validation train test coefficient penalty machine learning',
+    ),
+    VisualModelEntry(
+      "ml-ridge-centered",
+      VisualSubject.mathematics,
+      "Unpenalized intercept",
+      RidgeRegressionStudy.centeredExample,
+      "Training means x=10,y=10. At λ=1 slope=1 with intercept 0, fitting centered y=10+(x−10). Validation MSE 0.",
+      keywords: 'ridge regularization validation train test coefficient penalty machine learning',
+    ),
+    VisualModelEntry(
+      "ml-ridge-inverse",
+      VisualSubject.mathematics,
+      "Shrink a negative slope",
+      RidgeRegressionStudy.inverseExample,
+      "Slopes −2,−1,−1/2. Penalty uses w² and reduces magnitude without reversing sign. Validation selects λ=1.",
+      keywords: 'ridge regularization validation train test coefficient penalty machine learning',
+    ),
+    VisualModelEntry(
+      "ml-ridge-unrelatedTest",
+      VisualSubject.mathematics,
+      "Final test cannot choose lambda",
+      RidgeRegressionStudy.unrelatedTestExample,
+      "Validation still selects λ=1 with zero validation error. Final test MSE becomes (4−2)²=4; no re-selection.",
+      keywords: 'ridge regularization validation train test coefficient penalty machine learning',
     ),
     VisualModelEntry(
       "ml-calibration-confidence",

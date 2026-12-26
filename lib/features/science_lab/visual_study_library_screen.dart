@@ -27,6 +27,7 @@ import 'difference_equation_screen.dart';
 import 'unit_circle_screen.dart';
 import 'rc_sampling_screen.dart';
 import 'joint_probability_screen.dart';
+import 'ridge_regression_screen.dart';
 import 'probability_calibration_screen.dart';
 import 'logistic_training_screen.dart';
 import 'ranking_curves_screen.dart';
@@ -196,7 +197,13 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isProbabilityCalibration
+        builder: (_) => snapshot.isRidgeRegression
+            ? RidgeRegressionScreen(
+                source: snapshot.source,
+                initial: snapshot.ridgeRegression!,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isProbabilityCalibration
             ? ProbabilityCalibrationScreen(
                 source: snapshot.source,
                 initial: snapshot.probabilityCalibration!,

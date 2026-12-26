@@ -263,6 +263,30 @@ class StudyMetricSet {
         'Same exact angular frequency. Principal phase differences may wrap; undefined and infinite values are not finite comparison metrics.',
       );
     }
+    if (e.isRidgeRegression) {
+      final s = e.ridgeRegression!;
+      output('slope', 'Browsed slope', probabilityNumber(s.current.slope));
+      output(
+        'trainMse',
+        'Browsed training MSE',
+        probabilityNumber(s.current.trainingMse),
+      );
+      output(
+        'validationMse',
+        'Browsed validation MSE',
+        probabilityNumber(s.current.validationMse),
+      );
+      return finish(
+        [
+          'ridgeRegression',
+          s.x.join(","),
+          s.y.join(","),
+          s.trainingCount.toString(),
+          s.validationCount.toString(),
+        ],
+        'Same observations and split; browsers compare training/validation only. Final test remains outside model-selection comparison.',
+      );
+    }
     if (e.isProbabilityCalibration) {
       final s = e.probabilityCalibration!;
       output('brierA', 'A Brier score', probabilityNumber(s.metricsA.brier));

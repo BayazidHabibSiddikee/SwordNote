@@ -47,6 +47,7 @@ import 'package:swordnote/features/science_lab/difference_equation_screen.dart';
 import 'package:swordnote/features/science_lab/unit_circle_screen.dart';
 import 'package:swordnote/features/science_lab/rc_sampling_screen.dart';
 import 'package:swordnote/features/science_lab/joint_probability_screen.dart';
+import 'package:swordnote/features/science_lab/ridge_regression_screen.dart';
 import 'package:swordnote/features/science_lab/probability_calibration_screen.dart';
 import 'package:swordnote/features/science_lab/logistic_training_screen.dart';
 import 'package:swordnote/features/science_lab/ranking_curves_screen.dart';
@@ -113,6 +114,12 @@ Type expectedScreen(String id) => switch (id) {
   'vector-high-dimensional' => VectorStudyScreen,
   'vector-span' || 'vector-dependent' => VectorSpanScreen,
   'matrix-product' || 'matrix-transform' => MatrixStudyScreen,
+  "ml-ridge-shrink" ||
+  "ml-ridge-unregularized" ||
+  "ml-ridge-tie" ||
+  "ml-ridge-centered" ||
+  "ml-ridge-inverse" ||
+  "ml-ridge-unrelatedTest" => RidgeRegressionScreen,
   "ml-calibration-confidence" ||
   "ml-calibration-perfect" ||
   "ml-calibration-constant" ||
@@ -413,6 +420,7 @@ void main() {
     'control-nyquist-critical',
     'control-criterion-canceled',
     'control-resonance-notch',
+    'ml-ridge-shrink',
     'ml-calibration-confidence',
     'ml-logistic-balanced',
     'ml-ranking-tie',

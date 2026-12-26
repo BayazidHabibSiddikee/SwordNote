@@ -37,6 +37,7 @@ import 'difference_equation_study.dart';
 import 'unit_circle_study.dart';
 import 'rc_sampling_study.dart';
 import 'joint_probability_study.dart';
+import 'ridge_regression_study.dart';
 import 'probability_calibration_study.dart';
 import 'logistic_training_study.dart';
 import 'ranking_curves_study.dart';
@@ -90,6 +91,7 @@ class ExperimentSnapshot {
     this.unitCircle,
     this.rcSampling,
     this.jointProbability,
+    this.ridgeRegression,
     this.probabilityCalibration,
     this.logisticTraining,
     this.rankingCurves,
@@ -151,6 +153,7 @@ class ExperimentSnapshot {
   final UnitCircleStudy? unitCircle;
   final RcSamplingStudy? rcSampling;
   final JointProbabilityStudy? jointProbability;
+  final RidgeRegressionStudy? ridgeRegression;
   final ProbabilityCalibrationStudy? probabilityCalibration;
   final LogisticTrainingStudy? logisticTraining;
   final RankingCurvesStudy? rankingCurves;
@@ -194,6 +197,7 @@ class ExperimentSnapshot {
   bool get isStepPerformance => stepPerformance != null;
   bool get isBlockAlgebra => blockAlgebra != null;
   bool get isFrequencyResponse => frequencyResponse != null;
+  bool get isRidgeRegression => ridgeRegression != null;
   bool get isProbabilityCalibration => probabilityCalibration != null;
   bool get isLogisticTraining => logisticTraining != null;
   bool get isRankingCurves => rankingCurves != null;
@@ -219,6 +223,13 @@ class ExperimentSnapshot {
     required FrequencyResponseStudy study,
   }) => ExperimentSnapshot.decode(
     ExperimentSnapshot._(source: source, frequencyResponse: study).encode(),
+  );
+
+  factory ExperimentSnapshot.ridgeRegression({
+    required String source,
+    required RidgeRegressionStudy study,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, ridgeRegression: study).encode(),
   );
 
   factory ExperimentSnapshot.probabilityCalibration({
@@ -560,7 +571,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isProbabilityCalibration
+    'worksheet': isRidgeRegression
+        ? 'ridgeRegression'
+        : isProbabilityCalibration
         ? 'probabilityCalibration'
         : isLogisticTraining
         ? 'logisticTraining'
@@ -650,7 +663,9 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isProbabilityCalibration) ...{
+    if (isRidgeRegression) ...{
+      'ridgeRegression': ridgeRegression!.request,
+    } else if (isProbabilityCalibration) ...{
       'probabilityCalibration': probabilityCalibration!.request,
     } else if (isLogisticTraining) ...{
       'logisticTraining': logisticTraining!.request,
@@ -852,6 +867,7 @@ class ExperimentSnapshot {
         worksheet != 'stepPerformance' &&
         worksheet != 'blockAlgebra' &&
         worksheet != 'frequencyResponse' &&
+        worksheet != 'ridgeRegression' &&
         worksheet != 'probabilityCalibration' &&
         worksheet != 'logisticTraining' &&
         worksheet != 'rankingCurves' &&
@@ -874,7 +890,9 @@ class ExperimentSnapshot {
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'probabilityCalibration') ...{
+      if (worksheet == 'ridgeRegression') ...{
+        'ridgeRegression',
+      } else if (worksheet == 'probabilityCalibration') ...{
         'probabilityCalibration',
       } else if (worksheet == 'logisticTraining') ...{
         'logisticTraining',
@@ -1039,7 +1057,9 @@ class ExperimentSnapshot {
     if (source is! String) invalid();
     final csv = worksheet == 'data' && data.containsKey('csvHeader');
     if (source.length >
-        (worksheet == 'probabilityCalibration'
+        (worksheet == 'ridgeRegression'
+            ? RidgeRegressionStudy.maxSourceLength
+            : worksheet == 'probabilityCalibration'
             ? ProbabilityCalibrationStudy.maxSourceLength
             : worksheet == 'logisticTraining'
             ? LogisticTrainingStudy.maxSourceLength
@@ -1100,6 +1120,14 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'ridgeRegression') {
+      RidgeRegressionStudy.parse(source);
+      final raw = data['ridgeRegression'];
+      if (raw is! String) invalid();
+      final study = RidgeRegressionStudy.parse(raw);
+      if (study.request != raw) invalid();
+      return ExperimentSnapshot._(source: source, ridgeRegression: study);
+    }
     if (worksheet == 'probabilityCalibration') {
       ProbabilityCalibrationStudy.parse(source);
       final raw = data['probabilityCalibration'];
