@@ -94,6 +94,10 @@ Type expectedScreen(String id) => switch (id) {
   'vector-high-dimensional' => VectorStudyScreen,
   'vector-span' || 'vector-dependent' => VectorSpanScreen,
   'matrix-product' || 'matrix-transform' => MatrixStudyScreen,
+  'control-crossover-none' ||
+  'control-crossover-tangent' ||
+  'control-crossover-multiple' ||
+  'control-crossover-phase' ||
   'control-bode-rc' ||
   'control-bode-integrator' ||
   'control-bode-all-pass' ||
@@ -267,6 +271,7 @@ void main() {
     'control-performance-under',
     'control-block-negative',
     'control-bode-rc',
+    'control-crossover-multiple',
     'control-routh-zero-row',
   ]) {
     for (final size in [const Size(360, 760), const Size(800, 1000)]) {

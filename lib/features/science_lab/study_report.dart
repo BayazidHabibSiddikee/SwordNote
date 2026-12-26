@@ -9,6 +9,7 @@ import 'saved_study_index.dart';
 import 'saved_study_comparison.dart';
 import 'vector_study.dart';
 import 'matrix_elimination.dart';
+import 'frequency_crossover_study.dart';
 
 /// A static, reproducible reading of a validated saved visualization.
 class StudyReport {
@@ -46,8 +47,27 @@ class StudyReport {
         'Exact reduced real: ${excerpt(r?.real.toString() ?? "undefined", 800)}; imaginary: ${excerpt(r?.imaginary.toString() ?? "undefined", 800)}',
         'Gain (dB): ${r?.decibels}; principal phase (degrees): ${r?.phaseDegrees}',
         'Computed log samples: ${s.samples.length}; pole/zero gap intervals: ${s.samples.where((p) => p.breakBefore).length}',
-        'Sampled curves do not establish crossover counts, margins or internal stability.',
+        'Sampled curves alone do not establish crossover counts, margins or internal stability.',
       ]);
+      try {
+        final a = CrossoverAnalysis.compute(s);
+        lines.add(
+          'Unity gain: ${a.gainEverywhere ? "continuum" : "${a.gain.length} isolated in range; ${a.globalUnityCount} globally"}',
+        );
+        lines.add(
+          'Negative-real phase: ${a.phaseRealEverywhere ? a.realAxisDescription : "${a.negativeReal.length} isolated in range; ${a.globalPhaseCandidates} global nonzero real-axis candidates"}',
+        );
+        for (final p in [...a.gain, ...a.negativeReal]) {
+          lines.add(
+            '${p.kind.name}: ω≈${p.interval.omega.toStringAsPrecision(8)} rad/s; multiplicity ${p.multiplicity}; ${p.direction.label}${p.originalUndefined ? "; original undefined" : ""}. ${excerpt(p.interval.label, 150)}',
+          );
+        }
+        lines.add(
+          'Exact t=ω² root isolation; near-root frequency approximations, not certified margins.',
+        );
+      } on FormatException catch (e) {
+        lines.add('Crossover analysis unavailable: ${e.message}');
+      }
     } else if (experiment != null && experiment.isRouthStability) {
       final s = experiment.routhStability!, a = s.analysis;
       title = 'Routh–Hurwitz stability';

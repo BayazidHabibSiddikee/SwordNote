@@ -31,3 +31,5 @@ certificate of no crossover, a gain/phase margin, Nyquist criterion or
 internal stability. Bounds and rational-intermediate guards can reject
 extreme requests. Saving stores original source and canonical edited
 inputs, never sampled outputs. Reopen recalculates.
+
+Stage 113 adds independently calculated exact crossover equations and classifications; see FREQUENCY_CROSSOVER_MATHEMATICS.md. Sampled curves alone remain insufficient to infer counts or margins.
