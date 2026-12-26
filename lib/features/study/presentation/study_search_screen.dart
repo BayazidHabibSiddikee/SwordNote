@@ -107,7 +107,10 @@ class _ScopedSearchState extends ConsumerState<_ScopedSearch> {
         return;
       }
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => CanvasScreen(noteId: note.id)),
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              CanvasScreen(noteId: note.id, initialVisualPinId: match.pinId),
+        ),
       );
       if (_current(token)) await _search();
     } catch (_) {
@@ -226,7 +229,11 @@ class _ScopedSearchState extends ConsumerState<_ScopedSearch> {
                               maxLines: 4,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            const Text('Open containing notebook'),
+                            Text(
+                              match.pinId == null
+                                  ? 'Open containing notebook'
+                                  : 'Find this saved visualization',
+                            ),
                           ],
                         ),
                         trailing: const Icon(Icons.chevron_right),

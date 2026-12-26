@@ -75,6 +75,7 @@ class VisualStudyLibraryScreen extends StatefulWidget {
     required this.save,
     required this.remove,
     this.initialText = '',
+    this.initialPinId,
     this.saveVector,
     this.saveChemistry,
     this.saveExperiment,
@@ -82,6 +83,7 @@ class VisualStudyLibraryScreen extends StatefulWidget {
   });
 
   final String noteTitle, initialText;
+  final String? initialPinId;
   final Future<List<SavedFormulaPin>> Function() load;
   final Future<void> Function(FormulaSnapshot) save;
   final Future<void> Function(VectorSnapshot)? saveVector;
@@ -98,6 +100,7 @@ class VisualStudyLibraryScreen extends StatefulWidget {
 class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   late Future<List<SavedStudyEntry>> _entries = _load();
   final _search = TextEditingController();
+  late String? _focusedPinId = widget.initialPinId;
   SavedStudySubject? _subject;
   SavedStudySort _sort = SavedStudySort.newest;
   bool _removing = false;
@@ -113,6 +116,7 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
 
   void _clearFilters() => setState(() {
     _search.clear();
+    _focusedPinId = null;
     _subject = null;
     _sort = SavedStudySort.newest;
   });
@@ -616,7 +620,8 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
               '${visible.length} of ${all.length} saved studies',
               key: const ValueKey('saved-study-count'),
             ),
-            if (_search.text.isNotEmpty ||
+            if (_focusedPinId != null ||
+                _search.text.isNotEmpty ||
                 _subject != null ||
                 _sort != SavedStudySort.newest)
               TextButton(
@@ -645,7 +650,9 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                   ? result.data ?? []
                   : <SavedStudyEntry>[];
               final visible = filterSavedStudies(
-                all,
+                _focusedPinId == null
+                    ? all
+                    : all.where((e) => e.pin.id == _focusedPinId),
                 query: _search.text,
                 subject: _subject,
                 sort: _sort,
@@ -707,6 +714,10 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                             ),
                             icon: const Icon(Icons.compare_arrows),
                             label: const Text('Compare saved studies'),
+                          ),
+                        if (_focusedPinId != null)
+                          const Text(
+                            'Showing the saved visualization selected in study search. Clear filters to see all studies.',
                           ),
                         _controls(all, visible),
                         if (visible.isEmpty)

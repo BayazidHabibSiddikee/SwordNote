@@ -13,6 +13,8 @@ import 'package:swordnote/features/canvas/models/study_content.dart';
 import 'package:swordnote/features/science_lab/formula_snapshot.dart';
 import 'package:swordnote/features/science_lab/vector_snapshot.dart';
 import 'package:swordnote/features/science_lab/vector_study.dart';
+import 'package:swordnote/features/science_lab/visual_study_library_screen.dart';
+import 'package:swordnote/features/science_lab/vector_study_screen.dart';
 import 'package:swordnote/features/sources/domain/study_source.dart';
 import 'package:swordnote/features/study/domain/study_search.dart';
 import 'package:swordnote/features/study/domain/revision_planner.dart';
@@ -161,6 +163,86 @@ void main() {
       hasLength(1),
     );
   });
+
+  test(
+    'Normalized late matches retain original formula glyphs in excerpts',
+    () async {
+      final repo = _Repo()
+        ..notes.add(note('guest', ink: 'abc ' * 180 + '💚 x² − 4'));
+      final result = await StudySearch(repo).run(
+        'x^2 - 4',
+        null,
+        current: () => true,
+        kind: StudyMatchKind.handwriting,
+      );
+      expect(result!.matches.single.excerpt, contains('💚 x² − 4'));
+      expect(result.matches.single.excerpt, startsWith('…'));
+      expect(result.matches.single.pinId, isNull);
+    },
+  );
+
+  testWidgets(
+    'Home search focuses the exact saved study, not a different pin',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final repo = _Repo()..notes.add(note('guest', title: 'Lab notebook'));
+      for (final (id, source) in [
+        ('first', 'Vectors (3, 4) + (-1, 2)'),
+        ('second', 'Vectors (8, 9) + (1, 2)'),
+      ]) {
+        repo.pins.add(
+          SavedFormulaPin(
+            id: id,
+            createdAt: DateTime(2026),
+            payload: VectorSnapshot.capture(
+              source: source,
+              model: VectorStudy.parse(source),
+            ).encode(),
+          ),
+        );
+      }
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [canvasRepositoryProvider.overrideWithValue(repo)],
+          child: const MaterialApp(home: StudySearchScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('study-search-query')),
+        '8, 9',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('study-search-submit')));
+      await tester.pumpAndSettle();
+      final result = find.text('Saved visualization · Cartesian vector study');
+      expect(result, findsOneWidget);
+      await tester.ensureVisible(result);
+      await tester.tap(result);
+      await tester.pumpAndSettle();
+      expect(find.byType(VisualStudyLibraryScreen), findsOneWidget);
+      expect(find.text('1 of 2 saved studies'), findsOneWidget);
+      final target = find.byKey(const ValueKey('saved-study-second'));
+      await tester.ensureVisible(target);
+      expect(target, findsOneWidget);
+      expect(find.byKey(const ValueKey('saved-study-first')), findsNothing);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+      expect(find.byType(VectorStudyScreen), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Clear filters'));
+      await tester.tap(find.text('Clear filters'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 of 2 saved studies'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   test('Errors, bounds and cancellation are not represented as complete empty results', () async {
     final repo = _Repo()

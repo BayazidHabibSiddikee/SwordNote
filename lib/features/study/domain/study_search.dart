@@ -21,9 +21,11 @@ class StudyMatch {
     required this.kind,
     required this.label,
     required this.excerpt,
+    this.pinId,
   });
   final String noteId, noteTitle, label, excerpt;
   final StudyMatchKind kind;
+  final String? pinId;
 }
 
 class StudySearchResult {
@@ -75,6 +77,7 @@ class StudySearch {
         String label,
         String value, {
         bool matchLabel = false,
+        String? pinId,
       }) {
         if (!enabled(k) || !matches(value) && !(matchLabel && matches(label)))
           return;
@@ -88,7 +91,8 @@ class StudySearch {
             noteTitle: note.title,
             kind: k,
             label: label,
-            excerpt: _excerpt(value, query),
+            excerpt: _excerpt(value, needle),
+            pinId: pinId,
           ),
         );
       }
@@ -171,7 +175,7 @@ class StudySearch {
               continue;
             }
             final searchable = entry.searchable;
-            add(StudyMatchKind.visual, 'Saved study', searchable);
+            add(StudyMatchKind.visual, entry.title, searchable, pinId: pin.id);
           }
         } catch (_) {
           if (!current()) return null;
@@ -193,13 +197,23 @@ class StudySearch {
     );
   }
 
-  static String _excerpt(String value, String query) {
-    // Preserve actual text. Place literal match near the middle when possible.
+  static String _excerpt(String value, String needle) {
+    // Preserve the original glyphs, including superscripts and Unicode minus.
+    // Map normalized search offsets back to original code points; otherwise a
+    // normalized match late in a long formula can show completely unrelated text.
     final clean = value.replaceAll(RegExp(r'\s+'), ' ').trim();
-    if (clean.runes.length <= 220) return clean;
-    final index = clean.toLowerCase().indexOf(query.trim().toLowerCase());
     final runes = clean.runes.toList(growable: false);
-    final before = index < 0 ? 0 : clean.substring(0, index).runes.length;
+    if (runes.length <= 220) return clean;
+    final normalized = StringBuffer();
+    final offsets = <int>[];
+    for (var i = 0; i < runes.length; i++) {
+      final glyph = String.fromCharCode(runes[i]);
+      final part = glyph == ' ' ? glyph : normalizeNoteSearch(glyph);
+      normalized.write(part);
+      offsets.addAll(List.filled(part.length, i));
+    }
+    final index = normalized.toString().indexOf(needle);
+    final before = index < 0 ? 0 : offsets[index];
     final start = before > 64 ? before - 64 : 0;
     final end = (start + 220).clamp(0, runes.length);
     return '${start == 0 ? '' : '…'}${String.fromCharCodes(runes.sublist(start, end))}${end == runes.length ? '' : '…'}';

@@ -297,9 +297,10 @@ Widget _staticGraph(List<FlSpot> spots, BuildContext context) => LineChart(
 // ─── Screen ──────────────────────────────────────────────────────────────────
 
 class CanvasScreen extends ConsumerStatefulWidget {
-  const CanvasScreen({super.key, this.noteId});
+  const CanvasScreen({super.key, this.noteId, this.initialVisualPinId});
 
   final String? noteId;
+  final String? initialVisualPinId;
 
   @override
   ConsumerState<CanvasScreen> createState() => _CanvasScreenState();
@@ -559,6 +560,18 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       }
       if (note.recognizedText.isEmpty && note.strokes.isNotEmpty) {
         _scheduleRecognition();
+      }
+      final pinId = widget.initialVisualPinId;
+      if (pinId != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted ||
+              ModalRoute.of(context)?.isCurrent != true ||
+              _activeVisualRoute != null ||
+              ref.read(authUserProvider).asData == null ||
+              _activeOwner() != owner ||
+              !noteVisibleTo(note, owner)) return;
+          unawaited(_openVisualStudyLibrary(initialPinId: pinId));
+        });
       }
     } catch (_) {
       if (mounted) setState(() => _loadFailed = true);
@@ -1561,7 +1574,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     );
   }
 
-  Future<void> _openVisualStudyLibrary() async {
+  Future<void> _openVisualStudyLibrary({String? initialPinId}) async {
     if (!_loaded || _loadFailed) return;
     final libraryOwner = _activeOwner();
     void checkLibraryOwner() {
@@ -1573,6 +1586,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       MaterialPageRoute<void>(
         builder: (_) => VisualStudyLibraryScreen(
           noteTitle: _title,
+          initialPinId: initialPinId,
           initialText: _recognitionResult ?? '',
           load: () async {
             checkLibraryOwner();
