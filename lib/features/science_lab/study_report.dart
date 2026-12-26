@@ -174,6 +174,19 @@ class StudyReport {
         } on FormatException catch (e) {
           lines.add('Crossover analysis unavailable: ${e.message}');
         }
+    } else if (experiment != null && experiment.isBinomialInterval) {
+      final s = experiment.binomialInterval!;
+      title = 'Binomial confidence intervals';
+      source = briefExact(experiment.source, 800);
+      lines.addAll([
+        s.request,
+        s.summary,
+        'Observed proportion: ${s.estimate}; equal-tail cutoff: ${s.tailCutoff}',
+        'Interval ≈ [${s.lower.approximate}, ${s.upper.approximate}]',
+        'Exact endpoint brackets: ${s.lower.bracket}, ${s.upper.bracket}',
+        'Hypothetical p: ${s.probe}; included: ${s.includesProbe}; coverage: ${briefExact(s.coverage.toString())}',
+        'Fixed IID Bernoulli trials. Repeated-sampling confidence, not posterior probability.',
+      ]);
     } else if (experiment != null && experiment.isSamplingDistribution) {
       final s = experiment.samplingDistribution!;
       title = 'Sampling distributions';

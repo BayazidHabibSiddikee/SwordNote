@@ -19,6 +19,7 @@ import 'difference_equation_study.dart';
 import 'unit_circle_study.dart';
 import 'rc_sampling_study.dart';
 import 'joint_probability_study.dart';
+import 'binomial_interval_study.dart';
 import 'sampling_distribution_study.dart';
 import 'routh_stability_study.dart';
 import 'frequency_response_study.dart';
@@ -57,6 +58,7 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
     final performance = StepPerformanceStudy.looksLikeRequest(line);
     final block = BlockAlgebraStudy.looksLikeRequest(line);
     final frequency = FrequencyResponseStudy.looksLikeRequest(line);
+    final interval = BinomialIntervalStudy.looksLikeRequest(line);
     final samplingDist = SamplingDistributionStudy.looksLikeRequest(line);
     final joint = JointProbabilityStudy.looksLikeRequest(line);
     final rcSampling = RcSamplingStudy.looksLikeRequest(line);
@@ -68,7 +70,9 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
     final routh = RouthStabilityStudy.looksLikeRequest(line);
     if (line.isEmpty ||
         line.length >
-            (samplingDist
+            (interval
+                ? BinomialIntervalStudy.maxSourceLength
+                : samplingDist
                 ? SamplingDistributionStudy.maxSourceLength
                 : joint
                 ? JointProbabilityStudy.maxSourceLength
@@ -115,6 +119,7 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
         transfer ||
         performance ||
         block ||
+        interval ||
         samplingDist ||
         joint ||
         rcSampling ||

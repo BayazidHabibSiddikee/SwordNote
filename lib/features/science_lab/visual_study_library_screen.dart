@@ -27,6 +27,7 @@ import 'difference_equation_screen.dart';
 import 'unit_circle_screen.dart';
 import 'rc_sampling_screen.dart';
 import 'joint_probability_screen.dart';
+import 'binomial_interval_screen.dart';
 import 'sampling_distribution_screen.dart';
 import 'routh_stability_screen.dart';
 import 'frequency_response_screen.dart';
@@ -189,7 +190,13 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isSamplingDistribution
+        builder: (_) => snapshot.isBinomialInterval
+            ? BinomialIntervalScreen(
+                source: snapshot.source,
+                initial: snapshot.binomialInterval!,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isSamplingDistribution
             ? SamplingDistributionScreen(
                 source: snapshot.source,
                 initial: snapshot.samplingDistribution!,

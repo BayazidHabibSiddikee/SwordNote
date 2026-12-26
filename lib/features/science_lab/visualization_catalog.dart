@@ -29,6 +29,7 @@ import 'difference_equation_study.dart';
 import 'unit_circle_study.dart';
 import 'rc_sampling_study.dart';
 import 'joint_probability_study.dart';
+import 'binomial_interval_study.dart';
 import 'sampling_distribution_study.dart';
 import 'routh_stability_study.dart';
 import 'frequency_response_study.dart';
@@ -619,6 +620,54 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      "stats-interval-coverage",
+      VisualSubject.mathematics,
+      "Nominal versus actual coverage",
+      BinomialIntervalStudy.coverageExample,
+      "At true p=1/4, the four-trial masses for k=0…4 are 81,108,54,12,1 divided by 256. Intervals for k=0…3 cover p, yielding actual coverage 255/256.",
+      keywords: "binomial confidence interval coverage repeated sampling conservatism",
+    ),
+    VisualModelEntry(
+      "stats-interval-balanced",
+      VisualSubject.mathematics,
+      "Balanced observed successes",
+      BinomialIntervalStudy.balancedExample,
+      "Solve the two exact binomial tail equations at 0.025. Endpoints are approximately 0.187086 and 0.812914.",
+      keywords: 'binomial confidence interval exact tails statistics inference coverage',
+    ),
+    VisualModelEntry(
+      "stats-interval-zero",
+      VisualSubject.mathematics,
+      "No observed successes",
+      BinomialIntervalStudy.zeroExample,
+      "Lower endpoint is 0; solve (1−p)^10=0.025 for the upper endpoint ≈0.308497.",
+      keywords: 'binomial confidence interval exact tails statistics inference coverage',
+    ),
+    VisualModelEntry(
+      "stats-interval-all",
+      VisualSubject.mathematics,
+      "All observed successes",
+      BinomialIntervalStudy.allExample,
+      "Upper endpoint is 1; solve p^10=0.025 for lower endpoint ≈0.691503.",
+      keywords: 'binomial confidence interval exact tails statistics inference coverage',
+    ),
+    VisualModelEntry(
+      "stats-interval-boundary",
+      VisualSubject.mathematics,
+      "Exact endpoint inclusion",
+      BinomialIntervalStudy.boundaryExample,
+      "Upper endpoint is 3/4; lower endpoint is 0. Equality is included. Both count intervals include p=3/4, so coverage is 1.",
+      keywords: 'binomial confidence interval exact tails statistics inference coverage',
+    ),
+    VisualModelEntry(
+      "stats-interval-outside",
+      VisualSubject.mathematics,
+      "Coverage versus one observed interval",
+      BinomialIntervalStudy.outsideExample,
+      "Observed interval [0,3/4] excludes p=4/5. The success interval [1/4,1] includes it; repeated-sampling coverage is 4/5.",
+      keywords: 'binomial confidence interval exact tails statistics inference coverage',
     ),
     VisualModelEntry(
       "stats-sampling-coin",

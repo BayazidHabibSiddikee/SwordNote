@@ -263,6 +263,20 @@ class StudyMetricSet {
         'Same exact angular frequency. Principal phase differences may wrap; undefined and infinite values are not finite comparison metrics.',
       );
     }
+    if (e.isBinomialInterval) {
+      final s = e.binomialInterval!;
+      output('lower', 'Lower endpoint (approx.)', s.lower.approximate);
+      output('upper', 'Upper endpoint (approx.)', s.upper.approximate);
+      output(
+        'coverage',
+        'Coverage at hypothetical p',
+        probabilityNumber(s.coverage),
+      );
+      return finish(
+        ['binomialInterval', s.confidence.toString(), s.probe.toString()],
+        'Same nominal confidence and hypothetical p; observed counts and sample sizes may differ. Coverage is a repeated-sampling property.',
+      );
+    }
     if (e.isSamplingDistribution) {
       final s = e.samplingDistribution!;
       output(

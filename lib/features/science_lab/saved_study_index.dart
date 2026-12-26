@@ -165,6 +165,15 @@ class SavedStudyEntry {
               extra: s.request,
             );
           }
+          if (e.isBinomialInterval) {
+            final s = e.binomialInterval!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Binomial confidence intervals',
+              s.summary,
+              extra: s.request,
+            );
+          }
           if (e.isSamplingDistribution) {
             final s = e.samplingDistribution!;
             return exp(
