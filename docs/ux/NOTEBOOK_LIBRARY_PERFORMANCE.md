@@ -6,4 +6,4 @@ Saved-note cards request individual previews only as their tiles are built. SQLi
 
 Tests exercise real SQLite with a 15,000-point notebook, small ink, typed study content/cards, guest and separate account scopes; summaries cannot overwrite full rows, full opening preserves all points, and cloud serialization rejects summaries. A 100-notebook simulated screen verifies only visible previews are requested and searching brings a previously offscreen preview into view.
 
-This is a source and widget-level performance improvement, not an Android benchmark or a screen-reader certification. The full-canvas drawing and physical-device input performance still need testing.
+This is a source and widget-level performance improvement, not an Android benchmark or a screen-reader certification. Stage 138 isolates provisional pen rendering from committed drawing (WRITING_CANVAS_PERFORMANCE.md); physical-device input performance still needs testing.

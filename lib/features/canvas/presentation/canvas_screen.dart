@@ -106,6 +106,9 @@ class StrokePainter extends CustomPainter {
   final Rect? selectionRect;
   final StrokeSpatialIndex<PenStroke>? spatialIndex;
   final int paintRevision;
+  final bool drawBackground;
+  final TransformationController? viewportController;
+  final Size? boardSize;
 
   StrokePainter({
     required this.strokes,
@@ -123,11 +126,31 @@ class StrokePainter extends CustomPainter {
     this.currentStrokeWidth = 2.5,
     this.currentBrushType = BrushType.pen,
     this.currentOpacity = 1,
-  });
+    this.drawBackground = true,
+    this.viewportController,
+    this.boardSize,
+    Listenable? repaint,
+  }) : super(repaint: repaint);
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawColor(backgroundColor, BlendMode.src);
+    final controller = viewportController;
+    if (controller == null) {
+      _paintBoard(canvas, size);
+      return;
+    }
+    // The layer is only as large as the viewport, not the logical board.
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    canvas.transform(controller.value.storage);
+    final board = boardSize!;
+    canvas.clipRect(Offset.zero & board);
+    _paintBoard(canvas, board);
+    canvas.restore();
+  }
+
+  void _paintBoard(Canvas canvas, Size size) {
+    if (drawBackground) canvas.drawColor(backgroundColor, BlendMode.src);
     final gridPaint = Paint()
       ..color = adaptInkForLightPaper
           ? const Color(0xFFC4D1E2)
@@ -259,6 +282,9 @@ class StrokePainter extends CustomPainter {
       currentOpacity != old.currentOpacity ||
       backgroundColor != old.backgroundColor ||
       drawGrid != old.drawGrid ||
+      drawBackground != old.drawBackground ||
+      viewportController != old.viewportController ||
+      boardSize != old.boardSize ||
       adaptInkForLightPaper != old.adaptInkForLightPaper ||
       selectionRect != old.selectionRect ||
       !identical(diagrams, old.diagrams) ||
@@ -316,6 +342,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   final List<List<PenStroke>> _redoHistory = [];
   final StrokeSpatialIndex<PenStroke> _strokeIndex = StrokeSpatialIndex();
   int _paintRevision = 0;
+  int _committedPaintRevision = 0;
+  final _activeInkPaint = ValueNotifier<int>(0);
+  late final Listenable _activeLayerRepaint =
+      Listenable.merge([_transformController, _activeInkPaint]);
   final List<CanvasDiagram> _diagrams = [];
   final List<CanvasFlashcard> _flashcards = [];
   final Map<String, ui.Image> _diagramImages = {};
@@ -443,6 +473,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     _saveTimer?.cancel();
     _idleSaveTimer?.cancel();
     _recognitionTimer?.cancel();
+    _activeInkPaint.dispose();
     _transformController.dispose();
     for (final image in _diagramImages.values) {
       image.dispose();
@@ -542,6 +573,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
           _indexStroke(stroke);
         }
         _paintRevision++;
+        _committedPaintRevision++;
         _diagrams
           ..clear()
           ..addAll(note.diagrams);
@@ -706,6 +738,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       }
       _diagramImages[assetPath] = image;
       _paintRevision++;
+      _committedPaintRevision++;
       setState(() {});
     } catch (error) {
       if (mounted)
@@ -732,6 +765,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
           ),
         );
         _paintRevision++;
+        _committedPaintRevision++;
         _biologyTopic = null;
       });
       _markDirty();
@@ -780,6 +814,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       setState(() {
         _diagrams.add(diagram);
         _paintRevision++;
+        _committedPaintRevision++;
       });
       _markDirty();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -830,6 +865,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         _indexStroke(stroke);
       }
       _paintRevision++;
+      _committedPaintRevision++;
       _analysisRequestId++;
       _isAnalyzing = false;
       _recognitionResult = null;
@@ -893,6 +929,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _redoHistory.clear();
       _strokeIndex.clear();
       _paintRevision++;
+      _committedPaintRevision++;
       _recognitionResult = null;
       _recognitionError = null;
       _recognitionAlternatives = const [];
@@ -999,18 +1036,17 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
 
   void _beginPenStroke(Offset position, double pressure, int timestamp) {
     // Recognition describes committed ink, not a provisional gesture.
-    setState(() {
-      _currentPoints
-        ..clear()
-        ..add(position);
-      _currentPressures
-        ..clear()
-        ..add(pressure);
-      _paintRevision++;
-      _currentTimestamps
-        ..clear()
-        ..add(timestamp);
-    });
+    _currentPoints
+      ..clear()
+      ..add(position);
+    _currentPressures
+      ..clear()
+      ..add(pressure);
+    _paintRevision++;
+    _currentTimestamps
+      ..clear()
+      ..add(timestamp);
+    _activeInkPaint.value++;
   }
 
   void _onPanUpdate(DragUpdateDetails details) {
@@ -1035,15 +1071,14 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         _currentPoints.isEmpty) {
       return;
     }
-    setState(() {
-      _paintRevision++;
-      _currentPoints.add(details.localPosition);
-      _currentPressures.add(_pointerPressure);
-      final nextTimestamp = DateTime.now().millisecondsSinceEpoch;
-      _currentTimestamps.add(
-        math.max(nextTimestamp, _currentTimestamps.last + 1).toInt(),
-      );
-    });
+    _paintRevision++;
+    _currentPoints.add(details.localPosition);
+    _currentPressures.add(_pointerPressure);
+    final nextTimestamp = DateTime.now().millisecondsSinceEpoch;
+    _currentTimestamps.add(
+      math.max(nextTimestamp, _currentTimestamps.last + 1).toInt(),
+    );
+    _activeInkPaint.value++;
   }
 
   void _onPanEnd(DragEndDetails details) {
@@ -1076,6 +1111,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     _checkpointStrokeHistory();
     setState(() {
       _paintRevision++;
+      _committedPaintRevision++;
       _isAnalyzing = false;
       _recognitionResult = null;
       _recognitionError = null;
@@ -1137,6 +1173,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       }
       _strokes.removeWhere(removedStrokes.contains);
       _paintRevision++;
+      _committedPaintRevision++;
       _recognitionResult = null;
       _recognitionError = null;
       _recognitionAlternatives = const [];
@@ -2529,6 +2566,57 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                   }
                   return Stack(
                     children: [
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: RepaintBoundary(
+                            key: const ValueKey('committed-ink-layer'),
+                            child: CustomPaint(
+                              painter: StrokePainter(
+                                strokes: _strokes,
+                                currentPoints: const [],
+                                diagrams: _diagrams,
+                                diagramImages: _diagramImages,
+                                spatialIndex: _strokeIndex,
+                                paintRevision: _committedPaintRevision,
+                                viewportController: _transformController,
+                                boardSize: const Size(_boardSize, _boardSize),
+                                repaint: _transformController,
+                                drawGrid: _showGrid,
+                                backgroundColor: _lightPaper
+                                    ? const Color(0xFFF6F8FC)
+                                    : AppTheme.canvasBackground,
+                                adaptInkForLightPaper: _lightPaper,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: RepaintBoundary(
+                            key: const ValueKey('active-ink-layer'),
+                            child: CustomPaint(
+                              painter: StrokePainter(
+                                strokes: const [],
+                                currentPoints: _currentPoints,
+                                currentPressures: _currentPressures,
+                                selectionRect: _cadSelectionRect,
+                                paintRevision: _paintRevision,
+                                viewportController: _transformController,
+                                boardSize: const Size(_boardSize, _boardSize),
+                                repaint: _activeLayerRepaint,
+                                currentColor: _currentColor,
+                                currentStrokeWidth: _strokeWidth,
+                                currentBrushType: _brushType,
+                                currentOpacity: _activeOpacity,
+                                drawGrid: false,
+                                drawBackground: false,
+                                adaptInkForLightPaper: _lightPaper,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                       InteractiveViewer(
                         transformationController: _transformController,
                         constrained: false,
@@ -2566,27 +2654,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                             onPointerMove: _updatePointerPressure,
                             onPointerUp: _onInkPointerUp,
                             onPointerCancel: _onInkPointerCancel,
-                            child: CustomPaint(
-                              size: const Size(_boardSize, _boardSize),
-                              painter: StrokePainter(
-                                strokes: _strokes,
-                                currentPoints: _currentPoints,
-                                currentPressures: _currentPressures,
-                                diagrams: _diagrams,
-                                diagramImages: _diagramImages,
-                                selectionRect: _cadSelectionRect,
-                                spatialIndex: _strokeIndex,
-                                paintRevision: _paintRevision,
-                                currentColor: _currentColor,
-                                currentStrokeWidth: _strokeWidth,
-                                currentBrushType: _brushType,
-                                currentOpacity: _activeOpacity,
-                                drawGrid: _showGrid,
-                                backgroundColor: _lightPaper
-                                    ? const Color(0xFFF6F8FC)
-                                    : AppTheme.canvasBackground,
-                                adaptInkForLightPaper: _lightPaper,
-                              ),
+                            child: const SizedBox(
+                              width: _boardSize,
+                              height: _boardSize,
+                              child: ColoredBox(color: Colors.transparent),
                             ),
                           ),
                         ),

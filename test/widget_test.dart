@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:swordnote/app.dart';
@@ -682,6 +683,70 @@ void main() {
     expect(tester.takeException(),isNull);
   });
 
+  testWidgets('Dense visible committed ink is not repainted by active pen motion', (tester) async {
+    final repository = _FakeCanvasRepository();
+    final dense = CanvasStroke(
+      points: List.generate(15000,(i)=>CanvasPoint(x:49940.0+(i%120),y:49940.0+((i~/120)%120),timestamp:i+1)),
+      pressures: List.filled(15000,0.8), colorValue: 0xff38bdf8, width: 2,
+    );
+    repository.savedNote=CanvasNote(id:'dense',title:'Dense note',strokes:[dense],recognizedText:'F = mg',
+      createdAt:DateTime.utc(2026),updatedAt:DateTime.utc(2026));
+    tester.view.physicalSize=const Size(390,844);
+    tester.view.devicePixelRatio=1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(_FakeModelService()),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:const MaterialApp(home:CanvasScreen(noteId:'dense'))));
+    await tester.pumpAndSettle();
+    final committedKey=find.byKey(const ValueKey('committed-ink-layer'));
+    final activeKey=find.byKey(const ValueKey('active-ink-layer'));
+    final committed=tester.renderObject<RenderRepaintBoundary>(committedKey);
+    final active=tester.renderObject<RenderRepaintBoundary>(activeKey);
+    int paints(RenderRepaintBoundary b)=>b.debugSymmetricPaintCount+b.debugAsymmetricPaintCount;
+    StrokePainter painter(Finder layer)=>tester.widget<CustomPaint>(
+      find.descendant(of:layer,matching:find.byType(CustomPaint))).painter! as StrokePainter;
+    expect(committed.size.width,lessThan(400));
+    expect(committed.size.height,lessThan(844));
+    expect(painter(committedKey).strokes.single.points.length,15000);
+    expect(painter(activeKey).strokes,isEmpty);
+    final beforeCommitted=paints(committed), beforeActive=paints(active);
+    final center=tester.getCenter(find.byType(InteractiveViewer));
+    final gesture=await tester.startGesture(center+const Offset(-60,-30));
+    await gesture.moveBy(const Offset(25,0)); await tester.pump();
+    for(var i=0;i<6;i++){
+      await gesture.moveBy(const Offset(5,3)); await tester.pump();
+      expect(paints(committed),beforeCommitted);
+    }
+    expect(paints(active),greaterThan(beforeActive));
+    expect(painter(activeKey).currentPoints.length,greaterThan(2));
+    await gesture.up(); await tester.pump();
+    expect(paints(committed),greaterThan(beforeCommitted));
+    expect(painter(committedKey).strokes,hasLength(2));
+    expect(painter(activeKey).currentPoints,isEmpty);
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    expect(repository.savedNote!.strokes.first.toJson(),dense.toJson());
+    final written=repository.savedNote!.strokes.last;
+    expect(written.points.length,greaterThan(2));
+    expect(written.pressures.length,written.points.length);
+    expect(written.points.map((p)=>p.timestamp).toSet().length,written.points.length);
+    final afterCommit=paints(committed);
+    await tester.tap(find.byTooltip('Undo stroke edit')); await tester.pumpAndSettle();
+    expect(paints(committed),greaterThan(afterCommit));
+    expect(painter(committedKey).strokes,hasLength(1));
+    await tester.tap(find.byTooltip('Redo stroke edit')); await tester.pumpAndSettle();
+    expect(painter(committedKey).strokes,hasLength(2));
+    // Transform changes must invalidate the committed viewport too.
+    final viewport=tester.widget<InteractiveViewer>(find.byType(InteractiveViewer)).transformationController!;
+    final beforePan=paints(committed);
+    viewport.value=viewport.value.clone()..translate(30.0,10.0);
+    await tester.pump();
+    expect(paints(committed),greaterThan(beforePan));
+    expect(tester.takeException(),isNull);
+    await tester.pumpWidget(const SizedBox.shrink()); await tester.pump();
+  });
+
   testWidgets('Canvas grid can be hidden and shown', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -1076,10 +1141,11 @@ void main() {
     await gesture.moveBy(const Offset(30,10)); await gesture.moveBy(const Offset(45,20));
     await gesture.moveBy(const Offset(15,5));
     await tester.pump();
-    expect(painter().currentPoints.length,greaterThan(1));
+    StrokePainter active() => tester.widget<CustomPaint>(find.descendant(of:find.byKey(const ValueKey('active-ink-layer')),matching:find.byType(CustomPaint))).painter! as StrokePainter;
+    expect(active().currentPoints.length,greaterThan(1));
     await gesture.cancel();
     await tester.pump();
-    expect(painter().currentPoints,isEmpty);
+    expect(active().currentPoints,isEmpty);
     expect(painter().strokes,hasLength(1));
     expect(find.text('F = mg'),findsOneWidget);
     await tester.pump(const Duration(milliseconds:901)); await tester.pumpAndSettle();

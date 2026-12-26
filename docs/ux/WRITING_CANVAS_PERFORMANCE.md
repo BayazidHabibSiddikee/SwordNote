@@ -1,0 +1,9 @@
+# Stage 138: separate active ink from committed drawing
+
+The previous canvas used one painter for background, diagrams, saved strokes, provisional pen motion and selection. Each accepted pan move changed the same revision and rebuilt the screen, replaying visible saved strokes even when they had not changed.
+
+The interactive renderer now uses two viewport-sized repaint boundaries: the committed background/grid/diagram/ink layer and a transparent active-ink/selection layer. Both follow the same transformation controller; the input board remains in scene coordinates. Pen motion appends original points, pressure and timestamps and notifies only the active layer, without rebuilding the notebook UI. Committing, erasing, undo/redo, clear, diagram loading, paper/grid setting and viewport changes invalidate their corresponding layers. The original full strokes, persistence, recognition regions, and cropped PNG capture remain independent of display layers. The logical 100,000-square board is not cached as a full raster.
+
+Verification: a dense 15,000-point visible notebook is opened with a fixed viewport, followed by a pen gesture across multiple frames. The active boundary paints while the committed boundary's paint counters remain unchanged during motion; commit, undo and pan invalidate committed drawing. The original saved stroke's complete JSON is unchanged, with new stroke pressures and timestamps preserved. A pixel test checks the viewport's combined drawing order against separate transparent overlay painting. Existing dot, canceled drag, region selection, save/reopen, undo/redo and recognition tests exercise the same interaction path.
+
+This records renderer work counts and source correctness, not physical Android frame-rate measurements. A long active stroke still redraws its own segments, and large committed strokes still need repainting on viewport change. Physical stylus, low-memory and screen-reader tests remain prerequisites to release.

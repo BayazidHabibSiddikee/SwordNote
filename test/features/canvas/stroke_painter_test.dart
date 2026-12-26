@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swordnote/core/theme/theme.dart';
+import 'package:swordnote/features/canvas/models/canvas_note.dart';
 import 'package:swordnote/features/canvas/presentation/canvas_screen.dart';
 
 void main() {
@@ -24,6 +25,80 @@ void main() {
 
     expect(_pixelAt(pixels, 1, 1), _rgba(AppTheme.canvasBackground));
     expect(_regionHasNonBackgroundPixel(pixels, 31, 31, 33, 33), isFalse);
+  });
+  test('viewport committed and transparent overlay composite matches original drawing order', () async {
+    final transform = TransformationController(
+      Matrix4.translationValues(-49990, -49990, 0),
+    );
+    addTearDown(transform.dispose);
+    final strokes = [
+      PenStroke(
+        points: const [Offset(50000, 50000), Offset(50040, 50040)],
+        timestamps: const [1, 2],
+        pressures: const [.5, 1.5],
+        color: Colors.blue,
+        strokeWidth: 4,
+        brushType: BrushType.marker,
+        opacity: .7,
+      ),
+      PenStroke(
+        points: const [Offset(50020, 50010)],
+        timestamps: const [3],
+        color: Colors.white,
+        strokeWidth: 3,
+        brushType: BrushType.pen,
+      ),
+    ];
+    const active = [Offset(50040, 50000), Offset(50000, 50040)];
+    const selection = Rect.fromLTWH(50005, 50005, 20, 20);
+    const viewport = Size(65, 65), board = Size(100000, 100000);
+    Future<ui.Image> render(bool split) async {
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      if (split) {
+        StrokePainter(
+          strokes: strokes,
+          currentPoints: const [],
+          viewportController: transform,
+          boardSize: board,
+        ).paint(canvas, viewport);
+        StrokePainter(
+          strokes: const [],
+          currentPoints: active,
+          currentPressures: const [1, 1.5],
+          currentBrushType: BrushType.watercolor,
+          selectionRect: selection,
+          drawGrid: false,
+          drawBackground: false,
+          viewportController: transform,
+          boardSize: board,
+        ).paint(canvas, viewport);
+      } else {
+        StrokePainter(
+          strokes: strokes,
+          currentPoints: active,
+          currentPressures: const [1, 1.5],
+          currentBrushType: BrushType.watercolor,
+          selectionRect: selection,
+          viewportController: transform,
+          boardSize: board,
+        ).paint(canvas, viewport);
+      }
+      final picture = recorder.endRecording();
+      try {
+        return await picture.toImage(65, 65);
+      } finally {
+        picture.dispose();
+      }
+    }
+
+    final combined = await render(false), layered = await render(true);
+    addTearDown(combined.dispose);
+    addTearDown(layered.dispose);
+    final a = await _readPixels(combined), b = await _readPixels(layered);
+    expect(b.buffer.asUint8List(), a.buffer.asUint8List());
+    expect(_pixelAt(b, 1, 1), _rgba(AppTheme.canvasBackground));
+    expect(_regionHasNonBackgroundPixel(b, 9, 9, 50, 50), isTrue);
   });
 }
 
