@@ -130,122 +130,141 @@ class _ScopedSearchState extends ConsumerState<_ScopedSearch> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
-            child: ListView(
+            child: ListView.builder(
               padding: const EdgeInsets.all(16),
-              children: [
-                Text(
-                  'Find a concept across notebooks',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const Text(
-                  'Search saved titles, subjects, typed sections, recognized ink, card prompts, reading-source text and saved visualizations. Card answers and unextracted PDF pages are not searched. Everything stays on this device.',
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _query,
-                  key: const ValueKey('study-search-query'),
-                  maxLength: 120,
-                  textInputAction: TextInputAction.search,
-                  decoration: const InputDecoration(
-                    labelText: 'Keywords or formula',
-                    prefixIcon: Icon(Icons.search),
-                  ),
-                  onChanged: (_) => _clear(),
-                  onSubmitted: (_) => _search(),
-                ),
-                DropdownButtonFormField<StudyMatchKind>(
-                  initialValue: _kind,
-                  hint: const Text('All study material'),
-                  decoration: const InputDecoration(
-                    labelText: 'Search category',
-                  ),
-                  items: [
-                    const DropdownMenuItem(
-                      value: null,
-                      child: Text('All study material'),
-                    ),
-                    for (final kind in StudyMatchKind.values)
-                      DropdownMenuItem(value: kind, child: Text(kind.label)),
-                  ],
-                  onChanged: (kind) {
-                    _clear();
-                    setState(() => _kind = kind);
-                  },
-                ),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  key: const ValueKey('study-search-submit'),
-                  onPressed: _busy
-                      ? _clear
-                      : (_query.text.trim().isEmpty ? null : _search),
-                  icon: Icon(_busy ? Icons.stop : Icons.search),
-                  label: Text(_busy ? 'Cancel search' : 'Search'),
-                ),
-                if (_busy) const LinearProgressIndicator(),
-                if (_error != null)
-                  Text(
-                    _error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                if (result != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    '${result.matches.length} ${result.matches.length == 1 ? 'match' : 'matches'} · ${result.scanned} of ${result.totalNotes} notebooks checked',
-                    key: const ValueKey('study-search-count'),
-                  ),
-                  if (result.limited)
-                    const Text(
-                      'Search limit reached: up to 100 newest notebooks and 100 matches. Older notebooks may not have been checked.',
-                    ),
-                  if (result.unavailable > 0)
+              itemCount: 1 + (result?.matches.length ?? 0),
+              itemBuilder: (context, index) {
+                if (index > 0) return _matchTile(result!.matches[index - 1]);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     Text(
-                      '${result.unavailable} saved material reads unavailable; results may be incomplete.',
+                      'Find a concept across notebooks',
+                      style: Theme.of(context).textTheme.headlineSmall,
                     ),
-                  if (result.matches.isEmpty)
                     const Text(
-                      'No matching saved material in the checked notebooks.',
+                      'Search saved titles, subjects, typed sections, recognized ink, card prompts, reading-source text and saved visualizations. Card answers and unextracted PDF pages are not searched. Everything stays on this device.',
                     ),
-                  for (final match in result.matches)
-                    Card(
-                      child: ListTile(
-                        title: Text(
-                          '${match.kind.label} · ${match.label}',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              match.noteTitle,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Text(
-                              match.excerpt,
-                              maxLines: 4,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              match.pinId == null
-                                  ? 'Open containing notebook'
-                                  : 'Find this saved visualization',
-                            ),
-                          ],
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => _open(match),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _query,
+                      key: const ValueKey('study-search-query'),
+                      maxLength: 120,
+                      textInputAction: TextInputAction.search,
+                      decoration: const InputDecoration(
+                        labelText: 'Keywords or formula',
+                        prefixIcon: Icon(Icons.search),
                       ),
+                      onChanged: (_) => _clear(),
+                      onSubmitted: (_) => _search(),
                     ),
-                ],
-              ],
+                    DropdownButtonFormField<StudyMatchKind>(
+                      initialValue: _kind,
+                      isExpanded: true,
+                      hint: const Text('All study material'),
+                      decoration: const InputDecoration(
+                        labelText: 'Search category',
+                      ),
+                      items: [
+                        const DropdownMenuItem(
+                          value: null,
+                          child: Text('All study material'),
+                        ),
+                        for (final kind in StudyMatchKind.values)
+                          DropdownMenuItem(
+                            value: kind,
+                            child: Text(kind.label),
+                          ),
+                      ],
+                      onChanged: (kind) {
+                        _clear();
+                        setState(() => _kind = kind);
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      key: const ValueKey('study-search-submit'),
+                      onPressed: _busy
+                          ? _clear
+                          : (_query.text.trim().isEmpty ? null : _search),
+                      icon: Icon(_busy ? Icons.stop : Icons.search),
+                      label: Text(_busy ? 'Cancel search' : 'Search'),
+                    ),
+                    if (_busy)
+                      const LinearProgressIndicator(
+                        semanticsLabel: 'Searching local notebooks',
+                      ),
+                    if (_error != null)
+                      Text(
+                        _error!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    if (result != null) ...[
+                      const SizedBox(height: 12),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          '${result.matches.length} ${result.matches.length == 1 ? 'match' : 'matches'} · ${result.scanned} of ${result.totalNotes} notebooks checked',
+                          key: const ValueKey('study-search-count'),
+                        ),
+                      ),
+                      if (result.limited)
+                        const Text(
+                          'Search limit reached: up to 100 newest notebooks and 100 matches. Older notebooks may not have been checked.',
+                        ),
+                      if (result.unavailable > 0)
+                        Text(
+                          '${result.unavailable} saved material reads unavailable; results may be incomplete.',
+                        ),
+                      if (result.matches.isEmpty)
+                        const Text(
+                          'No matching saved material in the checked notebooks.',
+                        ),
+                    ],
+                  ],
+                );
+              },
             ),
           ),
         ),
       ),
     );
   }
+
+  Widget _matchTile(StudyMatch match) => Card(
+    child: InkWell(
+      onTap: () => _open(match),
+      child: Semantics(
+        button: true,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${match.kind.label} · ${match.label}',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                match.noteTitle,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 4),
+              Text(match.excerpt),
+              const SizedBox(height: 8),
+              Text(
+                match.pinId == null
+                    ? 'Open containing notebook'
+                    : 'Find this saved visualization',
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

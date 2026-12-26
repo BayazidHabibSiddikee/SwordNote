@@ -12,4 +12,4 @@
 
 The classroom learning loop is not the same as a trained general handwriting or prose interpreter. Supported requests have deterministic calculations; unfamiliar handwriting and ambiguous questions still require review. No real teacher handwriting samples have been collected, no OCR model has been fine-tuned, and no real-device writing/stylus or classroom usability test has been performed.
 
-Continue the quality track with real-device readiness checks, accessibility and large-notebook performance. Keep any handwriting data local and consented, with writer-separated held-out evaluation; keep the hint model tiny and offline. Do not claim real-world accuracy from synthetic tests or publish an APK before the study-app workflow is ready.
+Stage 136 improves bounded cross-notebook search and narrow-screen readability (LARGE_NOTEBOOK_SEARCH.md). Continue with the broader notebook library and real-device readiness checks. Keep any handwriting data local and consented, with writer-separated held-out evaluation; keep the hint model tiny and offline. Do not claim real-world accuracy from synthetic tests or publish an APK before the study-app workflow is ready.

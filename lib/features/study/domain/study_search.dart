@@ -58,14 +58,14 @@ class StudySearch {
     if (needle.isEmpty || query.length > 120) {
       throw const FormatException('Enter 1–120 characters.');
     }
+    final page = await repository.listStudySearchPage(owner, limit: maxNotes);
+    if (!current()) return null;
     final notes = sortedNotes(
-      (await repository.listNotes(ownerId: owner))
-          .where((n) => noteVisibleTo(n, owner))
-          .toList(),
+      page.notes.where((n) => noteVisibleTo(n, owner)).toList(),
     );
     final results = <StudyMatch>[];
     var scanned = 0, unavailable = 0;
-    bool limited = notes.length > maxNotes;
+    bool limited = page.total > notes.length;
     bool matches(String text) => normalizeNoteSearch(text).contains(needle);
     bool enabled(StudyMatchKind k) => kind == null || kind == k;
 
@@ -167,8 +167,17 @@ class StudySearch {
         try {
           final pins = await repository.listFormulaPins(note.id, owner);
           if (!current()) return null;
-          for (final pin in pins) {
+          for (final (index, pin) in pins.indexed) {
+            if (index > 0 && index % 8 == 0) {
+              // Give cancellation and account-change events a chance to run
+              // between groups of potentially expensive exact-model decodes.
+              await Future<void>.delayed(Duration.zero);
+            }
             if (!current()) return null;
+            if (results.length >= maxResults) {
+              limited = true;
+              break;
+            }
             final entry = SavedStudyEntry.fromPin(pin);
             if (!entry.available) {
               unavailable++;
@@ -191,7 +200,7 @@ class StudySearch {
     return StudySearchResult(
       List.unmodifiable(results),
       scanned,
-      notes.length,
+      page.total,
       unavailable,
       limited,
     );

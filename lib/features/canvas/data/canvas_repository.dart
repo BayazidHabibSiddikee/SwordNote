@@ -933,6 +933,42 @@ class CanvasRepository {
     return rows.map(CanvasNote.fromRow).toList(growable: false);
   }
 
+  /// Text-only view for the cross-notebook search. The bounded query never
+  /// selects stroke or diagram JSON (including embedded image bytes).
+  Future<({List<CanvasNote> notes, int total})> listStudySearchPage(
+    String? ownerId, {
+    required int limit,
+  }) async {
+    if (limit < 1 || limit > 100) {
+      throw ArgumentError.value(limit, 'limit', 'Expected 1–100 notes');
+    }
+    return (await database).transaction((tx) async {
+      final total = Sqflite.firstIntValue(await tx.rawQuery(
+        'SELECT COUNT(*) FROM canvas_notes WHERE owner_user_id IS NULL OR owner_user_id = ?',
+        [ownerId],
+      )) ?? 0;
+      final rows = await tx.rawQuery(
+        '''
+        WITH recent AS (
+          SELECT id FROM canvas_notes
+          WHERE owner_user_id IS NULL OR owner_user_id = ?
+          ORDER BY updated_at DESC, id ASC LIMIT ?
+        )
+        SELECT n.id, n.owner_user_id, n.title, n.recognized_text,
+          n.flashcards_json, n.created_at, n.updated_at,
+          '[]' AS strokes_json, '[]' AS elements_json, s.payload AS study_payload
+        FROM recent r JOIN canvas_notes n ON n.id = r.id
+        LEFT JOIN note_study_content s ON s.note_id = n.id
+          AND s.owner_scope = CASE WHEN n.owner_user_id IS NULL THEN 'guest'
+            ELSE 'account:' || n.owner_user_id END
+        ORDER BY n.updated_at DESC, n.id ASC
+        ''',
+        [ownerId, limit],
+      );
+      return (notes: rows.map(CanvasNote.fromRow).toList(growable: false), total: total);
+    });
+  }
+
   Future<List<CanvasNote>> listNotesForUser(String userId) async {
     final rows = await (await database).rawQuery(
       '$_joinStudyContent WHERE n.owner_user_id = ? ORDER BY n.updated_at DESC',

@@ -9,6 +9,7 @@ import 'package:swordnote/features/study/presentation/study_search_screen.dart';
 import 'package:swordnote/features/canvas/presentation/canvas_screen.dart';
 import 'package:swordnote/features/canvas/data/canvas_repository.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
+import 'package:swordnote/features/canvas/domain/note_library.dart';
 import 'package:swordnote/features/canvas/models/study_content.dart';
 import 'package:swordnote/features/science_lab/formula_snapshot.dart';
 import 'package:swordnote/features/science_lab/vector_snapshot.dart';
@@ -52,6 +53,18 @@ class _Repo extends CanvasRepository {
   Future<List<CanvasNote>> listNotes({String? ownerId}) async {
     scopes.add(ownerId);
     return notes;
+  }
+
+  @override
+  Future<({List<CanvasNote> notes, int total})> listStudySearchPage(
+    String? ownerId, {
+    required int limit,
+  }) async {
+    scopes.add(ownerId);
+    final visible = sortedNotes(
+      notes.where((n) => noteVisibleTo(n, ownerId)).toList(),
+    );
+    return (notes: visible.take(limit).toList(), total: visible.length);
   }
 
   @override
@@ -337,6 +350,77 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'large search results are lazy and readable at 320dp with 2x text',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final repo = _Repo()
+        ..notes.addAll(
+          List.generate(
+            100,
+            (i) => note(
+              i.toString().padLeft(3, '0'),
+              title:
+                  'Physics notebook ${i.toString().padLeft(3, '0')} with a descriptive title for the learner',
+            ),
+          ),
+        );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [canvasRepositoryProvider.overrideWithValue(repo)],
+          child: MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(2)),
+              child: child!,
+            ),
+            home: const StudySearchScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final query = find.byKey(const ValueKey('study-search-query'));
+      await tester.scrollUntilVisible(
+        query,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.enterText(query, 'Physics');
+      tester.testTextInput.hide();
+      await tester.pumpAndSettle();
+      final submit = find.byKey(const ValueKey('study-search-submit'));
+      await tester.scrollUntilVisible(
+        submit,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(submit);
+      await tester.pumpAndSettle();
+      final first = find.text(
+        'Notebook · Physics notebook 000 with a descriptive title for the learner',
+      );
+      await tester.scrollUntilVisible(
+        first,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(first, findsOneWidget);
+      expect(tester.widget<Text>(first).maxLines, isNull);
+      expect(
+        find.text(
+          'Notebook · Physics notebook 099 with a descriptive title for the learner',
+        ),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    },
+  );
+
   testWidgets('Account change discards in-flight previous-owner search', (
     tester,
   ) async {
