@@ -165,6 +165,15 @@ class SavedStudyEntry {
               extra: s.request,
             );
           }
+          if (e.isBinaryClassification) {
+            final s = e.binaryClassification!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Binary classification',
+              s.summary,
+              extra: s.request,
+            );
+          }
           if (e.isGradientDescent) {
             final s = e.gradientDescent!;
             return exp(

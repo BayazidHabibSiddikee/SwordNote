@@ -174,6 +174,19 @@ class StudyReport {
         } on FormatException catch (e) {
           lines.add('Crossover analysis unavailable: ${e.message}');
         }
+    } else if (experiment != null && experiment.isBinaryClassification) {
+      final s = experiment.binaryClassification!;
+      title = 'Binary classification';
+      source = briefExact(experiment.source, 800);
+      lines.addAll([
+        briefExact(s.request, 1000),
+        s.summary,
+        'Threshold: ${s.threshold} (score ≥ threshold predicts 1)',
+        'TP=${s.tp}, TN=${s.tn}, FP=${s.fp}, FN=${s.fn}',
+        'Accuracy: ${s.accuracy}; precision: ${s.precision ?? "undefined"}; recall: ${s.recall ?? "undefined"}',
+        'Specificity: ${s.specificity ?? "undefined"}; FPR: ${s.falsePositiveRate ?? "undefined"}; F1: ${s.f1 ?? "undefined"}; balanced accuracy: ${s.balancedAccuracy ?? "undefined"}',
+        'Supplied scores only, no training or calibration. Zero denominator is undefined.',
+      ]);
     } else if (experiment != null && experiment.isGradientDescent) {
       final s = experiment.gradientDescent!;
       title = 'Gradient descent lab';

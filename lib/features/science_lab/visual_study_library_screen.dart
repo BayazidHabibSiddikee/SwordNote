@@ -27,6 +27,7 @@ import 'difference_equation_screen.dart';
 import 'unit_circle_screen.dart';
 import 'rc_sampling_screen.dart';
 import 'joint_probability_screen.dart';
+import 'binary_classification_screen.dart';
 import 'gradient_descent_screen.dart';
 import 'weighted_comparison_screen.dart';
 import 'binomial_interval_screen.dart';
@@ -192,7 +193,13 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isGradientDescent
+        builder: (_) => snapshot.isBinaryClassification
+            ? BinaryClassificationScreen(
+                source: snapshot.source,
+                initial: snapshot.binaryClassification!,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isGradientDescent
             ? GradientDescentScreen(
                 source: snapshot.source,
                 initial: snapshot.gradientDescent!,

@@ -47,6 +47,7 @@ import 'package:swordnote/features/science_lab/difference_equation_screen.dart';
 import 'package:swordnote/features/science_lab/unit_circle_screen.dart';
 import 'package:swordnote/features/science_lab/rc_sampling_screen.dart';
 import 'package:swordnote/features/science_lab/joint_probability_screen.dart';
+import 'package:swordnote/features/science_lab/binary_classification_screen.dart';
 import 'package:swordnote/features/science_lab/gradient_descent_screen.dart';
 import 'package:swordnote/features/science_lab/weighted_comparison_screen.dart';
 import 'package:swordnote/features/science_lab/binomial_interval_screen.dart';
@@ -109,6 +110,12 @@ Type expectedScreen(String id) => switch (id) {
   'vector-high-dimensional' => VectorStudyScreen,
   'vector-span' || 'vector-dependent' => VectorSpanScreen,
   'matrix-product' || 'matrix-transform' => MatrixStudyScreen,
+  "ml-classification-mixed" ||
+  "ml-classification-tie" ||
+  "ml-classification-none" ||
+  "ml-classification-negative" ||
+  "ml-classification-positive" ||
+  "ml-classification-perfect" => BinaryClassificationScreen,
   "math-gradient-monotone" ||
   "math-gradient-alternating" ||
   "math-gradient-cycle" ||
@@ -384,6 +391,7 @@ void main() {
     'control-nyquist-critical',
     'control-criterion-canceled',
     'control-resonance-notch',
+    'ml-classification-mixed',
     'math-gradient-anisotropic',
     'stats-weighted-reversal',
     'stats-interval-balanced',

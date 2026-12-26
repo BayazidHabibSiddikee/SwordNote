@@ -29,6 +29,7 @@ import 'difference_equation_study.dart';
 import 'unit_circle_study.dart';
 import 'rc_sampling_study.dart';
 import 'joint_probability_study.dart';
+import 'binary_classification_study.dart';
 import 'gradient_descent_study.dart';
 import 'weighted_comparison_study.dart';
 import 'binomial_interval_study.dart';
@@ -622,6 +623,54 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      "ml-classification-mixed",
+      VisualSubject.mathematics,
+      "Binary confusion matrix",
+      BinaryClassificationStudy.mixedExample,
+      "TP=2, FP=2, FN=1, TN=1. Accuracy 1/2, precision 1/2, recall 2/3, specificity 1/3, F1 4/7.",
+      keywords: 'binary classification confusion matrix precision recall accuracy threshold machine learning',
+    ),
+    VisualModelEntry(
+      "ml-classification-tie",
+      VisualSubject.mathematics,
+      "Exact score ties",
+      BinaryClassificationStudy.tieExample,
+      "Both tied scores predict positive. TP=2, FP=1, TN=1, FN=0; accuracy 3/4, precision 2/3, recall 1.",
+      keywords: 'binary classification confusion matrix precision recall accuracy threshold machine learning',
+    ),
+    VisualModelEntry(
+      "ml-classification-none",
+      VisualSubject.mathematics,
+      "No predicted positives",
+      BinaryClassificationStudy.noneExample,
+      "All predict 0. TP=FP=0, TN=FN=3; precision undefined, recall 0, F1 0.",
+      keywords: 'binary classification confusion matrix precision recall accuracy threshold machine learning',
+    ),
+    VisualModelEntry(
+      "ml-classification-negative",
+      VisualSubject.mathematics,
+      "No actual positives",
+      BinaryClassificationStudy.negativeExample,
+      "Accuracy and specificity 1, but precision, recall and F1 are undefined (all relevant denominators zero). Balanced accuracy undefined.",
+      keywords: 'binary classification confusion matrix precision recall accuracy threshold machine learning',
+    ),
+    VisualModelEntry(
+      "ml-classification-positive",
+      VisualSubject.mathematics,
+      "No actual negatives",
+      BinaryClassificationStudy.positiveExample,
+      "Score 1 is positive. TP=1, FN=2; precision 1, recall 1/3, F1 1/2. Specificity and false positive rate undefined.",
+      keywords: 'binary classification confusion matrix precision recall accuracy threshold machine learning',
+    ),
+    VisualModelEntry(
+      "ml-classification-perfect",
+      VisualSubject.mathematics,
+      "Correct predictions at a fixed threshold",
+      BinaryClassificationStudy.perfectExample,
+      "TP=TN=2, FP=FN=0. Accuracy, precision, recall, specificity and F1 all 1 on these supplied observations only.",
+      keywords: 'binary classification confusion matrix precision recall accuracy threshold machine learning',
     ),
     VisualModelEntry(
       "math-gradient-monotone",

@@ -1370,6 +1370,82 @@ const _curriculumExamples = <CurriculumExample>[
     modelInstruction: "Inspect the component plot, select different projection axes, and compare with the full vector cosine similarity.",
   ),
   CurriculumExample(
+    id: "college-ml-classification-mixed",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Binary confusion matrix",
+    problem: "Scores 0.9,0.8,0.6,0.5,0.4,0.1; actual 1,0,1,0,1,0. Threshold 0.5. Find exact metrics.",
+    worked: "TP=2, FP=2, FN=1, TN=1. Accuracy 1/2, precision 1/2, recall 2/3, specificity 1/3, F1 4/7.",
+    keywords: "binary classification confusion matrix precision recall accuracy threshold machine learning",
+    modelInput: "Classification: scores=[9/10,4/5,3/5,1/2,2/5,1/10]; actual=[1,0,1,0,1,0]; threshold=1/2",
+    modelInstruction:
+        "Change the threshold and inspect exact confusion counts and metrics.",
+  ),
+  CurriculumExample(
+    id: "college-ml-classification-tie",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Exact score ties",
+    problem:
+        "Classify scores 1/2,1/2,1/4,3/4 with labels 1,0,0,1 at threshold 1/2.",
+    worked: "Both tied scores predict positive. TP=2, FP=1, TN=1, FN=0; accuracy 3/4, precision 2/3, recall 1.",
+    keywords: "binary classification confusion matrix precision recall accuracy threshold machine learning",
+    modelInput: "Classification: scores=[1/2,1/2,1/4,3/4]; actual=[1,0,0,1]; threshold=1/2",
+    modelInstruction:
+        "Change the threshold and inspect exact confusion counts and metrics.",
+  ),
+  CurriculumExample(
+    id: "college-ml-classification-none",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "No predicted positives",
+    problem: "Use the mixed example at threshold 1.",
+    worked:
+        "All predict 0. TP=FP=0, TN=FN=3; precision undefined, recall 0, F1 0.",
+    keywords: "binary classification confusion matrix precision recall accuracy threshold machine learning",
+    modelInput: "Classification: scores=[9/10,4/5,3/5,1/2,2/5,1/10]; actual=[1,0,1,0,1,0]; threshold=1",
+    modelInstruction:
+        "Change the threshold and inspect exact confusion counts and metrics.",
+  ),
+  CurriculumExample(
+    id: "college-ml-classification-negative",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "No actual positives",
+    problem: "Scores 0.1,0.2,0.3, actual labels all zero, threshold 1/2.",
+    worked: "Accuracy and specificity 1, but precision, recall and F1 are undefined (all relevant denominators zero). Balanced accuracy undefined.",
+    keywords: "binary classification confusion matrix precision recall accuracy threshold machine learning",
+    modelInput: "Classification: scores=[1/10,2/10,3/10]; actual=[0,0,0]; threshold=1/2",
+    modelInstruction:
+        "Change the threshold and inspect exact confusion counts and metrics.",
+  ),
+  CurriculumExample(
+    id: "college-ml-classification-positive",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "No actual negatives",
+    problem: "Scores 0.1,0.9,1; all actual labels 1; threshold 1.",
+    worked: "Score 1 is positive. TP=1, FN=2; precision 1, recall 1/3, F1 1/2. Specificity and false positive rate undefined.",
+    keywords: "binary classification confusion matrix precision recall accuracy threshold machine learning",
+    modelInput:
+        "Classification: scores=[1/10,9/10,1]; actual=[1,1,1]; threshold=1",
+    modelInstruction:
+        "Change the threshold and inspect exact confusion counts and metrics.",
+  ),
+  CurriculumExample(
+    id: "college-ml-classification-perfect",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Correct predictions at a fixed threshold",
+    problem: "Scores 0,1/4,3/4,1 with labels 0,0,1,1. Use threshold 1/2.",
+    worked: "TP=TN=2, FP=FN=0. Accuracy, precision, recall, specificity and F1 all 1 on these supplied observations only.",
+    keywords: "binary classification confusion matrix precision recall accuracy threshold machine learning",
+    modelInput:
+        "Classification: scores=[0,1/4,3/4,1]; actual=[0,0,1,1]; threshold=1/2",
+    modelInstruction:
+        "Change the threshold and inspect exact confusion counts and metrics.",
+  ),
+  CurriculumExample(
     id: "college-math-gradient-monotone",
     level: ExampleLevel.college,
     subject: ExampleSubject.mathematics,

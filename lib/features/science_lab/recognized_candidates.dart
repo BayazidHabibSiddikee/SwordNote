@@ -19,6 +19,7 @@ import 'difference_equation_study.dart';
 import 'unit_circle_study.dart';
 import 'rc_sampling_study.dart';
 import 'joint_probability_study.dart';
+import 'binary_classification_study.dart';
 import 'gradient_descent_study.dart';
 import 'weighted_comparison_study.dart';
 import 'binomial_interval_study.dart';
@@ -60,6 +61,7 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
     final performance = StepPerformanceStudy.looksLikeRequest(line);
     final block = BlockAlgebraStudy.looksLikeRequest(line);
     final frequency = FrequencyResponseStudy.looksLikeRequest(line);
+    final classification = BinaryClassificationStudy.looksLikeRequest(line);
     final descent = GradientDescentStudy.looksLikeRequest(line);
     final weighted = WeightedComparisonStudy.looksLikeRequest(line);
     final interval = BinomialIntervalStudy.looksLikeRequest(line);
@@ -74,7 +76,9 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
     final routh = RouthStabilityStudy.looksLikeRequest(line);
     if (line.isEmpty ||
         line.length >
-            (descent
+            (classification
+                ? BinaryClassificationStudy.maxSourceLength
+                : descent
                 ? GradientDescentStudy.maxSourceLength
                 : weighted
                 ? WeightedComparisonStudy.maxSourceLength
@@ -127,6 +131,7 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
         transfer ||
         performance ||
         block ||
+        classification ||
         descent ||
         weighted ||
         interval ||

@@ -263,6 +263,25 @@ class StudyMetricSet {
         'Same exact angular frequency. Principal phase differences may wrap; undefined and infinite values are not finite comparison metrics.',
       );
     }
+    if (e.isBinaryClassification) {
+      final s = e.binaryClassification!;
+      output('accuracy', 'Accuracy', probabilityNumber(s.accuracy));
+      output(
+        'precision',
+        'Precision',
+        s.precision == null ? null : probabilityNumber(s.precision!),
+      );
+      output(
+        'recall',
+        'Recall',
+        s.recall == null ? null : probabilityNumber(s.recall!),
+      );
+      output('f1', 'F1', s.f1 == null ? null : probabilityNumber(s.f1!));
+      return finish(
+        ['binaryClassification', s.actual.join(",")],
+        'Same ordered actual labels; scores and thresholds may differ. Label order alone does not prove the underlying examples match. Undefined metrics remain unavailable.',
+      );
+    }
     if (e.isGradientDescent) {
       final s = e.gradientDescent!;
       output(
