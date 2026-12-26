@@ -66,3 +66,4 @@ flutter:
     - .env
     - assets/models/
     - assets/images/
+    - docs/recognition/third_party/BHMSDS_LICENSE.txt

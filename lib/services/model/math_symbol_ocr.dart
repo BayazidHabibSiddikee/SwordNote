@@ -1,0 +1,291 @@
+import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'math_symbol_weights.dart';
+import 'models.dart';
+
+/// Tiny local OCR for a deliberately bounded alphabet and one-line ink.
+/// It is not a full mathematical expression recognizer: superscripts,
+/// stacked fractions, parentheses, arbitrary letters and matrices can have
+/// multiple spatial interpretations and must use a different recognizer.
+class MathSymbolOcr {
+  const MathSymbolOcr();
+
+  static const int maxPoints = 4000;
+  static const int maxStrokes = 128;
+  static const int maxGlyphs = 32;
+  static const _minimumMargin = 1.2;
+  static const _minimumScore = .75;
+  static const _unsupported =
+      'Math OCR could not read this safely. Use a smaller single-line selection '
+      'with digits, +, −, /, = and w, x, y, z; review or enter the text manually.';
+
+  static final _w1 = _decode(mathSymbolLayer1Weights);
+  static final _w2 = _decode(mathSymbolLayer2Weights);
+
+  static Int8List _decode(String packed) {
+    final bytes = base64Decode(packed);
+    return Int8List.view(bytes.buffer, bytes.offsetInBytes, bytes.length);
+  }
+
+  RecognitionResult recognize(List<List<InkSample>> input) {
+    if (input.isEmpty ||
+        input.length > maxStrokes ||
+        input.any((s) => s.isEmpty)) {
+      return const RecognitionResult.failure(_unsupported);
+    }
+    var count = 0;
+    for (final stroke in input) {
+      count += stroke.length;
+      if (count > maxPoints ||
+          stroke.any(
+            (p) =>
+                !p.x.isFinite ||
+                !p.y.isFinite ||
+                p.x.abs() > 1e8 ||
+                p.y.abs() > 1e8,
+          )) {
+        return const RecognitionResult.failure(_unsupported);
+      }
+    }
+    final groups = _group(input);
+    if (groups.isEmpty || groups.length > maxGlyphs) {
+      return const RecognitionResult.failure(_unsupported);
+    }
+    final boxes = groups.map(_Box.fromStrokes).toList(growable: false);
+    final whole = _Box.fromStrokes(input);
+    if (whole.width <= 0 || whole.height <= 0) {
+      // A single line or tap has no stable drawing area; don't hallucinate.
+      return const RecognitionResult.failure(_unsupported);
+    }
+    final glyphs = <String>[];
+    for (var i = 0; i < groups.length; ++i) {
+      final group = groups[i], box = boxes[i];
+      // Equals is not a learned class. It is a separate narrow layout rule.
+      if (_equals(group)) {
+        glyphs.add('=');
+        continue;
+      }
+      if (group.length > 4 ||
+          math.max(box.width, box.height) <= 1e-8 ||
+          (groups.length > 1 && box.width > whole.height * 1.7)) {
+        return const RecognitionResult.failure(_unsupported);
+      }
+      final scores = _predict(_raster(group, box));
+      final order = List<int>.generate(scores.length, (j) => j)
+        ..sort((a, b) => scores[b].compareTo(scores[a]));
+      final top = order.first;
+      final margin = scores[top] - scores[order[1]];
+      final relative =
+          1 /
+          scores.fold<double>(
+            0,
+            (sum, score) => sum + math.exp(score - scores[top]),
+          );
+      if (margin < _minimumMargin || relative < _minimumScore) {
+        return const RecognitionResult.failure(_unsupported);
+      }
+      final label = mathSymbolLabels[top];
+      // A dot could be decimal or multiplication. The source dataset doesn't
+      // distinguish these contexts; never silently choose one in a formula.
+      if (label == 'dot') {
+        return const RecognitionResult.failure(_unsupported);
+      }
+      glyphs.add(switch (label) {
+        'minus' => '-',
+        'plus' => '+',
+        'slash' => '/',
+        _ => label,
+      });
+    }
+    if (!_isBaseline(boxes, glyphs)) {
+      return const RecognitionResult.failure(_unsupported);
+    }
+    final text = glyphs.join();
+    if (!RegExp(r'^[0-9wxyz+\-/=]+$').hasMatch(text) ||
+        '='.allMatches(text).length > 1 ||
+        text.startsWith('=') ||
+        text.endsWith('=') ||
+        RegExp(r'[+\-/=]{2}').hasMatch(text)) {
+      return const RecognitionResult.failure(_unsupported);
+    }
+    // The UI must show the original ink and this hypothesis for review.
+    // Scores are not calibrated probabilities or claims of correctness.
+    return RecognitionResult.fromCandidates([text]);
+  }
+
+  // Merge overlapping x projections, including disjoint horizontal equals
+  // lines. No timestamp-based assumption, so users can add a missing stroke.
+  static List<List<List<InkSample>>> _group(List<List<InkSample>> input) {
+    final sorted =
+        input.map((s) => (stroke: s, box: _Box.fromStrokes([s]))).toList()
+          ..sort((a, b) => a.box.left.compareTo(b.box.left));
+    final result = <List<List<InkSample>>>[];
+    var right = double.negativeInfinity;
+    final whole = _Box.fromStrokes(input);
+    final epsilon = math.max(whole.height, whole.width) * .002;
+    for (final item in sorted) {
+      if (result.isEmpty || item.box.left > right + epsilon) {
+        result.add([item.stroke]);
+        right = item.box.right;
+      } else {
+        result.last.add(item.stroke);
+        right = math.max(right, item.box.right);
+      }
+    }
+    return result;
+  }
+
+  static bool _equals(List<List<InkSample>> group) {
+    if (group.length != 2 || group.any((s) => s.length < 2)) return false;
+    final a = _Box.fromStrokes([group[0]]);
+    final b = _Box.fromStrokes([group[1]]);
+    final width = math.max(a.width, b.width);
+    final overlap = math.min(a.right, b.right) - math.max(a.left, b.left);
+    final gap = (a.cy - b.cy).abs();
+    if (width <= 1e-8 ||
+        math.min(a.width, b.width) < width * .7 ||
+        overlap < width * .65 ||
+        a.height > width * .13 ||
+        b.height > width * .13 ||
+        gap < width * .12 ||
+        gap > width * .6)
+      return false;
+    // A U-turn or scribble confined in a narrow band isn't an equals bar.
+    for (final stroke in group) {
+      var length = 0.0;
+      for (var i = 1; i < stroke.length; i++) {
+        length += (stroke[i].x - stroke[i - 1].x).abs();
+      }
+      if (length > width * 1.4) return false;
+    }
+    return true;
+  }
+
+  static bool _isBaseline(List<_Box> boxes, List<String> labels) {
+    if (boxes.length <= 1) return true;
+    final body = <_Box>[
+      for (var i = 0; i < boxes.length; i++)
+        if (RegExp(r'^[0-9wxyz]$').hasMatch(labels[i])) boxes[i],
+    ];
+    if (body.isEmpty) return false;
+    final heights = body.map((b) => b.height).toList()..sort();
+    final centers = body.map((b) => b.cy).toList()..sort();
+    final h = heights[heights.length ~/ 2];
+    final center = centers[centers.length ~/ 2];
+    if (h <= 1e-8) return false;
+    for (var i = 0; i < boxes.length; i++) {
+      final b = boxes[i];
+      final normal = RegExp(r'^[0-9wxyz]$').hasMatch(labels[i]);
+      // Explicitly reject displaced and tiny glyphs instead of turning a
+      // superscript into ordinary multiplication/concatenation.
+      if ((b.cy - center).abs() > h * .32 ||
+          (normal && (b.height < h * .52 || b.height > h * 1.9)) ||
+          (labels[i] == '/' && b.height < h * .55))
+        return false;
+    }
+    return true;
+  }
+
+  /// Render the selected glyph to a small anti-aliased image. This is a
+  /// bounded CPU rasterization of existing strokes, without any native
+  /// image codec, network, or dependency.
+  static List<double> _raster(List<List<InkSample>> group, _Box box) {
+    const n = mathSymbolInputSize;
+    const supersample = 4;
+    const size = n * supersample;
+    const radius = 2.4; // 0.6 model pixels
+    final raster = Uint8List(size * size);
+    final scale = 12.7 * supersample / math.max(box.width, box.height);
+    double px(InkSample p) => (p.x - box.cx) * scale + size / 2;
+    double py(InkSample p) => (p.y - box.cy) * scale + size / 2;
+
+    void draw(double ax, double ay, double bx, double by) {
+      final x0 = math.max(0, (math.min(ax, bx) - radius).floor());
+      final x1 = math.min(size - 1, (math.max(ax, bx) + radius).ceil());
+      final y0 = math.max(0, (math.min(ay, by) - radius).floor());
+      final y1 = math.min(size - 1, (math.max(ay, by) + radius).ceil());
+      final vx = bx - ax, vy = by - ay;
+      final d = vx * vx + vy * vy;
+      for (var y = y0; y <= y1; y++) {
+        for (var x = x0; x <= x1; x++) {
+          final dx = x + .5 - ax, dy = y + .5 - ay;
+          final t = d == 0 ? 0.0 : ((dx * vx + dy * vy) / d).clamp(0.0, 1.0);
+          final ex = dx - vx * t, ey = dy - vy * t;
+          if (ex * ex + ey * ey <= radius * radius) raster[y * size + x] = 1;
+        }
+      }
+    }
+
+    for (final stroke in group) {
+      if (stroke.length == 1)
+        draw(
+          px(stroke.first),
+          py(stroke.first),
+          px(stroke.first),
+          py(stroke.first),
+        );
+      for (var i = 1; i < stroke.length; i++) {
+        draw(
+          px(stroke[i - 1]),
+          py(stroke[i - 1]),
+          px(stroke[i]),
+          py(stroke[i]),
+        );
+      }
+    }
+    return List<double>.generate(n * n, (i) {
+      final x = (i % n) * supersample, y = (i ~/ n) * supersample;
+      var sum = 0;
+      for (var dy = 0; dy < supersample; dy++) {
+        for (var dx = 0; dx < supersample; dx++) {
+          sum += raster[(y + dy) * size + x + dx];
+        }
+      }
+      return sum / (supersample * supersample);
+    }, growable: false);
+  }
+
+  static List<double> _predict(List<double> input) {
+    final hidden = List<double>.of(mathSymbolLayer1Bias);
+    for (var i = 0; i < input.length; i++) {
+      final offset = i * mathSymbolHiddenSize;
+      if (input[i] == 0) continue;
+      for (var j = 0; j < hidden.length; j++) {
+        hidden[j] += input[i] * _w1[offset + j] * mathSymbolLayer1Scale;
+      }
+    }
+    final out = List<double>.of(mathSymbolLayer2Bias);
+    for (var i = 0; i < hidden.length; i++) {
+      if (hidden[i] <= 0) continue;
+      for (var j = 0; j < out.length; j++) {
+        out[j] += hidden[i] * _w2[i * out.length + j] * mathSymbolLayer2Scale;
+      }
+    }
+    return out;
+  }
+}
+
+class _Box {
+  const _Box(this.left, this.top, this.right, this.bottom);
+  final double left, top, right, bottom;
+  double get width => right - left;
+  double get height => bottom - top;
+  double get cx => (left + right) / 2;
+  double get cy => (top + bottom) / 2;
+
+  factory _Box.fromStrokes(List<List<InkSample>> strokes) {
+    var left = double.infinity,
+        top = double.infinity,
+        right = double.negativeInfinity,
+        bottom = double.negativeInfinity;
+    for (final p in strokes.expand((s) => s)) {
+      left = math.min(left, p.x);
+      top = math.min(top, p.y);
+      right = math.max(right, p.x);
+      bottom = math.max(bottom, p.y);
+    }
+    return _Box(left, top, right, bottom);
+  }
+}

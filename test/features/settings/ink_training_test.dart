@@ -132,7 +132,16 @@ void main() {
         await t.pumpAndSettle();
       }
 
-      await tap(find.byKey(const ValueKey('open-ink-training')));
+      final training = find.byKey(const ValueKey('open-ink-training'));
+      // Settings now shows the bundled maths model above optional private
+      // data tools. Scroll the actual settings list to the consent flow.
+      expect(find.text('Math OCR · built in'), findsOneWidget);
+      await t.scrollUntilVisible(
+        training,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tap(training);
       expect(find.byType(InkTrainingScreen), findsOneWidget);
       final canvas = find.byKey(const ValueKey('ink-training-canvas'));
       expect(canvas, findsNothing);

@@ -1312,24 +1312,17 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'UNDERSTAND, NOT MEMORIZE',
-                  style: TextStyle(
-                    color: AppTheme.accentText,
-                    letterSpacing: 1.3,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
                 Text(
-                  'Make a problem visible.',
-                  style: Theme.of(context).textTheme.headlineMedium,
+                  widget.handwritingReference != null
+                      ? 'Review handwriting'
+                      : 'Enter an equation or question',
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Type, paste, or review recognized text before creating a local model.',
-                ),
+                const SizedBox(height: 4),
+                Text(widget.handwritingReference != null
+                    ? 'Check the text against your ink before visualizing.'
+                    : 'Use normal maths notation, such as F=mg or y=sin(xy).',
+                  style: const TextStyle(color: AppTheme.muted)),
                 if (widget.recognitionAlternatives.isNotEmpty)
                   ExpansionTile(
                     key: const ValueKey('recognition-alternatives'),
@@ -1406,7 +1399,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                       ),
                     ),
                 ],
-                const SizedBox(height: 16),
+                const SizedBox(height: 10),
                 Card(
                   key: _composerKey,
                   child: Padding(
@@ -1415,7 +1408,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const Text(
-                          'YOUR STEM QUESTION',
+                          'Equation or question',
                           style: TextStyle(
                             color: AppTheme.muted,
                             fontWeight: FontWeight.w700,
@@ -1428,8 +1421,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                         TextField(
                           key: const ValueKey('visualization-input'),
                           controller: _text,
-                          minLines: 3,
+                          minLines: 2,
                           maxLines: 5,
+                          style: const TextStyle(fontFamily: 'monospace', fontSize: 16),
                           maxLength: RidgeRegressionStudy.looksLikeRequest(_text.text) ? RidgeRegressionStudy.maxSourceLength : ProbabilityCalibrationStudy.looksLikeRequest(_text.text) ? ProbabilityCalibrationStudy.maxSourceLength : LogisticTrainingStudy.looksLikeRequest(_text.text) ? LogisticTrainingStudy.maxSourceLength : RankingCurvesStudy.looksLikeRequest(_text.text) ? RankingCurvesStudy.maxSourceLength : BinaryClassificationStudy.looksLikeRequest(_text.text) ? BinaryClassificationStudy.maxSourceLength : GradientDescentStudy.looksLikeRequest(_text.text) ? GradientDescentStudy.maxSourceLength : WeightedComparisonStudy.looksLikeRequest(_text.text) ? WeightedComparisonStudy.maxSourceLength : BinomialIntervalStudy.looksLikeRequest(_text.text) ? BinomialIntervalStudy.maxSourceLength : SamplingDistributionStudy.looksLikeRequest(_text.text) ? SamplingDistributionStudy.maxSourceLength : JointProbabilityStudy.looksLikeRequest(_text.text) ? JointProbabilityStudy.maxSourceLength : RcSamplingStudy.looksLikeRequest(_text.text) ? RcSamplingStudy.maxSourceLength : UnitCircleStudy.looksLikeRequest(_text.text) ? UnitCircleStudy.maxSourceLength : DifferenceEquationStudy.looksLikeRequest(_text.text) ? DifferenceEquationStudy.maxSourceLength : ZTransformStudy.looksLikeRequest(_text.text) ? ZTransformStudy.maxSourceLength : LocusGeometryStudy.looksLikeRequest(_text.text) ? LocusGeometryStudy.maxSourceLength : RootLocusStudy.looksLikeRequest(_text.text) ? RootLocusStudy.maxSourceLength : FrequencyResponseStudy.looksLikeRequest(_text.text) ? FrequencyResponseStudy.maxSourceLength : RouthStabilityStudy.looksLikeRequest(_text.text) ? RouthStabilityStudy.maxSourceLength : BlockAlgebraStudy.looksLikeRequest(_text.text) ? BlockAlgebraStudy.maxSourceLength : StepPerformanceStudy.looksLikeRequest(_text.text) ? StepPerformanceStudy.maxSourceLength : TransferResponseStudy.looksLikeRequest(_text.text) ? TransferResponseStudy.maxSourceLength : ControlStateStudy.looksLikeRequest(_text.text) ? ControlStateStudy.maxSourceLength : MatrixElimination.looksLikeRequest(_text.text) ? MatrixElimination.maxSourceLength : MatrixStudy.looksLikeRequest(_text.text) ? MatrixStudy.maxSourceLength : VectorSpanStudy.looksLikeRequest(_text.text)
                               ? VectorSpanStudy.maxSourceLength
                               : VectorStudy.looksLikeRequest(_text.text)
@@ -1938,7 +1932,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           icon: const Icon(Icons.play_circle_outline),
                           label: const Text('Visualize'),
                         ),
-                        OutlinedButton.icon(
+                        TextButton.icon(
                           key: const ValueKey('open-physics-practice-examples'),
                           onPressed: _browsePhysicsPractice,
                           icon: const Icon(Icons.school_outlined),
@@ -1946,7 +1940,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             'Browse physics practice questions',
                           ),
                         ),
-                        OutlinedButton.icon(
+                        TextButton.icon(
                           key: const ValueKey('open-curriculum-examples'),
                           onPressed: _browseExamples,
                           icon: const Icon(Icons.menu_book_outlined),
@@ -2002,11 +1996,11 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          'Explore supported models',
+                          'More ways to study',
                           style: Theme.of(context).textTheme.titleLarge,
                         ),
                         const Text(
-                          'Browse physics, electricity, chemistry, biology, mathematics and data analysis. Search a topic and load an example without memorizing its syntax.',
+                          'Browse models or import measurements.',
                         ),
                         const SizedBox(height: 12),
                         OutlinedButton.icon(
@@ -2027,7 +2021,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                 ),
                 const SizedBox(height: 12),
                 const Text(
-                  'Supported physics and chemistry formulas and explicit mathematical equations produce real editable models and plots. Unknown physical meanings remain unspecified. Vector addition, motion, molecule geometry, formula composition, balanced reactions, spring oscillation, RC charging, ideal gas, pH and dilution, a two-compartment diffusion model, paired-observation data analysis and binomial probability are also supported.',
+                  'Supported expressions generate local, editable models. Unsupported expressions are not guessed.',
                   style: TextStyle(color: AppTheme.muted),
                 ),
               ],

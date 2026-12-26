@@ -372,7 +372,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   int? _tapTimestamp;
   bool _showGrid = true;
   bool _lightPaper = false;
-  bool _studyTrayExpanded = true;
+  bool _studyTrayExpanded = false;
+  bool _styleToolsExpanded = false;
   BrushType _brushType = BrushType.pen;
   ToolMode _mode = ToolMode.pen;
   String? _recognitionResult;
@@ -462,6 +463,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         _cadSelectionStart = null;
         _cadSelectionRect = null;
         _isSelectingCadRegion = true;
+      _styleToolsExpanded = false;
       }
     });
   }
@@ -2253,7 +2255,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     await _openVisualizationText('', const [], inkReference: capture);
   }
 
-  Future<void> _recognizeSelectedRegion({bool setup = false}) async {
+  Future<void> _recognizeSelectedRegion({bool setup = false, bool mathSymbols = false}) async {
     final capture = _captureSelectedInk();
     if (capture == null) return;
     final owner = _currentVisualOwner();
@@ -2290,11 +2292,17 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         }
         setState(() => _selectedModelDownloading = false);
       }
-      result = await service.recognizeContent(
-        capture.strokes,
-        writingWidth: capture.writingArea.width,
-        writingHeight: capture.writingArea.height,
-      );
+      result = mathSymbols
+          ? await service.recognizeMathSymbols(
+              capture.strokes,
+              writingWidth: capture.writingArea.width,
+              writingHeight: capture.writingArea.height,
+            )
+          : await service.recognizeContent(
+              capture.strokes,
+              writingWidth: capture.writingArea.width,
+              writingHeight: capture.writingArea.height,
+            );
     } catch (_) {
       result = const RecognitionResult.failure(
         'Handwriting recognition failed. Try again.',
@@ -2548,6 +2556,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         body: Column(
           children: [
             _StyleBar(
+              expanded: _styleToolsExpanded,
+              penSelected: _mode == ToolMode.pen,
+              eraserSelected: _mode == ToolMode.eraser,
+              onToggleExpanded: () => setState(() => _styleToolsExpanded = !_styleToolsExpanded),
               color: _currentColor,
               width: _strokeWidth,
               brushType: _brushType,
@@ -2715,11 +2727,13 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                             ? (_selectedModelDownloading ? 'Downloading handwriting model on Wi-Fi…' : 'Recognizing selected handwriting locally…')
                                             : _cadSelectionRect == null
                                                 ? 'Draw a rectangle around one handwritten equation.'
-                                                : 'Selected ink is ready for recognition.')
+                                                : 'Selected ink · choose maths or text recognition.')
                                         : _cadSelectionRect == null
                                             ? 'Draw a rectangle around the sketch area to send to CAD.'
                                             : 'Selected area is ready to send to CAD.',
                                   ),
+                                  if (_selectionForRecognition && _cadSelectionRect != null && !_selectedRecognitionBusy && _selectedRecognitionError == null)
+                                    const Text('Math OCR: simple handwritten digits, x/y/z/w and operators. Text recognition uses the language model.', style: TextStyle(fontSize: 12)),
                                   if (_selectedRecognitionError != null)
                                     Text(_selectedRecognitionError!, key: const ValueKey('selected-ink-error')),
                                   Wrap(
@@ -2739,6 +2753,14 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                               ? null
                                               : _typeSelectedRegion,
                                           child: const Text('Type instead'),
+                                        ),
+                                      if (_selectionForRecognition && _cadSelectionRect != null)
+                                        FilledButton.tonal(
+                                          key: const ValueKey('recognize-math-symbols'),
+                                          onPressed: _selectedRecognitionBusy || _cadSelectionStart != null
+                                              ? null
+                                              : () => _recognizeSelectedRegion(mathSymbols: true),
+                                          child: const Text('Math OCR'),
                                         ),
                                       if (_selectionForRecognition && _selectedModelSetupNeeded && !_selectedRecognitionBusy)
                                         FilledButton(
@@ -2788,10 +2810,14 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                       builder: (context, constraints) {
                         final compact = constraints.maxWidth < 360 ||
                             MediaQuery.textScalerOf(context).scale(14) > 20;
-                        final title = Text(
-                          'Study tools',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        );
+                        final title = _strokes.isNotEmpty
+                            ? FilledButton.icon(
+                                key: const ValueKey('recognize-selected-ink'),
+                                onPressed: () => _startRegionSelection(recognition: true),
+                                icon: const Icon(Icons.select_all, size: 18),
+                                label: const Text('Scan ink'),
+                              )
+                            : Text('Study tools', style: Theme.of(context).textTheme.titleMedium);
                         void toggle() => setState(
                           () => _studyTrayExpanded = !_studyTrayExpanded,
                         );
@@ -2812,7 +2838,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                               icon: const Icon(Icons.auto_graph),
                               onPressed: _openVisualization,
                             ),
-                          if (compact)
+                          if (compact || _strokes.isNotEmpty)
                             IconButton(
                               key: const ValueKey('study-tray-toggle'),
                               tooltip: _studyTrayExpanded
@@ -2828,7 +2854,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                               child: Text(_studyTrayExpanded ? 'Collapse' : 'Expand'),
                             ),
                         ];
-                        if (compact) {
+                        if (compact || _strokes.isNotEmpty) {
                           return Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             child: Wrap(
@@ -2846,6 +2872,22 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                         );
                       },
                     ),
+                    if (!_studyTrayExpanded && (_recognitionResult ?? '').trim().isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.text_fields, size: 16, color: AppTheme.muted),
+                            const SizedBox(width: 8),
+                            Expanded(child: Text(
+                              _recognitionResult!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: AppTheme.muted),
+                            )),
+                          ],
+                        ),
+                      ),
                     if (_studyTrayExpanded)
                       ConstrainedBox(
                         constraints: BoxConstraints(
@@ -2869,14 +2911,6 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                 trailing: const Icon(Icons.chevron_right),
                                 onTap: _openStudyContent,
                               ),
-                              if (_strokes.isNotEmpty)
-                                ListTile(
-                                  key: const ValueKey('recognize-selected-ink'),
-                                  leading: const Icon(Icons.select_all),
-                                  title: const Text('Recognize selected ink'),
-                                  subtitle: const Text('Choose one equation or line of handwriting'),
-                                  onTap: () => _startRegionSelection(recognition: true),
-                                ),
                               ListTile(
                                 key: const ValueKey('open-reading-sources'),
                                 leading: const Icon(Icons.menu_book_outlined),
@@ -3020,6 +3054,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
 // ─── Style bar ───────────────────────────────────────────────────────────────
 
 class _StyleBar extends StatelessWidget {
+  final bool expanded;
+  final bool penSelected, eraserSelected;
+  final VoidCallback onToggleExpanded;
   final Color color;
   final double width;
   final BrushType brushType;
@@ -3039,6 +3076,10 @@ class _StyleBar extends StatelessWidget {
   final VoidCallback onRedo;
   final VoidCallback onClear;
   const _StyleBar({
+    required this.expanded,
+    required this.penSelected,
+    required this.eraserSelected,
+    required this.onToggleExpanded,
     required this.color,
     required this.width,
     required this.brushType,
@@ -3069,38 +3110,35 @@ class _StyleBar extends StatelessWidget {
       Color(0xFFF87171),
       Colors.white,
     ];
+    void choose(BrushType brush) {
+      if (brush != brushType) unawaited(HapticFeedback.selectionClick());
+      onBrushChanged(brush);
+    }
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                ...BrushType.values.map(
-                  (brush) => Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: _BrushTypeChip(
-                      brushType: brush,
-                      selected: brushType == brush,
-                      onSelected: () {
-                        if (brush != brushType) {
-                          unawaited(HapticFeedback.selectionClick());
-                        }
-                        onBrushChanged(brush);
-                      },
-                    ),
-                  ),
+                IconButton(
+                  key: const ValueKey('quick-pen'),
+                  tooltip: 'Pen',
+                  isSelected: penSelected,
+                  onPressed: () => choose(BrushType.pen),
+                  icon: const Icon(Icons.edit_outlined),
+                  selectedIcon: const Icon(Icons.edit),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
+                IconButton(
+                  key: const ValueKey('quick-eraser'),
+                  tooltip: 'Eraser',
+                  isSelected: eraserSelected,
+                  onPressed: () => choose(BrushType.eraser),
+                  icon: const Icon(Icons.auto_fix_normal),
+                ),
                 IconButton(
                   icon: const Icon(Icons.undo),
                   tooltip: 'Undo stroke edit',
@@ -3113,73 +3151,77 @@ class _StyleBar extends StatelessWidget {
                 ),
                 panAction,
                 IconButton(
-                  icon: Icon(showGrid ? Icons.grid_4x4 : Icons.grid_off),
-                  tooltip: showGrid ? 'Hide canvas grid' : 'Show canvas grid',
-                  onPressed: onToggleGrid,
-                ),
-                IconButton(
-                  icon: Icon(
-                    lightPaper
-                        ? Icons.dark_mode_outlined
-                        : Icons.light_mode_outlined,
-                  ),
-                  tooltip: lightPaper ? 'Dark paper' : 'Light paper',
-                  onPressed: onTogglePaper,
-                ),
-                const Text('Color:', style: TextStyle(fontSize: 13)),
-                const SizedBox(width: 8),
-                Wrap(
-                  spacing: 6,
-                  children: colors
-                      .map(
-                        (c) => _Dot(
-                          color: c,
-                          sel: color == c,
-                          onTap: () => onColorChanged(c),
-                        ),
-                      )
-                      .toList(),
-                ),
-                const SizedBox(width: 16),
-                const Text('Width:', style: TextStyle(fontSize: 13)),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 100,
-                  child: Slider(
-                    key: const ValueKey('strokeWidthSlider'),
-                    value: width,
-                    min: 0.5,
-                    max: 30,
-                    divisions: 59,
-                    onChanged: onWidthChanged,
-                  ),
-                ),
-                if (brushType == BrushType.watercolor ||
-                    brushType == BrushType.airbrush) ...[
-                  const SizedBox(width: 8),
-                  const Text('Opacity:', style: TextStyle(fontSize: 13)),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: 100,
-                    child: Slider(
-                      key: const ValueKey('brushOpacitySlider'),
-                      value: opacity,
-                      min: 0.1,
-                      max: 1,
-                      divisions: 9,
-                      onChanged: onOpacityChanged,
-                    ),
-                  ),
-                ],
-                const SizedBox(width: 8),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline, size: 20),
-                  tooltip: 'Clear canvas',
-                  onPressed: onClear,
+                  key: const ValueKey('writing-options-toggle'),
+                  tooltip: expanded ? 'Hide writing options' : 'More writing options',
+                  icon: Icon(expanded ? Icons.expand_less : Icons.tune),
+                  onPressed: onToggleExpanded,
                 ),
               ],
             ),
           ),
+          if (expanded) ...[
+            const Divider(height: 1),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final brush in BrushType.values)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: _BrushTypeChip(
+                        brushType: brush,
+                        selected: brushType == brush,
+                        onSelected: () => choose(brush),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: Icon(showGrid ? Icons.grid_4x4 : Icons.grid_off),
+                    tooltip: showGrid ? 'Hide canvas grid' : 'Show canvas grid',
+                    onPressed: onToggleGrid,
+                  ),
+                  IconButton(
+                    icon: Icon(lightPaper ? Icons.dark_mode_outlined : Icons.light_mode_outlined),
+                    tooltip: lightPaper ? 'Dark paper' : 'Light paper',
+                    onPressed: onTogglePaper,
+                  ),
+                  const Text('Color:', style: TextStyle(fontSize: 13)),
+                  const SizedBox(width: 8),
+                  for (final c in colors)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: _Dot(color: c, sel: color == c, onTap: () => onColorChanged(c)),
+                    ),
+                  const SizedBox(width: 16),
+                  const Text('Width:', style: TextStyle(fontSize: 13)),
+                  SizedBox(
+                    width: 100,
+                    child: Slider(key: const ValueKey('strokeWidthSlider'), value: width,
+                      min: 0.5, max: 30, divisions: 59, onChanged: onWidthChanged),
+                  ),
+                  if (brushType == BrushType.watercolor || brushType == BrushType.airbrush) ...[
+                    const Text('Opacity:', style: TextStyle(fontSize: 13)),
+                    SizedBox(
+                      width: 100,
+                      child: Slider(key: const ValueKey('brushOpacitySlider'), value: opacity,
+                        min: 0.1, max: 1, divisions: 9, onChanged: onOpacityChanged),
+                    ),
+                  ],
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline, size: 20),
+                    tooltip: 'Clear canvas',
+                    onPressed: onClear,
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

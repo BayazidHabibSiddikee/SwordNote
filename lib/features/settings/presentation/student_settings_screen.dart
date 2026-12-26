@@ -125,6 +125,16 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          const Card(
+            child: ListTile(
+              leading: Icon(Icons.calculate_outlined),
+              title: Text('Math OCR · built in'),
+              subtitle: Text(
+                'Recognize short, single-line digits and symbols offline. Open a notebook, select ink, then choose Math OCR. Review its result before use.',
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           Card(
             child: ListTile(
               title: const Text('Handwriting diagnostics'),
@@ -223,6 +233,12 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 12),
+          TextButton(
+            onPressed: () =>
+                showLicensePage(context: context, applicationName: 'SwordNote'),
+            child: const Text('Open-source licenses'),
           ),
         ],
       ),

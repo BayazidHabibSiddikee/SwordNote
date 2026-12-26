@@ -21,6 +21,8 @@ import 'package:swordnote/features/chemistry/pubchem_service.dart';
 import 'package:swordnote/features/auth/presentation/account_screen.dart';
 import 'package:swordnote/services/model/model_service.dart';
 import 'package:swordnote/services/model/models.dart';
+import 'package:swordnote/services/model/math_symbol_ocr.dart';
+import 'services/model/math_symbol_ocr_test.dart' as math_ocr_fixtures;
 import 'package:swordnote/features/subscription/models/subscription_status.dart';
 import 'package:swordnote/features/subscription/providers/subscription_providers.dart';
 import 'package:swordnote/features/onboarding/data/onboarding_repository.dart';
@@ -39,6 +41,25 @@ import 'package:swordnote/services/api/mathpix_service.dart';
 import 'package:swordnote/services/api/math_solver_service.dart';
 import 'package:swordnote/services/api/ai_tutor_service.dart';
 import 'package:swordnote/ui/screens/canvas_screen.dart';
+
+Future<void> _openStudyTray(WidgetTester tester) async {
+  if (find.byKey(const ValueKey('open-study-content')).evaluate().isEmpty) {
+    final toggle = find.byKey(const ValueKey('study-tray-toggle'));
+    if (toggle.hitTestable().evaluate().isEmpty) {
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+  }
+}
+
+Future<void> _openWritingOptions(WidgetTester tester) async {
+  if (find.byTooltip('More writing options').evaluate().isNotEmpty) {
+    await tester.tap(find.byKey(const ValueKey('writing-options-toggle')));
+    await tester.pumpAndSettle();
+  }
+}
 
 void main() {
   testWidgets('Idle autosave persists recognized text with ink', (tester) async {
@@ -457,6 +478,7 @@ void main() {
     expect(repository.savedPins.length, 1);
     await tester.pageBack();
     await tester.pumpAndSettle();
+    await _openStudyTray(tester);
     final typed = find.byKey(const ValueKey('open-study-content'));
     await tester.ensureVisible(typed);
     await tester.tap(typed);
@@ -543,6 +565,7 @@ void main() {
     await tester.dragFrom(const Offset(150, 300), const Offset(80, 30));
     await tester.pump(const Duration(milliseconds: 901));
     await tester.pump();
+    await _openStudyTray(tester);
     await tester.ensureVisible(find.byKey(const ValueKey('open-study-content')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('open-study-content')));
@@ -576,6 +599,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     await open(base.id);
+    await _openStudyTray(tester);
     await tester.ensureVisible(find.byKey(const ValueKey('open-study-content')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('open-study-content')));
@@ -607,7 +631,9 @@ void main() {
       canvasRepositoryProvider.overrideWithValue(repository),
     ],child:const MaterialApp(home:CanvasScreen(noteId:'a'))));
     await tester.pumpAndSettle();
+    await _openStudyTray(tester);
     final button=find.byKey(const ValueKey('open-connected-notes'));
+    await _openStudyTray(tester);
     await tester.ensureVisible(button);
     await tester.pumpAndSettle();
     await tester.tap(button);
@@ -623,6 +649,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.lastOpened,'b');
     expect(find.text('Forces'),findsOneWidget);
+    await _openStudyTray(tester);
     await tester.ensureVisible(button);
     await tester.pumpAndSettle();
     await tester.tap(button);
@@ -647,6 +674,7 @@ void main() {
     await tester.dragFrom(const Offset(150,300),const Offset(80,30));
     await tester.pump(const Duration(milliseconds:901));
     await tester.pump();
+    await _openStudyTray(tester);
     await tester.ensureVisible(find.byKey(const ValueKey('open-reading-sources')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('open-reading-sources')));
@@ -760,6 +788,7 @@ void main() {
         canvasRepositoryProvider.overrideWithValue(_FakeCanvasRepository()),
       ],child:const MaterialApp(home:CanvasScreen())));
       await tester.pumpAndSettle();
+    await _openWritingOptions(tester);
       Finder color(String name)=>find.byWidgetPredicate((w)=>w is Semantics&&w.properties.label=='Ink color $name');
       final blue=color('Sky blue'), red=color('Red');
       await tester.ensureVisible(blue);await tester.pumpAndSettle();
@@ -802,6 +831,7 @@ void main() {
         .first;
 
     expect(painter().drawGrid, isTrue);
+    await _openWritingOptions(tester);
     await tester.ensureVisible(find.byTooltip('Hide canvas grid'));
     await tester.tap(find.byTooltip('Hide canvas grid'));
     await tester.pump();
@@ -891,6 +921,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('New Note'), findsOneWidget);
+    expect(find.text('Math Solver'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('home-more-study-tools')));
+    await tester.pumpAndSettle();
     expect(find.text('Math Solver'), findsOneWidget);
     expect(find.text('Chemistry'), findsOneWidget);
     expect(find.text('CAD Sketch'), findsOneWidget);
@@ -1012,6 +1045,7 @@ void main() {
     );
     await tester.pump();
 
+    await _openWritingOptions(tester);
     for (final brush in [
       'Pen',
       'Pencil',
@@ -1022,12 +1056,12 @@ void main() {
     ]) {
       expect(find.text(brush), findsOneWidget);
     }
-    expect(find.byIcon(Icons.edit), findsOneWidget);
+    expect(find.byIcon(Icons.edit), findsWidgets);
     expect(find.byIcon(Icons.create), findsOneWidget);
     expect(find.byIcon(Icons.border_color), findsOneWidget);
     expect(find.byIcon(Icons.brush), findsOneWidget);
     expect(find.byIcon(Icons.blur_on), findsOneWidget);
-    expect(find.byIcon(Icons.auto_fix_normal), findsOneWidget);
+    expect(find.byIcon(Icons.auto_fix_normal), findsWidgets);
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'Marker'));
     await tester.pump();
@@ -1131,13 +1165,14 @@ void main() {
     await tester.tapAt(const Offset(195,300)); await tester.pump();
     await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
     expect(repository.savedNote!.strokes.map((s)=>s.toJson()).toList(),original);
-    await tester.ensureVisible(find.widgetWithText(ChoiceChip,'Eraser'));
-    await tester.tap(find.widgetWithText(ChoiceChip,'Eraser')); await tester.pump();
+    await tester.ensureVisible(find.byKey(const ValueKey('quick-eraser')));
+    await tester.tap(find.byKey(const ValueKey('quick-eraser'))); await tester.pump();
     await tester.tapAt(const Offset(280,300)); await tester.pump();
     await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
     expect(repository.savedNote!.strokes.map((s)=>s.toJson()).toList(),original);
-    await tester.ensureVisible(find.widgetWithText(ChoiceChip,'Pen'));
-    await tester.tap(find.widgetWithText(ChoiceChip,'Pen')); await tester.pump();
+    await tester.ensureVisible(find.byKey(const ValueKey('quick-pen')));
+    await tester.tap(find.byKey(const ValueKey('quick-pen'))); await tester.pump();
+    await _openStudyTray(tester);
     await tester.ensureVisible(find.text('Generate CAD from this sketch'));
     await tester.tap(find.text('Generate CAD from this sketch')); await tester.pump();
     expect(find.text('Draw a rectangle around the sketch area to send to CAD.'),findsOneWidget);
@@ -1323,6 +1358,7 @@ void main() {
     await tester.pump();
 
     expect(model.calls, 1);
+    await _openStudyTray(tester);
     expect(find.text('Recognition:'), findsOneWidget);
     expect(find.text('Graph: y = x^2'), findsNothing);
     expect(find.byIcon(Icons.show_chart), findsNothing);
@@ -1354,6 +1390,7 @@ void main() {
         matching: find.byType(GestureDetector)).first, const Offset(80,40));
     await tester.pump(const Duration(milliseconds: 901));
     await tester.pump();
+    await _openStudyTray(tester);
     await tester.ensureVisible(find.text('Visualize text'));
     await tester.tap(find.text('Visualize text'));
     await tester.pumpAndSettle();
@@ -1625,6 +1662,57 @@ void main() {
     expect(model.calls,2);
   });
 
+  testWidgets('Writing-first notebook uses learned Math OCR without downloading or altering ink', (tester) async {
+    final model = _FakeModelService(text: 'Whole notebook transcript');
+    final repository = _FakeCanvasRepository()
+      ..savedNote = CanvasNote(
+        id: 'math-ocr-test', title: 'Maths',
+        strokes: [
+          for (final stroke in math_ocr_fixtures.equation())
+            CanvasStroke(
+              points: [
+                for (final point in stroke)
+                  CanvasPoint(x: 70+point.x*3, y: 180+point.y*3, timestamp: point.timestamp),
+              ],
+              colorValue: 0xff38bdf8, width: 2,
+            ),
+        ],
+        recognizedText: 'Whole notebook transcript',
+        createdAt: DateTime.utc(2026), updatedAt: DateTime.utc(2026),
+      );
+    tester.view.physicalSize = const Size(390,844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ], child: const MaterialApp(home: CanvasScreen(noteId: 'math-ocr-test'))));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('open-study-content')),findsNothing);
+    expect(find.byKey(const ValueKey('strokeWidthSlider')),findsNothing);
+    final original=repository.savedNote!.strokes.map((s)=>s.toJson()).toList();
+    final nativeCalls=model.calls;
+    final viewer=find.byType(InteractiveViewer);
+    tester.widget<InteractiveViewer>(viewer).transformationController!.value=Matrix4.identity();
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('recognize-selected-ink')));
+    await tester.pump();
+    final origin=tester.getTopLeft(viewer);
+    await tester.dragFrom(origin+const Offset(60,165),const Offset(220,70));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('recognize-math-symbols'))); await tester.pumpAndSettle();
+    expect(model.mathCalls,1);
+    expect(model.calls,nativeCalls);
+    expect(model.loads,0);
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('visualization-input'))).controller!.text,'x=2+3');
+    expect(find.byType(SelectedInkPreview),findsOneWidget);
+    await tester.pageBack(); await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    expect(repository.savedNote!.recognizedText,'Whole notebook transcript');
+    expect(repository.savedNote!.strokes.map((s)=>s.toJson()).toList(),original);
+  });
+
   testWidgets('Missing handwriting model can be set up without losing selection', (tester) async {
     final model = _FakeModelService(
       text: 'Whole notebook transcript',
@@ -1885,6 +1973,7 @@ void main() {
     await tester.drag(find.descendant(of:find.byType(InteractiveViewer),matching:find.byType(GestureDetector)).first,const Offset(100,40));
     await tester.pump(const Duration(milliseconds:901));
     await tester.pump();
+    await _openStudyTray(tester);
     final tile=find.byKey(const ValueKey('recognition-error'));
     await tester.ensureVisible(tile);
     expect(tile,findsOneWidget);
@@ -1943,12 +2032,17 @@ void main() {
     await tester.drag(find.descendant(of:find.byType(InteractiveViewer),matching:find.byType(GestureDetector)).first,const Offset(100,30));
     await tester.pump(const Duration(milliseconds:901));
     await tester.pump();
+    final defaultHeight=tester.getSize(find.byType(InteractiveViewer)).height;
+    expect(find.byKey(const ValueKey('open-study-content')), findsNothing);
+    await _openStudyTray(tester);
     final before=tester.getSize(find.byType(InteractiveViewer)).height;
+    expect(defaultHeight,greaterThan(before));
     await tester.tap(find.byKey(const ValueKey('study-tray-toggle')));
     await tester.pumpAndSettle();
     final after=tester.getSize(find.byType(InteractiveViewer)).height;
     expect(after,greaterThan(before));
-    expect(find.text('Expand'),findsOneWidget);
+    expect(find.byTooltip('Expand study tools'),findsOneWidget);
+    await _openWritingOptions(tester);
     await tester.ensureVisible(find.byTooltip('Light paper'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Light paper'));
@@ -2010,7 +2104,9 @@ void main() {
     await tester.pump();
 
     expect(find.byIcon(Icons.show_chart), findsOneWidget);
+    await _openStudyTray(tester);
     expect(find.text('Generate CAD from this sketch'), findsOneWidget);
+    await _openStudyTray(tester);
     await tester.ensureVisible(find.text('Recognize equation with Pro'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Recognize equation with Pro'));
@@ -2104,6 +2200,7 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 901));
     await tester.pump();
+    await _openStudyTray(tester);
     await tester.ensureVisible(find.text('Ask AI about this note'));
     await tester.tap(find.text('Ask AI about this note'));
     await tester.pumpAndSettle();
@@ -2205,13 +2302,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(repository.savedNote?.strokes, hasLength(1));
 
-    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Eraser'));
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Eraser'));
+    await tester.ensureVisible(find.byKey(const ValueKey('quick-eraser')));
+    await tester.tap(find.byKey(const ValueKey('quick-eraser')));
     await tester.pump();
     expect(
       tester
-          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Eraser'))
-          .selected,
+          .widget<IconButton>(find.byKey(const ValueKey('quick-eraser')))
+          .isSelected,
       isTrue,
     );
     await tester.drag(gestureTarget, const Offset(120, 0));
@@ -2269,6 +2366,7 @@ void main() {
     await tester.dragFrom(const Offset(195, 300), const Offset(80, 30));
     await tester.pump(const Duration(milliseconds: 901));
     await tester.pump();
+    await _openStudyTray(tester);
     await tester.ensureVisible(find.text('Generate CAD from this sketch'));
     await tester.tap(find.text('Generate CAD from this sketch'));
     await tester.pump();
@@ -2326,7 +2424,9 @@ void main() {
     await tester.pump();
     expect(pubChem.lookupNames, isEmpty);
     expect(pubChem.fetch3dCalls, 0);
+    await _openStudyTray(tester);
     expect(find.text('Caffeine'), findsOneWidget);
+    await _openStudyTray(tester);
     final lookup = find.byKey(const ValueKey('pubchem-lookup'));
     await tester.ensureVisible(lookup);
     await tester.tap(lookup);
@@ -2403,6 +2503,7 @@ void main() {
 
     expect(pubChem.lookupNames, isEmpty);
     expect(pubChem.fetch3dCalls, 0);
+    await _openStudyTray(tester);
     final lookup = find.byKey(const ValueKey('pubchem-lookup'));
     await tester.ensureVisible(lookup);
     await tester.tap(lookup);
@@ -2431,6 +2532,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds:901));
     await tester.pump();
+    await _openStudyTray(tester);
     final lookup=find.byKey(const ValueKey('pubchem-lookup'));
     await tester.ensureVisible(lookup);
     expect(pubChem.lookupNames,isEmpty);
@@ -2470,6 +2572,7 @@ void main() {
     final canvas = find.descendant(of:find.byType(InteractiveViewer),matching:find.byType(GestureDetector)).first;
     await tester.drag(canvas,const Offset(80,40));
     await tester.pump(const Duration(milliseconds:901)); await tester.pump();
+    await _openStudyTray(tester);
     final lookup = find.byKey(const ValueKey('pubchem-lookup'));
     await tester.ensureVisible(lookup); await tester.tap(lookup); await tester.pump();
     expect(pubChem.lookupNames,['caffeine']);
@@ -2507,6 +2610,16 @@ class _FakeModelService implements ModelService {
   final RecognitionResult? laterResult;
   final Completer<RecognitionResult>? laterFuture;
   final Map<int,RecognitionResult> responsesByCall;
+  int mathCalls = 0;
+  @override
+  Future<RecognitionResult> recognizeMathSymbols(
+    List<List<InkSample>> strokes, {
+    required double writingWidth,
+    required double writingHeight,
+  }) async {
+    mathCalls++;
+    return const MathSymbolOcr().recognize(strokes);
+  }
   int loads = 0;
   @override
   Future<bool> load() async { loads++; return true; }

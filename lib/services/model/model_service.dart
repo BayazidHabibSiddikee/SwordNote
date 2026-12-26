@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:google_mlkit_digital_ink_recognition/google_mlkit_digital_ink_recognition.dart';
 
+import 'math_symbol_ocr.dart';
 import 'models.dart';
 
 /// Offline handwriting recognition backed by Google's Digital Ink model.
@@ -128,9 +129,37 @@ class ModelService {
     }
   }
 
+  /// Explicit, lightweight maths OCR. Never used for full-page notes or
+  /// automatic prose recognition, and needs no separately downloaded model.
+  Future<RecognitionResult> recognizeMathSymbols(
+    List<List<InkSample>> strokes, {
+    required double writingWidth,
+    required double writingHeight,
+  }) async {
+    if (_closed) {
+      return const RecognitionResult.failure(
+        'Handwriting recognizer is closed.',
+      );
+    }
+    if (!writingWidth.isFinite ||
+        !writingHeight.isFinite ||
+        writingWidth <= 0 ||
+        writingHeight <= 0) {
+      return const RecognitionResult.failure(
+        'Select a valid handwriting region.',
+      );
+    }
+    // Native handwriting/ML Kit availability is intentionally independent.
+    // The bounded pure Dart classifier is run off the UI isolate.
+    return compute(_recognizeMathSymbols, strokes);
+  }
+
   Future<void> unload() async {
     if (_closed) return;
     _closed = true;
     await _recognizer.close();
   }
 }
+
+RecognitionResult _recognizeMathSymbols(List<List<InkSample>> strokes) =>
+    const MathSymbolOcr().recognize(strokes);

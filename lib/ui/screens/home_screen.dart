@@ -108,26 +108,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'YOUR STUDY SPACE',
-                  style: TextStyle(
-                    color: AppTheme.accentText,
-                    letterSpacing: 1.4,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 8),
                 Text(
-                  'What are you learning?',
+                  'Study workspace',
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Write, understand, and see STEM in motion.',
-                  style: TextStyle(color: AppTheme.muted),
-                ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
                 notes.when(
                   skipLoadingOnRefresh: false,
                   skipLoadingOnReload: false,
@@ -227,7 +212,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       icon: const Icon(Icons.auto_graph),
                       label: const Text('Text to visualize'),
                     );
-                    return c.maxWidth < 335
+                    return c.maxWidth < 600
                         ? Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [a, const SizedBox(height: 8), b],
@@ -241,51 +226,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           );
                   },
                 ),
-                const SizedBox(height: 12),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.psychology_outlined),
-                    title: const Text('Revision planner'),
-                    subtitle: review.when(
-                      loading: () =>
-                          const Text('Checking your local study cards…'),
-                      error: (_, __) => const Text(
-                        'Review schedule unavailable. Open to retry.',
-                      ),
-                      data: (data) => Text(
-                        data.items.isEmpty
-                            ? 'No study cards yet'
-                            : '${data.due.length} due now · ${data.upcoming.length} scheduled later',
-                      ),
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const RevisionPlannerScreen(),
-                        ),
-                      );
-                      if (mounted) ref.invalidate(revisionOverviewProvider);
-                    },
-                  ),
-                ),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.folder_open),
-                    title: const Text('Study projects'),
-                    subtitle: const Text('Group notebooks across subjects'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const StudyProjectsScreen(),
-                        ),
-                      );
-                      if (mounted) ref.invalidate(savedNotesProvider);
-                    },
-                  ),
-                ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
                 Row(
                   children: [
                     Expanded(
@@ -339,47 +280,95 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         ),
                   orElse: () => const SizedBox.shrink(),
                 ),
-                const SizedBox(height: 20),
-                Text(
-                  'Study tools',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 8),
-                for (final action in [
-                  (
-                    icon: Icons.calculate_outlined,
-                    title: 'Math Solver',
-                    subtitle: 'Explore equations',
-                    route: '/canvas',
-                  ),
-                  (
-                    icon: Icons.science_outlined,
-                    title: 'Chemistry',
-                    subtitle: 'Recognize molecule names',
-                    route: '/canvas',
-                  ),
-                  (
-                    icon: Icons.biotech_outlined,
-                    title: 'Science Lab',
-                    subtitle: 'Interactive physics and chemistry',
-                    route: '/science-lab',
-                  ),
-                  (
-                    icon: Icons.architecture,
-                    title: 'CAD Sketch',
-                    subtitle: 'Sketch workbench',
-                    route: '/cad',
-                  ),
-                ])
-                  Card(
-                    child: ListTile(
-                      leading: Icon(action.icon, color: AppTheme.accentText),
-                      title: Text(action.title),
-                      subtitle: Text(action.subtitle),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _route(action.route),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.psychology_outlined),
+                    title: const Text('Revision planner'),
+                    subtitle: review.when(
+                      loading: () =>
+                          const Text('Checking your local study cards…'),
+                      error: (_, __) => const Text(
+                        'Review schedule unavailable. Open to retry.',
+                      ),
+                      data: (data) => Text(
+                        data.items.isEmpty
+                            ? 'No study cards yet'
+                            : '${data.due.length} due now · ${data.upcoming.length} scheduled later',
+                      ),
                     ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const RevisionPlannerScreen(),
+                        ),
+                      );
+                      if (mounted) ref.invalidate(revisionOverviewProvider);
+                    },
                   ),
+                ),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.folder_open),
+                    title: const Text('Study projects'),
+                    subtitle: const Text('Group notebooks across subjects'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const StudyProjectsScreen(),
+                        ),
+                      );
+                      if (mounted) ref.invalidate(savedNotesProvider);
+                    },
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Card(
+                  child: ExpansionTile(
+                    key: const ValueKey('home-more-study-tools'),
+                    title: const Text('More study tools'),
+                    subtitle: const Text('Math, science and sketches'),
+                    children: [
+                      for (final action in [
+                        (
+                          icon: Icons.calculate_outlined,
+                          title: 'Math Solver',
+                          subtitle: 'Explore equations',
+                          route: '/canvas',
+                        ),
+                        (
+                          icon: Icons.science_outlined,
+                          title: 'Chemistry',
+                          subtitle: 'Recognize molecule names',
+                          route: '/canvas',
+                        ),
+                        (
+                          icon: Icons.biotech_outlined,
+                          title: 'Science Lab',
+                          subtitle: 'Interactive physics and chemistry',
+                          route: '/science-lab',
+                        ),
+                        (
+                          icon: Icons.architecture,
+                          title: 'CAD Sketch',
+                          subtitle: 'Sketch workbench',
+                          route: '/cad',
+                        ),
+                      ])
+                        ListTile(
+                          leading: Icon(
+                            action.icon,
+                            color: AppTheme.accentText,
+                          ),
+                          title: Text(action.title),
+                          subtitle: Text(action.subtitle),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => _route(action.route),
+                        ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 16),
                 TextButton(
                   onPressed: () => _route('/settings'),
