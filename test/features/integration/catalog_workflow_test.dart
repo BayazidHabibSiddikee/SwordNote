@@ -37,6 +37,7 @@ import 'package:swordnote/features/science_lab/block_algebra_screen.dart';
 import 'package:swordnote/features/science_lab/routh_stability_screen.dart';
 import 'package:swordnote/features/science_lab/frequency_response_screen.dart';
 import 'package:swordnote/features/science_lab/nyquist_screen.dart';
+import 'package:swordnote/features/science_lab/nyquist_criterion_screen.dart';
 import 'package:swordnote/features/science_lab/visual_study_library_screen.dart';
 import 'package:swordnote/features/science_lab/visualization_catalog.dart';
 import 'package:swordnote/features/science_lab/wave_superposition_screen.dart';
@@ -95,6 +96,13 @@ Type expectedScreen(String id) => switch (id) {
   'vector-high-dimensional' => VectorStudyScreen,
   'vector-span' || 'vector-dependent' => VectorSpanScreen,
   'matrix-product' || 'matrix-transform' => MatrixStudyScreen,
+  'control-criterion-stable' ||
+  'control-criterion-unstable' ||
+  'control-criterion-stabilized' ||
+  'control-criterion-boundary' ||
+  'control-criterion-axis-pole' ||
+  'control-criterion-canceled' ||
+  'control-criterion-ill-posed' => NyquistCriterionScreen,
   'control-nyquist-semicircle' ||
   'control-nyquist-integrator' ||
   'control-nyquist-critical' ||
@@ -279,6 +287,7 @@ void main() {
     'control-bode-rc',
     'control-crossover-multiple',
     'control-nyquist-critical',
+    'control-criterion-canceled',
     'control-routh-zero-row',
   ]) {
     for (final size in [const Size(360, 760), const Size(800, 1000)]) {

@@ -7,6 +7,7 @@ import 'experiment_snapshot.dart';
 import 'frequency_crossover_study.dart';
 import 'frequency_response_study.dart';
 import 'nyquist_study.dart';
+import 'nyquist_criterion_screen.dart';
 import 'vector_span_study.dart';
 
 String _n(double x) => x == 0 ? '0' : x.toStringAsPrecision(5);
@@ -316,6 +317,25 @@ class _NyquistScreenState extends State<NyquistScreen> {
               ),
             const Text(
               'No winding or encirclement count is inferred from these finite samples. The Nyquist stability criterion needs a specified loop, the full contour, and treatment of poles on it. This worksheet does not establish internal stability.',
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey('open-nyquist-criterion'),
+              icon: const Icon(Icons.calculate_outlined),
+              label: const Text('Study the mathematical Nyquist criterion'),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => NyquistCriterionScreen(
+                      source: s.request.replaceFirst(
+                        'Bode:',
+                        'Nyquist criterion:',
+                      ),
+                      initial: s,
+                      onSave: widget.onSave,
+                    ),
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 24),
           ],

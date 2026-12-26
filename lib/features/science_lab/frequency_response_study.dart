@@ -205,15 +205,19 @@ class FrequencyResponseStudy {
   static const poleExample = 'Bode: [1] / [1,0,2]; min=0.1; max=10; probe=1';
   static const cancelExample =
       'Bode: [1,0,1] / [1,0,1]; min=0.01; max=100; probe=1';
-  static bool looksLikeRequest(String s) =>
-      RegExp(r'^\s*(?:bode|nyquist)\s*:', caseSensitive: false).hasMatch(s);
+  static bool looksLikeRequest(String s) => RegExp(
+    r'^\s*(?:bode|nyquist(?:\s+criterion)?)\s*:',
+    caseSensitive: false,
+  ).hasMatch(s);
+  static bool isCriterionRequest(String s) =>
+      RegExp(r'^\s*nyquist\s+criterion\s*:', caseSensitive: false).hasMatch(s);
   static bool isNyquistRequest(String s) =>
       RegExp(r'^\s*nyquist\s*:', caseSensitive: false).hasMatch(s);
   static FrequencyResponseStudy parse(String s) {
     if (s.length > maxSourceLength)
       throw const FormatException('Bode request too long.');
     final m = RegExp(
-      r'^\s*(?:bode|nyquist)\s*:\s*\[([^\[\]]+)\]\s*/\s*\[([^\[\]]+)\]\s*;\s*min\s*=\s*([^;]+);\s*max\s*=\s*([^;]+);\s*probe\s*=\s*([^;]+)\s*$',
+      r'^\s*(?:bode|nyquist(?:\s+criterion)?)\s*:\s*\[([^\[\]]+)\]\s*/\s*\[([^\[\]]+)\]\s*;\s*min\s*=\s*([^;]+);\s*max\s*=\s*([^;]+);\s*probe\s*=\s*([^;]+)\s*$',
       caseSensitive: false,
     ).firstMatch(s);
     if (m == null)

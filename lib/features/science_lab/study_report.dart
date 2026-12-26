@@ -12,6 +12,7 @@ import 'matrix_elimination.dart';
 import 'frequency_crossover_study.dart';
 import 'frequency_response_study.dart';
 import 'nyquist_study.dart';
+import 'nyquist_criterion_study.dart';
 import 'vector_span_study.dart';
 
 /// A static, reproducible reading of a validated saved visualization.
@@ -42,7 +43,14 @@ class StudyReport {
       final nyquist = FrequencyResponseStudy.isNyquistRequest(
         experiment.source,
       );
-      title = nyquist ? 'Nyquist complex response' : 'Bode frequency response';
+      final criterion = FrequencyResponseStudy.isCriterionRequest(
+        experiment.source,
+      );
+      title = criterion
+          ? 'Nyquist criterion'
+          : nyquist
+          ? 'Nyquist complex response'
+          : 'Bode frequency response';
       source = excerpt(experiment.source, 800);
       lines.addAll([
         s.summary,
@@ -80,25 +88,48 @@ class StudyReport {
           'Both conjugate frequency branches; no sampled winding or encirclement verdict.',
         );
       }
-      try {
-        final a = CrossoverAnalysis.compute(s);
-        lines.add(
-          'Unity gain: ${a.gainEverywhere ? "continuum" : "${a.gain.length} isolated in range; ${a.globalUnityCount} globally"}',
-        );
-        lines.add(
-          'Negative-real phase: ${a.phaseRealEverywhere ? a.realAxisDescription : "${a.negativeReal.length} isolated in range; ${a.globalPhaseCandidates} global nonzero real-axis candidates"}',
-        );
-        for (final p in [...a.gain, ...a.negativeReal]) {
-          lines.add(
-            '${p.kind.name}: ω≈${p.interval.omega.toStringAsPrecision(8)} rad/s; multiplicity ${p.multiplicity}; ${p.direction.label}${p.originalUndefined ? "; original undefined" : ""}. ${excerpt(p.interval.label, 150)}',
-          );
+      if (criterion) {
+        try {
+          final a = NyquistCriterionStudy(s);
+          a.verify();
+          lines.addAll([
+            'Assumption: abstract unity negative feedback, clockwise RHP contour.',
+            'Original D+N: ${excerpt(a.originalCharacteristic.text, 350)}; reduced D+N: ${excerpt(a.reducedCharacteristic.text, 350)}',
+            'Original denominator: ${a.originalOpen.summary}; characteristic: ${a.originalClosed?.summary ?? "identically zero"}',
+            'Reduced P: ${a.reducedOpen.summary}; Z: ${a.reducedClosed?.summary ?? "identically zero"}',
+            'Direct-feedthrough 1+L(∞): ${excerpt(a.limitOnePlusLoop.toString(), 150)}; well posed: ${a.wellPosed}',
+            if (a.loop.canceled)
+              'Canceled roots: ${a.canceledRoots.summary}; original axis cancellation: ${a.originalAxisCancellation}.',
+            if (a.contourIssue != null)
+              'Winding withheld: ${a.contourIssue}'
+            else
+              'Algebraic clockwise winding Ncw = Z − P = ${a.clockwise}; counterclockwise = ${a.counterclockwise}.',
+            a.interpretation,
+            'No internal-stability inference, and not a sampled winding calculation.',
+          ]);
+        } on FormatException catch (e) {
+          lines.add('Criterion unavailable: ${e.message}');
         }
-        lines.add(
-          'Exact t=ω² root isolation; near-root frequency approximations, not certified margins.',
-        );
-      } on FormatException catch (e) {
-        lines.add('Crossover analysis unavailable: ${e.message}');
-      }
+      } else
+        try {
+          final a = CrossoverAnalysis.compute(s);
+          lines.add(
+            'Unity gain: ${a.gainEverywhere ? "continuum" : "${a.gain.length} isolated in range; ${a.globalUnityCount} globally"}',
+          );
+          lines.add(
+            'Negative-real phase: ${a.phaseRealEverywhere ? a.realAxisDescription : "${a.negativeReal.length} isolated in range; ${a.globalPhaseCandidates} global nonzero real-axis candidates"}',
+          );
+          for (final p in [...a.gain, ...a.negativeReal]) {
+            lines.add(
+              '${p.kind.name}: ω≈${p.interval.omega.toStringAsPrecision(8)} rad/s; multiplicity ${p.multiplicity}; ${p.direction.label}${p.originalUndefined ? "; original undefined" : ""}. ${excerpt(p.interval.label, 150)}',
+            );
+          }
+          lines.add(
+            'Exact t=ω² root isolation; near-root frequency approximations, not certified margins.',
+          );
+        } on FormatException catch (e) {
+          lines.add('Crossover analysis unavailable: ${e.message}');
+        }
     } else if (experiment != null && experiment.isRouthStability) {
       final s = experiment.routhStability!, a = s.analysis;
       title = 'Routh–Hurwitz stability';

@@ -1,3 +1,6 @@
+import 'nyquist_criterion_study.dart';
+import 'frequency_response_study.dart';
+
 import 'dart:convert';
 
 import '../study/data_analysis/data_study.dart';
@@ -154,6 +157,34 @@ class StudyMetricSet {
       );
     }
     if (e.isFrequencyResponse) {
+      if (FrequencyResponseStudy.isCriterionRequest(e.source)) {
+        try {
+          final a = NyquistCriterionStudy(e.frequencyResponse!);
+          a.verify();
+          output(
+            'openRight',
+            'Reduced open-loop RHP roots P',
+            a.reducedOpen.right,
+          );
+          output(
+            'closedRight',
+            'Reduced characteristic RHP roots Z',
+            a.wellPosed ? a.reducedClosed?.right : null,
+          );
+          output('winding', 'Clockwise algebraic winding', a.clockwise);
+          output(
+            'originalRight',
+            'Original characteristic RHP roots',
+            a.wellPosed ? a.originalClosed?.right : null,
+          );
+          return finish(
+            ['nyquistCriterion'],
+            'Abstract unity negative feedback. Withheld winding is not zero; no internal stability inference.',
+          );
+        } on FormatException {
+          return null;
+        }
+      }
       final s = e.frequencyResponse!, r = s.at(s.probe);
       output(
         'db',

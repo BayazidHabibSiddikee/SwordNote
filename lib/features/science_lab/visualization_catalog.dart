@@ -25,6 +25,7 @@ import 'block_algebra_study.dart';
 import 'routh_stability_study.dart';
 import 'frequency_response_study.dart';
 import 'nyquist_study.dart';
+import 'nyquist_criterion_study.dart';
 import '../biology/enzyme_study.dart';
 
 enum VisualSubject {
@@ -609,6 +610,62 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      "control-criterion-stable",
+      VisualSubject.mathematics,
+      "Regular Nyquist criterion",
+      NyquistCriterionStudy.stableExample,
+      "Count P=0 and Z=0 for the reduced abstract loop.",
+      keywords: "control mathematics Nyquist criterion argument principle Routh roots contour",
+    ),
+    VisualModelEntry(
+      "control-criterion-unstable",
+      VisualSubject.mathematics,
+      "Positive clockwise winding",
+      NyquistCriterionStudy.unstableExample,
+      "Count one right-half-plane characteristic root.",
+      keywords: "control mathematics Nyquist criterion argument principle Routh roots contour",
+    ),
+    VisualModelEntry(
+      "control-criterion-stabilized",
+      VisualSubject.mathematics,
+      "Counterclockwise winding",
+      NyquistCriterionStudy.stabilizedExample,
+      "Compare one open-loop right-half-plane root against zero characteristic roots.",
+      keywords: "control mathematics Nyquist criterion argument principle Routh roots contour",
+    ),
+    VisualModelEntry(
+      "control-criterion-boundary",
+      VisualSubject.mathematics,
+      "Critical boundary root",
+      NyquistCriterionStudy.boundaryExample,
+      "Withhold ordinary winding at an imaginary-axis characteristic root.",
+      keywords: "control mathematics Nyquist criterion argument principle Routh roots contour",
+    ),
+    VisualModelEntry(
+      "control-criterion-axis-pole",
+      VisualSubject.mathematics,
+      "Open-loop pole on contour",
+      NyquistCriterionStudy.axisPoleExample,
+      "Distinguish a boundary pole from an off-axis characteristic root.",
+      keywords: "control mathematics Nyquist criterion argument principle Routh roots contour",
+    ),
+    VisualModelEntry(
+      "control-criterion-canceled",
+      VisualSubject.mathematics,
+      "Canceled original root",
+      NyquistCriterionStudy.canceledExample,
+      "Separate original and reduced root counts and internal-stability limits.",
+      keywords: "control mathematics Nyquist criterion argument principle Routh roots contour",
+    ),
+    VisualModelEntry(
+      "control-criterion-ill-posed",
+      VisualSubject.mathematics,
+      "Singular direct feedthrough",
+      NyquistCriterionStudy.illPosedExample,
+      "Detect leading cancellation at infinity.",
+      keywords: "control mathematics Nyquist criterion argument principle Routh roots contour",
     ),
     VisualModelEntry(
       "control-nyquist-semicircle",
