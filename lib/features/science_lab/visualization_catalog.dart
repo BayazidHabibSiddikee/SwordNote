@@ -29,6 +29,7 @@ import 'difference_equation_study.dart';
 import 'unit_circle_study.dart';
 import 'rc_sampling_study.dart';
 import 'joint_probability_study.dart';
+import 'logistic_training_study.dart';
 import 'ranking_curves_study.dart';
 import 'binary_classification_study.dart';
 import 'gradient_descent_study.dart';
@@ -624,6 +625,54 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      "ml-logistic-balanced",
+      VisualSubject.mathematics,
+      "First logistic gradient update",
+      LogisticTrainingStudy.balancedExample,
+      "Training scale sqrt(5/2), bias remains 0, weight=3/(8 sqrt(5/2)). Held-out logits are -0.45,0.45; both predicted labels correct at threshold 1/2.",
+      keywords: 'logistic regression sigmoid classifier cross entropy gradient machine learning training',
+    ),
+    VisualModelEntry(
+      "ml-logistic-shifted",
+      VisualSubject.mathematics,
+      "Shifted features in logistic training",
+      LogisticTrainingStudy.shiftedExample,
+      "Train-only origin subtraction preserves unit differences; the first four labels are 0,0,1,1, so ten updates learn positive weight.",
+      keywords: 'logistic regression sigmoid classifier cross entropy gradient machine learning training',
+    ),
+    VisualModelEntry(
+      "ml-logistic-imbalance",
+      VisualSubject.mathematics,
+      "Class imbalance and intercept",
+      LogisticTrainingStudy.imbalanceExample,
+      "At zero logits p=1/2. Mean error=1/4, so first bias=-1/8; class imbalance shifts the intercept.",
+      keywords: 'logistic regression sigmoid classifier cross entropy gradient machine learning training',
+    ),
+    VisualModelEntry(
+      "ml-logistic-zero",
+      VisualSubject.mathematics,
+      "Untrained sigmoid baseline",
+      LogisticTrainingStudy.zeroExample,
+      "Every p=1/2; equality predicts 1. Training accuracy 1/2, initial cross entropy ln 2.",
+      keywords: 'logistic regression sigmoid classifier cross entropy gradient machine learning training',
+    ),
+    VisualModelEntry(
+      "ml-logistic-single",
+      VisualSubject.mathematics,
+      "One held-out row",
+      LogisticTrainingStudy.singleExample,
+      "Standardized training values -1,1; weight=1/2, bias=0. Held-out logit 1, p≈0.731059, predicts 1; a single observation does not prove generalization.",
+      keywords: 'logistic regression sigmoid classifier cross entropy gradient machine learning training',
+    ),
+    VisualModelEntry(
+      "ml-logistic-contradictory",
+      VisualSubject.mathematics,
+      "Contradictory duplicate labels",
+      LogisticTrainingStudy.contradictoryExample,
+      "At zero logits the feature and bias gradients cancel. Training loss stays ln 2; same feature cannot distinguish conflicting labels.",
+      keywords: 'logistic regression sigmoid classifier cross entropy gradient machine learning training',
     ),
     VisualModelEntry(
       "ml-ranking-mixed",

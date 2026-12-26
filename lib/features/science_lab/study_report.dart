@@ -174,6 +174,19 @@ class StudyReport {
         } on FormatException catch (e) {
           lines.add('Crossover analysis unavailable: ${e.message}');
         }
+    } else if (experiment != null && experiment.isLogisticTraining) {
+      final s = experiment.logisticTraining!;
+      title = 'Logistic regression training';
+      source = briefExact(experiment.source, 800);
+      lines.addAll([
+        briefExact(s.request, 1000),
+        s.summary,
+        'Training-only scaling: origin ${s.origin}; offset ${s.offset}; scale ${s.scale}',
+        'Gradient updates: ${s.steps}; weight ≈ ${s.weight}; bias ≈ ${s.bias}; initial loss ≈ ${s.lossHistory.first}',
+        'Training cross-entropy ≈ ${s.training.loss}; accuracy ${s.training.accuracy}; TP/TN/FP/FN: ${s.training.tp}/${s.training.tn}/${s.training.fp}/${s.training.fn}',
+        'Held-out cross-entropy ≈ ${s.holdout.loss}; accuracy ${s.holdout.accuracy}; TP/TN/FP/FN: ${s.holdout.tp}/${s.holdout.tn}/${s.holdout.fp}/${s.holdout.fn}',
+        'Threshold ${s.threshold}; training prefix only, floating-point logit calculations. No calibration or unseen-data guarantee.',
+      ]);
     } else if (experiment != null && experiment.isRankingCurves) {
       final s = experiment.rankingCurves!;
       title = 'ROC and precision–recall';

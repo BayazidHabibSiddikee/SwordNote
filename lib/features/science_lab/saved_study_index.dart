@@ -165,6 +165,15 @@ class SavedStudyEntry {
               extra: s.request,
             );
           }
+          if (e.isLogisticTraining) {
+            final s = e.logisticTraining!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Logistic regression training',
+              s.summary,
+              extra: s.request,
+            );
+          }
           if (e.isRankingCurves) {
             final s = e.rankingCurves!;
             return exp(

@@ -27,6 +27,7 @@ import 'difference_equation_screen.dart';
 import 'unit_circle_screen.dart';
 import 'rc_sampling_screen.dart';
 import 'joint_probability_screen.dart';
+import 'logistic_training_screen.dart';
 import 'ranking_curves_screen.dart';
 import 'binary_classification_screen.dart';
 import 'gradient_descent_screen.dart';
@@ -194,7 +195,13 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   Future<void> _openExperiment(ExperimentSnapshot snapshot) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => snapshot.isRankingCurves
+        builder: (_) => snapshot.isLogisticTraining
+            ? LogisticTrainingScreen(
+                source: snapshot.source,
+                initial: snapshot.logisticTraining!,
+                onSave: widget.saveExperiment,
+              )
+            : snapshot.isRankingCurves
             ? RankingCurvesScreen(
                 source: snapshot.source,
                 initial: snapshot.rankingCurves!,

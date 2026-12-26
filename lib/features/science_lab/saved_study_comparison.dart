@@ -263,6 +263,31 @@ class StudyMetricSet {
         'Same exact angular frequency. Principal phase differences may wrap; undefined and infinite values are not finite comparison metrics.',
       );
     }
+    if (e.isLogisticTraining) {
+      final s = e.logisticTraining!;
+      output('trainLoss', 'Training cross entropy', s.training.loss);
+      output('holdoutLoss', 'Held-out cross entropy', s.holdout.loss);
+      output(
+        'trainAcc',
+        'Training accuracy',
+        probabilityNumber(s.training.accuracy),
+      );
+      output(
+        'holdoutAcc',
+        'Held-out accuracy',
+        probabilityNumber(s.holdout.accuracy),
+      );
+      return finish(
+        [
+          'logisticTraining',
+          s.x.join(","),
+          s.actual.join(","),
+          s.trainingCount.toString(),
+          s.threshold.toString(),
+        ],
+        'Same exact features, labels, split and threshold; rate and update count may differ. Floating-point learning metrics.',
+      );
+    }
     if (e.isRankingCurves) {
       final s = e.rankingCurves!;
       output(

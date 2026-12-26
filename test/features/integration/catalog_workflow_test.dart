@@ -47,6 +47,7 @@ import 'package:swordnote/features/science_lab/difference_equation_screen.dart';
 import 'package:swordnote/features/science_lab/unit_circle_screen.dart';
 import 'package:swordnote/features/science_lab/rc_sampling_screen.dart';
 import 'package:swordnote/features/science_lab/joint_probability_screen.dart';
+import 'package:swordnote/features/science_lab/logistic_training_screen.dart';
 import 'package:swordnote/features/science_lab/ranking_curves_screen.dart';
 import 'package:swordnote/features/science_lab/binary_classification_screen.dart';
 import 'package:swordnote/features/science_lab/gradient_descent_screen.dart';
@@ -111,6 +112,12 @@ Type expectedScreen(String id) => switch (id) {
   'vector-high-dimensional' => VectorStudyScreen,
   'vector-span' || 'vector-dependent' => VectorSpanScreen,
   'matrix-product' || 'matrix-transform' => MatrixStudyScreen,
+  "ml-logistic-balanced" ||
+  "ml-logistic-shifted" ||
+  "ml-logistic-imbalance" ||
+  "ml-logistic-zero" ||
+  "ml-logistic-single" ||
+  "ml-logistic-contradictory" => LogisticTrainingScreen,
   "ml-ranking-mixed" ||
   "ml-ranking-tie" ||
   "ml-ranking-allTie" ||
@@ -399,6 +406,7 @@ void main() {
     'control-nyquist-critical',
     'control-criterion-canceled',
     'control-resonance-notch',
+    'ml-logistic-balanced',
     'ml-ranking-tie',
     'ml-classification-mixed',
     'math-gradient-anisotropic',
