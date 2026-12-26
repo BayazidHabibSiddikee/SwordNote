@@ -135,12 +135,16 @@ class FrequencyBreaks {
 class FrequencyPoint {
   const FrequencyPoint({
     required this.omega,
+    required this.frequency,
+    required this.poleBreakBefore,
     required this.response,
     required this.originalDefined,
     required this.breakBefore,
     this.unwrappedPhase,
   });
   final double omega;
+  final SpanFraction frequency;
+  final bool poleBreakBefore;
   final ComplexFraction? response;
   final bool originalDefined, breakBefore;
   final double? unwrappedPhase;
@@ -202,12 +206,14 @@ class FrequencyResponseStudy {
   static const cancelExample =
       'Bode: [1,0,1] / [1,0,1]; min=0.01; max=100; probe=1';
   static bool looksLikeRequest(String s) =>
-      RegExp(r'^\s*bode\s*:', caseSensitive: false).hasMatch(s);
+      RegExp(r'^\s*(?:bode|nyquist)\s*:', caseSensitive: false).hasMatch(s);
+  static bool isNyquistRequest(String s) =>
+      RegExp(r'^\s*nyquist\s*:', caseSensitive: false).hasMatch(s);
   static FrequencyResponseStudy parse(String s) {
     if (s.length > maxSourceLength)
       throw const FormatException('Bode request too long.');
     final m = RegExp(
-      r'^\s*bode\s*:\s*\[([^\[\]]+)\]\s*/\s*\[([^\[\]]+)\]\s*;\s*min\s*=\s*([^;]+);\s*max\s*=\s*([^;]+);\s*probe\s*=\s*([^;]+)\s*$',
+      r'^\s*(?:bode|nyquist)\s*:\s*\[([^\[\]]+)\]\s*/\s*\[([^\[\]]+)\]\s*;\s*min\s*=\s*([^;]+);\s*max\s*=\s*([^;]+);\s*probe\s*=\s*([^;]+)\s*$',
       caseSensitive: false,
     ).firstMatch(s);
     if (m == null)
@@ -268,10 +274,12 @@ class FrequencyResponseStudy {
           ? maximum
           : SpanFraction.decimal(math.exp(lo + (hi - lo) * i / 120));
       final response = at(w);
+      final poleBreak = prior != null && _poles.intersects(prior, w);
       final broken =
-          prior != null &&
-          (_poles.intersects(prior, w) ||
-              (!reducedNumerator.isZero && _zeros.intersects(prior, w)));
+          poleBreak ||
+          (prior != null &&
+              !reducedNumerator.isZero &&
+              _zeros.intersects(prior, w));
       var phase = response?.phaseDegrees;
       if (broken || phase == null) previousPhase = null;
       if (phase != null && previousPhase != null) {
@@ -283,6 +291,8 @@ class FrequencyResponseStudy {
       result.add(
         FrequencyPoint(
           omega: number(w),
+          frequency: w,
+          poleBreakBefore: poleBreak,
           response: response,
           originalDefined: originalDefinedAt(w),
           breakBefore: broken,

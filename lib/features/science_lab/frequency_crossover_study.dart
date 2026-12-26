@@ -326,3 +326,57 @@ class CrossoverAnalysis {
     );
   }
 }
+
+/// Exact reduced H(jω)=-1, independent of near-root phase/gain estimates.
+class CriticalFrequencyPoint {
+  const CriticalFrequencyPoint(this.interval, this.originalUndefined);
+  final CrossoverInterval interval;
+  final bool originalUndefined;
+}
+
+class CriticalFrequencyAnalysis {
+  CriticalFrequencyAnalysis._(
+    this.everywhere,
+    this.globalCount,
+    this.points,
+    this.dcHit,
+  );
+  final bool everywhere;
+  final int? globalCount;
+  final List<CriticalFrequencyPoint> points;
+  final bool dcHit;
+  factory CriticalFrequencyAnalysis.compute(FrequencyResponseStudy s) {
+    final sum = s.reducedNumerator + s.reducedDenominator;
+    final dc = s.at(SpanFraction.zero);
+    final dcHit =
+        dc != null &&
+        dc.real == SpanFraction.zero - SpanFraction.one &&
+        dc.imaginary.isZero;
+    if (sum.isZero)
+      return CriticalFrequencyAnalysis._(true, null, const [], dcHit);
+    final parts = _parts(sum);
+    final equation = BlockPolynomial.gcd(parts.even, parts.odd);
+    final roots = _Sturm(equation);
+    final original = _parts(s.denominator);
+    final shared = _Sturm(
+      BlockPolynomial.gcd(
+        roots.polynomial,
+        BlockPolynomial.gcd(original.even, original.odd),
+      ),
+    );
+    final intervals = roots.isolate(
+      s.minimum * s.minimum,
+      s.maximum * s.maximum,
+    );
+    return CriticalFrequencyAnalysis._(
+      false,
+      roots.positiveCount,
+      List.unmodifiable(
+        intervals.map(
+          (i) => CriticalFrequencyPoint(i, shared.closed(i.lower, i.upper) > 0),
+        ),
+      ),
+      dcHit,
+    );
+  }
+}

@@ -10,6 +10,9 @@ import 'saved_study_comparison.dart';
 import 'vector_study.dart';
 import 'matrix_elimination.dart';
 import 'frequency_crossover_study.dart';
+import 'frequency_response_study.dart';
+import 'nyquist_study.dart';
+import 'vector_span_study.dart';
 
 /// A static, reproducible reading of a validated saved visualization.
 class StudyReport {
@@ -36,7 +39,10 @@ class StudyReport {
       String excerpt(String x, int n) => x.length <= n
           ? x
           : '${x.substring(0, n)}… [excerpt; full inputs in saved study]';
-      title = 'Bode frequency response';
+      final nyquist = FrequencyResponseStudy.isNyquistRequest(
+        experiment.source,
+      );
+      title = nyquist ? 'Nyquist complex response' : 'Bode frequency response';
       source = excerpt(experiment.source, 800);
       lines.addAll([
         s.summary,
@@ -49,6 +55,31 @@ class StudyReport {
         'Computed log samples: ${s.samples.length}; pole/zero gap intervals: ${s.samples.where((p) => p.breakBefore).length}',
         'Sampled curves alone do not establish crossover counts, margins or internal stability.',
       ]);
+      if (nyquist) {
+        final n = NyquistStudy(s);
+        final dc = n.dc;
+        lines.add(
+          'DC real: ${excerpt(dc?.real.toString() ?? "undefined", 150)}, imaginary: ${excerpt(dc?.imaginary.toString() ?? "undefined", 150)}; original defined: ${s.originalDefinedAt(SpanFraction.zero)}',
+        );
+        lines.add(
+          'High-frequency limit: ${excerpt(n.infinity.toString(), 150)} + j0.',
+        );
+        try {
+          final a = n.critical;
+          lines.add(
+            'Exact −1: ${a.everywhere ? "reduced continuum" : "${a.points.length} positive hits in range, ${a.globalCount} globally"}; DC hit: ${a.dcHit}',
+          );
+          for (final p in a.points)
+            lines.add(
+              'ω≈${p.interval.omega.toStringAsPrecision(8)} rad/s; ${excerpt(p.interval.label, 100)}${p.originalUndefined ? "; original undefined" : ""}',
+            );
+        } on FormatException catch (e) {
+          lines.add('Critical point analysis unavailable: ${e.message}');
+        }
+        lines.add(
+          'Both conjugate frequency branches; no sampled winding or encirclement verdict.',
+        );
+      }
       try {
         final a = CrossoverAnalysis.compute(s);
         lines.add(

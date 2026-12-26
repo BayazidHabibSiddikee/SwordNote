@@ -22,6 +22,8 @@ import 'step_performance_screen.dart';
 import 'block_algebra_screen.dart';
 import 'routh_stability_screen.dart';
 import 'frequency_response_screen.dart';
+import 'frequency_response_study.dart';
+import 'nyquist_screen.dart';
 import 'chemistry_snapshot.dart';
 import 'experiment_snapshot.dart';
 import 'spring_oscillator_screen.dart';
@@ -177,11 +179,17 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => snapshot.isFrequencyResponse
-            ? FrequencyResponseScreen(
-                source: snapshot.source,
-                initial: snapshot.frequencyResponse!,
-                onSave: widget.saveExperiment,
-              )
+            ? (FrequencyResponseStudy.isNyquistRequest(snapshot.source)
+                  ? NyquistScreen(
+                      source: snapshot.source,
+                      initial: snapshot.frequencyResponse!,
+                      onSave: widget.saveExperiment,
+                    )
+                  : FrequencyResponseScreen(
+                      source: snapshot.source,
+                      initial: snapshot.frequencyResponse!,
+                      onSave: widget.saveExperiment,
+                    ))
             : snapshot.isRouthStability
             ? RouthStabilityScreen(
                 source: snapshot.source,

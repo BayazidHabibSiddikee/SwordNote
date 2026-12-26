@@ -48,6 +48,7 @@ import 'routh_stability_study.dart';
 import 'frequency_response_study.dart';
 import 'routh_stability_screen.dart';
 import 'frequency_response_screen.dart';
+import 'nyquist_screen.dart';
 import 'vector_study_screen.dart';
 import 'vector_snapshot.dart';
 import 'concentration_study.dart';
@@ -1052,7 +1053,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       return;
     }
     final frequency=_frequency;
-    if(frequency!=null){final source=_text.text;FocusScope.of(context).unfocus();Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>FrequencyResponseScreen(source:source,initial:frequency,onSave:widget.onSaveExperiment)));return;}
+    if(frequency!=null){final source=_text.text;FocusScope.of(context).unfocus();Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>FrequencyResponseStudy.isNyquistRequest(source)?NyquistScreen(source:source,initial:frequency,onSave:widget.onSaveExperiment):FrequencyResponseScreen(source:source,initial:frequency,onSave:widget.onSaveExperiment)));return;}
     final routhStability=_routhStability;
     if(routhStability!=null){final source=_text.text;FocusScope.of(context).unfocus();Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>RouthStabilityScreen(source:source,initial:routhStability,onSave:widget.onSaveExperiment)));return;}
     final blockAlgebra=_blockAlgebra;
@@ -1417,7 +1418,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       : _vector != null
                                       ? '${_vector!.dimensions}-dimensional vector study'
                                       : _frequency != null
-                                      ? _frequency!.summary
+                                      ? (FrequencyResponseStudy.isNyquistRequest(_text.text) ? "Nyquist complex-plane frequency response" : _frequency!.summary)
                                       : _routhStability != null
                                       ? _routhStability!.summary
                                       : _blockAlgebra != null
@@ -1482,7 +1483,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       : _vector != null
                                       ? 'Local vector arithmetic, projections, magnitude, products, angles and component plots.'
                                       : _frequency != null
-                                      ? 'Exact complex probe and logarithmic gain and phase plots.'
+                                      ? (FrequencyResponseStudy.isNyquistRequest(_text.text) ? 'Complex-plane conjugate branches and exact probe.' : 'Exact complex probe and logarithmic gain and phase plots.')
                                       : _routhStability != null
                                       ? 'Exact Routh array and root counts, including special cases.'
                                       : _blockAlgebra != null

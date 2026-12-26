@@ -1,3 +1,5 @@
+import 'frequency_response_study.dart';
+
 import 'dart:convert';
 
 import '../canvas/domain/note_library.dart';
@@ -150,7 +152,9 @@ class SavedStudyEntry {
             final s = e.frequencyResponse!;
             return exp(
               SavedStudySubject.mathematics,
-              'Bode frequency response',
+              FrequencyResponseStudy.isNyquistRequest(e.source)
+                  ? 'Nyquist complex response'
+                  : 'Bode frequency response',
               s.summary,
               extra: s.request,
             );

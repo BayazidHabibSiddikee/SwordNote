@@ -24,6 +24,7 @@ import 'step_performance_study.dart';
 import 'block_algebra_study.dart';
 import 'routh_stability_study.dart';
 import 'frequency_response_study.dart';
+import 'nyquist_study.dart';
 import '../biology/enzyme_study.dart';
 
 enum VisualSubject {
@@ -608,6 +609,46 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      "control-nyquist-semicircle",
+      VisualSubject.mathematics,
+      "First-order Nyquist semicircle",
+      NyquistStudy.semicircleExample,
+      "Explore conjugate semicircles, exact probe and limits.",
+      keywords: "control systems Nyquist complex plane frequency response",
+    ),
+    VisualModelEntry(
+      "control-nyquist-integrator",
+      VisualSubject.mathematics,
+      "Integrator imaginary-axis locus",
+      NyquistStudy.integratorExample,
+      "Two imaginary-axis branches with a pole at DC.",
+      keywords: "control systems Nyquist complex plane frequency response",
+    ),
+    VisualModelEntry(
+      "control-nyquist-critical",
+      VisualSubject.mathematics,
+      "Exact critical-point hit",
+      NyquistStudy.criticalExample,
+      "Locate the exact \u22121 point independently of sampled estimates.",
+      keywords: "control systems Nyquist complex plane frequency response",
+    ),
+    VisualModelEntry(
+      "control-nyquist-pole",
+      VisualSubject.mathematics,
+      "Imaginary-axis pole gap",
+      NyquistStudy.poleExample,
+      "Keep frequency branches broken across an unsampled pole.",
+      keywords: "control systems Nyquist complex plane frequency response",
+    ),
+    VisualModelEntry(
+      "control-nyquist-cancel",
+      VisualSubject.mathematics,
+      "Constant reduced critical response",
+      NyquistStudy.cancelExample,
+      "Original singularity and reduced \u22121 continuation.",
+      keywords: "control systems Nyquist complex plane frequency response",
     ),
     VisualModelEntry(
       "control-crossover-none",
