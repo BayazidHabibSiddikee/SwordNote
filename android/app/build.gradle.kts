@@ -3,6 +3,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// A separate debug identity lets the owner test without uninstalling an
+// earlier debug-signed APK or losing its local notebook database.
+val swordnoteStartupDiagnostic = providers.gradleProperty("swordnoteStartupDiagnostic")
+    .map { it == "true" }.orElse(false)
+
 android {
     namespace = "com.swordnote.swordnote"
     compileSdk = flutter.compileSdkVersion
@@ -61,8 +66,8 @@ android {
         debug {
             isMinifyEnabled = false
             isDebuggable = true
-            applicationIdSuffix = ".debug"
-            resValue("string", "app_name", "SwordNote Dev")
+            applicationIdSuffix = if (swordnoteStartupDiagnostic.get()) ".startupcheck" else ".debug"
+            resValue("string", "app_name", if (swordnoteStartupDiagnostic.get()) "SwordNote Startup Test" else "SwordNote Dev")
             versionNameSuffix = "-debug"
             ndk {
                 abiFilters.add("arm64-v8a")

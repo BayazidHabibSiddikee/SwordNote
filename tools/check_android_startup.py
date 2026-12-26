@@ -10,10 +10,10 @@ import xml.etree.ElementTree as ET
 import uuid
 
 PACKAGE = "com.swordnote.swordnote.debug"
-ACTIVITY = f"{PACKAGE}/com.swordnote.swordnote.MainActivity"
+DIAGNOSTIC_PACKAGE = "com.swordnote.swordnote.startupcheck"
 
 
-def classify_hierarchy(xml):
+def classify_hierarchy(xml, package=PACKAGE):
     """A logo, spinner, or retry page is never a passing launch."""
     try:
         root = ET.fromstring(xml)
@@ -22,7 +22,7 @@ def classify_hierarchy(xml):
     labels = " ".join(
         node.get("text", "") + " " + node.get("content-desc", "")
         for node in root.iter("node")
-        if node.get("package") == PACKAGE
+        if node.get("package") == package
         and node.get("visible-to-user", "true") != "false"
     ).casefold()
     if "could not open local settings" in labels and "retry startup" in labels:
@@ -57,8 +57,9 @@ def select_device(serial):
     return available[0]
 
 
-def run_gate(serial, timeout_seconds):
-    adb(serial, "shell", "am", "start", "-W", "-n", ACTIVITY, timeout=40)
+def run_gate(serial, timeout_seconds, package=PACKAGE):
+    activity = f"{package}/com.swordnote.swordnote.MainActivity"
+    adb(serial, "shell", "am", "start", "-W", "-n", activity, timeout=40)
     # Unique temporary file, removed even if the check errors. Do not retain
     # or print UI contents (they can include student notebook titles).
     path = f"/data/local/tmp/swordnote-startup-{uuid.uuid4().hex}.xml"
@@ -68,7 +69,7 @@ def run_gate(serial, timeout_seconds):
         while time.monotonic() < end:
             try:
                 adb(serial, "shell", "uiautomator", "dump", path, timeout=15)
-                state = classify_hierarchy(adb(serial, "exec-out", "cat", path))
+                state = classify_hierarchy(adb(serial, "exec-out", "cat", path), package)
             except (subprocess.SubprocessError, OSError):
                 state = "unavailable"
             if state in {"onboarding", "home", "settings_error"}:
@@ -84,13 +85,14 @@ def run_gate(serial, timeout_seconds):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--diagnostic", action="store_true", help="launch the separate SwordNote Startup Test app")
     parser.add_argument("--serial", help="ADB serial when more than one device is connected")
     parser.add_argument("--timeout", type=int, default=45, choices=range(10, 121),
                         metavar="10–120")
     args = parser.parse_args()
     try:
         serial = select_device(args.serial)
-        result = run_gate(serial, args.timeout)
+        result = run_gate(serial, args.timeout, DIAGNOSTIC_PACKAGE if args.diagnostic else PACKAGE)
     except (subprocess.SubprocessError, OSError, RuntimeError):
         print("FAIL: ADB device or startup observation unavailable. No app data was cleared.")
         return 2

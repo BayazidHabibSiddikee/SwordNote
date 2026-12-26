@@ -2,7 +2,7 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
-from check_android_startup import PACKAGE, classify_hierarchy
+from check_android_startup import PACKAGE, DIAGNOSTIC_PACKAGE, classify_hierarchy
 
 
 def hierarchy(*labels, package=PACKAGE, visible="true"):
@@ -19,6 +19,11 @@ class AndroidStartupGateTest(unittest.TestCase):
         self.assertEqual(classify_hierarchy(hierarchy("SwordNote")), "not_ready")
         self.assertEqual(classify_hierarchy(hierarchy("New Note", "Home", package="other.app")), "not_ready")
         self.assertEqual(classify_hierarchy(hierarchy("New Note", "Home", visible="false")), "not_ready")
+
+    def test_diagnostic_identity_is_distinct(self):
+        content = hierarchy("New Note", "Home", package=DIAGNOSTIC_PACKAGE)
+        self.assertEqual(classify_hierarchy(content), "not_ready")
+        self.assertEqual(classify_hierarchy(content, DIAGNOSTIC_PACKAGE), "home")
 
     def test_loading_and_recovery_fail_not_pass(self):
         self.assertEqual(classify_hierarchy(hierarchy("Opening SwordNote", "Preparing your private study workspace.")), "starting")
