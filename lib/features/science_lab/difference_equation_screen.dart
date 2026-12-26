@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'difference_equation_study.dart';
+import 'unit_circle_study.dart';
+import 'unit_circle_screen.dart';
+import 'vector_span_study.dart';
 import 'z_transform_study.dart' show zNumber;
 import 'experiment_snapshot.dart';
 import 'experiment_save_action.dart';
@@ -111,6 +114,30 @@ class _DifferenceState extends State<DifferenceEquationScreen> {
             Text(s.summary),
             SelectableText(s.equation),
             SelectableText('Characteristic polynomial: ${s.characteristic}'),
+            OutlinedButton(
+              key: const ValueKey('difference-unit-circle'),
+              onPressed: () {
+                try {
+                  final u = UnitCircleStudy([
+                    SpanFraction.one,
+                    ...s.a.map((v) => SpanFraction.zero - v),
+                  ]);
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => UnitCircleScreen(
+                        source: u.request,
+                        initial: u,
+                        onSave: widget.onSave,
+                      ),
+                    ),
+                  );
+                } on FormatException catch (e) {
+                  setState(() => _error = e.message);
+                }
+              },
+              child: const Text('Classify characteristic roots'),
+            ),
+
             Slider(
               key: const ValueKey('difference-slider'),
               value: s.index.toDouble(),

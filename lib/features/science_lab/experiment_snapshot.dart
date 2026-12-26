@@ -34,6 +34,7 @@ import 'root_locus_study.dart';
 import 'locus_geometry_study.dart';
 import 'z_transform_study.dart';
 import 'difference_equation_study.dart';
+import 'unit_circle_study.dart';
 import 'routh_stability_study.dart';
 import 'frequency_response_study.dart';
 import 'nyquist_criterion_study.dart';
@@ -76,6 +77,7 @@ class ExperimentSnapshot {
     this.locusGeometry,
     this.zTransform,
     this.differenceEquation,
+    this.unitCircle,
     this.routhStability,
     this.probe,
     this.gasAxis,
@@ -126,6 +128,7 @@ class ExperimentSnapshot {
   final LocusGeometryStudy? locusGeometry;
   final ZTransformStudy? zTransform;
   final DifferenceEquationStudy? differenceEquation;
+  final UnitCircleStudy? unitCircle;
   final RouthStabilityStudy? routhStability;
   final double? probe;
   final GasAxis? gasAxis;
@@ -161,6 +164,7 @@ class ExperimentSnapshot {
   bool get isStepPerformance => stepPerformance != null;
   bool get isBlockAlgebra => blockAlgebra != null;
   bool get isFrequencyResponse => frequencyResponse != null;
+  bool get isUnitCircle => unitCircle != null;
   bool get isDifferenceEquation => differenceEquation != null;
   bool get isZTransform => zTransform != null;
   bool get isLocusGeometry => locusGeometry != null;
@@ -175,6 +179,13 @@ class ExperimentSnapshot {
     required FrequencyResponseStudy study,
   }) => ExperimentSnapshot.decode(
     ExperimentSnapshot._(source: source, frequencyResponse: study).encode(),
+  );
+
+  factory ExperimentSnapshot.unitCircle({
+    required String source,
+    required UnitCircleStudy study,
+  }) => ExperimentSnapshot.decode(
+    ExperimentSnapshot._(source: source, unitCircle: study).encode(),
   );
 
   factory ExperimentSnapshot.differenceEquation({
@@ -436,7 +447,9 @@ class ExperimentSnapshot {
   String encode() => jsonEncode({
     'version': 1,
     'kind': 'experiment',
-    'worksheet': isDifferenceEquation
+    'worksheet': isUnitCircle
+        ? 'unitCircle'
+        : isDifferenceEquation
         ? 'differenceEquation'
         : isZTransform
         ? 'zTransform'
@@ -504,7 +517,9 @@ class ExperimentSnapshot {
         ? 'binomial'
         : 'data',
     'source': source,
-    if (isDifferenceEquation) ...{
+    if (isUnitCircle) ...{
+      'unitCircle': unitCircle!.request,
+    } else if (isDifferenceEquation) ...{
       'differenceEquation': differenceEquation!.request,
     } else if (isZTransform) ...{
       'zTransform': zTransform!.request,
@@ -684,6 +699,7 @@ class ExperimentSnapshot {
         worksheet != 'stepPerformance' &&
         worksheet != 'blockAlgebra' &&
         worksheet != 'frequencyResponse' &&
+        worksheet != 'unitCircle' &&
         worksheet != 'differenceEquation' &&
         worksheet != 'zTransform' &&
         worksheet != 'locusGeometry' &&
@@ -695,7 +711,9 @@ class ExperimentSnapshot {
       'kind',
       'worksheet',
       'source',
-      if (worksheet == 'differenceEquation') ...{
+      if (worksheet == 'unitCircle') ...{
+        'unitCircle',
+      } else if (worksheet == 'differenceEquation') ...{
         'differenceEquation',
       } else if (worksheet == 'zTransform') ...{
         'zTransform',
@@ -838,7 +856,9 @@ class ExperimentSnapshot {
     if (source is! String) invalid();
     final csv = worksheet == 'data' && data.containsKey('csvHeader');
     if (source.length >
-        (worksheet == 'differenceEquation'
+        (worksheet == 'unitCircle'
+            ? UnitCircleStudy.maxSourceLength
+            : worksheet == 'differenceEquation'
             ? DifferenceEquationStudy.maxSourceLength
             : worksheet == 'zTransform'
             ? ZTransformStudy.maxSourceLength
@@ -877,6 +897,14 @@ class ExperimentSnapshot {
       return v;
     }
 
+    if (worksheet == 'unitCircle') {
+      UnitCircleStudy.parse(source);
+      final raw = data['unitCircle'];
+      if (raw is! String) invalid();
+      final study = UnitCircleStudy.parse(raw);
+      if (study.request != raw) invalid();
+      return ExperimentSnapshot._(source: source, unitCircle: study);
+    }
     if (worksheet == 'differenceEquation') {
       DifferenceEquationStudy.parse(source);
       final raw = data['differenceEquation'];

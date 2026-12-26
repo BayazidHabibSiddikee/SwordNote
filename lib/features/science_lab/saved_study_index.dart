@@ -165,6 +165,15 @@ class SavedStudyEntry {
               extra: s.request,
             );
           }
+          if (e.isUnitCircle) {
+            final s = e.unitCircle!;
+            return exp(
+              SavedStudySubject.mathematics,
+              'Unit-circle stability',
+              s.summary,
+              extra: s.request,
+            );
+          }
           if (e.isDifferenceEquation) {
             final s = e.differenceEquation!;
             return exp(

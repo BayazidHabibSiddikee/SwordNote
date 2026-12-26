@@ -262,6 +262,16 @@ class StudyMetricSet {
         'Same exact angular frequency. Principal phase differences may wrap; undefined and infinite values are not finite comparison metrics.',
       );
     }
+    if (e.isUnitCircle) {
+      final s = e.unitCircle!, c = s.counts;
+      output('inside', 'Inside unit disk', c.inside);
+      output('on', 'On unit circle', c.boundary);
+      output('outside', 'Outside unit disk', c.outside);
+      return finish(
+        ['unitCircle', s.degree],
+        'Same polynomial degree; counts include multiplicity, not equality of root locations.',
+      );
+    }
     if (e.isDifferenceEquation) {
       final s = e.differenceEquation!, p = s.selected;
       double? finite(double v) => v.isFinite ? v : null;

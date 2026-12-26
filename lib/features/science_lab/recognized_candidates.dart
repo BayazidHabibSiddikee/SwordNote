@@ -16,6 +16,7 @@ import 'root_locus_study.dart';
 import 'locus_geometry_study.dart';
 import 'z_transform_study.dart';
 import 'difference_equation_study.dart';
+import 'unit_circle_study.dart';
 import 'routh_stability_study.dart';
 import 'frequency_response_study.dart';
 import 'unit_conversion.dart';
@@ -53,6 +54,7 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
     final performance = StepPerformanceStudy.looksLikeRequest(line);
     final block = BlockAlgebraStudy.looksLikeRequest(line);
     final frequency = FrequencyResponseStudy.looksLikeRequest(line);
+    final unitCircle = UnitCircleStudy.looksLikeRequest(line);
     final diffEq = DifferenceEquationStudy.looksLikeRequest(line);
     final zStudy = ZTransformStudy.looksLikeRequest(line);
     final geometryLocus = LocusGeometryStudy.looksLikeRequest(line);
@@ -60,7 +62,9 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
     final routh = RouthStabilityStudy.looksLikeRequest(line);
     if (line.isEmpty ||
         line.length >
-            (diffEq
+            (unitCircle
+                ? UnitCircleStudy.maxSourceLength
+                : diffEq
                 ? DifferenceEquationStudy.maxSourceLength
                 : zStudy
                 ? ZTransformStudy.maxSourceLength
@@ -99,6 +103,7 @@ List<RecognizedCandidate> recognizedCandidates(String noteText) {
         transfer ||
         performance ||
         block ||
+        unitCircle ||
         diffEq ||
         zStudy ||
         geometryLocus ||

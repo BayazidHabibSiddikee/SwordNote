@@ -173,6 +173,21 @@ class StudyReport {
         } on FormatException catch (e) {
           lines.add('Crossover analysis unavailable: ${e.message}');
         }
+    } else if (experiment != null && experiment.isUnitCircle) {
+      final s = experiment.unitCircle!, c = s.counts;
+      title = 'Unit-circle stability';
+      source = briefExact(experiment.source, 800);
+      lines.addAll([
+        s.request,
+        s.expression,
+        c.classification,
+        'Inside: ${c.inside}; on: ${c.boundary}; outside: ${c.outside}',
+        'At -1: ${c.minusOne}; +1: ${c.plusOne}; 0: ${c.zero}',
+        'Mapped F(s): ${briefExact(s.mapped.text, 1000)}',
+        for (final row in s.rows)
+          'Degree ${row.degree}: |${briefExact(row.constant.toString(), 100)}| ${row.passes ? "<" : "≥"} |${row.lead}|; ${row.passes ? "pass" : "strict test fails"}',
+        'Exact projected Routh and independent strict Schur agree; root counts, not approximate locations.',
+      ]);
     } else if (experiment != null && experiment.isDifferenceEquation) {
       final s = experiment.differenceEquation!, p = s.selected;
       title = 'Difference equations';

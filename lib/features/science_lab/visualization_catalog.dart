@@ -26,6 +26,7 @@ import 'root_locus_study.dart';
 import 'locus_geometry_study.dart';
 import 'z_transform_study.dart';
 import 'difference_equation_study.dart';
+import 'unit_circle_study.dart';
 import 'routh_stability_study.dart';
 import 'frequency_response_study.dart';
 import 'nyquist_study.dart';
@@ -615,6 +616,60 @@ class VisualizationCatalog {
       'Vectors (1,2,3,4,5,6) dot (6,5,4,3,2,1)',
       'Explore all coordinates, cosine similarity and selected projections for ML features or weights.',
       keywords: 'machine learning high dimensions vector dot cosine embeddings',
+    ),
+    VisualModelEntry(
+      "control-schur-stable",
+      VisualSubject.mathematics,
+      "Strict Schur quadratic",
+      UnitCircleStudy.stableExample,
+      "The roots are 1/2 and 1/4; both are strictly inside. The exact Schur recursion passes.",
+      keywords:
+          "unit circle Schur polynomial discrete root counts projective Routh",
+    ),
+    VisualModelEntry(
+      "control-schur-outside",
+      VisualSubject.mathematics,
+      "Reciprocal pair and strict-test equality",
+      UnitCircleStudy.outsideExample,
+      "Roots are 2 and 1/2. One outside and one inside, no circle roots. Equality only fails the strict test; exact mapping gives the counts.",
+      keywords:
+          "unit circle Schur polynomial discrete root counts projective Routh",
+    ),
+    VisualModelEntry(
+      "control-schur-conjugate",
+      VisualSubject.mathematics,
+      "Conjugate unit-circle pair",
+      UnitCircleStudy.conjugateExample,
+      "Roots ±i both lie on the circle. The mapped polynomial is 2(s²+1), with two imaginary-axis roots.",
+      keywords:
+          "unit circle Schur polynomial discrete root counts projective Routh",
+    ),
+    VisualModelEntry(
+      "control-schur-repeated",
+      VisualSubject.mathematics,
+      "Root at projective exception −1",
+      UnitCircleStudy.repeatedExample,
+      "Three circle roots by multiplicity; two at −1 are removed before mapping, and z=1 maps to s=0.",
+      keywords:
+          "unit circle Schur polynomial discrete root counts projective Routh",
+    ),
+    VisualModelEntry(
+      "control-schur-mixed",
+      VisualSubject.mathematics,
+      "Mixed interior and boundary roots",
+      UnitCircleStudy.mixedExample,
+      "One inside at 1/2, two on at ±1. Strict Schur fails, but neither root count implies an exterior root.",
+      keywords:
+          "unit circle Schur polynomial discrete root counts projective Routh",
+    ),
+    VisualModelEntry(
+      "control-schur-zero",
+      VisualSubject.mathematics,
+      "Zero roots and strict disk counts",
+      UnitCircleStudy.zeroExample,
+      "Three roots strictly inside, including two at zero. Reversal reduction handles zero constant directly.",
+      keywords:
+          "unit circle Schur polynomial discrete root counts projective Routh",
     ),
     VisualModelEntry(
       "control-difference-step",

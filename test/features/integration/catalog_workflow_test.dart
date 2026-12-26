@@ -44,6 +44,7 @@ import 'package:swordnote/features/science_lab/root_locus_screen.dart';
 import 'package:swordnote/features/science_lab/locus_geometry_screen.dart';
 import 'package:swordnote/features/science_lab/z_transform_screen.dart';
 import 'package:swordnote/features/science_lab/difference_equation_screen.dart';
+import 'package:swordnote/features/science_lab/unit_circle_screen.dart';
 import 'package:swordnote/features/science_lab/visual_study_library_screen.dart';
 import 'package:swordnote/features/science_lab/visualization_catalog.dart';
 import 'package:swordnote/features/science_lab/wave_superposition_screen.dart';
@@ -102,6 +103,12 @@ Type expectedScreen(String id) => switch (id) {
   'vector-high-dimensional' => VectorStudyScreen,
   'vector-span' || 'vector-dependent' => VectorSpanScreen,
   'matrix-product' || 'matrix-transform' => MatrixStudyScreen,
+  'control-schur-stable' ||
+  'control-schur-outside' ||
+  'control-schur-conjugate' ||
+  'control-schur-repeated' ||
+  'control-schur-mixed' ||
+  'control-schur-zero' => UnitCircleScreen,
   'control-difference-step' ||
   'control-difference-mixed' ||
   'control-difference-delay' ||
@@ -332,6 +339,7 @@ void main() {
     'control-nyquist-critical',
     'control-criterion-canceled',
     'control-resonance-notch',
+    'control-schur-repeated',
     'control-difference-cancel',
     'control-z-left',
     'control-locus-geometry-distinct',
