@@ -33,17 +33,44 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
   Future<void> _sync() async {
     if (_syncing) return;
     setState(() => _syncing = true);
+    final owner = ref.read(authUserProvider).asData?.value?.id;
     try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Sync account notebooks?'),
+          content: const SingleChildScrollView(
+            child: Text(
+              'Account-owned titles, ink, diagrams, recognized text and flashcards sync to this account. Guest notebooks, typed sections, source files and saved visual studies stay local. Conflicts are left for review.',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Sync account notes'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted ||
+          confirmed != true ||
+          owner == null ||
+          ref.read(authUserProvider).asData?.value?.id != owner)
+        return;
       final result = await ref
           .read(cloudSyncServiceProvider)
           .sync(isPro: ref.read(subscriptionStatusProvider).isPro);
-      ref.invalidate(savedNotesProvider);
+      if (mounted) ref.invalidate(savedNotesProvider);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               'Cloud sync complete · ${result.uploaded} uploaded · '
-              '${result.downloaded} downloaded',
+              '${result.downloaded} downloaded · ${result.guestSkipped} guest notes kept local · ${result.conflicts} conflicts skipped',
             ),
           ),
         );

@@ -879,8 +879,9 @@ class CanvasRepository {
           !claiming) {
         throw StateError('Notebook belongs to another profile; original kept.');
       }
-      // Guest drafts can be claimed only by an explicit sync action. No
-      // account-to-account reassignment, sign-out downgrade or ID collision.
+      // Guest drafts can be claimed only through an explicitly authorized
+      // local ownership change, never by automatic cloud synchronization.
+      // No account-to-account reassignment or sign-out downgrade.
       if (claiming) {
         await PdfBookshelfRepository.claimGuest(tx, note.id, note.ownerUserId!);
         await tx.update(
@@ -1021,6 +1022,67 @@ class CanvasRepository {
         [ownerId, limit],
       );
       return (notes: rows.map((row) => CanvasNote.fromRow(row, summaryOnly: true)).toList(growable: false), total: total);
+    });
+  }
+
+  Future<int> countGuestNotes() async =>
+      Sqflite.firstIntValue(await (await database).rawQuery(
+        'SELECT COUNT(*) FROM canvas_notes WHERE owner_user_id IS NULL',
+      )) ?? 0;
+
+  /// Compare against the exact base row the sync planner observed. A local
+  /// concurrent edit, new note, deletion or owner collision remains intact.
+  /// All eligible downloads commit together; side tables are never replaced.
+  Future<({int applied, int skipped})> applyCloudDownloads({
+    required String ownerId,
+    required List<({CanvasNote incoming, CanvasNote? expected})> changes,
+    required bool Function() current,
+  }) async {
+    void requireCurrent() {
+      if (!current()) throw StateError('Account changed during download.');
+    }
+    requireCurrent();
+    if (changes.isEmpty) return (applied: 0, skipped: 0);
+    return (await database).transaction((tx) async {
+      var applied = 0, skipped = 0;
+      final seen = <String>{};
+      for (final change in changes) {
+        requireCurrent();
+        final incoming = change.incoming, expected = change.expected;
+        if (incoming.ownerUserId != ownerId || incoming.summaryOnly ||
+            !seen.add(incoming.id) ||
+            (expected != null && (expected.id != incoming.id ||
+             expected.ownerUserId != ownerId || expected.summaryOnly))) {
+          throw StateError('Unexpected download notebook identity.');
+        }
+        final owners = await tx.query('canvas_notes', columns: ['owner_user_id'],
+          where: 'id = ?', whereArgs: [incoming.id], limit: 1);
+        requireCurrent();
+        if (owners.isEmpty) {
+          if (expected != null) { skipped++; continue; }
+          await tx.insert('canvas_notes', incoming.toRow());
+        } else {
+          if (owners.single['owner_user_id'] != ownerId || expected == null) {
+            skipped++;
+            continue;
+          }
+          final rows = await tx.query('canvas_notes',
+            where: 'id = ? AND owner_user_id = ?', whereArgs: [incoming.id, ownerId],
+            limit: 1);
+          requireCurrent();
+          if (rows.isEmpty || jsonEncode(CanvasNote.fromRow(rows.single).toRow()) !=
+              jsonEncode(expected.toRow())) {
+            skipped++;
+            continue;
+          }
+          await tx.update('canvas_notes', incoming.toRow(),
+            where: 'id = ? AND owner_user_id = ?', whereArgs: [incoming.id, ownerId]);
+        }
+        requireCurrent();
+        applied++;
+      }
+      requireCurrent();
+      return (applied: applied, skipped: skipped);
     });
   }
 

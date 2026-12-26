@@ -13,6 +13,6 @@ Source tests exercise secure configuration, retryable network failure and actual
 ## Remaining release risks
 
 - Actual device airplane-mode launch, expired cached session handling, Android backup policy, stylus/frame timing, TalkBack, native model downloads and genuine handwriting accuracy require a physical pass (DEVICE_READINESS.md). Local SQLite is not an encryption guarantee.
-- Audit cloud sync's guest-claim and remote-failure behavior separately before enabling sync for release. The current sync flow can move guest drafts into an account before a remote read succeeds; this needs explicit handling so a failed network operation does not change local ownership.
+- Stage 141 separates guest notebooks and guards sync against remote and local races (CLOUD_SYNC_SAFETY.md). The additive server revision migration is source-only; deployed sync still requires authorized staging verification.
 - Keep all optional endpoints disabled unless separately configured and tested. Server entitlements and quotas remain server responsibilities; no live credentials or calls were used here.
 - Confirm clean source verification and distribution policy before packaging; the app is not declared production-ready. No APK or main merge in this stage.

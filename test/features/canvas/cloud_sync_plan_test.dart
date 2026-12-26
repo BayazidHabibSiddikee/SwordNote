@@ -26,25 +26,31 @@ void main() {
     expect(upload.toUpload.single.updatedAt, newerLocal.updatedAt);
   });
 
-  test('keeps local content on a timestamp tie and skips identical notes', () {
-    final local = _note('same', DateTime.utc(2026, 12, 22), title: 'Local');
-    final changedRemote = _note(
-      'same',
-      DateTime.utc(2026, 12, 22),
-      title: 'Remote',
-    );
-    final sameRemote = _note(
-      'same',
-      DateTime.utc(2026, 12, 22),
-      title: 'Local',
-    );
+  test(
+    'reports different content on a timestamp tie and skips identical notes',
+    () {
+      final local = _note('same', DateTime.utc(2026, 12, 22), title: 'Local');
+      final changedRemote = _note(
+        'same',
+        DateTime.utc(2026, 12, 22),
+        title: 'Remote',
+      );
+      final sameRemote = _note(
+        'same',
+        DateTime.utc(2026, 12, 22),
+        title: 'Local',
+      );
 
-    expect(CloudSyncPlan.resolve([local], [changedRemote]).toUpload, [local]);
-    final identical = CloudSyncPlan.resolve([local], [sameRemote]);
-    expect(identical.toUpload, isEmpty);
-    expect(identical.toDownload, isEmpty);
-    expect(identical.unchanged, 1);
-  });
+      final conflict = CloudSyncPlan.resolve([local], [changedRemote]);
+      expect(conflict.toUpload, isEmpty);
+      expect(conflict.toDownload, isEmpty);
+      expect(conflict.conflicts, 1);
+      final identical = CloudSyncPlan.resolve([local], [sameRemote]);
+      expect(identical.toUpload, isEmpty);
+      expect(identical.toDownload, isEmpty);
+      expect(identical.unchanged, 1);
+    },
+  );
 
   test('treats study flashcards as part of synced note content', () {
     final local = _note(
@@ -56,8 +62,9 @@ void main() {
 
     final plan = CloudSyncPlan.resolve([local], [remote]);
 
-    expect(plan.toUpload, [local]);
+    expect(plan.toUpload, isEmpty);
     expect(plan.toDownload, isEmpty);
+    expect(plan.conflicts, 1);
   });
 }
 
