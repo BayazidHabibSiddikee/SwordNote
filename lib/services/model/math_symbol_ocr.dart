@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'math_symbol_weights.dart';
+import 'math_symbol_weights_v3.dart' as v3;
 import 'models.dart';
 
 /// Tiny local OCR for a deliberately bounded alphabet and one-line ink.
@@ -23,6 +24,8 @@ class MathSymbolOcr {
 
   static final _w1 = _decode(mathSymbolLayer1Weights);
   static final _w2 = _decode(mathSymbolLayer2Weights);
+  static final _newW1 = _decode(v3.mathSymbolLayer1Weights);
+  static final _newW2 = _decode(v3.mathSymbolLayer2Weights);
 
   static Int8List _decode(String packed) {
     final bytes = base64Decode(packed);
@@ -93,7 +96,7 @@ class MathSymbolOcr {
           (groups.length > 1 && box.width > whole.height * 1.7)) {
         return const RecognitionResult.failure(_unsupported);
       }
-      final scores = _predict(_raster(group, box));
+      final scores = _predict(_raster(group, box), expanded: expanded);
       final reading = _interpret(scores, expanded: expanded);
       if (reading == null) return const RecognitionResult.failure(_unsupported);
       glyphs.add(reading.first);
@@ -431,20 +434,54 @@ class MathSymbolOcr {
     }, growable: false);
   }
 
-  static List<double> _predict(List<double> input) {
-    final hidden = List<double>.of(mathSymbolLayer1Bias);
+  static List<double> _predict(List<double> input, {required bool expanded}) {
+    final newer = _logits(
+      input,
+      hiddenSize: v3.mathSymbolHiddenSize,
+      w1: _newW1,
+      w2: _newW2,
+      b1: v3.mathSymbolLayer1Bias,
+      b2: v3.mathSymbolLayer2Bias,
+      s1: v3.mathSymbolLayer1Scale,
+      s2: v3.mathSymbolLayer2Scale,
+    );
+    if (!expanded) return newer;
+    final older = _logits(
+      input,
+      hiddenSize: mathSymbolHiddenSize,
+      w1: _w1,
+      w2: _w2,
+      b1: mathSymbolLayer1Bias,
+      b2: mathSymbolLayer2Bias,
+      s1: mathSymbolLayer1Scale,
+      s2: mathSymbolLayer2Scale,
+    );
+    return List.generate(older.length, (i) => (older[i] + newer[i]) / 2);
+  }
+
+  static List<double> _logits(
+    List<double> input, {
+    required int hiddenSize,
+    required Int8List w1,
+    required Int8List w2,
+    required List<double> b1,
+    required List<double> b2,
+    required double s1,
+    required double s2,
+  }) {
+    final hidden = List<double>.of(b1);
     for (var i = 0; i < input.length; i++) {
-      final offset = i * mathSymbolHiddenSize;
+      final offset = i * hiddenSize;
       if (input[i] == 0) continue;
       for (var j = 0; j < hidden.length; j++) {
-        hidden[j] += input[i] * _w1[offset + j] * mathSymbolLayer1Scale;
+        hidden[j] += input[i] * w1[offset + j] * s1;
       }
     }
-    final out = List<double>.of(mathSymbolLayer2Bias);
+    final out = List<double>.of(b2);
     for (var i = 0; i < hidden.length; i++) {
       if (hidden[i] <= 0) continue;
       for (var j = 0; j < out.length; j++) {
-        out[j] += hidden[i] * _w2[i * out.length + j] * mathSymbolLayer2Scale;
+        out[j] += hidden[i] * w2[i * out.length + j] * s2;
       }
     }
     return out;
