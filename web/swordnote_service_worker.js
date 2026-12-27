@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'swordnote-static-';
-const CACHE_NAME = `${CACHE_PREFIX}v4`;
+const CACHE_NAME = `${CACHE_PREFIX}v5`;
 const APP_SHELL = [
   './',
   './index.html',
@@ -18,7 +18,6 @@ const APP_SHELL = [
   './assets/docs/recognition/third_party/BHMSDS_LICENSE.txt',
   './assets/docs/recognition/third_party/FEMNIST_LEAF_LICENSE.txt',
   './assets/fonts/MaterialIcons-Regular.otf',
-  './assets/fonts/fallback/Roboto-Regular.ttf',
   './assets/assets/fonts/NotoSans-Regular.ttf',
   './assets/assets/fonts/NotoSansMath-Regular.ttf',
   './assets/assets/fonts/NotoSansBengali-Regular.ttf',
@@ -50,6 +49,10 @@ const APP_SHELL = [
   './assets/packages/pdfrx/assets/pdfium_worker.js',
   './assets/shaders/ink_sparkle.frag',
   './assets/shaders/stretch_effect.frag',
+  './canvaskit/canvaskit.js',
+  './canvaskit/canvaskit.wasm',
+  './canvaskit/webparagraph/canvaskit.js',
+  './canvaskit/webparagraph/canvaskit.wasm',
   './canvaskit/chromium/canvaskit.js',
   './canvaskit/chromium/canvaskit.wasm',
   './sqflite_sw.js',
@@ -62,19 +65,26 @@ const APP_SHELL = [
   './favicon.png',
 ];
 
+// Only known bundled resources may enter this cache. Authenticated API
+// responses and arbitrary URLs must never be persisted by this worker.
+const STATIC_URLS = new Set(APP_SHELL.map((path) => new URL(path, self.registration.scope).href));
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
-      await Promise.all(
+      // An incomplete offline shell must not replace the previous worker.
+      // Wait for every write before removing a failed installation's cache.
+      const results = await Promise.allSettled(
         APP_SHELL.map(async (url) => {
-          try {
-            const response = await fetch(url, { cache: 'no-cache' });
-            if (response.ok) await cache.put(url, response);
-          } catch (_) {
-            // A missing optional engine asset must not block installation.
-          }
+          const response = await fetch(url, { cache: 'no-cache' });
+          if (!response.ok) throw new Error('Missing SwordNote asset: ' + url);
+          await cache.put(url, response);
         }),
       );
+      if (results.some((result) => result.status === 'rejected')) {
+        await caches.delete(CACHE_NAME);
+        throw new Error('SwordNote offline shell is incomplete');
+      }
       await self.skipWaiting();
     }),
   );
@@ -97,18 +107,28 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  const isStatic = STATIC_URLS.has(url.href);
+  const isAppNavigation = request.mode === 'navigate' && (
+    url.pathname === new URL('./', self.registration.scope).pathname
+      || url.pathname === new URL('./index.html', self.registration.scope).pathname
+  );
+  if (!isStatic && !isAppNavigation) return;
 
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
         const response = await fetch(request);
-        if (response.ok) await cache.put(request, response.clone());
+        if (response.ok && isStatic) {
+          try { await cache.put(request, response.clone()); } catch (_) {
+            // Storage pressure must not turn an online response into a failure.
+          }
+        }
         return response;
       } catch (_) {
-        const cached = await cache.match(request);
+        const cached = isStatic ? await cache.match(request) : undefined;
         if (cached) return cached;
-        if (request.mode === 'navigate') {
+        if (isAppNavigation) {
           const appShell = await cache.match('./index.html');
           if (appShell) return appShell;
         }
