@@ -3,6 +3,12 @@ import 'package:flutter/material.dart';
 /// Design v1 tokens shared by the student shell. Keep existing drawing-paper
 /// colors intact until the canvas-specific branch can verify pen contrast.
 abstract class AppTheme {
+  static const String fontFamily = 'SwordNoteSans';
+  static const List<String> fontFallback = [
+    'SwordNoteMath',
+    'SwordNoteBengali',
+    'SwordNoteTamil',
+  ];
   static const Color canvasBackground = Color(0xFF0D0D0D);
   static const Color canvasGrid = Color(0xFF2A2A2A);
   static const Color primary = Color(0xFF38BDF8);
@@ -43,6 +49,8 @@ abstract class AppTheme {
       useMaterial3: true,
       brightness: Brightness.dark,
       colorScheme: colorScheme,
+      fontFamily: fontFamily,
+      fontFamilyFallback: fontFallback,
     );
     final rounded = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(13),

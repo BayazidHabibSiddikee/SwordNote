@@ -71,3 +71,17 @@ flutter:
     - assets/images/
     - docs/recognition/third_party/BHMSDS_LICENSE.txt
     - docs/recognition/third_party/FEMNIST_LEAF_LICENSE.txt
+
+  fonts:
+    - family: SwordNoteSans
+      fonts:
+        - asset: assets/fonts/NotoSans-Regular.ttf
+    - family: SwordNoteMath
+      fonts:
+        - asset: assets/fonts/NotoSansMath-Regular.ttf
+    - family: SwordNoteBengali
+      fonts:
+        - asset: assets/fonts/NotoSansBengali-Regular.ttf
+    - family: SwordNoteTamil
+      fonts:
+        - asset: assets/fonts/NotoSansTamil-Regular.ttf

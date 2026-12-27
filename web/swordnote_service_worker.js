@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'swordnote-static-';
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v4`;
 const APP_SHELL = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const APP_SHELL = [
   './assets/AssetManifest.bin',
   './assets/AssetManifest.bin.json',
   './assets/FontManifest.json',
+  './assets/.env',
   './assets/NOTICES',
   './assets/assets/images/biology_krebs_cycle.png',
   './assets/assets/images/biology_mitochondrion.png',
@@ -18,6 +19,10 @@ const APP_SHELL = [
   './assets/docs/recognition/third_party/FEMNIST_LEAF_LICENSE.txt',
   './assets/fonts/MaterialIcons-Regular.otf',
   './assets/fonts/fallback/Roboto-Regular.ttf',
+  './assets/assets/fonts/NotoSans-Regular.ttf',
+  './assets/assets/fonts/NotoSansMath-Regular.ttf',
+  './assets/assets/fonts/NotoSansBengali-Regular.ttf',
+  './assets/assets/fonts/NotoSansTamil-Regular.ttf',
   './assets/packages/cupertino_icons/assets/CupertinoIcons.ttf',
   './assets/packages/flutter_math_fork/lib/katex_fonts/fonts/KaTeX_AMS-Regular.ttf',
   './assets/packages/flutter_math_fork/lib/katex_fonts/fonts/KaTeX_Caligraphic-Bold.ttf',
