@@ -412,3 +412,9 @@
 **Done:** In an isolated source profile, created and drew on a note, exported its schema 1 archive while the service worker controlled the app offline, and imported it with the browser file chooser into a separate clean profile. Confirmed restore as copies, reloaded the destination offline, and reopened the note with its ink stroke intact.
 
 **Verification:** Headless Chromium on Linux; archive preview listed one notebook, the independent destination listed the restored note after reload, and the stroke remained visible on reopen. The clean single-chooser run reported zero console errors. The source profile and generated archive were temporary test data and were removed. This verifies one portable ink-note archive round trip; it does not establish all-record coverage or PWA installation.
+
+## 2026-12-28 — Route CAD image import through the shared file adapter
+
+**Done:** Replaced the CAD screen's `image_picker` dependency with the shared `PlatformFileAdapter` image chooser and explicit empty-file handling. Removed unused `image_picker`, `google_fonts`, and `get_it` dependencies and their now-unused transitive packages.
+
+**Verification:** `flutter pub get`, formatting, all 1,259 Flutter tests, web and Linux debug builds passed. `flutter analyze` reported 1,181 informational lints and zero errors or warnings. Linux runtime created and saved an ink note; after a cold restart the note reopened with its stroke intact. The offline physics practice route showed the first progressive hint. Android SDK licenses were accepted; after cleaning stale generated metadata from an old `/home/sword` checkout path, `flutter build apk --debug` passed. Android runtime is still unverified: the app is ARM64-only and the ARM64 API 36 emulator image cannot run on this x86_64 host; `avdmanager` also reports the system image's missing `devices.xml`. Windows, Apple runtimes, Linux PDF/OCR/archive chooser, and PWA install evidence remain outstanding.

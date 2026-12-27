@@ -1,9 +1,9 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:file_selector/file_selector.dart';
 
+import 'package:swordnote/core/platform/platform_file_adapter.dart';
 import 'package:swordnote/features/cad/cad_feature.dart';
 import 'package:swordnote/features/subscription/providers/subscription_providers.dart';
 import 'package:swordnote/services/api/cad_api_client.dart';
@@ -24,7 +24,6 @@ class CadScreen extends ConsumerStatefulWidget {
 }
 
 class _CadScreenState extends ConsumerState<CadScreen> {
-  final _picker = ImagePicker();
   final Map<String, Uint8List> _views = {};
   String? _code;
   bool _working = false;
@@ -51,9 +50,19 @@ class _CadScreenState extends ConsumerState<CadScreen> {
   }
 
   Future<void> _pick(String label) async {
-    final x = await _picker.pickImage(source: ImageSource.gallery);
-    if (x == null) return;
-    final bytes = await x.readAsBytes();
+    final image = await PlatformFileAdapter.current().openFile(
+      const XTypeGroup(
+        label: 'Images',
+        extensions: ['png', 'jpg', 'jpeg', 'webp'],
+        mimeTypes: ['image/png', 'image/jpeg', 'image/webp'],
+      ),
+    );
+    if (image == null) return;
+    final bytes = await image.readAsBytes();
+    if (bytes.isEmpty) {
+      setState(() => _error = 'The selected image is empty.');
+      return;
+    }
     setState(() {
       _views[label] = bytes;
       _code = null;
