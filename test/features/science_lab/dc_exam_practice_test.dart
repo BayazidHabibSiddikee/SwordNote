@@ -87,6 +87,9 @@ void main() {
           DcExamTarget.firstVoltage => series ? v * a / (a + b) : v,
           DcExamTarget.secondCurrent => series ? current : v / b,
           DcExamTarget.power => v * current,
+          DcExamTarget.missingResistance => b,
+          DcExamTarget.supplyVoltage => v,
+          DcExamTarget.resistanceFromGraph => v / current,
         };
         expect(q.answer, closeTo(expected, 1e-10));
         expect(q.accepts(expected), isTrue);
@@ -101,6 +104,127 @@ void main() {
       second.questions.map((q) => q.prompt),
     );
     expect(() => first.questions.clear(), throwsUnsupportedError);
+  });
+
+  test(
+    'challenge answers can be reconstructed from displayed rounded givens',
+    () {
+      var session = DcExamSession(questions: DcExamQuestion.challengeBank);
+      expect(
+        session.questions.map((q) => q.answer),
+        orderedEquals([9, 6, 8, 9, 6, 2]),
+      );
+      final rng = Random(159);
+      for (var run = 0; run < 51; run++) {
+        for (final q in session.questions) {
+          final c = q.circuit;
+          final v = c.voltage, a = c.r1, b = c.r2;
+          final i = double.parse(q.currentGiven);
+          final r = c.isSeries ? a + b : a * b / (a + b);
+          final inferred = switch (q.target) {
+            DcExamTarget.missingResistance =>
+              c.isSeries ? v / i - a : v / (i - v / a),
+            DcExamTarget.supplyVoltage => i * r,
+            DcExamTarget.resistanceFromGraph =>
+              12 / double.parse(DcExamQuestion.number(q.graphCurrent)),
+            _ => throw StateError('Unexpected challenge target'),
+          };
+          expect(q.accepts(inferred), isTrue, reason: q.prompt);
+          expect(q.solution.last, contains(q.unit));
+          if (q.hasGraph) {
+            expect(q.circuit.plot.segments.single.last.x, 12);
+            expect(
+              q.circuit.plot.segments.single.last.y,
+              closeTo(q.graphCurrent, 1e-12),
+            );
+            expect(q.prompt, isNot(contains('R₁ =')));
+          }
+          if (q.target == DcExamTarget.missingResistance) {
+            expect(q.prompt, isNot(contains('R₂ =')));
+          }
+        }
+        final next = session.fresh(random: rng);
+        for (var i = 0; i < next.questions.length; i++) {
+          expect(
+            next.questions[i].accepts(session.questions[i].answer),
+            isFalse,
+          );
+          expect(next.questions[i].prompt, isNot(session.questions[i].prompt));
+        }
+        session = next;
+      }
+      expect(
+        () => DcExamQuestion(
+          DcCircuitStudy(voltage: 0, r1: 2, r2: 4, topology: DcTopology.series),
+          DcExamTarget.missingResistance,
+        ),
+        throwsArgumentError,
+      );
+    },
+  );
+
+  testWidgets('challenge entry, hidden answer and graph review in landscape', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(720, 360);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!,
+        ),
+        home: DcCircuitScreen(
+          initial: DcCircuitStudy.parse(DcCircuitStudy.example),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('Circuit exam practice'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Choose circuit practice type'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Inverse and graph challenge'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('unknown R₂'), findsOneWidget);
+    expect(find.text('Worked solution'), findsNothing);
+    Future<void> press(String label) async {
+      final f = find.text(label);
+      if (f.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(
+          f,
+          160,
+          scrollable: find.byType(Scrollable).first,
+        );
+      }
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
+
+    for (var i = 0; i < 4; i++) {
+      await press('Reveal solution');
+      await press('Next question');
+    }
+    final graph = find.byKey(const ValueKey('dc-exam-graph'));
+    expect(graph, findsOneWidget);
+    expect(find.text('Worked solution'), findsNothing);
+    final answer = find.byKey(const ValueKey('dc-exam-answer'));
+    await tester.scrollUntilVisible(
+      answer,
+      160,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(answer);
+    await tester.enterText(answer, '6');
+    await press('Check answer');
+    expect(find.text('Correct!'), findsOneWidget);
+    await press('Explore this circuit');
+    expect(find.byKey(const ValueKey('dc-graph')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('real explorer entry, hints, checks, review and score at 320dp', (

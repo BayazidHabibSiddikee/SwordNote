@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'dc_circuit_study.dart';
 import 'dc_exam_practice.dart';
+import 'formula_visualization_screen.dart';
 import 'study_result_section.dart';
 
 class DcExamPracticeScreen extends StatefulWidget {
@@ -14,6 +15,7 @@ class DcExamPracticeScreen extends StatefulWidget {
 
 class _DcExamPracticeScreenState extends State<DcExamPracticeScreen> {
   DcExamSession _session = DcExamSession();
+  bool _challenge = false;
   final _answer = TextEditingController();
   final _scroll = ScrollController();
   String? _feedback;
@@ -61,11 +63,48 @@ class _DcExamPracticeScreenState extends State<DcExamPracticeScreen> {
     });
   }
 
+  void _chooseMode(bool challenge) {
+    if (_challenge == challenge) return;
+    FocusScope.of(context).unfocus();
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    setState(() {
+      _challenge = challenge;
+      _session = DcExamSession(
+        questions: challenge
+            ? DcExamQuestion.challengeBank
+            : DcExamQuestion.bank,
+      );
+      _answer.clear();
+      _feedback = null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = _session;
     return Scaffold(
-      appBar: AppBar(title: const Text('Circuit exam practice')),
+      appBar: AppBar(
+        title: const Text('Circuit exam practice'),
+        actions: [
+          if (s.finished ||
+              (s.index == 0 &&
+                  !s.resolved &&
+                  s.incorrect == 0 &&
+                  s.hintsShown == 0 &&
+                  _feedback == null))
+            PopupMenuButton<bool>(
+              tooltip: 'Choose circuit practice type',
+              onSelected: _chooseMode,
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: false, child: Text('Direct calculations')),
+                PopupMenuItem(
+                  value: true,
+                  child: Text('Inverse and graph challenge'),
+                ),
+              ],
+            ),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -109,6 +148,30 @@ class _DcExamPracticeScreenState extends State<DcExamPracticeScreen> {
                         title:
                             'Question ${s.index + 1} of ${s.questions.length}',
                         children: [
+                          Text(
+                            _challenge
+                                ? 'Inverse and graph challenge'
+                                : 'Direct calculations',
+                          ),
+                          if (s.question.hasGraph)
+                            Semantics(
+                              label: 'Current versus voltage graph. The endpoints are described below.',
+                              child: SizedBox(
+                                height: 180,
+                                width: double.infinity,
+                                child: CustomPaint(
+                                  key: const ValueKey('dc-exam-graph'),
+                                  painter: FormulaGraphPainter(
+                                    s.question.circuit.plot,
+                                    DcCircuitStudy.voltageAxis,
+                                    'I',
+                                    'A',
+                                    s.question.graphCurrent,
+                                    12,
+                                  ),
+                                ),
+                              ),
+                            ),
                           Text(
                             s.question.prompt,
                             key: const ValueKey('dc-exam-question'),
