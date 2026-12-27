@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:path/path.dart' as path;
 import 'package:sqflite/sqflite.dart';
 
 import '../models/canvas_note.dart';
@@ -16,19 +15,29 @@ import '../../science_lab/formula_snapshot.dart';
 import 'package:swordnote/features/science_lab/vector_snapshot.dart';
 import 'package:swordnote/features/science_lab/chemistry_snapshot.dart';
 import '../../science_lab/experiment_snapshot.dart';
+import '../../../core/storage/local_database.dart';
 
 class CanvasRepository {
+  CanvasRepository({this.databaseName = 'swordnote.db'});
+
+  final String databaseName;
   Future<Database>? _database;
 
   Future<Database> get database => _database ??= _openDatabase();
+
+  Future<void> close() async {
+    final opened = _database;
+    _database = null;
+    if (opened != null) await (await opened).close();
+  }
 
   StudyArchiveRepository get archive => StudyArchiveRepository(database);
   PdfBookshelfRepository get pdfBookshelf => PdfBookshelfRepository(database);
 
   Future<Database> _openDatabase() async {
-    final databasePath = path.join(await getDatabasesPath(), 'swordnote.db');
-    return openDatabase(
-      databasePath,
+    return openLocalDatabase(
+      databaseName,
+      options: OpenDatabaseOptions(
       version: 11,
       onCreate: (db, version) async {
         await db.execute('''
@@ -77,6 +86,7 @@ class CanvasRepository {
         if (oldVersion < 10) await PdfBookshelfRepository.createTables(db);
         if (oldVersion < 11) await _createCloudSyncBaselines(db);
       },
+      ),
     );
   }
 

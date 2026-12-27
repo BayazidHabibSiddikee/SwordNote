@@ -56,8 +56,8 @@ the lockfile does not establish a supported backend on every target.
 | Target | Source files present | Runtime evidence at audit start | Status |
 | --- | --- | --- | --- |
 | Android | Yes | Not collected in this audit | Unverified |
-| Linux | Yes | Not collected in this audit | Unverified |
-| Web/PWA | Yes | Manifest only; no installed/offline runtime check | Unverified |
+| Linux | Yes | Debug bundle built and launched from Flutter's Linux runner; first frame and app dependencies reached. SQLite FFI schema migration/archive test passed on Linux. | Linux runner and local database are runtime-checked; broader STEM workflow remains unverified. |
+| Web/PWA | Yes | Served debug build in Chromium. Created a notebook, drew ink, saved it, reloaded `/`, and reopened the persisted ink from IndexedDB. The v11 database path executed in-browser. Manifest is present; Flutter's generated legacy worker unregisters itself, so install and offline reload are not yet verified. | Browser storage and writing are runtime-checked; PWA install/offline launch and the broader STEM workflow remain unverified. |
 | Windows | Yes | Not collected; this Linux host is not a Windows runtime | Unverified |
 | macOS | Yes | Not collected; requires macOS | Unverified |
 | iOS/iPadOS | Yes | Not collected; requires macOS and an iOS/iPadOS runtime | Unverified |
@@ -65,3 +65,8 @@ the lockfile does not establish a supported backend on every target.
 This baseline is updated only when a real check produces evidence. In
 particular, host SQL tests, Flutter widget tests, and successful builds must be
 named as such and must not be presented as native persistence or runtime proof.
+For stage 2, a Linux SQLite FFI test created a v11 notebook, simulated a v10
+database missing its v11 table, reopened and migrated it, then archived and
+restored the notebook into an independent database. The full Flutter suite
+passed with 1,255 tests, and Flutter analysis reported no errors. Android has
+no attached device and is not yet runtime-verified.

@@ -376,3 +376,9 @@
 **Done:** Fetched `origin` and based the work on `ui/155-circuit-exam-practice` at `0cbf536ebfc9f97a6a697b4dde70f4d5be38c771`. Audited database, file, PDF, ML Kit, WebView, auth and PWA boundaries and added `docs/ux/CROSS_PLATFORM_ROADMAP.md` with ordered implementation and runtime evidence gates. Queued PLAT-02 for shared offline storage and capability adapters.
 
 **Verification:** Source-level audit and `git diff --check` passed. Runner directories exist for all requested targets; no Android device is attached. Linux and Chromium are available. Windows, macOS and iOS/iPadOS runtime evidence remains unavailable on this host. Flutter SDK initialization is currently fetching tags, so no Flutter command has completed yet.
+
+## 2026-12-27 — Add shared offline database backends
+
+**Done:** Added one database-opening adapter that preserves the existing Android/Apple SQLite path, uses SQLite FFI on Linux/Windows, and uses SQLite WASM with IndexedDB on web. Kept schema version 11 and all upgrade callbacks. Added isolated migration/archive coverage and fixed portable note IDs for JavaScript. Corrected Linux bundle installation to stay in the build directory.
+
+**Verification:** Linux debug app launched and reached its first frame. A real Chromium session created, drew, saved, reloaded and reopened a notebook from IndexedDB. The Linux SQLite test upgraded a v10 database and round-tripped an independent archive. Flutter's full suite passed (1,255 tests); analyzer reported no errors (repository-wide informational lints remain). Android, Apple and Windows runtime checks remain unavailable. PWA installation/offline reload still needs a non-deprecated service worker.

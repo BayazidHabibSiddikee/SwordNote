@@ -155,7 +155,9 @@ class CanvasNote {
   });
 
   static String createId() {
-    final randomSuffix = Random.secure().nextInt(1 << 32).toRadixString(16);
+    // A literal keeps the unsigned 32-bit bound intact in JavaScript builds;
+    // shifting an int by 32 becomes zero in dart2js.
+    final randomSuffix = Random.secure().nextInt(0x100000000).toRadixString(16);
     return '${DateTime.now().microsecondsSinceEpoch}-$randomSuffix';
   }
 

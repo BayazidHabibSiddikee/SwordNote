@@ -8,6 +8,7 @@ import 'package:swordnote/features/canvas/models/study_content.dart';
 import 'package:swordnote/features/science_lab/binomial_study_screen.dart';
 import 'package:swordnote/features/science_lab/chemical_composition_screen.dart';
 import 'package:swordnote/features/science_lab/concentration_study_screen.dart';
+import 'package:swordnote/features/science_lab/dc_circuit_screen.dart';
 import 'package:swordnote/features/science_lab/formula_snapshot.dart';
 import 'package:swordnote/features/science_lab/formula_visualization_screen.dart';
 import 'package:swordnote/features/science_lab/ideal_gas_study_screen.dart';
@@ -99,6 +100,7 @@ Type expectedScreen(String id) => switch (id) {
   'reaction' ||
   'combustion' => ScienceLabScreen,
   'rc' => RcChargeStudyScreen,
+  'dc-circuit' => DcCircuitScreen,
   'ideal-gas' => IdealGasStudyScreen,
   'ph' => PhStudyScreen,
   'binomial' => BinomialStudyScreen,
@@ -335,7 +337,10 @@ void main() {
         expect(find.byType(type), findsOneWidget);
         expect(t.takeException(), isNull);
         if (!e.saveable) {
-          expect(type, ScienceLabScreen);
+          expect(
+            type,
+            e.id == 'dc-circuit' ? DcCircuitScreen : ScienceLabScreen,
+          );
           for (final key in [
             'save-vector-study',
             'save-chemistry-study',
