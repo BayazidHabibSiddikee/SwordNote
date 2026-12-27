@@ -49,6 +49,18 @@ class _DcExamPracticeScreenState extends State<DcExamPracticeScreen> {
     });
   }
 
+  void _restart({required bool fresh}) {
+    FocusScope.of(context).unfocus();
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    setState(() {
+      _session = fresh
+          ? _session.fresh()
+          : DcExamSession(questions: _session.questions);
+      _answer.clear();
+      _feedback = null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = _session;
@@ -79,12 +91,15 @@ class _DcExamPracticeScreenState extends State<DcExamPracticeScreen> {
                             'Session results only. Not an official exam grade.',
                           ),
                           FilledButton(
-                            onPressed: () => setState(() {
-                              _session = DcExamSession();
-                              _answer.clear();
-                              _feedback = null;
-                            }),
-                            child: const Text('Practise again'),
+                            onPressed: () => _restart(fresh: true),
+                            child: const Text('New questions'),
+                          ),
+                          OutlinedButton(
+                            onPressed: () => _restart(fresh: false),
+                            child: const Text('Repeat these questions'),
+                          ),
+                          const Text(
+                            'New questions use the same concepts with different values.',
                           ),
                         ],
                       ),

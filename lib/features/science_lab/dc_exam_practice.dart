@@ -1,8 +1,10 @@
+import 'dart:math';
+
 import 'dc_circuit_study.dart';
 
 enum DcExamTarget { resistance, current, firstVoltage, secondCurrent, power }
 
-/// A fixed offline question whose numeric answer comes from the same ideal
+/// An offline question whose numeric answer comes from the same ideal
 /// circuit model used in the interactive explorer.
 class DcExamQuestion {
   DcExamQuestion(this.circuit, this.target);
@@ -133,7 +135,49 @@ enum DcExamOutcome { independent, withHelp, revealed }
 
 /// No double scoring or skipping: an answer can be retried before completion.
 class DcExamSession {
-  final questions = DcExamQuestion.bank;
+  DcExamSession({List<DcExamQuestion>? questions})
+    : questions = List.unmodifiable(questions ?? DcExamQuestion.bank) {
+    if (this.questions.isEmpty) {
+      throw ArgumentError('A practice session needs at least one question.');
+    }
+  }
+
+  final List<DcExamQuestion> questions;
+
+  /// Keeps the concepts and difficulty while changing the numbers. Rejects
+  /// candidates where the preceding answer would still be accepted, including
+  /// equivalent circuits with different component values.
+  DcExamSession fresh({Random? random}) {
+    final rng = random ?? Random();
+    return DcExamSession(
+      questions: [for (final previous in questions) _variant(previous, rng)],
+    );
+  }
+
+  static DcExamQuestion _variant(DcExamQuestion previous, Random random) {
+    final candidates = <DcExamQuestion>[];
+    for (var v = 2; v <= 12; v += 2) {
+      for (var a = 2; a <= 12; a += 2) {
+        for (var b = 3; b <= 15; b += 3) {
+          final candidate = DcExamQuestion(
+            DcCircuitStudy(
+              voltage: v.toDouble(),
+              r1: a.toDouble(),
+              r2: b.toDouble(),
+              topology: previous.circuit.topology,
+            ),
+            previous.target,
+          );
+          if (!candidate.accepts(previous.answer) &&
+              !previous.accepts(candidate.answer)) {
+            candidates.add(candidate);
+          }
+        }
+      }
+    }
+    return candidates[random.nextInt(candidates.length)];
+  }
+
   int index = 0;
   int hintsShown = 0;
   int incorrect = 0;
