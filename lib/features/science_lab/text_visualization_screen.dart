@@ -132,6 +132,7 @@ class TextVisualizationScreen extends StatefulWidget {
     this.initialText = '',
     this.recognitionAlternatives = const [],
     this.handwritingReference,
+    this.onPreviewFormula,
     this.onSaveFormula,
     this.onSaveVector,
     this.onSaveChemistry,
@@ -140,6 +141,7 @@ class TextVisualizationScreen extends StatefulWidget {
   final String initialText;
   final List<String> recognitionAlternatives;
   final Widget? handwritingReference;
+  final void Function(String source, FormulaModel model)? onPreviewFormula;
   final Future<void> Function(FormulaSnapshot)? onSaveFormula;
   final Future<void> Function(VectorSnapshot)? onSaveVector;
   final Future<void> Function(ChemistrySnapshot)? onSaveChemistry;
@@ -1900,6 +1902,16 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           ),
                         ],
                         const SizedBox(height: 12),
+                        if (widget.onPreviewFormula != null && _formula != null)
+                          OutlinedButton.icon(
+                            key: const ValueKey('smart-visual-preview'),
+                            onPressed: () {
+                              widget.onPreviewFormula!(_text.text, _formula!);
+                              Navigator.of(context).pop();
+                            },
+                            icon: const Icon(Icons.auto_graph),
+                            label: const Text('Preview in notebook'),
+                          ),
                         FilledButton.icon(
                           key: const ValueKey('visualize-submit'),
                           onPressed:

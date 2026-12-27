@@ -1562,6 +1562,93 @@ void main() {
     expect(repository.savedNote!.strokes.map((s)=>s.toJson()).toList(),originalStrokes);
   });
 
+  testWidgets('Smart Visual uses reviewed selected ink, retains values and protects original strokes', (tester) async {
+    final model = _FakeModelService(
+      text: 'Full notebook transcript',
+      laterResult: const RecognitionResult(text: 'F = mg', alternatives: ['F = ma']),
+    );
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(390,844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides:[
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ],child:const MaterialApp(home:CanvasScreen())));
+    await tester.pump();
+    await tester.dragFrom(const Offset(95,300),const Offset(60,25));
+    await tester.tapAt(const Offset(165,310));
+    await tester.dragFrom(const Offset(260,310),const Offset(65,25));
+    await tester.pump(const Duration(milliseconds:901)); await tester.pump();
+    expect(model.calls,1);
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    final original = repository.savedNote!;
+    final originalStrokes = original.strokes.map((s)=>s.toJson()).toList();
+    Size expectedArea(Iterable<CanvasStroke> strokes) {
+      final xs = strokes.expand((s) => s.points).map((p) => p.x).toList()..sort();
+      final ys = strokes.expand((s) => s.points).map((p) => p.y).toList()..sort();
+      return Size(xs.last - xs.first + 48, ys.last - ys.first + 48);
+    }
+    final wholeArea = expectedArea(original.strokes);
+    expect(model.lastWritingArea!.width, closeTo(wholeArea.width, 1e-8));
+    expect(model.lastWritingArea!.height, closeTo(wholeArea.height, 1e-8));
+    final select = find.byKey(const ValueKey('recognize-selected-ink'));
+    await tester.ensureVisible(select); await tester.tap(select); await tester.pump();
+    expect(find.text('Draw a rectangle around one handwritten equation.'),findsOneWidget);
+    // A region covering only part of the first stroke must not call the model.
+    await tester.dragFrom(const Offset(150,280),const Offset(70,100)); await tester.pump();
+    await tester.tap(find.text('Recognize selection')); await tester.pump();
+    expect(find.byKey(const ValueKey('selected-ink-error')),findsOneWidget);
+    expect(model.calls,1);
+    // Full first equation, including its dot, but not the neighboring line.
+    await tester.dragFrom(const Offset(50,280),const Offset(150,110)); await tester.pump();
+    await tester.tap(find.text('Recognize selection')); await tester.pumpAndSettle();
+    expect(model.calls,2);
+    expect(model.lastStrokes,hasLength(2));
+    final selected = model.lastStrokes!;
+    expect(selected.last,hasLength(1));
+    final selectedArea = expectedArea(original.strokes.take(2));
+    expect(model.lastWritingArea!.width, closeTo(selectedArea.width, 1e-8));
+    expect(model.lastWritingArea!.height, closeTo(selectedArea.height, 1e-8));
+    expect(selectedArea.width, lessThan(wholeArea.width));
+    for (var i=0; i<2; i++) {
+      expect(selected[i].map((p)=>p.timestamp),original.strokes[i].points.map((p)=>p.timestamp));
+    }
+    expect(selected.last.single.x-selected.first.first.x,
+      closeTo(original.strokes[1].points.single.x-original.strokes[0].points.first.x,1e-8));
+    final input=find.byKey(const ValueKey('visualization-input'));
+    expect(tester.widget<TextField>(input).controller!.text,'F = mg');
+    final preview=find.byKey(const ValueKey('smart-visual-preview'));
+    await tester.ensureVisible(preview); await tester.tap(preview); await tester.pumpAndSettle();
+    expect(find.byType(CanvasScreen), findsOneWidget);
+    expect(find.byKey(const ValueKey('smart-visual-graph')),findsOneWidget);
+    expect(find.byKey(const ValueKey('smart-visual-equation')),findsOneWidget);
+    expect(find.text('F = 49.0500 N'),findsOneWidget);
+    final mass=find.byKey(const ValueKey('smart-visual-input-m'));
+    await tester.ensureVisible(mass);
+    tester.widget<Slider>(mass).onChanged!(10);
+    await tester.pumpAndSettle();
+    expect(find.text('F = 98.1000 N'),findsOneWidget);
+    final explore=find.text('Explore and save');
+    await tester.ensureVisible(explore); await tester.tap(explore); await tester.pumpAndSettle();
+    expect(find.text('98.1 N'),findsOneWidget);
+    await tester.tap(find.byTooltip('Save visualization to notebook')); await tester.pumpAndSettle();
+    expect(repository.savedPins.single.snapshot!.values,{'m':10.0,'g':9.81});
+    await tester.pageBack(); await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Collapse Smart Visual')); await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('smart-visual-graph')),findsNothing);
+    await tester.tap(find.byTooltip('Expand Smart Visual')); await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('smart-visual-graph')),findsOneWidget);
+    await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
+    expect(repository.savedNote!.recognizedText,'Full notebook transcript');
+    expect(repository.savedNote!.strokes.map((s)=>s.toJson()).toList(),originalStrokes);
+    await tester.tap(find.byTooltip('Collapse Smart Visual')); await tester.pumpAndSettle();
+    await tester.dragFrom(const Offset(95,220), const Offset(40,20)); await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('smart-visual-card')),findsNothing);
+    expect(tester.takeException(),isNull);
+  });
+
   testWidgets('Canceled selected recognition cannot open a late visualizer', (tester) async {
     final late = Completer<RecognitionResult>();
     final model = _FakeModelService(text: 'Full transcript', laterFuture: late);

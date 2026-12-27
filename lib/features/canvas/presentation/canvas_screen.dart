@@ -35,6 +35,9 @@ import 'package:swordnote/features/subscription/providers/subscription_providers
 import 'package:swordnote/features/study/presentation/study_cards_screen.dart';
 import 'package:swordnote/providers/revision_providers.dart';
 import 'package:swordnote/features/science_lab/formula_snapshot.dart';
+import 'package:swordnote/features/science_lab/formula_engine.dart';
+import 'package:swordnote/features/science_lab/formula_visualization_screen.dart';
+import 'smart_visual_card.dart';
 import 'package:swordnote/features/science_lab/vector_snapshot.dart';
 import 'package:swordnote/features/science_lab/chemistry_snapshot.dart';
 import 'package:swordnote/features/science_lab/experiment_snapshot.dart';
@@ -373,6 +376,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   bool _showGrid = true;
   bool _lightPaper = false;
   bool _studyTrayExpanded = false;
+  ({String source, FormulaModel model, int revision, String? owner})? _smartVisual;
+
   bool _styleToolsExpanded = false;
   BrushType _brushType = BrushType.pen;
   ToolMode _mode = ToolMode.pen;
@@ -496,6 +501,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     // Keep the authentication stream current while a nested study screen is
     // visible: Riverpod pauses build-time watches on offstage routes.
     ref.listenManual(authUserProvider, (_, next) {
+      if (mounted && _smartVisual != null &&
+          (next.asData == null || next.asData?.value?.id != _smartVisual!.owner)) {
+        setState(() => _smartVisual = null);
+      }
       final visualRoute = _activeVisualRoute;
       // A private notebook's descendant routes contain its questions,
       // answers and reports. Blocking writes alone leaves those visible
@@ -1580,6 +1589,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     InkRegionCapture? inkReference,
   }) async {
     final owner = _currentVisualOwner();
+    final revision = _committedPaintRevision;
     void checkOwner() {
       if (_currentVisualOwner() != owner) {
         throw StateError('Notebook profile changed. Reopen this visualization.');
@@ -1590,6 +1600,15 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         builder: (_) => TextVisualizationScreen(
           initialText: text,
           recognitionAlternatives: alternatives,
+          onPreviewFormula: inkReference == null ? null : (source, model) {
+            if (!mounted || _activeOwner() != owner ||
+                _committedPaintRevision != revision || _leaving) return;
+            setState(() {
+              _smartVisual = (source: source, model: model,
+                  revision: revision, owner: owner);
+              _studyTrayExpanded = false;
+            });
+          },
           handwritingReference: inkReference == null
               ? null
               : SelectedInkPreview(capture: inkReference),
@@ -2809,6 +2828,46 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                 },
               ),
             ),
+            if (_smartVisual case final preview?
+                when preview.revision == _committedPaintRevision &&
+                    preview.owner == auth.asData?.value?.id &&
+                    auth.asData != null &&
+                    !_isSelectingCadRegion && _cadSelectionRect == null &&
+                    !_studyTrayExpanded && _loaded && !_loadFailed)
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * .38,
+                ),
+                child: SmartVisualCard(
+                  key: ObjectKey(preview.model),
+                  source: preview.source,
+                  model: preview.model,
+                  onClose: () => setState(() => _smartVisual = null),
+                  onExplore: (snapshot) {
+                    if (_activeOwner() != preview.owner ||
+                        _committedPaintRevision != preview.revision) return;
+                    _pushVisualRoute(MaterialPageRoute<void>(
+                      builder: (_) => FormulaVisualizationScreen(
+                        model: snapshot.model,
+                        source: snapshot.source,
+                        initialSnapshot: snapshot,
+                        onSave: (value) {
+                          if (_activeOwner() != preview.owner) {
+                            throw StateError('Notebook profile changed.');
+                          }
+                          return _saveFormulaSnapshot(value);
+                        },
+                        onSaveExperiment: (value) {
+                          if (_activeOwner() != preview.owner) {
+                            throw StateError('Notebook profile changed.');
+                          }
+                          return _saveExperimentSnapshot(value);
+                        },
+                      ),
+                    ));
+                  },
+                ),
+              ),
             if (!_isSelectingCadRegion &&
                 _cadSelectionRect == null &&
                 _loaded &&

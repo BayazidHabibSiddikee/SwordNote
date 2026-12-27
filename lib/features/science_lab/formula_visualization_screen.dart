@@ -263,7 +263,7 @@ class _FormulaVisualizationScreenState
                                 'Graph of ${model.output} versus $_axis; ${plot.hasGaps ? 'undefined or clipped samples are not joined' : 'sampled relationship'}',
                             child: CustomPaint(
                               key: const ValueKey('formula-graph-plot'),
-                              painter: _FormulaGraphPainter(
+                              painter: FormulaGraphPainter(
                                 plot,
                                 axis,
                                 model.output,
@@ -1073,8 +1073,8 @@ class _FormulaScenePainter extends CustomPainter {
   bool shouldRepaint(covariant _FormulaScenePainter old) => true;
 }
 
-class _FormulaGraphPainter extends CustomPainter {
-  const _FormulaGraphPainter(
+class FormulaGraphPainter extends CustomPainter {
+  const FormulaGraphPainter(
     this.plot,
     this.axis,
     this.output,
@@ -1168,5 +1168,5 @@ class _FormulaGraphPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _FormulaGraphPainter old) => true;
+  bool shouldRepaint(covariant FormulaGraphPainter old) => true;
 }
