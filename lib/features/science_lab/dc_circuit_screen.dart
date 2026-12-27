@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'dc_circuit_study.dart';
+import 'dc_exam_practice_screen.dart';
 import 'formula_visualization_screen.dart';
 import 'interactive_formula_graph.dart';
 import 'study_result_section.dart';
@@ -89,7 +90,26 @@ class _DcCircuitScreenState extends State<DcCircuitScreen> {
   Widget build(BuildContext context) {
     final s = _study;
     return Scaffold(
-      appBar: AppBar(title: const Text('Electrical computation')),
+      appBar: AppBar(
+        title: const Text('Electrical computation'),
+        actions: [
+          IconButton(
+            tooltip: 'Circuit exam practice',
+            icon: const Icon(Icons.quiz_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (practiceContext) => DcExamPracticeScreen(
+                  openCircuit: (circuit) => Navigator.of(practiceContext).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => DcCircuitScreen(initial: circuit),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

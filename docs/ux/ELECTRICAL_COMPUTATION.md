@@ -14,3 +14,14 @@ Smart Visual explicit-formula cards also support graph tapping/horizontal draggi
 Next: persistent circuit studies, multi-resistor and Kirchhoff examples, AC impedance, and further Smart Visual model families. No paid APIs, APK or deployment.
 
 Exam revision: three new original worked exercises (series voltage divider, parallel branch currents, and DC power balance) and one existing series-resistance exercise now link to the exact circuit study. Worked examples disclose any extra illustrative supply value.
+
+### Stage 155: exam practice
+Open the quiz icon on the electrical computation screen. Six original DC
+questions cover equivalent resistance, total/branch current, voltage division,
+and power. Answers are hidden until a successful check or deliberate reveal.
+Numeric checks accept decimals or one simple fraction in the displayed SI unit,
+within 1% of the exact model value. Two progressive conceptual/formula hints
+are available. A completed question opens its exact circuit in the explorer.
+The session distinguishes first-try unaided answers, correct answers after a
+hint or retry, and revealed solutions. Results are session-only, not persisted
+or an official exam grade. No network/model calls are required.
