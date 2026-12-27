@@ -85,6 +85,7 @@ void main() {
       expect(find.text('Any retained candidate: 1/1'), findsOneWidget);
       expect(find.text('Top candidate: x=2+5'), findsOneWidget);
       expect(find.text('Alternative: x=2+3'), findsOneWidget);
+      expect(find.textContaining('Tap to review frame:'), findsOneWidget);
       expect(run, findsNothing);
       final next = find.text('Next sample');
       await t.ensureVisible(next);
@@ -123,6 +124,8 @@ void main() {
       expect(copied, contains('x=2+3 | x=2+5 | x=2+3'));
       expect(copied, contains('F=mg | declined'));
       expect(copied, isNot(contains('timestamp')));
+      expect(copied, contains('recognition '));
+      expect(copied, contains('review frame '));
       expect(model.downloads, 0);
       expect(t.takeException(), isNull);
     },

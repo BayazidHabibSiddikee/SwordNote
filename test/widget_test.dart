@@ -1897,12 +1897,23 @@ void main() {
     expect(preview,findsOneWidget);
     final input = find.byKey(const ValueKey('visualization-input'));
     expect(tester.widget<TextField>(input).controller!.text,'F = ma');
-    await tester.ensureVisible(find.byKey(const ValueKey('recognition-alternatives')));
-    await tester.tap(find.byKey(const ValueKey('recognition-alternatives'))); await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('recognized-line-1')),findsNothing);
     final alternative = find.byKey(const ValueKey('recognition-alternative-0'));
     await tester.ensureVisible(alternative); await tester.tap(alternative); await tester.pumpAndSettle();
-    await tester.tap(find.text('Use alternative')); await tester.pumpAndSettle();
+    expect(find.text('Use alternative'),findsNothing);
     expect(tester.widget<TextField>(input).controller!.text,'F = mg');
+    // An actual edit is protected even though an unchanged reading switches in one tap.
+    await tester.ensureVisible(input); await tester.enterText(input,'V=IR');
+    FocusManager.instance.primaryFocus?.unfocus(); tester.testTextInput.hide(); await tester.pumpAndSettle();
+    final original=find.byKey(const ValueKey('recognition-original'));
+    await tester.ensureVisible(original); await tester.pumpAndSettle(); await tester.tap(original); await tester.pumpAndSettle();
+    expect(find.text('Return to the original recognition?'),findsOneWidget);
+    await tester.tap(find.text('Keep input')); await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(input).controller!.text,'V=IR');
+    // Restore the accepted alternative before visualizing.
+    await tester.ensureVisible(alternative); await tester.pumpAndSettle(); await tester.tap(alternative); await tester.pumpAndSettle();
+    await tester.tap(find.text('Use alternative')); await tester.pumpAndSettle();
+
     expect(tester.widget<SelectedInkPreview>(preview).capture.strokes.map((s)=>s.map((p)=>[p.x,p.y,p.timestamp]).toList()).toList(),failedSamples);
     final submit = find.byKey(const ValueKey('visualize-submit'));
     await tester.ensureVisible(submit); await tester.tap(submit); await tester.pumpAndSettle();

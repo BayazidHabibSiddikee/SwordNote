@@ -157,7 +157,8 @@ class ModelService {
       );
     }
     // Native handwriting/ML Kit availability is intentionally independent.
-    // The bounded pure Dart classifier is run off the UI isolate.
+    // Native compute uses a separate isolate. On web it uses the current
+    // event loop; browser responsiveness must be measured separately.
     return compute(_recognizeMathSymbols, (
       strokes: strokes,
       expanded: expanded,
