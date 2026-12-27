@@ -89,6 +89,62 @@ void main() {
     expect(repository.savedNote?.strokes, hasLength(1));
   });
 
+  testWidgets('A distant saved notebook reopens at its writing and can refocus in landscape', (tester) async {
+    final repository = _FakeCanvasRepository();
+    const distant = CanvasStroke(
+      points: [
+        CanvasPoint(x: 81000, y: 22000, timestamp: 1),
+        CanvasPoint(x: 81042, y: 22020, timestamp: 2),
+      ],
+      pressures: [1, 1], colorValue: 0xff38bdf8, width: 2,
+    );
+    repository.savedNote = CanvasNote(
+      id: 'distant', title: 'Distant note', strokes: [distant],
+      recognizedText: 'F = mg', createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+    );
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides: [
+      modelServiceProvider.overrideWithValue(_FakeModelService(text: 'F = mg')),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ], child: const MaterialApp(home: CanvasScreen(noteId: 'distant'))));
+    await tester.pumpAndSettle();
+    final viewer = find.byType(InteractiveViewer);
+    final controller = tester.widget<InteractiveViewer>(viewer).transformationController!;
+    final layer = find.byKey(const ValueKey('committed-ink-layer'));
+    Offset sceneCenter() {
+      final size = tester.getSize(layer);
+      return controller.toScene(Offset(size.width / 2, size.height / 2));
+    }
+    expect((sceneCenter() - const Offset(81042, 22020)).distance, lessThan(0.01));
+    expect(find.text('Saved'), findsOneWidget);
+    tester.view.physicalSize = const Size(720, 360);
+    await tester.pumpAndSettle();
+    controller.value = Matrix4.identity()..scale(2.0, 2.0)..translate(-50000.0, -50000.0);
+    await tester.pump();
+    expect((sceneCenter() - const Offset(81042, 22020)).distance, greaterThan(1000));
+    final locate = find.byKey(const ValueKey('find-notebook-writing'));
+    await tester.ensureVisible(locate);
+    await tester.pumpAndSettle();
+    await tester.tap(locate);
+    await tester.pumpAndSettle();
+    expect((sceneCenter() - const Offset(81042, 22020)).distance, lessThan(0.01));
+    expect(controller.value.getMaxScaleOnAxis(), 1.0);
+    expect(find.text('Saved'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('recognize-selected-ink')));
+    await tester.pumpAndSettle();
+    expect(locate, findsNothing);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Save note'));
+    await tester.pumpAndSettle();
+    expect(repository.savedNote!.strokes.single.toJson(), distant.toJson());
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Idle autosave persists recognized text with ink', (tester) async {
     final repository = _FakeCanvasRepository();
     tester.view.physicalSize = const Size(390, 844);

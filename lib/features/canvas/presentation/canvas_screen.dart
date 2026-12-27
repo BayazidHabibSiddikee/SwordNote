@@ -2456,6 +2456,41 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     );
   }
 
+  // Saved ink uses logical board coordinates, not screen coordinates. A
+  // notebook opened after panning far away must not look like an empty page.
+  Offset? _lastContentAnchor() {
+    bool valid(Offset point) => point.dx.isFinite && point.dy.isFinite &&
+        point.dx >= 0 && point.dy >= 0 &&
+        point.dx <= _boardSize && point.dy <= _boardSize;
+    for (final stroke in _strokes.reversed) {
+      for (final point in stroke.points.reversed) {
+        if (valid(point)) return point;
+      }
+    }
+    for (final diagram in _diagrams.reversed) {
+      final center = Offset(diagram.x + diagram.width / 2,
+          diagram.y + diagram.height / 2);
+      if (valid(center)) return center;
+    }
+    return null;
+  }
+
+  void _centerCanvasAt(Offset anchor) {
+    if (_viewportSize.isEmpty || !_viewportSize.isFinite) return;
+    _transformController.value = Matrix4.translationValues(
+      _viewportSize.width / 2 - anchor.dx,
+      _viewportSize.height / 2 - anchor.dy,
+      0,
+    );
+  }
+
+  void _findWriting() {
+    if (!_loaded || _loadFailed || _isSelectingCadRegion ||
+        _cadSelectionRect != null || _inkPointerIds.isNotEmpty) return;
+    final anchor = _lastContentAnchor();
+    if (anchor != null) _centerCanvasAt(anchor);
+  }
+
   Widget _guardedExit(Widget child) => PopScope<Object?>(
     canPop: !_dirty || _loadFailed,
     onPopInvokedWithResult: (didPop, result) async {
@@ -2596,6 +2631,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
               showGrid: _showGrid,
               lightPaper: _lightPaper,
               panAction: _modeBtn(Icons.open_with, ToolMode.pan),
+              onFindWriting: _loaded && !_loadFailed &&
+                      !_isSelectingCadRegion && _cadSelectionRect == null &&
+                      (_strokes.isNotEmpty || _diagrams.isNotEmpty)
+                  ? _findWriting : null,
               onTogglePaper: () => setState(() => _lightPaper = !_lightPaper),
               onToggleGrid: () => setState(() => _showGrid = !_showGrid),
               canUndo: _undoHistory.isNotEmpty && _loaded && !_loadFailed,
@@ -2625,15 +2664,21 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   _viewportSize = constraints.biggest;
-                  if (!_canvasCentered) {
+                  if (!_canvasCentered && _loaded && !_loadFailed &&
+                      !_viewportSize.isEmpty && _viewportSize.isFinite) {
                     _canvasCentered = true;
                     WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (!mounted) return;
-                      _transformController.value = Matrix4.translationValues(
-                        (constraints.maxWidth - _boardSize) / 2,
-                        (constraints.maxHeight - _boardSize) / 2,
-                        0,
+                      if (!mounted || _loadFailed ||
+                          _inkPointerIds.isNotEmpty) return;
+                      const center = Offset(_boardSize / 2, _boardSize / 2);
+                      final last = _lastContentAnchor();
+                      final centeredView = Rect.fromCenter(
+                        center: center,
+                        width: _viewportSize.width,
+                        height: _viewportSize.height,
                       );
+                      _centerCanvasAt(last != null && !centeredView.contains(last)
+                          ? last : center);
                     });
                   }
                   return Stack(
@@ -3152,6 +3197,7 @@ class _StyleBar extends StatelessWidget {
   final bool showGrid;
   final bool lightPaper;
   final Widget panAction;
+  final VoidCallback? onFindWriting;
   final VoidCallback onTogglePaper;
   final VoidCallback onToggleGrid;
   final bool canUndo;
@@ -3175,6 +3221,7 @@ class _StyleBar extends StatelessWidget {
     required this.showGrid,
     required this.lightPaper,
     required this.panAction,
+    required this.onFindWriting,
     required this.onTogglePaper,
     required this.onToggleGrid,
     required this.canUndo,
@@ -3244,6 +3291,13 @@ class _StyleBar extends StatelessWidget {
                   icon: Icon(expanded ? Icons.expand_less : Icons.tune),
                   onPressed: onToggleExpanded,
                 ),
+                if (onFindWriting != null)
+                  IconButton(
+                    key: const ValueKey('find-notebook-writing'),
+                    tooltip: 'Find writing · reset zoom',
+                    onPressed: onFindWriting,
+                    icon: const Icon(Icons.center_focus_strong),
+                  ),
               ],
             ),
           ),
