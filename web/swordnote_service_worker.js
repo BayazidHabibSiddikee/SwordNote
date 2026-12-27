@@ -1,5 +1,13 @@
 const CACHE_PREFIX = 'swordnote-static-';
-const CACHE_NAME = `${CACHE_PREFIX}v4`;
+const CACHE_NAME = `${CACHE_PREFIX}v5`;
+const REQUIRED_APP_SHELL = [
+  './',
+  './index.html',
+  './flutter_bootstrap.js',
+  './flutter.js',
+  './main.dart.js',
+  './version.json',
+];
 const APP_SHELL = [
   './',
   './index.html',
@@ -68,13 +76,35 @@ self.addEventListener('install', (event) => {
       await Promise.all(
         APP_SHELL.map(async (url) => {
           try {
-            const response = await fetch(url, { cache: 'no-cache' });
-            if (response.ok) await cache.put(url, response);
+            const request = new Request(new URL(url, self.registration.scope), {
+              cache: 'no-store',
+            });
+            const response = await fetch(request);
+            if (response.ok) {
+              await cache.put(request, response);
+            } else if (REQUIRED_APP_SHELL.includes(url)) {
+              throw new Error(`Required offline app resource failed: ${url}`);
+            }
           } catch (_) {
+            if (REQUIRED_APP_SHELL.includes(url)) {
+              throw new Error(`Required offline app resource failed: ${url}`);
+            }
             // A missing optional engine asset must not block installation.
           }
         }),
       );
+      const missing = await Promise.all(
+        REQUIRED_APP_SHELL.map(async (url) => {
+          const cached = await cache.match(
+            new Request(new URL(url, self.registration.scope)),
+          );
+          return cached ? null : url;
+        }),
+      );
+      const requiredMisses = missing.filter((url) => url !== null);
+      if (requiredMisses.length > 0) {
+        throw new Error(`Offline app shell incomplete: ${requiredMisses.join(', ')}`);
+      }
       await self.skipWaiting();
     }),
   );
