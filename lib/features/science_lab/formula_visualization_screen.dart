@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:swordnote/core/theme/theme.dart';
 
 import 'formula_engine.dart';
+import 'study_result_section.dart';
+import 'formula_study_explanation.dart';
 import 'formula_solve_screen.dart';
 import 'written_physics_problem.dart';
 import 'bangla_numerals.dart';
@@ -46,6 +48,7 @@ class _FormulaVisualizationScreenState
   late RangeValues _domain;
   late final Map<String, TextEditingController> _controllers;
   final Map<String, String> _errors = {};
+  final _scrollController = ScrollController();
   bool _saving = false;
   late final WrittenPhysicsProblem? _originalPhysics;
   FormulaModel get model => widget.initialSnapshot?.model ?? widget.model;
@@ -94,6 +97,7 @@ class _FormulaVisualizationScreenState
   @override
   void dispose() {
     for (final c in _controllers.values) c.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -226,135 +230,268 @@ class _FormulaVisualizationScreenState
                   : const Icon(Icons.bookmark_add_outlined),
             ),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(58),
-          child: Container(
-            width: double.infinity,
-            color: AppTheme.surfaceVariant,
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: result == null
-                ? Text(
-                    'No valid result for the current input',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  )
-                : Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Calculated ${model.output}',
-                          style: const TextStyle(color: AppTheme.muted),
-                        ),
-                      ),
-                      Flexible(
-                        child: Text(
-                          '${_number(result)}${model.unit.isEmpty ? '' : ' ${model.unit}'}',
-                          key: const ValueKey('formula-readout'),
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(color: AppTheme.accentText),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
-        ),
       ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text(
-                  switch (model.scene) {
-                    FormulaScene.generic => 'MATHEMATICS / RELATIONSHIP',
-                    FormulaScene.concentration ||
-                    FormulaScene.amount => 'CHEMISTRY / VALIDATED RELATIONSHIP',
-                    _ => 'PHYSICS / VALIDATED RELATIONSHIP',
-                  },
-                  style: const TextStyle(
-                    color: AppTheme.accentText,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.2,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  model.title,
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                const SizedBox(height: 8),
-                Text(model.description),
-                if (_originalPhysics case final original?) ...[
-                  const SizedBox(height: 12),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            'Original question',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          SelectableText(
-                            original.source,
-                            key: const ValueKey('original-physics-question'),
-                          ),
-                          Text(
-                            original.request,
-                            key: const ValueKey('original-physics-values'),
-                          ),
-                          const Text(
-                            'The live result uses the editable values below. Reset question values to return to these original inputs.',
-                          ),
-                        ],
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  StudyResultSection(
+                    key: const ValueKey('formula-graph-section'),
+                    title: 'Relationship graph',
+                    children: [
+                      Text(
+                        '${model.output} vs ${axis.label} ($_axis)',
+                        style: Theme.of(context).textTheme.bodyMedium,
                       ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 16),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
+                      const SizedBox(height: 8),
+                      if (plot == null)
                         const Text(
-                          'FROM YOUR TEXT',
-                          style: TextStyle(
-                            color: AppTheme.muted,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                          'No finite graph in the selected input range.',
+                        )
+                      else ...[
+                        AspectRatio(
+                          aspectRatio: 1.4,
+                          child: Semantics(
+                            label:
+                                'Graph of ${model.output} versus $_axis; ${plot.hasGaps ? 'undefined or clipped samples are not joined' : 'sampled relationship'}',
+                            child: CustomPaint(
+                              key: const ValueKey('formula-graph-plot'),
+                              painter: _FormulaGraphPainter(
+                                plot,
+                                axis,
+                                model.output,
+                                model.unit,
+                                result,
+                                _values[_axis]!,
+                              ),
+                            ),
                           ),
                         ),
                         const SizedBox(height: 6),
-                        SelectableText(
-                          model.equation,
-                          style: Theme.of(context).textTheme.headlineSmall,
+                        Text(
+                          'Domain shown: ${_number(plot.minX)} to ${_number(plot.maxX)} ${axis.unit}.',
+                          style: Theme.of(context).textTheme.bodySmall,
                         ),
-                        const SizedBox(height: 8),
+                        if (result != null &&
+                            _values[_axis]! >= plot.minX &&
+                            _values[_axis]! <= plot.maxX &&
+                            result >= plot.minY &&
+                            result <= plot.maxY)
+                          Text(
+                            'Gold dot: your current values.',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        if (plot.hasGaps)
+                          const Text(
+                            'Undefined, out-of-window, or discontinuous samples are split into separate curves.',
+                          ),
                       ],
-                    ),
+                    ],
                   ),
-                ),
-                if (result != null && model.scene != FormulaScene.generic) ...[
+                  const SizedBox(height: 10),
+                  StudyResultSection(
+                    key: const ValueKey('formula-equation-section'),
+                    title: 'Equation',
+                    children: [
+                      Text(
+                        model.title,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      SelectableText(
+                        model.equation,
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                      const Divider(height: 20),
+                      if (result == null)
+                        Text(
+                          'No valid result for the current input',
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        )
+                      else
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text('Calculated ${model.output}'),
+                            Text(
+                              '${_number(result)}${model.unit.isEmpty ? '' : ' ${model.unit}'}',
+                              key: const ValueKey('formula-readout'),
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primary,
+                                  ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  StudyResultSection(
+                    key: const ValueKey('formula-explanation-section'),
+                    title: 'What it means',
+                    children: [
+                      Text(formulaStudyExplanation(model, _axis)),
+                      if (model.variables.length > 1) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          'The curve varies ${axis.label}; other inputs stay fixed.',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ],
+                      const SizedBox(height: 6),
+                      Text(
+                        'The graph is a sampled approximation.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                  if (_originalPhysics case final original?) ...[
+                    const SizedBox(height: 12),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              'Original question',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            SelectableText(
+                              original.source,
+                              key: const ValueKey('original-physics-question'),
+                            ),
+                            Text(
+                              original.request,
+                              key: const ValueKey('original-physics-values'),
+                            ),
+                            const Text(
+                              'The live result uses the editable values below. Reset question values to return to these original inputs.',
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            _sceneTitle(model.scene),
-                            style: Theme.of(context).textTheme.titleMedium,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Input variables',
+                                  style: Theme.of(context).textTheme.titleLarge,
+                                ),
+                              ),
+                              Flexible(
+                                child: TextButton(
+                                  onPressed: _reset,
+                                  child: Text(
+                                    _originalPhysics == null
+                                        ? 'Reset samples'
+                                        : 'Reset question values',
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 8),
+                          Text(
+                            _originalPhysics != null
+                                ? 'These are editable study values. Reset to the original question at any time.'
+                                : widget.initialSnapshot == null
+                                ? 'Starting values are samples. Edit them to match your problem.'
+                                : 'Restored your saved values. Edit or reset to samples.',
+                          ),
+                          if (widget.onSave != null)
+                            const Text(
+                              'Use the bookmark button to save a local snapshot.',
+                            ),
+                          const SizedBox(height: 12),
+                          for (final v in model.variables) ...[
+                            Text(
+                              '${v.label} (${v.symbol})${v.unit.isEmpty ? '' : ' · ${v.unit}'}',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 6),
+                            TextField(
+                              key: ValueKey('formula-input-${v.symbol}'),
+                              controller: _controllers[v.symbol],
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                    signed: true,
+                                  ),
+                              decoration: InputDecoration(
+                                labelText: '${v.label} value',
+                                suffixText: v.unit.isEmpty ? null : v.unit,
+                                errorText: _errors[v.symbol],
+                              ),
+                              onChanged: (text) => _exact(v, text),
+                            ),
+                            Slider(
+                              key: ValueKey('formula-slider-${v.symbol}'),
+                              min: v.min,
+                              max: v.max,
+                              value: _values[v.symbol]!,
+                              label: _number(_values[v.symbol]!),
+                              onChanged: (value) => _slide(v, value),
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+                          TextButton.icon(
+                            key: const ValueKey('formula-back-to-graph'),
+                            onPressed: () {
+                              FocusScope.of(context).unfocus();
+                              if (_scrollController.hasClients) {
+                                _scrollController.animateTo(
+                                  0,
+                                  duration: const Duration(milliseconds: 250),
+                                  curve: Curves.easeOut,
+                                );
+                              }
+                            },
+                            icon: const Icon(Icons.show_chart),
+                            label: const Text('View updated graph'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  if (result != null &&
+                      model.scene != FormulaScene.generic) ...[
+                    const SizedBox(height: 12),
+                    Card(
+                      margin: EdgeInsets.zero,
+                      child: ExpansionTile(
+                        title: Text(_sceneTitle(model.scene)),
+                        subtitle: const Text('Illustration'),
+                        childrenPadding: const EdgeInsets.fromLTRB(
+                          14,
+                          0,
+                          14,
+                          14,
+                        ),
+                        children: [
                           AspectRatio(
                             aspectRatio: 1.65,
                             child: Semantics(
@@ -372,295 +509,173 @@ class _FormulaVisualizationScreenState
                           const SizedBox(height: 8),
                           const Text(
                             'Schematic illustration; labels carry numerical values.',
-                            style: TextStyle(
-                              color: AppTheme.muted,
-                              fontSize: 12,
-                            ),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
+                  ],
+                  const SizedBox(height: 12),
+                  StudyResultSection(
+                    key: const ValueKey('formula-tools-section'),
+                    title: 'Explore further',
+                    children: [
+                      Text(
+                        'Change the graph range, solve, compare or calculate the slope and area.',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: _axis,
+                        decoration: const InputDecoration(
+                          labelText: 'Horizontal-axis variable',
+                        ),
+                        items: [
+                          for (final v in model.variables)
+                            DropdownMenuItem(
+                              value: v.symbol,
                               child: Text(
-                                'Input variables',
-                                style: Theme.of(context).textTheme.titleLarge,
+                                '${v.label}${v.unit.isEmpty ? '' : ' (${v.unit})'}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                            Flexible(
-                              child: TextButton(
-                                onPressed: _reset,
-                                child: Text(
-                                  _originalPhysics == null
-                                      ? 'Reset samples'
-                                      : 'Reset question values',
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        Text(
-                          _originalPhysics != null
-                              ? 'These are editable study values. Reset to the original question at any time.'
-                              : widget.initialSnapshot == null
-                              ? 'Starting values are samples. Edit them to match your problem.'
-                              : 'Restored your saved values. Edit or reset to samples.',
-                        ),
-                        if (widget.onSave != null)
-                          const Text(
-                            'Use the bookmark button to save a local snapshot.',
-                          ),
-                        const SizedBox(height: 12),
-                        for (final v in model.variables) ...[
-                          Text(
-                            '${v.label} (${v.symbol})${v.unit.isEmpty ? '' : ' · ${v.unit}'}',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: 6),
-                          TextField(
-                            key: ValueKey('formula-input-${v.symbol}'),
-                            controller: _controllers[v.symbol],
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                              signed: true,
-                            ),
-                            decoration: InputDecoration(
-                              labelText: '${v.label} value',
-                              suffixText: v.unit.isEmpty ? null : v.unit,
-                              errorText: _errors[v.symbol],
-                            ),
-                            onChanged: (text) => _exact(v, text),
-                          ),
-                          Slider(
-                            key: ValueKey('formula-slider-${v.symbol}'),
-                            min: v.min,
-                            max: v.max,
-                            value: _values[v.symbol]!,
-                            label: _number(_values[v.symbol]!),
-                            onChanged: (value) => _slide(v, value),
-                          ),
-                          const SizedBox(height: 8),
                         ],
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          'Relationship graph',
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        const SizedBox(height: 8),
-                        DropdownButtonFormField<String>(
-                          isExpanded: true,
-                          initialValue: _axis,
-                          decoration: const InputDecoration(
-                            labelText: 'Horizontal-axis variable',
+                        onChanged: (next) {
+                          if (next != null)
+                            setState(() {
+                              _axis = next;
+                              _resetDomain();
+                            });
+                        },
+                      ),
+                      Wrap(
+                        spacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            'Graph range: ${_number(_domain.start)} to ${_number(_domain.end)}',
                           ),
-                          items: [
-                            for (final v in model.variables)
-                              DropdownMenuItem(
-                                value: v.symbol,
-                                child: Text(
-                                  '${v.label}${v.unit.isEmpty ? '' : ' (${v.unit})'}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                          ],
-                          onChanged: (next) {
-                            if (next != null)
-                              setState(() {
-                                _axis = next;
-                                _resetDomain();
-                              });
-                          },
-                        ),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Graph range: ${_number(_domain.start)} to ${_number(_domain.end)}',
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () => setState(_resetDomain),
-                              child: const Text('Reset domain'),
-                            ),
-                          ],
-                        ),
-                        RangeSlider(
-                          key: const ValueKey('formula-domain'),
-                          min: axis.min,
-                          max: axis.max,
-                          values: _domain,
-                          labels: RangeLabels(
-                            _number(_domain.start),
-                            _number(_domain.end),
+                          TextButton(
+                            onPressed: () => setState(_resetDomain),
+                            child: const Text('Reset domain'),
                           ),
-                          onChanged: (next) {
-                            if (next.end - next.start >=
-                                (axis.max - axis.min) / 1000)
-                              setState(() => _domain = next);
-                          },
+                        ],
+                      ),
+                      RangeSlider(
+                        key: const ValueKey('formula-domain'),
+                        min: axis.min,
+                        max: axis.max,
+                        values: _domain,
+                        labels: RangeLabels(
+                          _number(_domain.start),
+                          _number(_domain.end),
                         ),
-                        const SizedBox(height: 12),
-                        OutlinedButton.icon(
-                          key: const ValueKey('solve-formula-input'),
-                          onPressed: _errors.isNotEmpty ? null : _solve,
-                          icon: const Icon(Icons.calculate_outlined),
-                          label: const Text('Solve for an unknown'),
-                        ),
-                        const SizedBox(height: 12),
-                        OutlinedButton.icon(
-                          key: const ValueKey('explore-formula-change'),
-                          onPressed: _errors.isNotEmpty
-                              ? null
-                              : () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => FormulaChangeScreen(
-                                        analyzer: FormulaChangeAnalyzer(
-                                          model: model,
-                                          axis: _axis,
-                                          values: _values,
-                                          min: _domain.start,
-                                          max: _domain.end,
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
-                          icon: const Icon(Icons.trending_up),
-                          label: const Text('Explore change and slope'),
-                        ),
-                        const SizedBox(height: 12),
-                        OutlinedButton.icon(
-                          key: const ValueKey('explore-formula-integral'),
-                          onPressed: _errors.isNotEmpty
-                              ? null
-                              : () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => FormulaIntegralScreen(
-                                        source:
-                                            widget.source ??
-                                            widget.initialSnapshot?.source ??
-                                            model.equation,
-                                        onSave: widget.onSaveExperiment,
-                                        relationship: FormulaChangeAnalyzer(
-                                          model: model,
-                                          axis: _axis,
-                                          values: _values,
-                                          min: _domain.start,
-                                          max: _domain.end,
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
-                          icon: const Icon(Icons.area_chart),
-                          label: const Text('Explore integral and area'),
-                        ),
-                        const SizedBox(height: 12),
-                        OutlinedButton.icon(
-                          key: const ValueKey('compare-formula-curves'),
-                          onPressed: _errors.isNotEmpty
-                              ? null
-                              : () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => FormulaComparisonScreen(
+                        onChanged: (next) {
+                          if (next.end - next.start >=
+                              (axis.max - axis.min) / 1000)
+                            setState(() => _domain = next);
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        key: const ValueKey('solve-formula-input'),
+                        onPressed: _errors.isNotEmpty ? null : _solve,
+                        icon: const Icon(Icons.calculate_outlined),
+                        label: const Text('Solve for an unknown'),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        key: const ValueKey('explore-formula-change'),
+                        onPressed: _errors.isNotEmpty
+                            ? null
+                            : () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => FormulaChangeScreen(
+                                      analyzer: FormulaChangeAnalyzer(
                                         model: model,
                                         axis: _axis,
-                                        values: Map.of(_values),
-                                        domainMin: _domain.start,
-                                        domainMax: _domain.end,
+                                        values: _values,
+                                        min: _domain.start,
+                                        max: _domain.end,
                                       ),
                                     ),
-                                  );
-                                },
-                          icon: const Icon(Icons.show_chart),
-                          label: const Text('Compare curves'),
-                        ),
-                        const SizedBox(height: 12),
-                        if (plot == null)
-                          const Text(
-                            'No finite graph in the selected input range.',
-                          )
-                        else ...[
-                          AspectRatio(
-                            aspectRatio: 1.4,
-                            child: Semantics(
-                              label:
-                                  'Graph of ${model.output} versus $_axis; ${plot.hasGaps ? 'undefined or clipped samples are not joined' : 'sampled relationship'}',
-                              child: CustomPaint(
-                                painter: _FormulaGraphPainter(
-                                  plot,
-                                  axis,
-                                  model.output,
-                                  model.unit,
-                                  result,
-                                  _values[_axis]!,
-                                ),
+                                  ),
+                                );
+                              },
+                        icon: const Icon(Icons.trending_up),
+                        label: const Text('Explore change and slope'),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        key: const ValueKey('explore-formula-integral'),
+                        onPressed: _errors.isNotEmpty
+                            ? null
+                            : () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => FormulaIntegralScreen(
+                                      source:
+                                          widget.source ??
+                                          widget.initialSnapshot?.source ??
+                                          model.equation,
+                                      onSave: widget.onSaveExperiment,
+                                      relationship: FormulaChangeAnalyzer(
+                                        model: model,
+                                        axis: _axis,
+                                        values: _values,
+                                        min: _domain.start,
+                                        max: _domain.end,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                        icon: const Icon(Icons.area_chart),
+                        label: const Text('Explore integral and area'),
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        key: const ValueKey('compare-formula-curves'),
+                        onPressed: _errors.isNotEmpty
+                            ? null
+                            : () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => FormulaComparisonScreen(
+                                      model: model,
+                                      axis: _axis,
+                                      values: Map.of(_values),
+                                      domainMin: _domain.start,
+                                      domainMax: _domain.end,
+                                    ),
+                                  ),
+                                );
+                              },
+                        icon: const Icon(Icons.show_chart),
+                        label: const Text('Compare curves'),
+                      ),
+
+                      if (plot != null)
+                        ExpansionTile(
+                          title: const Text('Computed value table'),
+                          subtitle: const Text(
+                            'Five evenly spaced domain samples',
+                          ),
+                          children: [
+                            for (var i = 0; i <= 4; i++)
+                              _tableRow(
+                                axis,
+                                _domain.start +
+                                    (_domain.end - _domain.start) * i / 4,
                               ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Domain shown: ${_number(plot.minX)} to ${_number(plot.maxX)} ${axis.unit}.',
-                            style: const TextStyle(color: AppTheme.muted),
-                          ),
-                          if (plot.hasGaps)
-                            const Text(
-                              'Undefined, out-of-window, or discontinuous samples are split into separate curves.',
-                              style: TextStyle(color: AppTheme.muted),
-                            ),
-                          const Text(
-                            'Other variables are held at the values above. Sampled approximate plot.',
-                            style: TextStyle(
-                              color: AppTheme.muted,
-                              fontSize: 12,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          ExpansionTile(
-                            title: const Text('Computed value table'),
-                            subtitle: const Text(
-                              'Five evenly spaced domain samples',
-                            ),
-                            children: [
-                              for (var i = 0; i <= 4; i++)
-                                _tableRow(
-                                  axis,
-                                  _domain.start +
-                                      (_domain.end - _domain.start) * i / 4,
-                                ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
+                          ],
+                        ),
+                    ],
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

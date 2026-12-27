@@ -321,6 +321,7 @@ void main() {
       );
       await t.pumpAndSettle();
       await tap(t, key('open-written-solver'));
+      await tap(t, key('solve-coefficient-details'));
       await reveal(t, key('solve-coefficients'));
       expect(
         find.text(

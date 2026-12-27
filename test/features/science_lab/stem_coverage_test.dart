@@ -8,56 +8,53 @@ import 'package:swordnote/features/science_lab/visualization_request.dart';
 
 void main() {
   final parser = FormulaParser();
-  test(
-    'pressure, wave speed, period and chemical relationships have known units and values',
-    () {
-      final examples = <String, (double, String)>{
-        'P=F/A': (40, 'Pa'),
-        'v=fλ': (10, 'm/s'),
-        'f=1/T': (2, 'Hz'),
-        'c=n/V': (2, 'mol/L'),
-        'n=m/M': (1, 'mol'),
-        'm=nM': (36, 'g'),
-      };
-      for (final e in examples.entries) {
-        final model = parser.parse(e.key).model!;
-        expect(
-          model.evaluate(model.samples),
-          closeTo(e.value.$1, 1e-8),
-          reason: e.key,
-        );
-        expect(model.unit, e.value.$2);
-        expect(model.scene, isNot(FormulaScene.generic));
-        final varying = model.variables.first;
-        expect(model.plot(varying.symbol, model.samples), isNotNull);
-        final pin = FormulaSnapshot.capture(
-          source: e.key,
-          model: model,
-          values: model.samples,
-          axis: varying.symbol,
-          domainMin: varying.min,
-          domainMax: varying.max,
-        );
-        expect(
-          FormulaSnapshot.decode(pin.encode()).model.evaluate(model.samples),
-          closeTo(e.value.$1, 1e-8),
-        );
-      }
-      for (final e in {
-        'P=F/A': 'A',
-        'f=1/T': 'T',
-        'c=n/V': 'V',
-        'n=m/M': 'M',
-      }.entries) {
-        final m = parser.parse(e.key).model!;
-        expect(m.evaluate({...m.samples, e.value: 0.0}), isNull);
-      }
-      final p = parser.parse('P=F/A').model!;
-      expect(p.evaluate({'F': 100, 'A': 2}), 50);
-      final c = parser.parse('c=n/V').model!;
-      expect(c.evaluate({'n': 0.5, 'V': 1}), 0.5);
-    },
-  );
+  test('pressure, wave speed, period and chemical relationships have known units and values', () {
+    final examples = <String, (double, String)>{
+      'P=F/A': (40, 'Pa'),
+      'v=fλ': (10, 'm/s'),
+      'f=1/T': (2, 'Hz'),
+      'c=n/V': (2, 'mol/L'),
+      'n=m/M': (1, 'mol'),
+      'm=nM': (36, 'g'),
+    };
+    for (final e in examples.entries) {
+      final model = parser.parse(e.key).model!;
+      expect(
+        model.evaluate(model.samples),
+        closeTo(e.value.$1, 1e-8),
+        reason: e.key,
+      );
+      expect(model.unit, e.value.$2);
+      expect(model.scene, isNot(FormulaScene.generic));
+      final varying = model.variables.first;
+      expect(model.plot(varying.symbol, model.samples), isNotNull);
+      final pin = FormulaSnapshot.capture(
+        source: e.key,
+        model: model,
+        values: model.samples,
+        axis: varying.symbol,
+        domainMin: varying.min,
+        domainMax: varying.max,
+      );
+      expect(
+        FormulaSnapshot.decode(pin.encode()).model.evaluate(model.samples),
+        closeTo(e.value.$1, 1e-8),
+      );
+    }
+    for (final e in {
+      'P=F/A': 'A',
+      'f=1/T': 'T',
+      'c=n/V': 'V',
+      'n=m/M': 'M',
+    }.entries) {
+      final m = parser.parse(e.key).model!;
+      expect(m.evaluate({...m.samples, e.value: 0.0}), isNull);
+    }
+    final p = parser.parse('P=F/A').model!;
+    expect(p.evaluate({'F': 100, 'A': 2}), 50);
+    final c = parser.parse('c=n/V').model!;
+    expect(c.evaluate({'n': 0.5, 'V': 1}), 0.5);
+  });
 
   test(
     'stoichiometric coefficients give theoretical product, limiting and excess',
@@ -77,34 +74,30 @@ void main() {
     },
   );
 
-  test(
-    'stoichiometry rejects invalid inputs, unbalanced and duplicate-net equations',
-    () {
-      final calc = Stoichiometry(BalancedReaction.parse('2H2 + O2 -> 2H2O'));
-      for (final values in <Map<String, double>>[
-        {'H2': -1, 'O2': 1},
-        {'H2': double.nan, 'O2': 1},
-        {'H2': 1},
-        {'H2': 1, 'O2': 1, 'N2': 3},
-        {'H2': 10001, 'O2': 1},
-      ]) {
-        expect(() => calc.calculate(values), throwsFormatException);
-      }
-      expect(
-        () => BalancedReaction.parse('H2 + O2 -> H2O'),
-        throwsFormatException,
-      );
-      expect(
-        () => Stoichiometry(BalancedReaction.parse('H2 + H2 + O2 -> 2H2O')),
-        throwsFormatException,
-      );
-      expect(
-        () =>
-            Stoichiometry(BalancedReaction.parse('2H2 + O2 + N2 -> 2H2O + N2')),
-        throwsFormatException,
-      );
-    },
-  );
+  test('stoichiometry rejects invalid inputs, unbalanced and duplicate-net equations', () {
+    final calc = Stoichiometry(BalancedReaction.parse('2H2 + O2 -> 2H2O'));
+    for (final values in <Map<String, double>>[
+      {'H2': -1, 'O2': 1},
+      {'H2': double.nan, 'O2': 1},
+      {'H2': 1},
+      {'H2': 1, 'O2': 1, 'N2': 3},
+      {'H2': 10001, 'O2': 1},
+    ]) {
+      expect(() => calc.calculate(values), throwsFormatException);
+    }
+    expect(
+      () => BalancedReaction.parse('H2 + O2 -> H2O'),
+      throwsFormatException,
+    );
+    expect(
+      () => Stoichiometry(BalancedReaction.parse('H2 + H2 + O2 -> 2H2O')),
+      throwsFormatException,
+    );
+    expect(
+      () => Stoichiometry(BalancedReaction.parse('2H2 + O2 + N2 -> 2H2O + N2')),
+      throwsFormatException,
+    );
+  });
 
   testWidgets('typed reaction opens actual editable theoretical mole ratios', (
     tester,
@@ -170,7 +163,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('visualize-submit')));
       await tester.pumpAndSettle();
-      expect(find.text('CHEMISTRY / VALIDATED RELATIONSHIP'), findsOneWidget);
+      expect(find.text('Molar concentration'), findsOneWidget);
+      expect(find.textContaining('analytical concentration'), findsOneWidget);
       expect(find.text('2 mol/L'), findsOneWidget);
       final volume = find.byKey(const ValueKey('formula-input-V'));
       await tester.scrollUntilVisible(

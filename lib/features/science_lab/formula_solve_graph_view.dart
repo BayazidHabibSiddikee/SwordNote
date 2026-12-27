@@ -9,6 +9,7 @@ import 'written_solve_problem.dart';
 import 'formula_solve.dart';
 import 'formula_solve_graph.dart';
 import 'formula_solve_probe.dart';
+import 'study_result_section.dart';
 
 String _level(double value) => value.toStringAsPrecision(6);
 (String, String) _range(double min, double max) {
@@ -28,6 +29,7 @@ class FormulaSolveGraphView extends StatefulWidget {
     required this.output,
     required this.unit,
     required this.onToggleFit,
+    required this.studySummary,
     this.balance,
   });
   final FormulaSolveGraph graph;
@@ -36,6 +38,7 @@ class FormulaSolveGraphView extends StatefulWidget {
   final FormulaVariable variable;
   final String output, unit;
   final VoidCallback onToggleFit;
+  final Widget studySummary;
   final WrittenSolveProblem? balance;
 
   @override
@@ -98,19 +101,16 @@ class _FormulaSolveGraphViewState extends State<FormulaSolveGraphView>
     final horizontal = plot == null ? ('', '') : _range(plot.minX, plot.maxX);
     final vertical = plot == null ? ('', '') : _range(plot.minY, plot.maxY);
     final description = plot == null
-        ? 'Graph unavailable at this interval or numerical scale. The numerical result above still applies.'
+        ? 'Graph unavailable at this interval or numerical scale. The numerical result still applies.'
         : '${graph.visibleRoots.length} of ${graph.result.solutions.length} verified roots visible. '
               '${graph.targetVisible ? 'Target line visible.' : 'Target line outside the visible range.'}';
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        StudyResultSection(
+          key: const ValueKey('solve-graph-section'),
+          title: 'Graph intersections',
           children: [
-            Text(
-              'Graph intersections',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
             if (balance != null) ...[
               Wrap(
                 spacing: 8,
@@ -177,7 +177,7 @@ class _FormulaSolveGraphViewState extends State<FormulaSolveGraphView>
               Text(description, key: const ValueKey('solve-graph-description')),
               if (graph.hiddenRootCount > 0 && plot != null)
                 Text(
-                  '${graph.hiddenRootCount} verified root(s) outside the visible plot; use the exact values above.',
+                  '${graph.hiddenRootCount} verified root(s) outside the visible plot; use the exact values in the result.',
                   key: const ValueKey('solve-graph-hidden'),
                 ),
               if (graph.canFit)
@@ -195,11 +195,15 @@ class _FormulaSolveGraphViewState extends State<FormulaSolveGraphView>
                   'Only the graph scale changed. Solver interval and saved values are unchanged.',
                 ),
             ],
-            const Divider(),
-            Text(
-              'Explore any input',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        widget.studySummary,
+        const SizedBox(height: 10),
+        StudyResultSection(
+          key: const ValueKey('solve-probe-section'),
+          title: 'Explore any input',
+          children: [
             Text(
               balance == null
                   ? 'The square probe is an evaluation, not a verified solution. Compare the output with the target.'
@@ -306,7 +310,7 @@ class _FormulaSolveGraphViewState extends State<FormulaSolveGraphView>
               ),
           ],
         ),
-      ),
+      ],
     );
   }
 }
