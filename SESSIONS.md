@@ -400,3 +400,9 @@
 **Done:** On the offline Chromium PWA at a 390×844 viewport, opened Backup & restore, generated and downloaded a portable backup, selected that file through the browser chooser, and reached the restore preview. Discarded the preview, leaving the notebook database unchanged.
 
 **Verification:** The downloaded archive parsed with one notebook and schema 1. The service worker served the UI and local storage with network disabled; the browser reported zero console errors and warnings. This verifies offline export and import preview, not an actual independent-copy restore. Android runtime and install-prompt evidence remain outstanding.
+
+## 2026-12-28 — Verify a positive offline math OCR path
+
+**Done:** Repeated the browser math OCR check with the displayed equation's baseline matched. In the offline PWA, the local recognizer returned uppercase `X=2+3` first and retained the exact lowercase `x=2+3` as an explicit review alternative. The earlier raised-baseline sample correctly declined recognition.
+
+**Verification:** HeadlessChrome 159 on Linux, with service worker active and network disabled; top exact match 0/1, any retained exact match 1/1, no-candidate count 0/1, zero console errors/warnings. This proves one retained handwriting candidate only; it does not establish real-writer accuracy or broad equation coverage.
