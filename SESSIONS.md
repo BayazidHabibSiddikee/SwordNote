@@ -406,3 +406,9 @@
 **Done:** Repeated the browser math OCR check with the displayed equation's baseline matched. In the offline PWA, the local recognizer returned uppercase `X=2+3` first and retained the exact lowercase `x=2+3` as an explicit review alternative. The earlier raised-baseline sample correctly declined recognition.
 
 **Verification:** HeadlessChrome 159 on Linux, with service worker active and network disabled; top exact match 0/1, any retained exact match 1/1, no-candidate count 0/1, zero console errors/warnings. This proves one retained handwriting candidate only; it does not establish real-writer accuracy or broad equation coverage.
+
+## 2026-12-28 — Verify independent offline archive restore
+
+**Done:** In an isolated source profile, created and drew on a note, exported its schema 1 archive while the service worker controlled the app offline, and imported it with the browser file chooser into a separate clean profile. Confirmed restore as copies, reloaded the destination offline, and reopened the note with its ink stroke intact.
+
+**Verification:** Headless Chromium on Linux; archive preview listed one notebook, the independent destination listed the restored note after reload, and the stroke remained visible on reopen. The clean single-chooser run reported zero console errors. The source profile and generated archive were temporary test data and were removed. This verifies one portable ink-note archive round trip; it does not establish all-record coverage or PWA installation.
