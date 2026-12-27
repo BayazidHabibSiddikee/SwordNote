@@ -115,6 +115,40 @@ void main() {
     expect(await run(reader), same(partial));
     expect(reader.calls, ['local', 'native', 'draft']);
   });
+  test(
+    'native flattened exponent cannot override a review-only raised draft',
+    () async {
+      const partial = RecognitionResult(text: 'X^□=3');
+      final reader = Reader(
+        declined,
+        const RecognitionResult(text: 'X2=3'),
+        draft: partial,
+      );
+      expect(await run(reader), same(partial));
+      expect(reader.calls, ['local', 'native', 'draft']);
+    },
+  );
+  test(
+    'native loses decimal mark, so review the partial layout instead',
+    () async {
+      const partial = RecognitionResult(text: 'X=□.3');
+      final reader = Reader(
+        declined,
+        const RecognitionResult(text: 'X=23'),
+        draft: partial,
+      );
+      expect(await run(reader), same(partial));
+    },
+  );
+  test('native reading with explicit exponent is preserved', () async {
+    const native = RecognitionResult(text: 'x²=3');
+    final reader = Reader(
+      declined,
+      native,
+      draft: const RecognitionResult(text: 'X^□=3'),
+    );
+    expect(await run(reader), same(native));
+  });
   test('explicit text-model preparation retries native only', () async {
     const prose = RecognitionResult(text: 'F = mg');
     final reader = Reader(equation, prose);

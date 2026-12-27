@@ -833,6 +833,26 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     );
   }
 
+  String? get _bareSolveRequest {
+    final source = _text.text.trim();
+    if (source.isEmpty || source.length > 250 || source.contains('□') ||
+        source.contains('\n') || source.contains('\r') ||
+        WrittenSolveProblem.looksLikeRequest(source) ||
+        '='.allMatches(source).length != 1) return null;
+    final request = 'solve $source';
+    return WrittenSolveProblem.tryParse(request) == null ? null : request;
+  }
+
+  void _reviewBareEquation() {
+    final request = _bareSolveRequest;
+    if (request == null) return;
+    setState(() {
+      _text.text = request;
+      _validate();
+    });
+    FocusScope.of(context).unfocus();
+  }
+
   void _visualize({bool acceptWritten = false}) {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
@@ -1537,7 +1557,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           ),
                         ],
                         if (_compactInkReview &&
-                            widget.recognitionSymbolAlternatives.length > 1)
+                            (widget.recognitionSymbolAlternatives.length > 1 ||
+                             (widget.initialText.contains('□') && widget.recognitionSymbolAlternatives.isNotEmpty)))
                           Align(
                             alignment: Alignment.centerLeft,
                             child: TextButton.icon(
@@ -1546,6 +1567,13 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                               icon: const Icon(Icons.rule),
                               label: const Text('Correct individual symbols'),
                             ),
+                          ),
+                        if (_bareSolveRequest != null)
+                          OutlinedButton.icon(
+                            key: const ValueKey('review-bare-equation'),
+                            onPressed: _reviewBareEquation,
+                            icon: const Icon(Icons.functions),
+                            label: const Text('Review to solve equation'),
                           ),
                         if (_request != null ||
                             _formula != null || _implicit != null ||

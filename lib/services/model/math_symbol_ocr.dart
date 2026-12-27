@@ -7,9 +7,10 @@ import 'math_symbol_weights_v3.dart' as v3;
 import 'models.dart';
 
 /// Tiny local OCR for a deliberately bounded alphabet and one-line ink.
-/// It is not a full mathematical expression recognizer: superscripts,
-/// stacked fractions, parentheses, non-Latin symbols and matrices can have
-/// multiple spatial interpretations and must use a different recognizer.
+/// It is not a full mathematical expression recognizer. Only narrowly
+/// validated decimal points and single-digit superscripts are supported;
+/// stacked fractions, parentheses, non-Latin symbols and matrices still
+/// require a different recognizer.
 class MathSymbolOcr {
   const MathSymbolOcr();
 
@@ -21,7 +22,7 @@ class MathSymbolOcr {
   static const _minimumScore = .75;
   static const _unsupported =
       'Math OCR could not read this safely. Use a smaller single-line selection '
-      'with digits, Latin letters, +, −, / and =; review or enter the text manually.';
+      'with digits, Latin letters and supported operators; review or enter the text manually.';
 
   static final _w1 = _decode(mathSymbolLayer1Weights);
   static final _w2 = _decode(mathSymbolLayer2Weights);
@@ -66,6 +67,18 @@ class MathSymbolOcr {
       expanded: expanded,
       allowPartial: expanded && allowPartial,
     );
+    // A separate layout pass runs only after a failed ordinary reading.
+    // It must prove a complete equality and explicit decimal/exponent
+    // geometry before inserting any notation. No trained-symbol thresholds
+    // are relaxed, and existing accepted baseline readings are unchanged.
+    if (original.error != null || original.text.contains('□')) {
+      final structured = _structuredEquality(
+        bounded,
+        expanded: expanded,
+        allowPartial: expanded && allowPartial,
+      );
+      if (structured != null) return structured;
+    }
     // Keep the expanded Latin model's accuracy/decline boundary unchanged
     // until the retrained candidate passes independent glyph validation.
     if (expanded || original.error != _unsupported) return original;
@@ -230,6 +243,167 @@ class MathSymbolOcr {
         variant[entry.key] = entry.value.first;
       }
       candidates.add(variant.join());
+    }
+    return RecognitionResult.fromCandidates(
+      candidates,
+      symbolAlternatives: alternatives,
+    );
+  }
+
+  /// Recognize one clear decimal dot or one small raised digit in a
+  /// single-line equality. This deliberately rejects standalone raised ink,
+  /// two rows, subscripts, ambiguous overlapping glyphs and nested powers.
+  RecognitionResult? _structuredEquality(
+    List<List<InkSample>> input, {
+    required bool expanded,
+    required bool allowPartial,
+  }) {
+    final groups = _group(input);
+    if (groups.length < 4 || groups.length > maxGlyphs) return null;
+    final boxes = groups.map(_Box.fromStrokes).toList();
+    final equality = [
+      for (var i = 0; i < groups.length; ++i)
+        if (_equals(groups[i])) i,
+    ];
+    if (equality.length != 1 ||
+        equality.single == 0 ||
+        equality.single == groups.length - 1)
+      return null;
+    final eq = equality.single;
+    // Ordinary body glyphs determine the baseline, independent of the
+    // smaller mark. Equals bars are excluded from this height estimate.
+    final heights = [
+      for (var i = 0; i < boxes.length; i++)
+        if (i != eq && boxes[i].height > 0) boxes[i].height,
+    ]..sort();
+    if (heights.length < 2) return null;
+    final height = heights[heights.length ~/ 2];
+    if (height <= 1e-8) return null;
+    final anchors = [
+      for (var i = 0; i < boxes.length; i++)
+        if (i != eq &&
+            boxes[i].height >= .72 * height &&
+            boxes[i].height <= 1.5 * height)
+          boxes[i],
+    ];
+    if (anchors.length < 2) return null;
+    final centers = anchors.map((b) => b.cy).toList()..sort();
+    final center = centers[centers.length ~/ 2];
+    if (anchors.any((b) => (b.cy - center).abs() > .25 * height) ||
+        (boxes[eq].cy - center).abs() > .32 * height)
+      return null;
+
+    final glyphs = <String>[];
+    final alternatives = <int, List<String>>{};
+    var decoration = -1;
+    var exponent = false;
+    for (var i = 0; i < groups.length; i++) {
+      final b = boxes[i], g = groups[i];
+      if (i == eq) {
+        glyphs.add('=');
+        continue;
+      }
+      // Dot: a compact tap/mark by the bottom of the digits, not a stray
+      // midline dot, i-dot, or minus bar. Check neighbors after recognition.
+      final dot =
+          g.length == 1 &&
+          math.max(b.height, b.width) <= .20 * height &&
+          b.cy - center >= .27 * height &&
+          b.cy - center <= .66 * height;
+      if (dot) {
+        if (decoration != -1 || i == 0 || i == groups.length - 1) return null;
+        decoration = i;
+        glyphs.add('.');
+        continue;
+      }
+      if (g.length > 4 ||
+          math.max(b.width, b.height) <= 1e-8 ||
+          b.width > 1.7 * height)
+        return null;
+      final reading = _interpret(
+        _predict(_raster(g, b), expanded: expanded),
+        expanded: expanded,
+      );
+      if (reading == null) return null;
+      final raised =
+          b.height >= .30 * height &&
+          b.height <= .68 * height &&
+          center - b.cy >= .40 * height &&
+          center - b.cy <= 1.07 * height &&
+          b.bottom <= center + .02 * height;
+      if (raised) {
+        if (decoration != -1 ||
+            i == 0 ||
+            !RegExp(r'^[0-9A-Za-z]$').hasMatch(glyphs.last) ||
+            !RegExp(r'^[0-9]$').hasMatch(reading.first))
+          return null;
+        // A letter/digit ambiguity is never silently forced to a power.
+        final uncertainDigit = reading.any(
+          (c) => !RegExp(r'^[0-9]$').hasMatch(c),
+        );
+        if (uncertainDigit && !allowPartial) return null;
+        final previous = boxes[i - 1];
+        if (b.left - previous.right > .5 * height ||
+            (previous.cy - center).abs() > .25 * height)
+          return null;
+        decoration = i;
+        exponent = true;
+        glyphs.add('^');
+        final pos = glyphs.length;
+        glyphs.add(uncertainDigit ? '□' : reading.first);
+        if (uncertainDigit) {
+          alternatives[pos] = reading;
+        } else if (reading.length > 1) {
+          alternatives[pos] = reading.skip(1).toList();
+        }
+      } else {
+        final normal = RegExp(r'^[0-9A-Za-z]$').hasMatch(reading.first);
+        if ((b.cy - center).abs() > .32 * height ||
+            (normal && (b.height < .72 * height || b.height > 1.5 * height)))
+          return null;
+        final pos = glyphs.length;
+        glyphs.add(reading.first);
+        if (reading.length > 1) alternatives[pos] = reading.skip(1).toList();
+      }
+    }
+    if (decoration < 0) return null;
+    if (exponent &&
+        decoration + 2 < glyphs.length &&
+        RegExp(r'^[0-9A-Za-z]$').hasMatch(glyphs[decoration + 2]))
+      return null;
+    if (!exponent) {
+      final a = decoration - 1, b = decoration + 1;
+      final digit = RegExp(r'^[0-9]$');
+      if (!digit.hasMatch(glyphs[a]) || !digit.hasMatch(glyphs[b])) return null;
+      final ambiguous = [a, b]
+          .where((i) => (alternatives[i] ?? []).any((v) => !digit.hasMatch(v)))
+          .toList();
+      if (ambiguous.isNotEmpty) {
+        if (!allowPartial || ambiguous.length != 1) return null;
+        final i = ambiguous.single;
+        alternatives[i] = [glyphs[i], ...alternatives[i]!];
+        glyphs[i] = '□';
+      }
+      if (boxes[decoration].left - boxes[a].right > .45 * height ||
+          boxes[b].left - boxes[decoration].right > .45 * height)
+        return null;
+    }
+    final text = glyphs.join();
+    if (!RegExp(r'^[0-9A-Za-z+\-/.^=□]+$').hasMatch(text) ||
+        RegExp(r'[+\-/.^=]{2}').hasMatch(text) ||
+        alternatives.values.fold<int>(0, (n, v) => n + v.length) > 4)
+      return null;
+    if (text.contains('□')) {
+      return RecognitionResult.fromCandidates([
+        text,
+      ], symbolAlternatives: alternatives);
+    }
+    final candidates = [text];
+    for (final entry in alternatives.entries) {
+      for (final alternate in entry.value) {
+        final variant = List<String>.of(glyphs)..[entry.key] = alternate;
+        candidates.add(variant.join());
+      }
     }
     return RecognitionResult.fromCandidates(
       candidates,

@@ -35,22 +35,35 @@ Future<RecognitionResult> recognizeSelectedInk(
     writingWidth: writingWidth,
     writingHeight: writingHeight,
   );
-  if (_usable(native)) return native;
-  // A standalone glyph is still a useful reviewable draft offline.
-  if (local != null && _usable(local)) return local;
-  if (!nativeOnly) {
+  RecognitionResult? partial;
+  if (!nativeOnly && (local == null || !_usable(local))) {
     try {
       final draft = await service.recognizeMathDraft(
         strokes,
         writingWidth: writingWidth,
         writingHeight: writingHeight,
       );
-      if (_usable(draft) && draft.text.contains('□')) return draft;
+      if (_usable(draft) && draft.text.contains('□')) partial = draft;
     } catch (_) {
-      // Preserve the actionable original error if the draft reader failed.
+      // Preserve the actionable original result if the draft reader failed.
     }
   }
-  return native;
+  if (_usable(native)) {
+    // Native prose OCR does not promise spatial math notation. If the
+    // bounded layout recognizer found an exponent or decimal that the
+    // native transcript omitted, show the explicit unknown and require
+    // correction instead of flattening the expression into another one.
+    if (partial != null &&
+        ((partial.text.contains('^') &&
+                !RegExp(r'[\^⁰¹²³⁴⁵⁶⁷⁸⁹]').hasMatch(native.text)) ||
+            (partial.text.contains('.') && !native.text.contains('.')))) {
+      return partial;
+    }
+    return native;
+  }
+  // A standalone glyph is still a useful reviewable draft offline.
+  if (local != null && _usable(local)) return local;
+  return partial ?? native;
 }
 
 bool _usable(RecognitionResult result) =>
