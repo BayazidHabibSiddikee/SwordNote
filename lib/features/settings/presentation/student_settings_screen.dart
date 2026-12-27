@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:swordnote/core/theme/theme.dart';
@@ -19,57 +21,22 @@ class StudentSettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
-  bool? _ready;
-  bool _busy = false;
-  String? _error;
-
   @override
   void initState() {
     super.initState();
-    _check();
-  }
-
-  Future<void> _check() async {
-    try {
-      final ready = await ref.read(modelServiceProvider).isModelReady();
-      if (mounted) setState(() => _ready = ready);
-    } catch (_) {
-      if (mounted)
-        setState(() {
-          _ready = false;
-          _error = 'Could not check the handwriting model.';
-        });
-    }
-  }
-
-  Future<void> _setup() async {
-    if (_busy) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final ready = await ref.read(modelServiceProvider).load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      setState(() {
-        _ready = ready;
-        if (!ready) _error = 'The model could not be downloaded. Check your connection and try again.';
-      });
-    } catch (_) {
-      if (mounted)
-        setState(
-          () =>
-              _error = 'Handwriting setup is unavailable. Try again on Wi-Fi.',
-        );
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+      final setup = ref.read(handwritingPreparationProvider);
+      unawaited(
+        setup.autoPrepare == null ? setup.initialize() : setup.refresh(),
+      );
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final setup = ref.watch(handwritingPreparationProvider);
     final accountAvailable = ref.watch(supabaseClientProvider) != null;
-    final nativeInkAvailable = PlatformCapabilities.current().nativeDigitalInk;
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
@@ -84,48 +51,73 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
             'Core notes and supported visualizations work locally, without signing in.',
           ),
           const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Handwriting model',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    !nativeInkAvailable
-                        ? PlatformCapabilities.current().handwritingFallback
-                        : _ready == true
-                        ? 'English model ready for offline recognition'
-                        : _ready == null
-                        ? 'Checking model…'
-                        : 'Download the English model once. Use Wi-Fi; recognition then runs locally.',
-                    style: TextStyle(
-                      color: _ready == true ? AppTheme.success : AppTheme.muted,
+          ListenableBuilder(
+            listenable: setup,
+            builder: (context, _) => Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Handwriting model',
+                      style: Theme.of(context).textTheme.titleLarge,
                     ),
-                  ),
-                  if (_error != null) ...[
                     const SizedBox(height: 8),
                     Text(
-                      _error!,
+                      !setup.supported
+                          ? PlatformCapabilities.current().handwritingFallback
+                          : setup.ready == true
+                          ? 'English model ready for offline recognition'
+                          : setup.busy
+                          ? 'Preparing English handwriting on Wi-Fi… You can keep studying.'
+                          : 'Download the English model once. Recognition then runs locally.',
                       style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
+                        color: setup.ready == true
+                            ? AppTheme.success
+                            : AppTheme.muted,
                       ),
                     ),
-                  ],
-                  if (nativeInkAvailable && _ready != true) ...[
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: _busy || _ready == null ? null : _setup,
-                      child: Text(
-                        _busy ? 'Downloading…' : 'Set up handwriting',
+                    if (setup.supported) ...[
+                      SwitchListTile(
+                        key: const ValueKey('auto-handwriting-wifi'),
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Prepare automatically on Wi-Fi'),
+                        subtitle: const Text(
+                          'Opt in once. Notes stay usable while the model downloads. Turn off to stop future attempts.',
+                        ),
+                        value: setup.autoPrepare ?? false,
+                        onChanged: !setup.canChangeAutoPrepare
+                            ? null
+                            : (enabled) =>
+                                  unawaited(setup.setAutoPrepare(enabled)),
                       ),
-                    ),
+                      if (setup.error != null)
+                        Text(
+                          setup.error!,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      if (setup.ready != true)
+                        FilledButton(
+                          key: const ValueKey('manual-handwriting-setup'),
+                          onPressed: setup.busy
+                              ? null
+                              : () => unawaited(setup.prepare()),
+                          child: Text(
+                            setup.busy ? 'Preparing…' : 'Set up handwriting',
+                          ),
+                        ),
+                      TextButton(
+                        onPressed: setup.busy
+                            ? null
+                            : () => unawaited(setup.refresh()),
+                        child: const Text('Check model status'),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),

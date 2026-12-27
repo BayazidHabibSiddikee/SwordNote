@@ -34,6 +34,7 @@ class ModelService {
   final String _languageCode;
 
   bool _closed = false;
+  Future<bool>? _loadInFlight;
   String? _errorMessage;
 
   String? get errorMessage => _errorMessage;
@@ -53,7 +54,11 @@ class ModelService {
   }
 
   /// Ensure the selected free language model is available, downloading it when needed.
-  Future<bool> load() async {
+  Future<bool> load() => _loadInFlight ??= _loadOnce().whenComplete(() {
+    _loadInFlight = null;
+  });
+
+  Future<bool> _loadOnce() async {
     if (_closed) {
       _errorMessage = 'Handwriting recognizer is closed.';
       return false;
@@ -64,7 +69,9 @@ class ModelService {
     }
     _errorMessage = null;
     try {
-      if (await _modelManager!.isModelDownloaded(_languageCode)) return true;
+      final available = await _modelManager!.isModelDownloaded(_languageCode);
+      if (_closed) return false;
+      if (available) return true;
       final downloaded = await _modelManager!.downloadModel(
         _languageCode,
         isWifiRequired: true,
@@ -73,7 +80,7 @@ class ModelService {
         _errorMessage =
             'Could not download the $_languageCode handwriting model.';
       }
-      return downloaded;
+      return !_closed && downloaded;
     } catch (error) {
       _errorMessage = 'Could not prepare handwriting recognition: $error';
       return false;
@@ -169,7 +176,8 @@ class ModelService {
       );
     }
     // Native handwriting/ML Kit availability is intentionally independent.
-    // The bounded pure Dart classifier is run off the UI isolate.
+    // Native compute uses a separate isolate. On web it uses the current
+    // event loop; browser responsiveness must be measured separately.
     return compute(_recognizeMathSymbols, (
       strokes: strokes,
       expanded: expanded,

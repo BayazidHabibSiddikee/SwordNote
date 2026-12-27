@@ -220,6 +220,13 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   String? _error;
   VisualizationRequest? _request;
 
+  // Only a selected, single-line ink review skips the duplicated line picker.
+  // Full-note transcripts and any multiline alternative keep their line choices.
+  bool get _compactInkReview =>
+      widget.handwritingReference != null &&
+      [widget.initialText, ...widget.recognitionAlternatives]
+          .every((text) => !text.contains('\n') && !text.contains('\r'));
+
   bool get _usesBanglaNumerals =>
       (_formula != null ||
           _numeracy != null ||
@@ -685,7 +692,10 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
 
   Future<void> _chooseInterpretation(String transcript, int index) async {
     if (index == _selectedInterpretation && transcript == _text.text) return;
-    if (transcript != _text.text && _text.text.trim().isNotEmpty) {
+    final hasUnreviewedEdits = _compactInkReview
+        ? _text.text != _selectedTranscript
+        : _text.text.trim().isNotEmpty;
+    if (transcript != _text.text && hasUnreviewedEdits) {
       final accepted = await _confirmInputReplacement(
         index == 0
             ? 'Return to the original recognition?'
@@ -1345,7 +1355,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                     ? 'Check the text against your ink before visualizing.'
                     : 'Use normal maths notation, such as F=mg or y=sin(xy).',
                   style: const TextStyle(color: AppTheme.muted)),
-                if (widget.recognitionAlternatives.isNotEmpty)
+                if (!_compactInkReview && widget.recognitionAlternatives.isNotEmpty)
                   ExpansionTile(
                     key: const ValueKey('recognition-alternatives'),
                     title: const Text('Other handwriting interpretations'),
@@ -1386,7 +1396,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                         ),
                     ],
                   ),
-                if (_candidates.isNotEmpty) ...[
+                if (!_compactInkReview && _candidates.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Text(
                     'From your notebook',
@@ -1460,6 +1470,31 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           ),
                           onChanged: (_) => setState(_validate),
                         ),
+                        if (_compactInkReview && widget.recognitionAlternatives.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Text('Other possible readings',
+                            style: Theme.of(context).textTheme.titleSmall),
+                          const Text('Tap a reading to review it. Your original ink stays unchanged.'),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            children: [
+                              ChoiceChip(
+                                key: const ValueKey('recognition-original'),
+                                label: Text(widget.initialText, maxLines: 2, overflow: TextOverflow.ellipsis),
+                                selected: _selectedInterpretation == 0 && _text.text == _selectedTranscript,
+                                onSelected: (_) => _chooseInterpretation(widget.initialText, 0),
+                              ),
+                              for (final (index, alternative) in widget.recognitionAlternatives.take(4).indexed)
+                                ChoiceChip(
+                                  key: ValueKey('recognition-alternative-$index'),
+                                  label: Text(alternative, maxLines: 2, overflow: TextOverflow.ellipsis),
+                                  selected: _selectedInterpretation == index + 1 && _text.text == _selectedTranscript,
+                                  onSelected: (_) => _chooseInterpretation(alternative, index + 1),
+                                ),
+                            ],
+                          ),
+                        ],
                         if (_request != null ||
                             _formula != null || _implicit != null ||
                             _composition != null ||

@@ -61,6 +61,8 @@ void main() {
         100,
         scrollable: find.byType(Scrollable).first,
       );
+      await t.ensureVisible(link);
+      await t.pumpAndSettle();
       await t.tap(link);
       await t.pumpAndSettle();
       expect(find.byType(MathOcrBenchmarkScreen), findsOneWidget);
@@ -83,6 +85,7 @@ void main() {
       expect(find.text('Any retained candidate: 1/1'), findsOneWidget);
       expect(find.text('Top candidate: x=2+5'), findsOneWidget);
       expect(find.text('Alternative: x=2+3'), findsOneWidget);
+      expect(find.textContaining('Tap to review frame:'), findsOneWidget);
       expect(run, findsNothing);
       final next = find.text('Next sample');
       await t.ensureVisible(next);
@@ -121,6 +124,8 @@ void main() {
       expect(copied, contains('x=2+3 | x=2+5 | x=2+3'));
       expect(copied, contains('F=mg | declined'));
       expect(copied, isNot(contains('timestamp')));
+      expect(copied, contains('recognition '));
+      expect(copied, contains('review frame '));
       expect(model.downloads, 0);
       expect(t.takeException(), isNull);
     },

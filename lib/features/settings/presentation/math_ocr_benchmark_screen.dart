@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,7 +22,14 @@ class MathOcrBenchmarkScreen extends ConsumerStatefulWidget {
 class _MathOcrBenchmarkScreenState
     extends ConsumerState<MathOcrBenchmarkScreen> {
   final _rows =
-      <({String expected, List<String> candidates, int milliseconds})>[];
+      <
+        ({
+          String expected,
+          List<String> candidates,
+          int recognitionMicros,
+          int? reviewMicros,
+        })
+      >[];
   final _ink = <List<InkSample>>[];
   final _draft = <InkSample>[];
   int? _pointer;
@@ -100,6 +108,7 @@ class _MathOcrBenchmarkScreenState
 
   Future<void> _run() async {
     if (!_canWrite || _pointer != null || _ink.isEmpty) return;
+    final tapWatch = Stopwatch()..start();
     late final InkRegionCapture capture;
     try {
       capture = InkRegionCapture.notebook(_ink);
@@ -139,20 +148,44 @@ class _MathOcrBenchmarkScreenState
       _rows.add((
         expected: expected,
         candidates: candidates,
-        milliseconds: watch.elapsedMilliseconds,
+        recognitionMicros: watch.elapsedMicroseconds,
+        reviewMicros: null,
       ));
       _busy = false;
     });
+    final index = _rows.length - 1;
+    // This is completion of the first Flutter review frame, not a hardware
+    // display measurement. Capture the elapsed time before rebuilding labels.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      tapWatch.stop();
+      if (!mounted || index >= _rows.length) return;
+      final row = _rows[index];
+      setState(
+        () => _rows[index] = (
+          expected: row.expected,
+          candidates: row.candidates,
+          recognitionMicros: row.recognitionMicros,
+          reviewMicros: tapWatch.elapsedMicroseconds,
+        ),
+      );
+    });
   }
 
+  String _ms(int micros) => (micros / 1000).toStringAsFixed(1);
+
   String get _summary => [
-    'SwordNote expanded math OCR phone check',
+    'SwordNote expanded math OCR timing and recognition check',
+    'Platform: ${kIsWeb ? 'web' : defaultTargetPlatform.name} · ${kReleaseMode
+        ? 'release'
+        : kProfileMode
+        ? 'profile'
+        : 'debug'} · first attempt includes model/worker startup',
     'Attempts: ${_rows.length}/${MathOcrBenchmarkScreen.prompts.length}',
     'Top exact match: $_top/${_rows.length}',
     'Any candidate exact match: $_retained/${_rows.length}',
     'No candidate: $_declined',
     for (final row in _rows)
-      '${row.expected} | ${row.candidates.isEmpty ? 'declined' : row.candidates.join(' | ')} | ${row.milliseconds} ms',
+      '${row.expected} | ${row.candidates.isEmpty ? 'declined' : row.candidates.join(' | ')} | recognition ${_ms(row.recognitionMicros)} ms | review frame ${row.reviewMicros == null ? 'pending' : '${_ms(row.reviewMicros!)} ms'}',
     'Fixed diagnostic prompts; not a general accuracy estimate. No raw handwriting included.',
   ].join('\n');
 
@@ -228,7 +261,13 @@ class _MathOcrBenchmarkScreenState
               for (final alternative in _rows.last.candidates.skip(1))
                 Text('Alternative: $alternative'),
               Text(
-                '${_rows.last.milliseconds} ms · ${_rows.last.candidates.isNotEmpty && _matches(_rows.last.candidates.first, _rows.last.expected) ? 'Exact top match' : 'Top match not exact'}',
+                'Recognition: ${_ms(_rows.last.recognitionMicros)} ms · ${_rows.last.candidates.isNotEmpty && _matches(_rows.last.candidates.first, _rows.last.expected) ? 'Exact top match' : 'Top match not exact'}',
+              ),
+              Text(
+                _rows.last.reviewMicros == null
+                    ? 'Review frame: measuring…'
+                    : 'Tap to review frame: ${_ms(_rows.last.reviewMicros!)} ms',
+                key: const ValueKey('math-benchmark-review-time'),
               ),
               if (!_done)
                 FilledButton(

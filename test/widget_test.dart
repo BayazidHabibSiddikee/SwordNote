@@ -62,6 +62,89 @@ Future<void> _openWritingOptions(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('Landscape notebook preserves ink and reachable controls at 720x360', (tester) async {
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(360, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides: [
+      modelServiceProvider.overrideWithValue(_FakeModelService(text: 'F = mg')),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ], child: const MaterialApp(home: CanvasScreen())));
+    await tester.pumpAndSettle();
+    final layer = find.byKey(const ValueKey('committed-ink-layer'));
+    await tester.dragFrom(tester.getCenter(layer), const Offset(45, 10));
+    await tester.pump(const Duration(milliseconds: 901));
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(720, 360);
+    await tester.pumpAndSettle();
+    await _openWritingOptions(tester);
+    await _openStudyTray(tester);
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(layer).height, greaterThan(70));
+    expect(find.byTooltip('Save note').hitTestable(), findsOneWidget);
+    await tester.tap(find.byTooltip('Save note'));
+    await tester.pumpAndSettle();
+    expect(repository.savedNote?.strokes, hasLength(1));
+  });
+
+  testWidgets('A distant saved notebook reopens at its writing and can refocus in landscape', (tester) async {
+    final repository = _FakeCanvasRepository();
+    const distant = CanvasStroke(
+      points: [
+        CanvasPoint(x: 81000, y: 22000, timestamp: 1),
+        CanvasPoint(x: 81042, y: 22020, timestamp: 2),
+      ],
+      pressures: [1, 1], colorValue: 0xff38bdf8, width: 2,
+    );
+    repository.savedNote = CanvasNote(
+      id: 'distant', title: 'Distant note', strokes: [distant],
+      recognizedText: 'F = mg', createdAt: DateTime.utc(2026),
+      updatedAt: DateTime.utc(2026),
+    );
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides: [
+      modelServiceProvider.overrideWithValue(_FakeModelService(text: 'F = mg')),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ], child: const MaterialApp(home: CanvasScreen(noteId: 'distant'))));
+    await tester.pumpAndSettle();
+    final viewer = find.byType(InteractiveViewer);
+    final controller = tester.widget<InteractiveViewer>(viewer).transformationController!;
+    final layer = find.byKey(const ValueKey('committed-ink-layer'));
+    Offset sceneCenter() {
+      final size = tester.getSize(layer);
+      return controller.toScene(Offset(size.width / 2, size.height / 2));
+    }
+    expect((sceneCenter() - const Offset(81042, 22020)).distance, lessThan(0.01));
+    expect(find.text('Saved'), findsOneWidget);
+    tester.view.physicalSize = const Size(720, 360);
+    await tester.pumpAndSettle();
+    controller.value = Matrix4.identity()..scale(2.0, 2.0)..translate(-50000.0, -50000.0);
+    await tester.pump();
+    expect((sceneCenter() - const Offset(81042, 22020)).distance, greaterThan(1000));
+    final locate = find.byKey(const ValueKey('find-notebook-writing'));
+    await tester.ensureVisible(locate);
+    await tester.pumpAndSettle();
+    await tester.tap(locate);
+    await tester.pumpAndSettle();
+    expect((sceneCenter() - const Offset(81042, 22020)).distance, lessThan(0.01));
+    expect(controller.value.getMaxScaleOnAxis(), 1.0);
+    expect(find.text('Saved'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('recognize-selected-ink')));
+    await tester.pumpAndSettle();
+    expect(locate, findsNothing);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Save note'));
+    await tester.pumpAndSettle();
+    expect(repository.savedNote!.strokes.single.toJson(), distant.toJson());
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Idle autosave persists recognized text with ink', (tester) async {
     final repository = _FakeCanvasRepository();
     tester.view.physicalSize = const Size(390, 844);
@@ -1802,6 +1885,84 @@ void main() {
     expect(repository.savedNote!.strokes.map((s)=>s.toJson()).toList(),original);
   });
 
+  testWidgets('Compact landscape OCR keeps selection, error details and maths controls reachable at 200 percent text', (tester) async {
+    final model = _FakeModelService(text: 'Whole notebook transcript');
+    final repository = _FakeCanvasRepository()
+      ..savedNote = CanvasNote(
+        id: 'landscape-math-ocr', title: 'Maths',
+        strokes: [
+          for (final stroke in math_ocr_fixtures.equation())
+            CanvasStroke(points: [
+                for (final point in stroke)
+                  CanvasPoint(x: 70 + point.x * 3, y: 20 + point.y * 3, timestamp: point.timestamp),
+              ], colorValue: 0xff38bdf8, width: 2),
+        ],
+        recognizedText: 'Whole notebook transcript',
+        createdAt: DateTime.utc(2026), updatedAt: DateTime.utc(2026),
+      );
+    tester.view.physicalSize = const Size(720, 360);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides: [
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ], child: MaterialApp(
+      builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(
+        textScaler: const TextScaler.linear(2),
+      ), child: child!),
+      home: const CanvasScreen(noteId: 'landscape-math-ocr'),
+    )));
+    await tester.pumpAndSettle();
+    final original = repository.savedNote!.strokes.map((s) => s.toJson()).toList();
+    final viewer = find.byType(InteractiveViewer);
+    final layer = find.byKey(const ValueKey('committed-ink-layer'));
+    final toolbar = find.byKey(const ValueKey('region-toolbar'));
+    tester.widget<InteractiveViewer>(viewer).transformationController!.value = Matrix4.identity();
+    await tester.pump();
+    await _openWritingOptions(tester);
+    await tester.tap(find.byKey(const ValueKey('recognize-selected-ink')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('strokeWidthSlider')), findsNothing);
+    expect(tester.getSize(layer).height - tester.getSize(toolbar).height, greaterThan(90));
+    final origin = tester.getTopLeft(viewer);
+    await tester.dragFrom(origin + const Offset(80, 10), const Offset(200, 65));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(toolbar).height, lessThanOrEqualTo(tester.getSize(layer).height * .55 + .01));
+    final recognize = find.text('Recognize selection');
+    await tester.ensureVisible(recognize);
+    await tester.pumpAndSettle();
+    await tester.tap(recognize);
+    await tester.pumpAndSettle();
+    expect(model.calls, 0);
+    expect(find.byKey(const ValueKey('selected-ink-error')), findsOneWidget);
+    await tester.tap(find.byTooltip('Read recognition error'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enlarge the region to include whole strokes.'), findsWidgets);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    await tester.dragFrom(origin + const Offset(55, 8), const Offset(230, 65));
+    await tester.pumpAndSettle();
+    final math = find.byKey(const ValueKey('recognize-math-symbols'));
+    await tester.ensureVisible(math);
+    await tester.pumpAndSettle();
+    await tester.tap(math);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Basic maths'));
+    await tester.pumpAndSettle();
+    expect(model.mathCalls, 1);
+    expect(model.calls, 0);
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('visualization-input'))).controller!.text, 'x=2+3');
+    expect(find.byType(SelectedInkPreview), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Save note'));
+    await tester.pumpAndSettle();
+    expect(repository.savedNote!.strokes.map((s) => s.toJson()).toList(), original);
+    expect(repository.savedNote!.recognizedText, 'Whole notebook transcript');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Missing handwriting model can be set up without losing selection', (tester) async {
     final model = _FakeModelService(
       text: 'Whole notebook transcript',
@@ -1870,12 +2031,23 @@ void main() {
     expect(preview,findsOneWidget);
     final input = find.byKey(const ValueKey('visualization-input'));
     expect(tester.widget<TextField>(input).controller!.text,'F = ma');
-    await tester.ensureVisible(find.byKey(const ValueKey('recognition-alternatives')));
-    await tester.tap(find.byKey(const ValueKey('recognition-alternatives'))); await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('recognized-line-1')),findsNothing);
     final alternative = find.byKey(const ValueKey('recognition-alternative-0'));
     await tester.ensureVisible(alternative); await tester.tap(alternative); await tester.pumpAndSettle();
-    await tester.tap(find.text('Use alternative')); await tester.pumpAndSettle();
+    expect(find.text('Use alternative'),findsNothing);
     expect(tester.widget<TextField>(input).controller!.text,'F = mg');
+    // An actual edit is protected even though an unchanged reading switches in one tap.
+    await tester.ensureVisible(input); await tester.enterText(input,'V=IR');
+    FocusManager.instance.primaryFocus?.unfocus(); tester.testTextInput.hide(); await tester.pumpAndSettle();
+    final original=find.byKey(const ValueKey('recognition-original'));
+    await tester.ensureVisible(original); await tester.pumpAndSettle(); await tester.tap(original); await tester.pumpAndSettle();
+    expect(find.text('Return to the original recognition?'),findsOneWidget);
+    await tester.tap(find.text('Keep input')); await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(input).controller!.text,'V=IR');
+    // Restore the accepted alternative before visualizing.
+    await tester.ensureVisible(alternative); await tester.pumpAndSettle(); await tester.tap(alternative); await tester.pumpAndSettle();
+    await tester.tap(find.text('Use alternative')); await tester.pumpAndSettle();
+
     expect(tester.widget<SelectedInkPreview>(preview).capture.strokes.map((s)=>s.map((p)=>[p.x,p.y,p.timestamp]).toList()).toList(),failedSamples);
     final submit = find.byKey(const ValueKey('visualize-submit'));
     await tester.ensureVisible(submit); await tester.tap(submit); await tester.pumpAndSettle();

@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swordnote/services/model/model_service.dart';
@@ -85,6 +88,75 @@ void main() {
     expect(calls.last.arguments['task'], 'download');
     expect(calls.last.arguments['wifi'], true);
   });
+
+  test('concurrent setup calls share the same Wi-Fi download', () async {
+    final pending = Completer<String>();
+    var downloads = 0;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.arguments['task'] == 'download') {
+        downloads++;
+        expect(call.arguments['wifi'], true);
+        return pending.future;
+      }
+      return false;
+    });
+    final first = model.load();
+    final second = model.load();
+    expect(identical(first, second), true);
+    await Future<void>.delayed(Duration.zero);
+    expect(downloads, 1);
+    pending.complete('success');
+    expect(await first, true);
+    expect(await second, true);
+  });
+
+  test(
+    'unsupported desktop native handwriting does not invoke the plugin',
+    () async {
+      final previous = debugDefaultTargetPlatformOverride;
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      final desktop = ModelService();
+      var calls = 0;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls++;
+        throw StateError('Native ink plugin must not be invoked on desktop.');
+      });
+      try {
+        expect(await desktop.isModelReady(), isFalse);
+        expect(await desktop.load(), isFalse);
+        final result = await desktop.recognizeContent(
+          strokes,
+          writingWidth: 100,
+          writingHeight: 50,
+        );
+        expect(result.needsModelSetup, isFalse);
+        expect(result.error, contains('Android and iOS'));
+        expect(calls, 0);
+      } finally {
+        await desktop.unload();
+        debugDefaultTargetPlatformOverride = previous;
+      }
+    },
+  );
+
+  test(
+    'closing during the readiness check does not start a download',
+    () async {
+      final check = Completer<bool>();
+      var downloads = 0;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.arguments['task'] == 'check') return check.future;
+        if (call.arguments['task'] == 'download') downloads++;
+        return null;
+      });
+      final setup = model.load();
+      await Future<void>.delayed(Duration.zero);
+      await model.unload();
+      check.complete(false);
+      expect(await setup, isFalse);
+      expect(downloads, 0);
+    },
+  );
 
   test('empty/oversize recognition and native failure are separate errors, not text', () async {
     final empty = RecognitionResult.fromCandidates([' ', 'x' * 12001]);

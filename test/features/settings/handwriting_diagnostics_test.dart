@@ -150,7 +150,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       final link = find.text('Handwriting diagnostics');
+      await tester.scrollUntilVisible(
+        link,
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.ensureVisible(link);
+      await tester.pumpAndSettle();
       await tester.tap(link);
       await tester.pumpAndSettle();
       expect(find.byType(HandwritingDiagnosticsScreen), findsOneWidget);
