@@ -1,12 +1,10 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:android_file_picker/android_file_picker.dart';
-import 'package:file_picker_darwin/file_picker_darwin.dart';
 import 'package:file_selector/file_selector.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/platform/platform_file_adapter.dart';
 import '../domain/ink_training.dart';
 
 final inkTrainingFilesProvider = Provider<InkTrainingFiles>(
@@ -16,8 +14,7 @@ final inkTrainingFilesProvider = Provider<InkTrainingFiles>(
 /// Explicit file picker only. No background storage, sync or upload.
 class InkTrainingFiles {
   const InkTrainingFiles();
-  bool get available =>
-      !kIsWeb && defaultTargetPlatform != TargetPlatform.fuchsia;
+  bool get available => PlatformFileAdapter.current().canImport;
   static const jsonType = XTypeGroup(
     label: 'Private ink JSON',
     extensions: ['json'],
@@ -27,7 +24,7 @@ class InkTrainingFiles {
 
   Future<InkTrainingBatch?> chooseAndRead() async {
     if (!available) throw UnsupportedError('Private import unavailable.');
-    final file = await openFile(acceptedTypeGroups: [jsonType]);
+    final file = await PlatformFileAdapter.current().openFile(jsonType);
     return file == null ? null : readFile(file);
   }
 
@@ -64,39 +61,12 @@ class InkTrainingFiles {
       _saveJson(report, 'SwordNote-private-ink-paired-baseline.json');
 
   Future<bool> _saveJson(String json, String name) async {
-    if (!available) throw UnsupportedError('Private export unavailable.');
     final bytes = Uint8List.fromList(utf8.encode(json));
-    switch (defaultTargetPlatform) {
-      case TargetPlatform.android:
-        return await FilePickerAndroid().saveFile(
-              fileName: name,
-              bytes: bytes,
-              mimeType: 'application/json',
-            ) !=
-            null;
-      case TargetPlatform.iOS:
-        return await FilePickerDarwin().saveFile(
-              fileName: name,
-              bytes: bytes,
-              mimeType: 'application/json',
-            ) !=
-            null;
-      case TargetPlatform.linux:
-      case TargetPlatform.windows:
-      case TargetPlatform.macOS:
-        final selected = await getSaveLocation(
-          suggestedName: name,
-          acceptedTypeGroups: [jsonType],
-        );
-        if (selected == null) return false;
-        await XFile.fromData(
-          bytes,
-          name: name,
-          mimeType: 'application/json',
-        ).saveTo(selected.path);
-        return true;
-      case TargetPlatform.fuchsia:
-        throw UnsupportedError('Private export unavailable.');
-    }
+    return PlatformFileAdapter.current().saveBytes(
+      fileName: name,
+      bytes: bytes,
+      mimeType: 'application/json',
+      type: jsonType,
+    );
   }
 }

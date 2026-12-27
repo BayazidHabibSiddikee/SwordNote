@@ -1,16 +1,13 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/platform/platform_capabilities.dart';
 import '../../../services/model/model_service.dart';
 import '../data/ink_training_files.dart';
 import '../domain/ink_baseline.dart';
 
 final inkBaselinePlatformProvider = Provider<bool>(
-  (_) =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS),
+  (_) => PlatformCapabilities.current().nativeDigitalInk,
 );
 final inkBaselineModelFactoryProvider =
     Provider<ModelService Function(InkBaselineLanguage)>(

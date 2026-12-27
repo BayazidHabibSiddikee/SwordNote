@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:swordnote/core/theme/theme.dart';
+import 'package:swordnote/core/platform/platform_capabilities.dart';
 import 'package:swordnote/features/auth/providers/auth_providers.dart';
 import 'package:swordnote/providers/model_providers.dart';
 
@@ -68,6 +69,7 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final accountAvailable = ref.watch(supabaseClientProvider) != null;
+    final nativeInkAvailable = PlatformCapabilities.current().nativeDigitalInk;
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
@@ -94,7 +96,9 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    _ready == true
+                    !nativeInkAvailable
+                        ? PlatformCapabilities.current().handwritingFallback
+                        : _ready == true
                         ? 'English model ready for offline recognition'
                         : _ready == null
                         ? 'Checking model…'
@@ -112,7 +116,7 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
                       ),
                     ),
                   ],
-                  if (_ready != true) ...[
+                  if (nativeInkAvailable && _ready != true) ...[
                     const SizedBox(height: 16),
                     FilledButton(
                       onPressed: _busy || _ready == null ? null : _setup,

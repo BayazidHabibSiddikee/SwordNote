@@ -92,3 +92,6 @@
 - [x] `BrushType` enum definition (Nov 21 2026)
 - [x] README, PRD, Plan, Schema, UI_Spec, TRD docs (Nov 21 2026)
 - [x] llama.cpp JNI bridge scaffolded (`android/app/src/main/cpp/swordnote/`) (Nov 21 2026)
+- [ ] **[PLAT-02]** Capability and file adapters are implemented for current shared paths; finish authentication/storage/PDF backend audit, platform runtime workflows, and full regression evidence before marking the cross-platform adapter stage complete (Dec 27 2026).
+- [ ] **[PLAT-03]** Verify Android, Linux and installable web/PWA student workflows: persist writing, equations, local OCR, graphs, circuit exam practice, and archive import/export offline.
+- [ ] **[PLAT-04]** Verify Windows, macOS and iOS/iPadOS builds and real runtime workflows on appropriate hosts; record unsupported features and security/accessibility/performance/upgrade evidence.

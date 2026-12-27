@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/platform/platform_capabilities.dart';
+
 import 'package:swordnote/providers/model_providers.dart';
 import 'package:swordnote/features/canvas/domain/ink_region_capture.dart';
 import 'package:swordnote/services/model/models.dart';
@@ -36,10 +39,7 @@ class _HandwritingDiagnosticsScreenState
   DiagnosticPrompt get _prompt => DiagnosticPrompt.all[_promptIndex];
   DiagnosticRun? get _whole => _session.run(_writer, _prompt, 'whole-page');
   bool get _frozen => _whole != null;
-  bool get _native =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+  bool get _native => PlatformCapabilities.current().nativeDigitalInk;
   bool get _locked => _busy || _fileBusy || _pointer != null;
   bool get _canRun =>
       _native && _offlineConfirmed && !_locked && _strokes.isNotEmpty;

@@ -15,6 +15,7 @@ import 'package:swordnote/features/auth/providers/auth_providers.dart';
 import 'package:swordnote/features/settings/presentation/student_settings_screen.dart';
 import 'package:swordnote/providers/model_providers.dart';
 import 'package:swordnote/services/model/model_service.dart';
+
 import 'study_archive_test.dart' show fixture;
 
 class FakeStore implements StudyArchiveRepository {
@@ -134,53 +135,50 @@ void main() {
     );
   });
 
-  test(
-    'reject wrong extension and oversized XFile, Android save uses selected destination',
-    () async {
-      final archive = StudyArchive.capture(fixture());
-      await expectLater(
-        ArchiveFiles.readFile(
-          XFile.fromData(archive.bytes, path: 'study.pdf', name: 'study.pdf'),
+  test('reject wrong extension and oversized XFile, Android save uses selected destination', () async {
+    final archive = StudyArchive.capture(fixture());
+    await expectLater(
+      ArchiveFiles.readFile(
+        XFile.fromData(archive.bytes, path: 'study.pdf', name: 'study.pdf'),
+      ),
+      throwsFormatException,
+    );
+    await expectLater(
+      ArchiveFiles.readFile(
+        XFile.fromData(
+          Uint8List(StudyArchive.maxBytes + 1),
+          path: 'study.json',
+          name: 'study.json',
         ),
-        throwsFormatException,
-      );
-      await expectLater(
-        ArchiveFiles.readFile(
-          XFile.fromData(
-            Uint8List(StudyArchive.maxBytes + 1),
-            path: 'study.json',
-            name: 'study.json',
-          ),
-        ),
-        throwsFormatException,
-      );
-      debugDefaultTargetPlatformOverride = TargetPlatform.android;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      const channel = MethodChannel('miguelruivo.flutter.plugins.filepicker');
-      int calls = 0;
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, (call) async {
-            expect(call.method, 'save');
-            expect(call.arguments['fileName'], 'test.swordnote.json');
-            expect(call.arguments['fileType'], 'application/json');
-            expect(call.arguments['bytes'], archive.bytes);
-            calls++;
-            return calls == 1 ? null : 'content://test/document/backup';
-          });
-      addTearDown(
-        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(channel, null),
-      );
-      expect(
-        await const ArchiveFiles().save(archive, 'test.swordnote.json'),
-        isFalse,
-      );
-      expect(
-        await const ArchiveFiles().save(archive, 'test.swordnote.json'),
-        isTrue,
-      );
-    },
-  );
+      ),
+      throwsFormatException,
+    );
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    const channel = MethodChannel('miguelruivo.flutter.plugins.filepicker');
+    int calls = 0;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          expect(call.method, 'save');
+          expect(call.arguments['fileName'], 'test.swordnote.json');
+          expect(call.arguments['fileType'], 'application/json');
+          expect(call.arguments['bytes'], archive.bytes);
+          calls++;
+          return calls == 1 ? null : 'content://test/document/backup';
+        });
+    addTearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null),
+    );
+    expect(
+      await const ArchiveFiles().save(archive, 'test.swordnote.json'),
+      isFalse,
+    );
+    expect(
+      await const ArchiveFiles().save(archive, 'test.swordnote.json'),
+      isTrue,
+    );
+  });
 
   testWidgets(
     'Settings opens backup preview; cancellation, private confirmation and retry',
@@ -233,13 +231,13 @@ void main() {
       final store = FakeStore(archive);
       await tester.pumpWidget(app(store, files));
       await tester.pumpAndSettle();
-      await tap(tester, 'Choose archive');
+      await tap(tester, 'Choose backup file');
       expect(store.restores, 0);
       files.fail = true;
-      await tap(tester, 'Choose archive');
+      await tap(tester, 'Choose backup file');
       expect(store.restores, 0);
       files.selected = archive;
-      await tap(tester, 'Choose archive');
+      await tap(tester, 'Choose backup file');
       expect(find.text('Restore preview'), findsOneWidget);
       expect(store.validations, 1);
       await tap(tester, 'Restore as copies');
@@ -274,7 +272,7 @@ void main() {
     await tester.pumpWidget(app(store, files, auth: auth.stream));
     auth.add(null);
     await tester.pumpAndSettle();
-    await tap(tester, 'Choose archive');
+    await tap(tester, 'Choose backup file');
     expect(find.text('Restore preview'), findsOneWidget);
     auth.add(
       User(
@@ -290,4 +288,31 @@ void main() {
     expect(store.restores, 0);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'backup actions stack on phones and share a row on wide screens',
+    (tester) async {
+      final archive = StudyArchive.capture(fixture());
+      final files = FakeFiles();
+      final store = FakeStore(archive);
+
+      Future<double> exportCardWidth(Size size) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        await tester.pumpWidget(app(store, files));
+        await tester.pumpAndSettle();
+        expect(find.text('Saved on this device'), findsOneWidget);
+        expect(find.text('Choose backup file'), findsOneWidget);
+        return tester
+            .getSize(find.byKey(const ValueKey('archive-export-card')))
+            .width;
+      }
+
+      final phoneWidth = await exportCardWidth(const Size(390, 844));
+      final desktopWidth = await exportCardWidth(const Size(1100, 900));
+      expect(desktopWidth, greaterThan(phoneWidth));
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+    },
+  );
 }

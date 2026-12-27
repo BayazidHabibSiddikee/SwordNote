@@ -7,6 +7,8 @@ import 'package:crypto/crypto.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:pdfrx/pdfrx.dart';
 
+import '../../../core/platform/platform_capabilities.dart';
+import '../../../core/platform/platform_file_adapter.dart';
 import '../domain/study_source.dart';
 import '../domain/saved_pdf.dart';
 
@@ -48,13 +50,16 @@ const maxPdfBytes = 12 * 1024 * 1024;
 const maxPdfPages = 300;
 
 Future<PdfStudySession?> pickLocalStudyPdf() async {
+  if (!PlatformCapabilities.current().localPdfImport) {
+    throw UnsupportedError('Local PDF import is unavailable.');
+  }
   const group = XTypeGroup(
     label: 'PDF',
     extensions: ['pdf'],
     mimeTypes: ['application/pdf'],
     uniformTypeIdentifiers: ['com.adobe.pdf'],
   );
-  final file = await openFile(acceptedTypeGroups: [group]);
+  final file = await PlatformFileAdapter.current().openFile(group);
   if (file == null) return null;
   final length = await file.length();
   if (length <= 0 || length > maxPdfBytes)

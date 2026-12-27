@@ -1,11 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:android_file_picker/android_file_picker.dart';
-import 'package:file_picker_darwin/file_picker_darwin.dart';
-import 'package:flutter/foundation.dart';
 import 'package:file_selector/file_selector.dart';
 
+import '../../../core/platform/platform_file_adapter.dart';
 import '../domain/handwriting_diagnostics.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,12 +21,11 @@ class DiagnosticFiles {
     mimeTypes: ['application/json'],
     uniformTypeIdentifiers: ['public.json'],
   );
-  bool get canUseFiles =>
-      !kIsWeb && defaultTargetPlatform != TargetPlatform.fuchsia;
+  bool get canUseFiles => PlatformFileAdapter.current().canImport;
 
   Future<DiagnosticSession?> chooseAndRead() async {
     if (!canUseFiles) throw UnsupportedError('File import is unavailable.');
-    final file = await openFile(acceptedTypeGroups: [jsonType]);
+    final file = await PlatformFileAdapter.current().openFile(jsonType);
     if (file == null) return null;
     return readFile(file);
   }
@@ -55,38 +52,11 @@ class DiagnosticFiles {
   Future<bool> save(String json) async {
     final bytes = Uint8List.fromList(utf8.encode(json));
     const name = 'SwordNote-handwriting-diagnostics.json';
-    if (!canUseFiles) throw UnsupportedError('File export is unavailable.');
-    switch (defaultTargetPlatform) {
-      case TargetPlatform.android:
-        return await FilePickerAndroid().saveFile(
-              fileName: name,
-              bytes: bytes,
-              mimeType: 'application/json',
-            ) !=
-            null;
-      case TargetPlatform.iOS:
-        return await FilePickerDarwin().saveFile(
-              fileName: name,
-              bytes: bytes,
-              mimeType: 'application/json',
-            ) !=
-            null;
-      case TargetPlatform.linux:
-      case TargetPlatform.windows:
-      case TargetPlatform.macOS:
-        final selected = await getSaveLocation(
-          suggestedName: name,
-          acceptedTypeGroups: [jsonType],
-        );
-        if (selected == null) return false;
-        await XFile.fromData(
-          bytes,
-          name: name,
-          mimeType: 'application/json',
-        ).saveTo(selected.path);
-        return true;
-      case TargetPlatform.fuchsia:
-        throw UnsupportedError('File export is unavailable.');
-    }
+    return PlatformFileAdapter.current().saveBytes(
+      fileName: name,
+      bytes: bytes,
+      mimeType: 'application/json',
+      type: jsonType,
+    );
   }
 }

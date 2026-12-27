@@ -1,0 +1,117 @@
+const CACHE_PREFIX = 'swordnote-static-';
+const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const APP_SHELL = [
+  './',
+  './index.html',
+  './manifest.json',
+  './flutter_bootstrap.js',
+  './flutter.js',
+  './main.dart.js',
+  './version.json',
+  './assets/AssetManifest.bin',
+  './assets/AssetManifest.bin.json',
+  './assets/FontManifest.json',
+  './assets/NOTICES',
+  './assets/assets/images/biology_krebs_cycle.png',
+  './assets/assets/images/biology_mitochondrion.png',
+  './assets/docs/recognition/third_party/BHMSDS_LICENSE.txt',
+  './assets/docs/recognition/third_party/FEMNIST_LEAF_LICENSE.txt',
+  './assets/fonts/MaterialIcons-Regular.otf',
+  './assets/fonts/fallback/Roboto-Regular.ttf',
+  './assets/packages/cupertino_icons/assets/CupertinoIcons.ttf',
+  './assets/packages/flutter_math_fork/lib/katex_fonts/fonts/KaTeX_AMS-Regular.ttf',
+  './assets/packages/flutter_math_fork/lib/katex_fonts/fonts/KaTeX_Caligraphic-Bold.ttf',
+  './assets/packages/flutter_math_fork/lib/katex_fonts/fonts/KaTeX_Caligraphic-Regular.ttf',
+  './assets/packages/flutter_math_fork/lib/katex_fonts/fonts/KaTeX_Fraktur-Bold.ttf',
+  './assets/packages/flutter_math_fork/lib/katex_fonts/fonts/KaTeX_Fraktur-Regular.ttf',
+  './assets/packages/flutter_math_fork/lib/katex_fonts/fonts/KaTeX_Main-Bold.ttf',
+  './assets/packages/flutter_math_fork/lib/katex_fonts/fonts/KaTeX_Main-BoldItalic.ttf',
+  './assets/packages/flutter_math_fork/lib/katex_fonts/fonts/KaTeX_Main-Italic.ttf',
+  './assets/packages/flutter_math_fork/lib/katex_fonts/fonts/KaTeX_Main-Regular.ttf',
+  './assets/packages/flutter_math_fork/lib/katex_fonts/fonts/KaTeX_Math-BoldItalic.ttf',
+  './assets/packages/flutter_math_fork/lib/katex_fonts/fonts/KaTeX_Math-Italic.ttf',
+  './assets/packages/flutter_math_fork/lib/katex_fonts/fonts/KaTeX_SansSerif-Bold.ttf',
+  './assets/packages/flutter_math_fork/lib/katex_fonts/fonts/KaTeX_SansSerif-Italic.ttf',
+  './assets/packages/flutter_math_fork/lib/katex_fonts/fonts/KaTeX_SansSerif-Regular.ttf',
+  './assets/packages/flutter_math_fork/lib/katex_fonts/fonts/KaTeX_Script-Regular.ttf',
+  './assets/packages/flutter_math_fork/lib/katex_fonts/fonts/KaTeX_Size1-Regular.ttf',
+  './assets/packages/flutter_math_fork/lib/katex_fonts/fonts/KaTeX_Size2-Regular.ttf',
+  './assets/packages/flutter_math_fork/lib/katex_fonts/fonts/KaTeX_Size3-Regular.ttf',
+  './assets/packages/flutter_math_fork/lib/katex_fonts/fonts/KaTeX_Size4-Regular.ttf',
+  './assets/packages/flutter_math_fork/lib/katex_fonts/fonts/KaTeX_Typewriter-Regular.ttf',
+  './assets/packages/material_ui/shaders/ink_sparkle.frag',
+  './assets/packages/pdfrx/assets/pdfium.wasm',
+  './assets/packages/pdfrx/assets/pdfium_client.js',
+  './assets/packages/pdfrx/assets/pdfium_worker.js',
+  './assets/shaders/ink_sparkle.frag',
+  './assets/shaders/stretch_effect.frag',
+  './canvaskit/chromium/canvaskit.js',
+  './canvaskit/chromium/canvaskit.wasm',
+  './sqflite_sw.js',
+  './sqlite3.wasm',
+  './swordnote_service_worker.js',
+  './icons/Icon-192.png',
+  './icons/Icon-512.png',
+  './icons/Icon-maskable-192.png',
+  './icons/Icon-maskable-512.png',
+  './favicon.png',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await Promise.all(
+        APP_SHELL.map(async (url) => {
+          try {
+            const response = await fetch(url, { cache: 'no-cache' });
+            if (response.ok) await cache.put(url, response);
+          } catch (_) {
+            // A missing optional engine asset must not block installation.
+          }
+        }),
+      );
+      await self.skipWaiting();
+    }),
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then(async (keys) => {
+      await Promise.all(
+        keys
+          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+          .map((key) => caches.delete(key)),
+      );
+      await self.clients.claim();
+    }),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const response = await fetch(request);
+        if (response.ok) await cache.put(request, response.clone());
+        return response;
+      } catch (_) {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        if (request.mode === 'navigate') {
+          const appShell = await cache.match('./index.html');
+          if (appShell) return appShell;
+        }
+        return new Response('This SwordNote resource is not available offline.', {
+          status: 503,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        });
+      }
+    })(),
+  );
+});

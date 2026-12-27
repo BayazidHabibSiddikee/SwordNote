@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:google_mlkit_digital_ink_recognition/google_mlkit_digital_ink_recognition.dart';
 
+import '../../core/platform/platform_capabilities.dart';
 import 'math_symbol_ocr.dart';
 import 'models.dart';
 
@@ -10,10 +11,18 @@ import 'models.dart';
 /// Model setup uses Wi-Fi; recognition runs locally on timestamped strokes.
 class ModelService {
   ModelService({String languageCode = 'en'})
-    : _languageCode = _validatedLanguage(languageCode),
-      _recognizer = DigitalInkRecognizer(
-        languageCode: _validatedLanguage(languageCode),
-      );
+    : _languageCode = _validatedLanguage(languageCode) {
+    if (supportsNativeHandwriting) {
+      _modelManager = DigitalInkRecognizerModelManager();
+      _recognizer = DigitalInkRecognizer(languageCode: _languageCode);
+    }
+  }
+
+  static bool get supportsNativeHandwriting =>
+      PlatformCapabilities.current().nativeDigitalInk;
+
+  DigitalInkRecognizerModelManager? _modelManager;
+  DigitalInkRecognizer? _recognizer;
 
   static String _validatedLanguage(String code) {
     if (code != 'en' && code != 'bn') {
@@ -24,10 +33,6 @@ class ModelService {
 
   final String _languageCode;
 
-  final DigitalInkRecognizerModelManager _modelManager =
-      DigitalInkRecognizerModelManager();
-  final DigitalInkRecognizer _recognizer;
-
   bool _closed = false;
   String? _errorMessage;
 
@@ -35,8 +40,12 @@ class ModelService {
 
   Future<bool> isModelReady() async {
     if (_closed) return false;
+    if (!supportsNativeHandwriting) {
+      _errorMessage = PlatformCapabilities.current().handwritingFallback;
+      return false;
+    }
     try {
-      return await _modelManager.isModelDownloaded(_languageCode);
+      return await _modelManager!.isModelDownloaded(_languageCode);
     } catch (error) {
       _errorMessage = 'Could not check handwriting model: $error';
       return false;
@@ -49,10 +58,14 @@ class ModelService {
       _errorMessage = 'Handwriting recognizer is closed.';
       return false;
     }
+    if (!supportsNativeHandwriting) {
+      _errorMessage = PlatformCapabilities.current().handwritingFallback;
+      return false;
+    }
     _errorMessage = null;
     try {
-      if (await _modelManager.isModelDownloaded(_languageCode)) return true;
-      final downloaded = await _modelManager.downloadModel(
+      if (await _modelManager!.isModelDownloaded(_languageCode)) return true;
+      final downloaded = await _modelManager!.downloadModel(
         _languageCode,
         isWifiRequired: true,
       );
@@ -81,6 +94,11 @@ class ModelService {
     if (strokes.isEmpty || strokes.every((stroke) => stroke.isEmpty)) {
       return const RecognitionResult.failure(
         'Write something before analyzing.',
+      );
+    }
+    if (!supportsNativeHandwriting) {
+      return RecognitionResult.failure(
+        PlatformCapabilities.current().handwritingFallback,
       );
     }
 
@@ -116,7 +134,7 @@ class ModelService {
         preContext: preContext,
         writingArea: WritingArea(width: writingWidth, height: writingHeight),
       );
-      final candidates = await _recognizer.recognize(ink, context: context);
+      final candidates = await _recognizer!.recognize(ink, context: context);
       return RecognitionResult.fromCandidates(
         candidates.map((candidate) => candidate.text),
       );
@@ -161,7 +179,7 @@ class ModelService {
   Future<void> unload() async {
     if (_closed) return;
     _closed = true;
-    await _recognizer.close();
+    await _recognizer?.close();
   }
 }
 

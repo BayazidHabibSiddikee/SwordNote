@@ -1,9 +1,9 @@
 import 'dart:typed_data';
 
-import 'package:android_file_picker/android_file_picker.dart';
-import 'package:file_picker_darwin/file_picker_darwin.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
+
+import '../../../core/platform/platform_file_adapter.dart';
 
 import '../domain/study_archive.dart';
 
@@ -17,11 +17,10 @@ class ArchiveFiles {
     mimeTypes: ['application/json'],
   );
 
-  bool get canSave =>
-      !kIsWeb && defaultTargetPlatform != TargetPlatform.fuchsia;
+  bool get canSave => PlatformFileAdapter.current().canExport;
 
   Future<StudyArchive?> chooseAndRead() async {
-    final file = await openFile(acceptedTypeGroups: [jsonType]);
+    final file = await PlatformFileAdapter.current().openFile(jsonType);
     if (file == null) return null;
     return readFile(file);
   }
@@ -48,42 +47,11 @@ class ArchiveFiles {
   }
 
   Future<bool> save(StudyArchive archive, String name) async {
-    if (!canSave)
-      throw UnsupportedError('Export not supported on this platform.');
-    final bytes = archive.bytes;
-    // Direct platform implementations avoid changing the validated maths
-    // parser dependencies to satisfy an unrelated Linux D-Bus constraint.
-    switch (defaultTargetPlatform) {
-      case TargetPlatform.android:
-        final selected = await FilePickerAndroid().saveFile(
-          fileName: name,
-          bytes: bytes,
-          mimeType: 'application/json',
-        );
-        return selected != null;
-      case TargetPlatform.iOS:
-      case TargetPlatform.macOS:
-        final selected = await FilePickerDarwin().saveFile(
-          fileName: name,
-          bytes: bytes,
-          mimeType: 'application/json',
-        );
-        return selected != null;
-      case TargetPlatform.windows:
-      case TargetPlatform.linux:
-        final selected = await getSaveLocation(
-          suggestedName: name,
-          acceptedTypeGroups: [jsonType],
-        );
-        if (selected == null) return false;
-        await XFile.fromData(
-          bytes,
-          mimeType: 'application/json',
-          name: name,
-        ).saveTo(selected.path);
-        return true;
-      case TargetPlatform.fuchsia:
-        throw UnsupportedError('Export not supported on this platform.');
-    }
+    return PlatformFileAdapter.current().saveBytes(
+      fileName: name,
+      bytes: archive.bytes,
+      mimeType: 'application/json',
+      type: jsonType,
+    );
   }
 }

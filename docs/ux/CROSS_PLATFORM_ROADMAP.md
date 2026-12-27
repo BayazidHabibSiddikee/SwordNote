@@ -47,6 +47,8 @@ student workflow runs on a platform.
 
 ## Baseline and evidence ledger
 
+The shared storage factory, file import/export adapter and platform capability model now exist. Digital Ink is constructed only on Android/iOS; local math OCR is independent. Archive, source import, text export and diagnostics use the shared file adapter. Authentication remains behind the existing optional, nullable Supabase configuration rather than a new injectable auth adapter, and PDF engine coverage still needs host verification.
+
 The dependencies requiring adapter review are declared in `pubspec.yaml`:
 `sqflite`, `path_provider`, `shared_preferences`, `flutter_secure_storage`,
 `file_selector`, `android_file_picker`, `file_picker_darwin`, `pdfrx`,
@@ -56,8 +58,8 @@ the lockfile does not establish a supported backend on every target.
 | Target | Source files present | Runtime evidence at audit start | Status |
 | --- | --- | --- | --- |
 | Android | Yes | Not collected in this audit | Unverified |
-| Linux | Yes | Debug bundle built and launched from Flutter's Linux runner; first frame and app dependencies reached. SQLite FFI schema migration/archive test passed on Linux. | Linux runner and local database are runtime-checked; broader STEM workflow remains unverified. |
-| Web/PWA | Yes | Served debug build in Chromium. Created a notebook, drew ink, saved it, reloaded `/`, and reopened the persisted ink from IndexedDB. The v11 database path executed in-browser. Manifest is present; Flutter's generated legacy worker unregisters itself, so install and offline reload are not yet verified. | Browser storage and writing are runtime-checked; PWA install/offline launch and the broader STEM workflow remain unverified. |
+| Linux | Yes | Debug bundle built and launched from Flutter's Linux runner; first frame and app dependencies reached. SQLite FFI schema migration/archive test passed on Linux. Latest capability-adapter web changes do not alter the Linux runner. | Linux runner and local database are runtime-checked; broader STEM workflow remains unverified. |
+| Web/PWA | Yes | Served debug build in Chromium. Created a notebook, drew ink, saved it, reloaded `/`, and reopened persisted ink from IndexedDB. Downloaded and selected a JSON archive and reached its restore preview. An app-owned service worker controlled the page and an offline reload screenshot showed the study workspace. | Browser storage, ink, archive chooser/download and offline launch are runtime-checked. PWA installation, PDF/graph/exam practice while offline, and full STEM workflow remain unverified. |
 | Windows | Yes | Not collected; this Linux host is not a Windows runtime | Unverified |
 | macOS | Yes | Not collected; requires macOS | Unverified |
 | iOS/iPadOS | Yes | Not collected; requires macOS and an iOS/iPadOS runtime | Unverified |
@@ -68,5 +70,6 @@ named as such and must not be presented as native persistence or runtime proof.
 For stage 2, a Linux SQLite FFI test created a v11 notebook, simulated a v10
 database missing its v11 table, reopened and migrated it, then archived and
 restored the notebook into an independent database. The full Flutter suite
-passed with 1,255 tests, and Flutter analysis reported no errors. Android has
-no attached device and is not yet runtime-verified.
+passed with 1,255 tests on the storage stage. On the adapter stage, all 1,258
+tests passed; `flutter analyze` reported 1,181 informational lints and no errors
+or warnings (the command exits nonzero on informational lints). On Dec 27, Chromium also verified archive download and restore preview, and an offline reload with the custom service worker. The install prompt itself and the wider student workflow remain unverified. Android has no attached device and is not yet runtime-verified.

@@ -1,5 +1,8 @@
 import 'dart:typed_data';
+
 import 'package:file_selector/file_selector.dart';
+
+import '../../../core/platform/platform_file_adapter.dart';
 import '../domain/study_source.dart';
 
 /// Only opens a user-selected text file. Reads are bounded and never uploaded.
@@ -13,7 +16,7 @@ Future<StudySourceDraft?> pickLocalStudyText() async {
       'net.daringfireball.markdown',
     ],
   );
-  final file = await openFile(acceptedTypeGroups: [group]);
+  final file = await PlatformFileAdapter.current().openFile(group);
   if (file == null) return null;
   return readLocalStudyText(file);
 }
