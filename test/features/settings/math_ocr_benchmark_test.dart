@@ -61,6 +61,8 @@ void main() {
         100,
         scrollable: find.byType(Scrollable).first,
       );
+      await t.ensureVisible(link);
+      await t.pumpAndSettle();
       await t.tap(link);
       await t.pumpAndSettle();
       expect(find.byType(MathOcrBenchmarkScreen), findsOneWidget);

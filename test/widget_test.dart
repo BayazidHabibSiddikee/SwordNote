@@ -62,6 +62,33 @@ Future<void> _openWritingOptions(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('Landscape notebook preserves ink and reachable controls at 720x360', (tester) async {
+    final repository = _FakeCanvasRepository();
+    tester.view.physicalSize = const Size(360, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides: [
+      modelServiceProvider.overrideWithValue(_FakeModelService(text: 'F = mg')),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ], child: const MaterialApp(home: CanvasScreen())));
+    await tester.pumpAndSettle();
+    final layer = find.byKey(const ValueKey('committed-ink-layer'));
+    await tester.dragFrom(tester.getCenter(layer), const Offset(45, 10));
+    await tester.pump(const Duration(milliseconds: 901));
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(720, 360);
+    await tester.pumpAndSettle();
+    await _openWritingOptions(tester);
+    await _openStudyTray(tester);
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(layer).height, greaterThan(70));
+    expect(find.byTooltip('Save note').hitTestable(), findsOneWidget);
+    await tester.tap(find.byTooltip('Save note'));
+    await tester.pumpAndSettle();
+    expect(repository.savedNote?.strokes, hasLength(1));
+  });
+
   testWidgets('Idle autosave persists recognized text with ink', (tester) async {
     final repository = _FakeCanvasRepository();
     tester.view.physicalSize = const Size(390, 844);

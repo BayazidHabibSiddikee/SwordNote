@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:swordnote/providers/model_providers.dart';
 import 'package:swordnote/features/canvas/presentation/notes_screen.dart';
 import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
 import 'package:swordnote/features/settings/presentation/student_settings_screen.dart';
@@ -6,13 +10,13 @@ import 'package:swordnote/ui/screens/home_screen.dart';
 
 /// Four destinations retain their state after first visit. Focused note and
 /// visualization routes are pushed above this shell, preserving back behavior.
-class StudentShell extends StatefulWidget {
+class StudentShell extends ConsumerStatefulWidget {
   const StudentShell({super.key});
   @override
-  State<StudentShell> createState() => _StudentShellState();
+  ConsumerState<StudentShell> createState() => _StudentShellState();
 }
 
-class _StudentShellState extends State<StudentShell> {
+class _StudentShellState extends ConsumerState<StudentShell> {
   int _index = 0;
   final _pagesKey = GlobalKey();
   final List<Widget?> _pages = [const HomeScreen(), null, null, null];
@@ -23,6 +27,15 @@ class _StudentShellState extends State<StudentShell> {
     Icons.settings_outlined,
   ];
   static const labels = ['Home', 'Notes', 'Visualize', 'Settings'];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted)
+        unawaited(ref.read(handwritingPreparationProvider).initialize());
+    });
+  }
 
   void _select(int index) {
     if (index == _index) return;

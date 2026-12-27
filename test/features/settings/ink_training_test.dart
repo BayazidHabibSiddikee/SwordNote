@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:swordnote/features/settings/data/ink_training_files.dart';
 import 'package:swordnote/features/settings/domain/ink_training.dart';
@@ -114,12 +115,14 @@ void main() {
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.resetPhysicalSize);
       addTearDown(t.view.resetDevicePixelRatio);
+      SharedPreferences.setMockInitialValues({});
       final files = _Files(), model = _Model();
       await t.pumpWidget(
         ProviderScope(
           overrides: [
             inkTrainingFilesProvider.overrideWithValue(files),
             modelServiceProvider.overrideWithValue(model),
+            nativeHandwritingSupportedProvider.overrideWithValue(true),
           ],
           child: const MaterialApp(home: StudentSettingsScreen()),
         ),

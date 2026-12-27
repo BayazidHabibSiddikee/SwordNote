@@ -2473,6 +2473,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
 
   @override
   Widget build(BuildContext context) {
+    final viewport = MediaQuery.sizeOf(context);
+    final compactLandscape = viewport.width > viewport.height && viewport.height < 500;
+    final showWritingOptions = _styleToolsExpanded &&
+        !(compactLandscape && _studyTrayExpanded);
     final canUseCad = ref.watch(subscriptionStatusProvider).isPro;
     final auth = ref.watch(authUserProvider);
     if (_ownerUserId != null && auth.asData?.value?.id != _ownerUserId) {
@@ -2576,10 +2580,15 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         body: Column(
           children: [
             _StyleBar(
-              expanded: _styleToolsExpanded,
+              expanded: showWritingOptions,
               penSelected: _mode == ToolMode.pen,
               eraserSelected: _mode == ToolMode.eraser,
-              onToggleExpanded: () => setState(() => _styleToolsExpanded = !_styleToolsExpanded),
+              onToggleExpanded: () => setState(() {
+                _styleToolsExpanded = !showWritingOptions;
+                if (compactLandscape && _styleToolsExpanded) {
+                  _studyTrayExpanded = false;
+                }
+              }),
               color: _currentColor,
               width: _strokeWidth,
               brushType: _brushType,
@@ -2833,7 +2842,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                     preview.owner == auth.asData?.value?.id &&
                     auth.asData != null &&
                     !_isSelectingCadRegion && _cadSelectionRect == null &&
-                    !_studyTrayExpanded && _loaded && !_loadFailed)
+                    !_studyTrayExpanded &&
+                    !(compactLandscape && showWritingOptions) &&
+                    _loaded && !_loadFailed)
               ConstrainedBox(
                 constraints: BoxConstraints(
                   maxHeight: MediaQuery.sizeOf(context).height * .38,
@@ -2892,9 +2903,12 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                 label: const Text('Scan ink'),
                               )
                             : Text('Study tools', style: Theme.of(context).textTheme.titleMedium);
-                        void toggle() => setState(
-                          () => _studyTrayExpanded = !_studyTrayExpanded,
-                        );
+                        void toggle() => setState(() {
+                          _studyTrayExpanded = !_studyTrayExpanded;
+                          if (compactLandscape && _studyTrayExpanded) {
+                            _styleToolsExpanded = false;
+                          }
+                        });
                         final actions = <Widget>[
                           IconButton(
                             tooltip: 'Study cards',
@@ -2967,7 +2981,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                         constraints: BoxConstraints(
                           maxHeight: math.min(
                             260,
-                            MediaQuery.sizeOf(context).height * .30,
+                            MediaQuery.sizeOf(context).height * (compactLandscape ? .23 : .30),
                           ),
                         ),
                         child: SingleChildScrollView(

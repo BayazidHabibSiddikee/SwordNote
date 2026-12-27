@@ -29,6 +29,7 @@ class ModelService {
   final DigitalInkRecognizer _recognizer;
 
   bool _closed = false;
+  Future<bool>? _loadInFlight;
   String? _errorMessage;
 
   String? get errorMessage => _errorMessage;
@@ -44,7 +45,11 @@ class ModelService {
   }
 
   /// Ensure the selected free language model is available, downloading it when needed.
-  Future<bool> load() async {
+  Future<bool> load() => _loadInFlight ??= _loadOnce().whenComplete(() {
+    _loadInFlight = null;
+  });
+
+  Future<bool> _loadOnce() async {
     if (_closed) {
       _errorMessage = 'Handwriting recognizer is closed.';
       return false;
@@ -52,6 +57,7 @@ class ModelService {
     _errorMessage = null;
     try {
       if (await _modelManager.isModelDownloaded(_languageCode)) return true;
+      if (_closed) return false;
       final downloaded = await _modelManager.downloadModel(
         _languageCode,
         isWifiRequired: true,

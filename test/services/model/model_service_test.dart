@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swordnote/services/model/model_service.dart';
@@ -84,6 +86,27 @@ void main() {
     expect(await model.load(), true);
     expect(calls.last.arguments['task'], 'download');
     expect(calls.last.arguments['wifi'], true);
+  });
+
+  test('concurrent setup calls share the same Wi-Fi download', () async {
+    final pending = Completer<String>();
+    var downloads = 0;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.arguments['task'] == 'download') {
+        downloads++;
+        expect(call.arguments['wifi'], true);
+        return pending.future;
+      }
+      return false;
+    });
+    final first = model.load();
+    final second = model.load();
+    expect(identical(first, second), true);
+    await Future<void>.delayed(Duration.zero);
+    expect(downloads, 1);
+    pending.complete('success');
+    expect(await first, true);
+    expect(await second, true);
   });
 
   test('empty/oversize recognition and native failure are separate errors, not text', () async {
