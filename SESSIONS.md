@@ -394,3 +394,9 @@
 **Done:** Bundled SIL OFL Noto Sans, math, Bengali and Tamil fonts as local app assets and made them the app's offline typography/fallback families. Updated the PWA shell cache to v4 to include fonts and the optional configuration asset. The web client config was empty and passed `tools/check_client_config.py`.
 
 **Verification:** Chromium 159 on Linux, with the service worker controlling the page and network disabled, rendered equation→graph→explanation, the physics projectile simulation, circuit exam hint/answer/worked-solution flow, and an imported synthetic PDF preview plus extracted text. The offline app had no console errors or warnings. A manually drawn `x=2+3` math OCR trial returned no candidate; the unit classifier fixture passes, but positive real-browser recognition remains unverified. Responsive web entry was checked at 390×844. Linux debug build and runner reached first frame/app dependencies. Full Flutter tests pass (1,259); analysis reports 1,181 informational lints, zero errors and zero warnings. Android AVD/SDK tooling and a device are unavailable; Windows/macOS/iOS runtime remains unverified.
+
+## 2026-12-28 — Verify the PWA archive workflow offline
+
+**Done:** On the offline Chromium PWA at a 390×844 viewport, opened Backup & restore, generated and downloaded a portable backup, selected that file through the browser chooser, and reached the restore preview. Discarded the preview, leaving the notebook database unchanged.
+
+**Verification:** The downloaded archive parsed with one notebook and schema 1. The service worker served the UI and local storage with network disabled; the browser reported zero console errors and warnings. This verifies offline export and import preview, not an actual independent-copy restore. Android runtime and install-prompt evidence remain outstanding.
