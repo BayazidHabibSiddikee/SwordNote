@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -6,7 +5,7 @@ import 'package:flutter/services.dart';
 class ViewSlot extends StatelessWidget {
   final String label;
   final Uint8List? bytes;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final VoidCallback? onClear;
   const ViewSlot({
     super.key,
@@ -33,7 +32,13 @@ class ViewSlot extends StatelessWidget {
             if (bytes != null)
               ClipRRect(
                 borderRadius: BorderRadius.circular(7),
-                child: Image.memory(bytes!, fit: BoxFit.cover),
+                child: Image.memory(
+                  bytes!,
+                  fit: BoxFit.cover,
+                  cacheWidth: 400,
+                  errorBuilder: (_, error, stack) =>
+                      const Center(child: Icon(Icons.broken_image_outlined)),
+                ),
               )
             else
               const Center(
@@ -104,9 +109,8 @@ class CodePanel extends StatelessWidget {
               tooltip: 'Copy code',
               onPressed: () {
                 Clipboard.setData(ClipboardData(text: code));
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(const SnackBar(content: Text('Code copied')));
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(const SnackBar(content: Text('Code copied')));
               },
             ),
             TextButton.icon(

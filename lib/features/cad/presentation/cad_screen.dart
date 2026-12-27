@@ -1,9 +1,12 @@
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:image/image.dart' as image_codec;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:file_selector/file_selector.dart';
+
+import 'package:swordnote/core/platform/platform_file_adapter.dart';
 import 'package:swordnote/features/cad/cad_feature.dart';
 import 'package:swordnote/features/subscription/providers/subscription_providers.dart';
 import 'package:swordnote/services/api/cad_api_client.dart';
@@ -15,19 +18,22 @@ const kCadViewLabels = ['front', 'top', 'side', 'iso', 'back', 'bottom'];
 
 /// CAD screen — upload multi-view drawing photos, get editable CadQuery.
 class CadScreen extends ConsumerStatefulWidget {
-  const CadScreen({super.key, this.initialSketch});
+  const CadScreen({super.key, this.initialSketch, this.fileAdapter});
 
   final Uint8List? initialSketch;
+  final PlatformFileAdapter? fileAdapter;
 
   @override
   ConsumerState<CadScreen> createState() => _CadScreenState();
 }
 
 class _CadScreenState extends ConsumerState<CadScreen> {
-  final _picker = ImagePicker();
   final Map<String, Uint8List> _views = {};
   String? _code;
   bool _working = false;
+  bool _picking = false;
+  PlatformFileAdapter get _files =>
+      widget.fileAdapter ?? PlatformFileAdapter.current();
   bool? _executeOk;
   String? _error;
   BackendHealth? _health;
@@ -50,12 +56,74 @@ class _CadScreenState extends ConsumerState<CadScreen> {
     }
   }
 
+  static const _maxImageBytes = 5 * 1024 * 1024;
+  static const _maxImagePixels = 20 * 1000 * 1000;
+
   Future<void> _pick(String label) async {
-    final x = await _picker.pickImage(source: ImageSource.gallery);
-    if (x == null) return;
-    final bytes = await x.readAsBytes();
+    if (_picking || _working || !_files.canImport) return;
+    setState(() => _picking = true);
+    try {
+      final image = await _files.openFile(
+        const XTypeGroup(
+          label: 'Images',
+          extensions: ['png', 'jpg', 'jpeg', 'webp'],
+          mimeTypes: ['image/png', 'image/jpeg', 'image/webp'],
+          uniformTypeIdentifiers: ['public.image'],
+        ),
+      );
+      if (image == null || !mounted) return;
+      final length = await image.length();
+      if (!mounted) return;
+      if (length == 0 || length > _maxImageBytes) {
+        setState(() => _error = 'Choose a non-empty image under 5 MB.');
+        return;
+      }
+      final bytes = await image.readAsBytes();
+      if (!mounted) return;
+      if (bytes.isEmpty || bytes.length > _maxImageBytes) {
+        setState(() => _error = 'Choose a non-empty image under 5 MB.');
+        return;
+      }
+      // Portable header parsing: Flutter's encoded ImageDescriptor width and
+      // height throw UnsupportedError on web. Never decode full-sized pixels
+      // solely to check dimensions.
+      final decoders = <image_codec.Decoder>[
+        image_codec.PngDecoder(),
+        image_codec.JpegDecoder(),
+        image_codec.WebPDecoder(),
+      ];
+      final decoder = decoders.where((d) => d.isValidFile(bytes)).firstOrNull;
+      final info = decoder?.startDecode(bytes);
+      if (info == null || info.width <= 0 || info.height <= 0) {
+        throw const FormatException('Invalid image');
+      }
+      if (info.width * info.height > _maxImagePixels || info.numFrames > 1) {
+        setState(() => _error = 'Choose a still image below 20 megapixels.');
+        return;
+      }
+      if (!mounted) return;
+      setState(() {
+        _views[label] = bytes;
+        _code = null;
+        _executeOk = null;
+        _error = null;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error =
+              'Could not open this image. Your previous sketch is unchanged.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
+  void _clear(String label) {
+    if (_picking || _working) return;
     setState(() {
-      _views[label] = bytes;
+      _views.remove(label);
       _code = null;
       _executeOk = null;
       _error = null;
@@ -63,7 +131,7 @@ class _CadScreenState extends ConsumerState<CadScreen> {
   }
 
   Future<void> _generate() async {
-    if (_views.isEmpty) return;
+    if (_views.isEmpty || _working || _picking) return;
     setState(() {
       _working = true;
       _error = null;
@@ -122,11 +190,16 @@ class _CadScreenState extends ConsumerState<CadScreen> {
     });
     try {
       final bytes = await ref.read(cadApiClientProvider).exportStep(code);
-      final saved = await const MethodChannel('swordnote/files')
-          .invokeMethod<bool>('saveStep', {
-            'bytes': bytes,
-            'fileName': 'swordnote-model.step',
-          });
+      if (!mounted) return;
+      final saved = await _files.saveBytes(
+        fileName: 'swordnote-model.step',
+        bytes: bytes,
+        mimeType: 'application/step',
+        type: const XTypeGroup(
+          label: 'STEP model',
+          extensions: ['step', 'stp'],
+        ),
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -192,16 +265,23 @@ class _CadScreenState extends ConsumerState<CadScreen> {
               return ViewSlot(
                 label: label,
                 bytes: bytes,
-                onTap: () => _pick(label),
-                onClear: bytes == null
+                onTap: (_working || _picking || !_files.canImport)
                     ? null
-                    : () => setState(() => _views.remove(label)),
+                    : () => _pick(label),
+                onClear: (bytes == null || _working || _picking)
+                    ? null
+                    : () => _clear(label),
               );
             },
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
-            onPressed: (_views.isEmpty || _working || !isPro || !configured)
+            onPressed:
+                (_views.isEmpty ||
+                    _working ||
+                    _picking ||
+                    !isPro ||
+                    !configured)
                 ? null
                 : _generate,
             icon: _working
