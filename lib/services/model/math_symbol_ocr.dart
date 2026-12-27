@@ -14,6 +14,7 @@ class MathSymbolOcr {
   const MathSymbolOcr();
 
   static const int maxPoints = 4000;
+  static const int maxRawPoints = 40000;
   static const int maxStrokes = 128;
   static const int maxGlyphs = 32;
   static const _minimumMargin = 1.2;
@@ -35,6 +36,7 @@ class MathSymbolOcr {
   RecognitionResult recognize(
     List<List<InkSample>> input, {
     bool expanded = true,
+    bool allowPartial = false,
   }) {
     if (input.isEmpty ||
         input.length > maxStrokes ||
@@ -44,7 +46,7 @@ class MathSymbolOcr {
     var count = 0;
     for (final stroke in input) {
       count += stroke.length;
-      if (count > maxPoints ||
+      if (count > maxRawPoints ||
           stroke.any(
             (p) =>
                 !p.x.isFinite ||
@@ -55,22 +57,89 @@ class MathSymbolOcr {
         return const RecognitionResult.failure(_unsupported);
       }
     }
-    final original = _recognizeValidated(input, expanded: expanded);
+    // Stylus hardware can send thousands of samples for a small equation.
+    // Reduce only oversampled strokes, never the original saved notebook ink.
+    final bounded = count <= maxPoints ? input : _reduceDenseInk(input);
+    if (bounded == null) return const RecognitionResult.failure(_unsupported);
+    final original = _recognizeValidated(
+      bounded,
+      expanded: expanded,
+      allowPartial: expanded && allowPartial,
+    );
     // Keep the expanded Latin model's accuracy/decline boundary unchanged
     // until the retrained candidate passes independent glyph validation.
     if (expanded || original.error != _unsupported) return original;
     // A classroom equation often slopes across the page. Retry only a
     // geometrically coherent, gently sloped line that the same recognizer
     // declined; never replace an existing accepted reading or ambiguity.
-    final corrected = _deskewLine(input);
+    final corrected = _deskewLine(bounded);
     if (corrected == null) return original;
     final retry = _recognizeValidated(corrected, expanded: false);
     return retry.error == null ? retry : original;
   }
 
+  /// Iterative bounded polyline simplification. Error tolerance is relative
+  /// to each stroke, not the page, so small dots and symbols are not erased.
+  /// No arbitrary downsampling or relaxed model acceptance thresholds.
+  static List<List<InkSample>>? _reduceDenseInk(List<List<InkSample>> input) {
+    final output = <List<InkSample>>[];
+    var total = 0;
+    var work = 0;
+    const maxWork = 2000000;
+    for (final stroke in input) {
+      if (stroke.length <= 2) {
+        output.add(stroke);
+        total += stroke.length;
+      } else {
+        final box = _Box.fromStrokes([stroke]);
+        final tolerance = math.max(box.width, box.height) / 512;
+        final keep = Uint8List(stroke.length);
+        keep[0] = keep[stroke.length - 1] = 1;
+        final spans = <(int, int)>[(0, stroke.length - 1)];
+        while (spans.isNotEmpty) {
+          final (start, end) = spans.removeLast();
+          final a = stroke[start], b = stroke[end];
+          final dx = b.x - a.x, dy = b.y - a.y;
+          final length2 = dx * dx + dy * dy;
+          var farthest = -1;
+          var maxDistance2 = tolerance * tolerance;
+          for (var i = start + 1; i < end; i++) {
+            if (++work > maxWork) return null;
+            final point = stroke[i];
+            final t = length2 == 0
+                ? 0.0
+                : (((point.x - a.x) * dx + (point.y - a.y) * dy) / length2)
+                      .clamp(0.0, 1.0);
+            final ex = point.x - (a.x + t * dx);
+            final ey = point.y - (a.y + t * dy);
+            final distance2 = ex * ex + ey * ey;
+            if (distance2 > maxDistance2) {
+              maxDistance2 = distance2;
+              farthest = i;
+            }
+          }
+          if (farthest >= 0) {
+            keep[farthest] = 1;
+            spans.add((start, farthest));
+            spans.add((farthest, end));
+          }
+        }
+        final reduced = [
+          for (var i = 0; i < stroke.length; i++)
+            if (keep[i] == 1) stroke[i],
+        ];
+        output.add(reduced);
+        total += reduced.length;
+      }
+      if (total > maxPoints) return null;
+    }
+    return output;
+  }
+
   RecognitionResult _recognizeValidated(
     List<List<InkSample>> input, {
     required bool expanded,
+    bool allowPartial = false,
   }) {
     final groups = _group(input);
     if (groups.isEmpty || groups.length > maxGlyphs) {
@@ -98,9 +167,32 @@ class MathSymbolOcr {
       }
       final scores = _predict(_raster(group, box), expanded: expanded);
       final reading = _interpret(scores, expanded: expanded);
-      if (reading == null) return const RecognitionResult.failure(_unsupported);
+      if (reading == null) {
+        if (!allowPartial) return const RecognitionResult.failure(_unsupported);
+        glyphs.add('□'); // explicit unknown, not a predicted symbol
+        continue;
+      }
       glyphs.add(reading.first);
       if (reading.length > 1) alternatives[i] = reading.skip(1).toList();
+    }
+    final unknowns = glyphs.where((g) => g == '□').length;
+    if (unknowns > 0) {
+      // Only salvage a mostly readable, single-line equality. Do not
+      // transform a superscript, two rows or arbitrary prose into a formula.
+      final text = glyphs.join();
+      if (unknowns != 1 ||
+          glyphs.length < 4 ||
+          '='.allMatches(text).length != 1 ||
+          text.startsWith('=') ||
+          text.endsWith('=') ||
+          !RegExp(r'^[0-9A-Za-z+\-/=□]+$').hasMatch(text) ||
+          RegExp(r'[+\-/=]{2}').hasMatch(text) ||
+          !_isBaseline(boxes, glyphs.map((g) => g == '□' ? 'X' : g).toList())) {
+        return const RecognitionResult.failure(_unsupported);
+      }
+      return RecognitionResult.fromCandidates([
+        text,
+      ], symbolAlternatives: alternatives);
     }
     if (!_isBaseline(boxes, glyphs)) {
       return const RecognitionResult.failure(_unsupported);

@@ -136,6 +136,7 @@ class TextVisualizationScreen extends StatefulWidget {
     this.recognitionAlternatives = const [],
     this.recognitionSymbolAlternatives = const {},
     this.handwritingReference,
+    this.sourceQuestionReference,
     this.onPreviewFormula,
     this.onSaveFormula,
     this.onSaveVector,
@@ -146,6 +147,7 @@ class TextVisualizationScreen extends StatefulWidget {
   final List<String> recognitionAlternatives;
   final Map<int, List<String>> recognitionSymbolAlternatives;
   final Widget? handwritingReference;
+  final Widget? sourceQuestionReference;
   final void Function(String source, FormulaModel model)? onPreviewFormula;
   final Future<void> Function(FormulaSnapshot)? onSaveFormula;
   final Future<void> Function(VectorSnapshot)? onSaveVector;
@@ -309,6 +311,10 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _writtenSolve = null;
     _writtenChemistry = null;
     _writtenMeasurement = null;
+    if (_text.text.contains('□')) {
+      _error = 'Replace each □ with the original handwritten symbol before solving.';
+      return;
+    }
     final vectorInput = VectorStudy.looksLikeRequest(_text.text);
     final spanInput = VectorSpanStudy.looksLikeRequest(_text.text);
     final matrixInput = MatrixStudy.looksLikeRequest(_text.text);
@@ -1362,13 +1368,17 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  widget.handwritingReference != null
-                      ? 'Review handwriting'
-                      : 'Enter an equation or question',
+                  widget.sourceQuestionReference != null
+                      ? 'Review source question'
+                      : widget.handwritingReference != null
+                          ? 'Review handwriting'
+                          : 'Enter an equation or question',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 4),
-                Text(widget.handwritingReference != null
+                Text(widget.sourceQuestionReference != null
+                    ? 'Check the exact question, units and symbols. Only supported local calculations can be solved; the original source remains unchanged.'
+                    : widget.handwritingReference != null
                     ? 'Check the text against your ink before visualizing.'
                     : 'Use normal maths notation, such as F=mg or y=sin(xy).',
                   style: const TextStyle(color: AppTheme.muted)),
@@ -1413,7 +1423,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                         ),
                     ],
                   ),
-                if (!_compactInkReview && _candidates.isNotEmpty) ...[
+                if (widget.sourceQuestionReference == null && !_compactInkReview && _candidates.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Text(
                     'From your notebook',
@@ -1467,6 +1477,20 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                         const SizedBox(height: 8),
                         if (widget.handwritingReference != null)
                           widget.handwritingReference!,
+                        if (widget.sourceQuestionReference != null) ...[
+                          widget.sourceQuestionReference!,
+                          if (_text.text.contains('\n'))
+                            TextButton.icon(
+                              icon: const Icon(Icons.wrap_text),
+                              onPressed: () {
+                                setState(() {
+                                  _text.text = _text.text.replaceAll(RegExp(r'[ \t]*[\r\n]+[ \t]*'), ' ');
+                                  _validate();
+                                });
+                              },
+                              label: const Text('Join wrapped lines'),
+                            ),
+                        ],
                         TextField(
                           key: const ValueKey('visualization-input'),
                           controller: _text,

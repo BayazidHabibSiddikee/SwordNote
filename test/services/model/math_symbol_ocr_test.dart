@@ -97,6 +97,63 @@ void main() {
     },
   );
 
+  test('dense stylus samples preserve a recognizable equation', () {
+    final original = equation();
+    final dense = [
+      for (final stroke in original)
+        [
+          for (var i = 1; i < stroke.length; i++)
+            for (var j = 0; j < 240; j++)
+              InkSample(
+                stroke[i - 1].x + (stroke[i].x - stroke[i - 1].x) * j / 240,
+                stroke[i - 1].y + (stroke[i].y - stroke[i - 1].y) * j / 240,
+                i * 240 + j,
+              ),
+          stroke.last,
+        ],
+    ];
+    final pointCount = dense.fold<int>(0, (n, stroke) => n + stroke.length);
+    expect(pointCount, greaterThan(MathSymbolOcr.maxPoints));
+    for (final expanded in [false, true]) {
+      final baseline = const MathSymbolOcr().recognize(
+        original,
+        expanded: expanded,
+      );
+      final result = const MathSymbolOcr().recognize(dense, expanded: expanded);
+      expect(result.error, isNull);
+      expect(result.text, baseline.text);
+      expect(result.alternatives, baseline.alternatives);
+    }
+    expect(dense.fold<int>(0, (n, stroke) => n + stroke.length), pointCount);
+  });
+
+  test('raw input ceiling still rejects unreasonable ink', () {
+    final excessive = [
+      List.filled(MathSymbolOcr.maxRawPoints + 1, const InkSample(1, 1, 0)),
+    ];
+    expect(const MathSymbolOcr().recognize(excessive).error, isNotNull);
+  });
+
+  test(
+    'partial draft recovers readable symbols without guessing the unknown',
+    () {
+      final strict = const MathSymbolOcr().recognize(physicsEquation());
+      expect(strict.error, isNotNull);
+      final draft = const MathSymbolOcr().recognize(
+        physicsEquation(),
+        allowPartial: true,
+      );
+      expect(draft.text, 'F=m□');
+      expect(draft.error, isNull);
+      expect(draft.symbolAlternatives[0], contains('f'));
+      expect(draft.symbolAlternatives[2], contains('M'));
+      expect(
+        const MathSymbolOcr().recognize(const [], allowPartial: true).error,
+        isNotNull,
+      );
+    },
+  );
+
   test('public math recognition method uses local weights without native plugin or model download', () async {
     final service = ModelService();
     final result = await service.recognizeMathSymbols(

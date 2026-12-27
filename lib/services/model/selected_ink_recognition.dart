@@ -38,6 +38,18 @@ Future<RecognitionResult> recognizeSelectedInk(
   if (_usable(native)) return native;
   // A standalone glyph is still a useful reviewable draft offline.
   if (local != null && _usable(local)) return local;
+  if (!nativeOnly) {
+    try {
+      final draft = await service.recognizeMathDraft(
+        strokes,
+        writingWidth: writingWidth,
+        writingHeight: writingHeight,
+      );
+      if (_usable(draft) && draft.text.contains('□')) return draft;
+    } catch (_) {
+      // Preserve the actionable original error if the draft reader failed.
+    }
+  }
   return native;
 }
 

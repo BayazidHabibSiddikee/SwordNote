@@ -7,10 +7,43 @@ import 'package:swordnote/features/sources/data/pdf_source_importer.dart';
 import 'package:swordnote/features/sources/domain/study_source.dart';
 
 import 'pdf_fixture.dart';
+import '../../features/science_lab/written_solve_problem_test.dart' show solve;
+
+import 'package:swordnote/features/science_lab/written_solve_problem.dart';
+
 import '../integration/learning_workspace_test.dart' show openHost, makeNote;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('real PDFium extracted question yields checked root with exact page citation', () async {
+    final session = await openStudyPdfBytes(
+      filename: 'algebra.pdf',
+      bytes: realStudyPdf(solvingQuestion: true),
+      initialize: () => pdfrxInitialize(),
+    );
+    addTearDown(session.close);
+    final page = await session.readPage(1);
+    final source = StudySource(
+      id: 'pdf-question',
+      noteId: 'n',
+      draft: page.source!,
+    );
+    final line = source.lines.singleWhere(
+      (line) => line.text.contains('solve'),
+    );
+    final selected = SourceAnnotation.create(
+      source,
+      id: 'question',
+      start: line.number,
+      end: line.number,
+      comment: '',
+    );
+    expect(selected.quote.trim(), 'solve 2x+3=x+7');
+    expect(selected.studyText(source), contains(session.pdfDigest));
+    final question = WrittenSolveProblem.tryParse(selected.quote)!;
+    expect(solve(question).solutions.single.value, closeTo(4, 1e-10));
+    expect(page.preview, isNotNull);
+  });
   test('actual PDFium extracts separate physical pages and renders PNG; blank is not fabricated', () async {
     final bytes = realStudyPdf();
     final session = await openStudyPdfBytes(

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../data/pdf_source_importer.dart';
 import '../data/pdf_text_search.dart';
 import 'pdf_search_screen.dart';
+import 'source_question.dart';
+import '../domain/study_source.dart';
 
 /// Temporary page workspace. Only the explicitly selected extracted page
 /// becomes a normal immutable notebook source after the caller confirms.
@@ -24,6 +26,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
   late final TextEditingController _jump;
   PdfStudyPage? _page;
   PdfSearchHit? _hit;
+  (int, int)? _selectedQuestionLines;
   int _requested = 1;
   bool _busy = true;
   String? _error;
@@ -47,6 +50,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
       _requested = number;
       _page = null;
       _hit = null;
+      _selectedQuestionLines = null;
       _error = null;
       _jump.text = '$number';
     });
@@ -96,6 +100,20 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
       ),
     );
     if (mounted && hit != null) await _read(hit.page, hit: hit);
+  }
+
+  void _markQuestionText(TextSelection selection, StudySourceDraft source) {
+    if (!mounted || _page?.source?.digest != source.digest) return;
+    // The PDF text selection indexes the exact extracted string. Expand
+    // to complete lines for review rather than guessing question boundaries.
+    if (!selection.isValid || selection.isCollapsed ||
+        selection.start < 0 || selection.end > source.body.length) return;
+    int lineAt(int offset) =>
+        1 + '\n'.allMatches(source.body.substring(0, offset)).length;
+    final selected = (lineAt(selection.start), lineAt(selection.end - 1));
+    if (_selectedQuestionLines != selected) {
+      setState(() => _selectedQuestionLines = selected);
+    }
   }
 
   void _go() {
@@ -249,15 +267,27 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const Text(
-                    'Text order and line breaks come from the PDF engine. Compare with the rendered page before citing.',
+                    'Text order and line breaks come from the PDF engine. Select question text, then study the marked lines. Compare with the rendered page first.',
                   ),
                   const SizedBox(height: 8),
                   if (source == null)
                     Text(page.textIssue ?? 'No extractable page text.')
                   else ...[
+                    OutlinedButton.icon(
+                      key: const ValueKey('pdf-study-question'),
+                      icon: const Icon(Icons.school_outlined),
+                      onPressed: _busy ? null : () => openSourceQuestion(
+                        context,
+                        StudySource(id: 'temporary-pdf-page', noteId: 'temporary', draft: source),
+                        initialLine: _selectedQuestionLines?.$1 ?? _hit?.line ?? 1,
+                        endLine: _selectedQuestionLines?.$2,
+                      ),
+                      label: Text(_selectedQuestionLines == null ? 'Study a question' : 'Study marked lines ${_selectedQuestionLines!.$1}–${_selectedQuestionLines!.$2}'),
+                    ),
                     SelectableText(
                       source.body,
                       key: const ValueKey('pdf-page-text'),
+                      onSelectionChanged: (selection, _) => _markQuestionText(selection, source),
                     ),
                     const SizedBox(height: 12),
                     Text(

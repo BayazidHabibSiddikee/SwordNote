@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 /// A genuine minimal 3-page PDF with a text stream on pages 1 and 2.
 /// ASCII object offsets and xref are generated deterministically.
-Uint8List realStudyPdf() {
+Uint8List realStudyPdf({bool solvingQuestion = false}) {
   String stream(String content) =>
       '<< /Length ${ascii.encode(content).length} >>\nstream\n$content\nendstream';
   final objects = [
@@ -14,7 +14,9 @@ Uint8List realStudyPdf() {
     '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << /Font << /F1 6 0 R >> >> /Contents 9 0 R >>',
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
     stream(
-      'BT /F1 20 Tf 50 700 Td (Physics on page one) Tj 0 -30 Td (Force equals mass times acceleration.) Tj ET',
+      solvingQuestion
+          ? 'BT /F1 20 Tf 50 700 Td (Algebra exercise) Tj 0 -30 Td (solve 2x+3=x+7) Tj ET'
+          : 'BT /F1 20 Tf 50 700 Td (Physics on page one) Tj 0 -30 Td (Force equals mass times acceleration.) Tj ET',
     ),
     stream(
       'BT /F1 20 Tf 50 700 Td (Chemistry on page two) Tj 0 -30 Td (Water has molar mass 18.015 grams per mole.) Tj ET',

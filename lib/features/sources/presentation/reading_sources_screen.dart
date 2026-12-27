@@ -6,6 +6,7 @@ import '../data/text_source_importer.dart';
 import '../data/pdf_source_importer.dart';
 import 'pdf_study_reader_screen.dart';
 import 'pdf_bookshelf_screen.dart';
+import 'source_question.dart';
 
 class ReadingSourcesScreen extends StatefulWidget {
   const ReadingSourcesScreen({
@@ -688,12 +689,22 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                   ),
                   Padding(
                     padding: const EdgeInsets.all(12),
-                    child: FilledButton.icon(
-                      onPressed: _busy || _pending != null
-                          ? null
-                          : () => _newAnnotation(),
-                      icon: const Icon(Icons.format_quote),
-                      label: const Text('Annotate line range'),
+                    child: Wrap(
+                      spacing: 8, runSpacing: 4, alignment: WrapAlignment.center,
+                      children: [
+                        FilledButton.icon(
+                          onPressed: _busy || _pending != null ? null : () => _newAnnotation(),
+                          icon: const Icon(Icons.format_quote),
+                          label: const Text('Annotate line range'),
+                        ),
+                        OutlinedButton.icon(
+                          key: const ValueKey('source-study-question'),
+                          onPressed: _busy || _pending != null || lines.isEmpty ? null
+                            : () => openSourceQuestion(context, widget.source, initialLine: lines.first.number),
+                          icon: const Icon(Icons.school_outlined),
+                          label: const Text('Study a question'),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -914,6 +925,14 @@ class _AnnotationsScreenState extends State<_AnnotationsScreen> {
                                 style: Theme.of(context).textTheme.titleMedium,
                               ),
                               SelectableText(a.quote),
+                              OutlinedButton.icon(
+                                key: ValueKey('study-annotation-${a.id}'),
+                                icon: const Icon(Icons.school_outlined),
+                                onPressed: _busy ? null : () => openSourceQuestion(
+                                  context, widget.source, annotation: a,
+                                ),
+                                label: const Text('Study marked question'),
+                              ),
                               if (a.comment.isNotEmpty) ...[
                                 const SizedBox(height: 8),
                                 const Text('My annotation'),

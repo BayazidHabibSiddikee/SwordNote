@@ -4,7 +4,8 @@ import 'package:swordnote/services/model/models.dart';
 import 'package:swordnote/services/model/selected_ink_recognition.dart';
 
 class Reader implements ModelService {
-  Reader(this.local, this.native, {this.localThrows = false});
+  Reader(this.local, this.native, {this.localThrows = false, this.draft});
+  final RecognitionResult? draft;
   final bool localThrows;
   final RecognitionResult local, native;
   final calls = <String>[];
@@ -30,6 +31,17 @@ class Reader implements ModelService {
   }) async {
     calls.add('native');
     return native;
+  }
+
+  @override
+  Future<RecognitionResult> recognizeMathDraft(
+    List<List<InkSample>> strokes, {
+    required double writingWidth,
+    required double writingHeight,
+  }) async {
+    if (draft == null) throw StateError('No draft');
+    calls.add('draft');
+    return draft!;
   }
 
   @override
@@ -97,6 +109,12 @@ void main() {
       expect(reader.calls, ['local', 'native']);
     },
   );
+  test('partial draft follows both failed full readers', () async {
+    const partial = RecognitionResult(text: 'F=m□');
+    final reader = Reader(declined, missing, draft: partial);
+    expect(await run(reader), same(partial));
+    expect(reader.calls, ['local', 'native', 'draft']);
+  });
   test('explicit text-model preparation retries native only', () async {
     const prose = RecognitionResult(text: 'F = mg');
     final reader = Reader(equation, prose);

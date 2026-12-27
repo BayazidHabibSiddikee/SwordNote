@@ -181,6 +181,30 @@ class ModelService {
     return compute(_recognizeMathSymbols, (
       strokes: strokes,
       expanded: expanded,
+      allowPartial: false,
+    ));
+  }
+
+  /// A review-only fallback after both complete readers decline. Unknown
+  /// positions are marked explicitly and cannot be sent to the solver.
+  Future<RecognitionResult> recognizeMathDraft(
+    List<List<InkSample>> strokes, {
+    required double writingWidth,
+    required double writingHeight,
+  }) async {
+    if (_closed ||
+        !writingWidth.isFinite ||
+        !writingHeight.isFinite ||
+        writingWidth <= 0 ||
+        writingHeight <= 0) {
+      return const RecognitionResult.failure(
+        'Select a valid handwriting region.',
+      );
+    }
+    return compute(_recognizeMathSymbols, (
+      strokes: strokes,
+      expanded: true,
+      allowPartial: true,
     ));
   }
 
@@ -192,8 +216,9 @@ class ModelService {
 }
 
 RecognitionResult _recognizeMathSymbols(
-  ({List<List<InkSample>> strokes, bool expanded}) request,
+  ({List<List<InkSample>> strokes, bool expanded, bool allowPartial}) request,
 ) => const MathSymbolOcr().recognize(
   request.strokes,
   expanded: request.expanded,
+  allowPartial: request.allowPartial,
 );
