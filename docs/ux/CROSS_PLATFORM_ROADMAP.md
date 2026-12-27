@@ -1,0 +1,67 @@
+# Cross platform and offline first roadmap
+
+Audit baseline: branch `ui/155-circuit-exam-practice`, commit
+`0cbf536ebfc9f97a6a697b4dde70f4d5be38c771` (fetched from `origin`). This is a
+source audit, not a runtime certification. Platform entry point directories are
+present, but their existence and successful compilation do not prove that the
+student workflow runs on a platform.
+
+## Compatibility audit
+
+| Area | Current evidence | Gap and required direction |
+| --- | --- | --- |
+| Flutter targets | Android, iOS, macOS, Linux, Windows and `web/` runner files are checked in. | Retain one Flutter app and verify each real entry point on its supported host. The current machine is Linux; no Apple or Windows host is available here. |
+| Notebook database | `CanvasRepository` opens `swordnote.db` through `sqflite`, schema version 11. Upgrade callbacks 2–11 are additive and existing repository APIs depend on sqflite `Database`/`Transaction`. | Linux, Windows and browser need a compatible database factory. Put database location/opening behind one adapter while retaining the v11 schema and executing the same upgrade chain. Verify old-database upgrades and archive round trips before changing storage. |
+| Portable archive | `StudyArchive` validates a bounded JSON archive and `StudyArchiveRepository` copies notes and related study rows transactionally. `ArchiveFiles` already branches for Android, Apple and desktop; `canSave` is false on web. | Add browser file selection/download behavior and keep all platform file access behind an adapter. Prove imports never overwrite and preserve ink, studies, images and relationships. |
+| File import/export | `file_selector`, `android_file_picker` and `file_picker_darwin` are directly imported by feature data code. `path_provider` is a shared dependency. | Centralize platform-specific choosing/saving and storage paths. Keep unsupported operations explicit; test cancellation and large-file bounds per platform. |
+| PDF | `pdfrx` is called directly by PDF source code. Existing bookshelf stores source metadata and extracted lines, not a complete original PDF in the archive. | Verify rendering and text extraction on each target. Keep local PDF import optional and explain the existing archive limitation; do not imply an imported full PDF is backed up when it is not. |
+| Handwriting and OCR | `google_mlkit_digital_ink_recognition` is imported directly by the shared model service. The repository also contains local math recognition code and ML Kit feature/diagnostic screens. | Hide ML Kit behind a capability adapter with Android/iOS implementation and truthful unsupported fallbacks. Keep local math recognition independent and available where its pure-Dart path works. Do not present ML Kit as available on web or desktop. |
+| Graph and STEM study | `math_expressions` and `fl_chart` are local dependencies; the visual preview and circuit practice live in the source tree. | Keep equation entry, graph evaluation and authored offline examples local. Verify graph → equation → explanation on compact and wide layouts and persist/reopen actual work. |
+| Web content | `webview_flutter` is used for the optional Desmos view, with an existing local `fl_chart` fallback. | Treat the embedded web view as optional. Local graphing must remain functional if a host has no supported web view or no network. |
+| Authentication and cloud | Supabase is initialized only with validated public config, and its provider can be null. Secure storage is used for account session storage. | Keep account/sync features disabled without configuration, preserve offline guest notebooks, and ensure no service role key or other privileged secret enters client assets. Avoid paid API dependencies in core flows. |
+| PWA | `web/manifest.json` declares standalone display and icons. | Replace starter metadata, verify installability and offline reload from a production-style served build, and test browser persistence and file import/export. A manifest alone is not PWA or offline evidence. |
+| Desktop and accessibility | Linux/Windows/macOS runner scaffolding exists; no complete responsive/accessibility evidence was found in this source audit. | Verify keyboard focus and shortcuts, mouse and stylus interaction, scaling, semantics, touch targets, and narrow/wide layouts on real runners. |
+| CI and services | The repository contains a GitHub Actions workflow and optional backend/service code. | This roadmap does not depend on Actions or paid services. Do not invoke Actions as evidence; use local host tools and real target devices. Optional services stay disabled when not configured. |
+
+## Ordered work and evidence gates
+
+1. **Compatibility and roadmap (this stage).** Record dependency/platform gaps and
+   host evidence. No target is called supported solely from runner scaffolding.
+2. **Shared offline storage and adapters.** Introduce storage, file, PDF,
+   handwriting and authentication capability interfaces; retain schema v11 and
+   every existing migration. Add cross-platform database and archive fixtures,
+   including upgrade from existing schema versions and independent-copy restore.
+3. **Android, Linux and web/PWA.** On Android, verify a device/emulator workflow.
+   On Linux, launch the desktop runner. On web, install and reload the PWA. For
+   each, create a notebook, write and type an equation, run local OCR where
+   available, graph it, complete circuit exam practice, close/reopen, and
+   import/export a portable archive. Record exact device/browser/OS and results.
+4. **Windows, macOS and iOS/iPadOS.** Build and launch on the appropriate host
+   and verify the same student workflow. A compile-only result is recorded as a
+   build check, not runtime verification. This Linux host cannot certify Apple
+   or Windows runtime behavior.
+5. **Release regressions.** Run security, accessibility, responsiveness,
+   performance, clean-install and upgrade checks on each available host. Record
+   unsupported capabilities and every evidence source. Do not publish binaries
+   or production releases during these stages.
+
+## Baseline and evidence ledger
+
+The dependencies requiring adapter review are declared in `pubspec.yaml`:
+`sqflite`, `path_provider`, `shared_preferences`, `flutter_secure_storage`,
+`file_selector`, `android_file_picker`, `file_picker_darwin`, `pdfrx`,
+`google_mlkit_digital_ink_recognition`, and `webview_flutter`. Their presence in
+the lockfile does not establish a supported backend on every target.
+
+| Target | Source files present | Runtime evidence at audit start | Status |
+| --- | --- | --- | --- |
+| Android | Yes | Not collected in this audit | Unverified |
+| Linux | Yes | Not collected in this audit | Unverified |
+| Web/PWA | Yes | Manifest only; no installed/offline runtime check | Unverified |
+| Windows | Yes | Not collected; this Linux host is not a Windows runtime | Unverified |
+| macOS | Yes | Not collected; requires macOS | Unverified |
+| iOS/iPadOS | Yes | Not collected; requires macOS and an iOS/iPadOS runtime | Unverified |
+
+This baseline is updated only when a real check produces evidence. In
+particular, host SQL tests, Flutter widget tests, and successful builds must be
+named as such and must not be presented as native persistence or runtime proof.

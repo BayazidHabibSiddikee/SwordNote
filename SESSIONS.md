@@ -371,3 +371,8 @@
 **Done:** Bounded the canvas result and molecule panels to the available screen height and made their contents scrollable. The Pro molecule OCR widget test runs at the standard 390 × 844 phone viewport, including the recognized structure panel.
 
 **Verification:** CI run 51012732834 passed Flutter analysis, all 52 Flutter tests, backend tests, and the Android debug APK build.
+## 2026-12-27 — Start the cross-platform offline-first roadmap
+
+**Done:** Fetched `origin` and based the work on `ui/155-circuit-exam-practice` at `0cbf536ebfc9f97a6a697b4dde70f4d5be38c771`. Audited database, file, PDF, ML Kit, WebView, auth and PWA boundaries and added `docs/ux/CROSS_PLATFORM_ROADMAP.md` with ordered implementation and runtime evidence gates. Queued PLAT-02 for shared offline storage and capability adapters.
+
+**Verification:** Source-level audit and `git diff --check` passed. Runner directories exist for all requested targets; no Android device is attached. Linux and Chromium are available. Windows, macOS and iOS/iPadOS runtime evidence remains unavailable on this host. Flutter SDK initialization is currently fetching tags, so no Flutter command has completed yet.

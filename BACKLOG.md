@@ -7,6 +7,7 @@
 
 ## 🔴 NOW (Active Sprint)
 
+- [ ] **[PLAT-02]** Add shared offline database and platform capability adapters; preserve v11 notebooks/migrations and verify Android, Linux and installed web/PWA persistence, writing, OCR fallback, PDF, graphs, circuit practice, and archive import/export at runtime. Follow `docs/ux/CROSS_PLATFORM_ROADMAP.md`; keep each platform's evidence explicit.
 - [ ] **[AI-02]** Apply migrations 002/003 and verify the OpenAI endpoint in a configured environment, including saved-note retrieval and failed-query refunds with real accounts (server-side reservation/refund implementation and tests are in place).
 
 ---
@@ -50,6 +51,7 @@
 
 ## ✅ DONE
 
+- [x] **[PLAT-01]** Fetched and checked out the requested `ui/155-circuit-exam-practice` baseline, audited platform/dependency boundaries, and wrote the ordered cross-platform evidence roadmap (Dec 27 2026).
 - [x] **[SUB-01]** Added Supabase `app_metadata` based Pro status and server-enforced five-query free monthly budget for canvas AI (Dec 22 2026)
 - [x] **[BILL-01]** Added authenticated Stripe Checkout and customer portal endpoints, raw-body webhook signature checks, event-ordered Pro entitlement updates, and Account screen upgrade/manage/refresh actions (Dec 22 2026)
 - [x] **[SYNC-01]** Added Pro-only manual Supabase sync, per-account local note ownership, paginated cloud reads, conflict resolution by last-write-wins timestamps, and RLS migration policies (Dec 22 2026)
