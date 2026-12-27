@@ -49,6 +49,7 @@ import 'package:swordnote/providers/chemistry_providers.dart';
 import 'package:swordnote/providers/math_providers.dart';
 import 'package:swordnote/providers/model_providers.dart';
 import 'package:swordnote/services/model/models.dart';
+import 'package:swordnote/services/model/selected_ink_recognition.dart';
 
 // ─── Data types ──────────────────────────────────────────────────────────────
 
@@ -2276,7 +2277,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     await _openVisualizationText('', const [], inkReference: capture);
   }
 
-  Future<void> _recognizeSelectedRegion({bool setup = false, bool mathSymbols = false, bool expandedMath = true}) async {
+  Future<void> _recognizeSelectedRegion({bool setup = false}) async {
     final capture = _captureSelectedInk();
     if (capture == null) return;
     final owner = _currentVisualOwner();
@@ -2313,18 +2314,13 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         }
         setState(() => _selectedModelDownloading = false);
       }
-      result = mathSymbols
-          ? await service.recognizeMathSymbols(
-              capture.strokes,
-              expanded: expandedMath,
-              writingWidth: capture.writingArea.width,
-              writingHeight: capture.writingArea.height,
-            )
-          : await service.recognizeContent(
-              capture.strokes,
-              writingWidth: capture.writingArea.width,
-              writingHeight: capture.writingArea.height,
-            );
+      result = await recognizeSelectedInk(
+        service,
+        capture.strokes,
+        writingWidth: capture.writingArea.width,
+        writingHeight: capture.writingArea.height,
+        nativeOnly: setup,
+      );
     } catch (_) {
       result = const RecognitionResult.failure(
         'Handwriting recognition failed. Try again.',
@@ -2355,7 +2351,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       result.text,
       result.alternatives,
       inkReference: capture,
-      symbolAlternatives: mathSymbols ? result.symbolAlternatives : const {},
+      symbolAlternatives: result.symbolAlternatives,
     );
   }
 
@@ -2500,7 +2496,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
             ? (_selectedModelDownloading ? 'Downloading handwriting model on Wi-Fi…' : 'Recognizing selected handwriting locally…')
             : _cadSelectionRect == null
                 ? 'Draw a rectangle around one handwritten equation.'
-                : 'Selected ink · choose maths or text recognition.')
+                : 'Selected ink · ready to recognize.')
         : _cadSelectionRect == null
             ? 'Draw a rectangle around the sketch area to send to CAD.'
             : 'Selected area is ready to send to CAD.';
@@ -2515,28 +2511,6 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
               ? null
               : _typeSelectedRegion,
           child: const Text('Type instead'),
-        ),
-      if (_selectionForRecognition && _cadSelectionRect != null)
-        PopupMenuButton<bool>(
-          key: const ValueKey('recognize-math-symbols'),
-          tooltip: 'Choose math OCR mode',
-          enabled: !_selectedRecognitionBusy && _cadSelectionStart == null,
-          onSelected: (expanded) => _recognizeSelectedRegion(
-            mathSymbols: true, expandedMath: expanded,
-          ),
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: true, child: Text('Expanded OCR (beta)')),
-            PopupMenuItem(value: false, child: Text('Basic maths')),
-          ],
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.calculate_outlined, size: 20),
-              SizedBox(width: 5),
-              Text('Math OCR'),
-              Icon(Icons.expand_more),
-            ]),
-          ),
         ),
       if (_selectionForRecognition && _selectedModelSetupNeeded && !_selectedRecognitionBusy)
         FilledButton(
@@ -2614,7 +2588,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
             children: [
               Text(status),
               if (_selectionForRecognition && _cadSelectionRect != null && !_selectedRecognitionBusy && error == null)
-                const Text('Choose Basic maths for simple symbols, Expanded OCR for Latin letters, or text recognition. Review any uncertain result.', style: TextStyle(fontSize: 12)),
+                const Text('Recognition runs locally. Review the result before visualizing.', style: TextStyle(fontSize: 12)),
               if (error != null)
                 Text(error, key: const ValueKey('selected-ink-error')),
               Wrap(

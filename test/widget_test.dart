@@ -1871,13 +1871,14 @@ void main() {
     final origin=tester.getTopLeft(viewer);
     await tester.dragFrom(origin+const Offset(60,165),const Offset(220,70));
     await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('recognize-math-symbols'))); await tester.pumpAndSettle();
-    await tester.tap(find.text('Basic maths')); await tester.pumpAndSettle();
+    expect(find.text('Math OCR'), findsNothing);
+    await tester.tap(find.text('Recognize selection')); await tester.pumpAndSettle();
     expect(model.mathCalls,1);
-    expect(model.lastMathExpanded,false);
+    expect(model.lastMathExpanded,true);
     expect(model.calls,nativeCalls);
     expect(model.loads,0);
-    expect(tester.widget<TextField>(find.byKey(const ValueKey('visualization-input'))).controller!.text,'x=2+3');
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('visualization-input'))).controller!.text, model.lastMathResult!.text);
+    expect([model.lastMathResult!.text, ...model.lastMathResult!.alternatives], contains('x=2+3'));
     expect(find.byType(SelectedInkPreview),findsOneWidget);
     await tester.pageBack(); await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Save note')); await tester.pumpAndSettle();
@@ -1943,16 +1944,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.dragFrom(origin + const Offset(55, 8), const Offset(230, 65));
     await tester.pumpAndSettle();
-    final math = find.byKey(const ValueKey('recognize-math-symbols'));
-    await tester.ensureVisible(math);
+    expect(find.text('Math OCR'), findsNothing);
+    await tester.ensureVisible(recognize);
     await tester.pumpAndSettle();
-    await tester.tap(math);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Basic maths'));
+    await tester.tap(recognize);
     await tester.pumpAndSettle();
     expect(model.mathCalls, 1);
     expect(model.calls, 0);
-    expect(tester.widget<TextField>(find.byKey(const ValueKey('visualization-input'))).controller!.text, 'x=2+3');
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('visualization-input'))).controller!.text, model.lastMathResult!.text);
+    expect([model.lastMathResult!.text, ...model.lastMathResult!.alternatives], contains('x=2+3'));
     expect(find.byType(SelectedInkPreview), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -2873,6 +2873,7 @@ class _FakeModelService implements ModelService {
   final Map<int,RecognitionResult> responsesByCall;
   int mathCalls = 0;
   bool? lastMathExpanded;
+  RecognitionResult? lastMathResult;
   @override
   Future<RecognitionResult> recognizeMathSymbols(
     List<List<InkSample>> strokes, {
@@ -2882,7 +2883,7 @@ class _FakeModelService implements ModelService {
   }) async {
     mathCalls++;
     lastMathExpanded = expanded;
-    return const MathSymbolOcr().recognize(strokes, expanded: expanded);
+    return lastMathResult = const MathSymbolOcr().recognize(strokes, expanded: expanded);
   }
   int loads = 0;
   @override

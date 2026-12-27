@@ -1,0 +1,106 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:swordnote/services/model/model_service.dart';
+import 'package:swordnote/services/model/models.dart';
+import 'package:swordnote/services/model/selected_ink_recognition.dart';
+
+class Reader implements ModelService {
+  Reader(this.local, this.native, {this.localThrows = false});
+  final bool localThrows;
+  final RecognitionResult local, native;
+  final calls = <String>[];
+  @override
+  Future<RecognitionResult> recognizeMathSymbols(
+    List<List<InkSample>> strokes, {
+    required double writingWidth,
+    required double writingHeight,
+    bool expanded = true,
+  }) async {
+    expect(expanded, isTrue);
+    calls.add('local');
+    if (localThrows) throw StateError('worker unavailable');
+    return local;
+  }
+
+  @override
+  Future<RecognitionResult> recognizeContent(
+    List<List<InkSample>> strokes, {
+    required double writingWidth,
+    required double writingHeight,
+    String preContext = '',
+  }) async {
+    calls.add('native');
+    return native;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  const ink = [
+    [InkSample(0, 0, 0), InkSample(1, 1, 1)],
+  ];
+  Future<RecognitionResult> run(Reader reader, {bool nativeOnly = false}) =>
+      recognizeSelectedInk(
+        reader,
+        ink,
+        writingWidth: 10,
+        writingHeight: 10,
+        nativeOnly: nativeOnly,
+      );
+  const missing = RecognitionResult.failure(
+    'Missing model',
+    needsModelSetup: true,
+  );
+  const declined = RecognitionResult.failure('Uncertain math');
+  const equation = RecognitionResult(
+    text: 'X=2+3',
+    alternatives: ['x=2+3'],
+    symbolAlternatives: {
+      0: ['x'],
+    },
+  );
+  test(
+    'one offline action preserves exact equation candidates, no setup',
+    () async {
+      final reader = Reader(equation, missing);
+      expect(await run(reader), same(equation));
+      expect(reader.calls, ['local']);
+    },
+  );
+  test('declined math automatically tries the native reader', () async {
+    const native = RecognitionResult(text: 'F = mg');
+    final reader = Reader(declined, native);
+    expect(await run(reader), same(native));
+    expect(reader.calls, ['local', 'native']);
+  });
+  test('failed local worker still tries native recognition', () async {
+    const native = RecognitionResult(text: 'F = mg');
+    final reader = Reader(declined, native, localThrows: true);
+    expect(await run(reader), same(native));
+    expect(reader.calls, ['local', 'native']);
+  });
+  test(
+    'ordinary letters prefer native prose; offline draft stays available',
+    () async {
+      const letters = RecognitionResult(text: 'hello');
+      const prose = RecognitionResult(text: 'Hello world');
+      expect(await run(Reader(letters, prose)), same(prose));
+      expect(await run(Reader(letters, missing)), same(letters));
+    },
+  );
+  test(
+    'both unavailable remains an honest failure with setup option',
+    () async {
+      final reader = Reader(declined, missing);
+      expect(await run(reader), same(missing));
+      expect(reader.calls, ['local', 'native']);
+    },
+  );
+  test('explicit text-model preparation retries native only', () async {
+    const prose = RecognitionResult(text: 'F = mg');
+    final reader = Reader(equation, prose);
+    expect(await run(reader, nativeOnly: true), same(prose));
+    expect(reader.calls, ['native']);
+  });
+}
