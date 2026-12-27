@@ -12,12 +12,17 @@ class RecognitionResult {
   final String text;
   final ChartOutput? chart;
   final List<String> alternatives;
+
+  /// Optional, exact character alternatives from the local one-line OCR.
+  /// Positions are zero based in [text], not offsets into the original ink.
+  final Map<int, List<String>> symbolAlternatives;
   final String? error;
   final bool needsModelSetup;
   const RecognitionResult({
     required this.text,
     this.chart,
     this.alternatives = const [],
+    this.symbolAlternatives = const {},
     this.error,
     this.needsModelSetup = false,
   });
@@ -27,10 +32,14 @@ class RecognitionResult {
   }) : text = '',
        chart = null,
        alternatives = const [],
+       symbolAlternatives = const {},
        error = message;
 
   /// Preserve the SDK ranking and exact strings; scores are not confidence percentages.
-  factory RecognitionResult.fromCandidates(Iterable<String> candidates) {
+  factory RecognitionResult.fromCandidates(
+    Iterable<String> candidates, {
+    Map<int, List<String>> symbolAlternatives = const {},
+  }) {
     final usable = <String>[];
     final seen = <String>{};
     for (final text in candidates) {
@@ -46,6 +55,10 @@ class RecognitionResult {
     return RecognitionResult(
       text: usable.first,
       alternatives: List.unmodifiable(usable.skip(1)),
+      symbolAlternatives: Map.unmodifiable({
+        for (final entry in symbolAlternatives.entries)
+          entry.key: List<String>.unmodifiable(entry.value),
+      }),
     );
   }
 }

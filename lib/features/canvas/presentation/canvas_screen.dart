@@ -1587,6 +1587,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     String text,
     List<String> alternatives, {
     InkRegionCapture? inkReference,
+    Map<int, List<String>> symbolAlternatives = const {},
   }) async {
     final owner = _currentVisualOwner();
     final revision = _committedPaintRevision;
@@ -1600,6 +1601,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         builder: (_) => TextVisualizationScreen(
           initialText: text,
           recognitionAlternatives: alternatives,
+          recognitionSymbolAlternatives: symbolAlternatives,
           onPreviewFormula: inkReference == null ? null : (source, model) {
             if (!mounted || _activeOwner() != owner ||
                 _committedPaintRevision != revision || _leaving) return;
@@ -2353,6 +2355,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       result.text,
       result.alternatives,
       inkReference: capture,
+      symbolAlternatives: mathSymbols ? result.symbolAlternatives : const {},
     );
   }
 

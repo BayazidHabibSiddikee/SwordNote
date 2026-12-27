@@ -17,6 +17,7 @@ import '../biology/diffusion_study_screen.dart';
 import 'science_lab_screen.dart';
 import 'visualization_request.dart';
 import 'recognized_candidates.dart';
+import 'math_symbol_review_dialog.dart';
 import 'written_math_problem.dart';
 import 'written_physics_problem.dart';
 import 'written_solve_problem.dart';
@@ -133,6 +134,7 @@ class TextVisualizationScreen extends StatefulWidget {
     super.key,
     this.initialText = '',
     this.recognitionAlternatives = const [],
+    this.recognitionSymbolAlternatives = const {},
     this.handwritingReference,
     this.onPreviewFormula,
     this.onSaveFormula,
@@ -142,6 +144,7 @@ class TextVisualizationScreen extends StatefulWidget {
   });
   final String initialText;
   final List<String> recognitionAlternatives;
+  final Map<int, List<String>> recognitionSymbolAlternatives;
   final Widget? handwritingReference;
   final void Function(String source, FormulaModel model)? onPreviewFormula;
   final Future<void> Function(FormulaSnapshot)? onSaveFormula;
@@ -659,6 +662,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     final replace = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
+        scrollable: true,
         title: Text(title),
         content: const Text(
           'Only the temporary visualization input will change. The notebook and original ink are unchanged.',
@@ -715,6 +719,19 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
           ? _candidateHeadingKey
           : _composerKey,
     );
+  }
+
+  Future<void> _reviewSymbols() async {
+    final transcript = await showDialog<String>(
+      context: context,
+      builder: (_) => MathSymbolReviewDialog(
+        original: widget.initialText,
+        reviewed: _selectedTranscript,
+        alternatives: widget.recognitionSymbolAlternatives,
+      ),
+    );
+    if (!mounted || transcript == null) return;
+    await _chooseInterpretation(transcript, -1);
   }
 
   Future<void> _chooseLine(RecognizedCandidate candidate) async {
@@ -1495,6 +1512,17 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             ],
                           ),
                         ],
+                        if (_compactInkReview &&
+                            widget.recognitionSymbolAlternatives.length > 1)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              key: const ValueKey('review-math-symbols'),
+                              onPressed: _reviewSymbols,
+                              icon: const Icon(Icons.rule),
+                              label: const Text('Correct individual symbols'),
+                            ),
+                          ),
                         if (_request != null ||
                             _formula != null || _implicit != null ||
                             _composition != null ||

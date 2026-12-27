@@ -119,7 +119,10 @@ class MathSymbolOcr {
       }
       candidates.add(variant.join());
     }
-    return RecognitionResult.fromCandidates(candidates);
+    return RecognitionResult.fromCandidates(
+      candidates,
+      symbolAlternatives: alternatives,
+    );
   }
 
   /// Exact-case predictions remain exact when evidence is strong. Groups

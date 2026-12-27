@@ -35,6 +35,15 @@ void main() {
     expect([reading.text, ...reading.alternatives], contains('x=2+3'));
     expect([reading.text, ...reading.alternatives], contains('X=2+3'));
     expect(reading.alternatives.length, lessThanOrEqualTo(4));
+    expect(
+      reading.symbolAlternatives[0],
+      contains(reading.text[0] == 'x' ? 'X' : 'x'),
+    );
+    expect(
+      () => reading.symbolAlternatives[0]!.add('Q'),
+      throwsUnsupportedError,
+    );
+    expect(() => reading.symbolAlternatives[1] = ['Q'], throwsUnsupportedError);
   });
 
   test(
@@ -98,6 +107,13 @@ void main() {
     );
     expect(result.text, 'x=2+3');
     expect(result.needsModelSetup, isFalse);
+    final expanded = await service.recognizeMathSymbols(
+      equation(),
+      writingWidth: 100,
+      writingHeight: 30,
+      expanded: true,
+    );
+    expect(expanded.symbolAlternatives[0], isNotEmpty);
     final invalid = await service.recognizeMathSymbols(
       equation(),
       writingWidth: 0,
