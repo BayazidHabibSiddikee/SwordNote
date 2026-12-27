@@ -4,6 +4,7 @@ import '../../science_lab/formula_engine.dart';
 import '../../science_lab/formula_snapshot.dart';
 import '../../science_lab/formula_study_explanation.dart';
 import '../../science_lab/formula_visualization_screen.dart';
+import '../../science_lab/interactive_formula_graph.dart';
 
 /// An ephemeral, reviewed formula alongside the original notebook. Sampling
 /// and evaluation are delegated to the same offline engine as the full study.
@@ -83,24 +84,22 @@ class _SmartVisualCardState extends State<SmartVisualCard> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (plot != null)
-                      Semantics(
+                      InteractiveFormulaGraph(
                         label:
                             'Graph of ${model.output} against ${axis.symbol}, '
                             'from ${_number(plot.minX)} to ${_number(plot.maxX)}',
-                        child: SizedBox(
-                          height: 144,
-                          child: CustomPaint(
-                            key: const ValueKey('smart-visual-graph'),
-                            painter: FormulaGraphPainter(
-                              plot,
-                              axis,
-                              model.output,
-                              model.unit,
-                              result,
-                              _values[_axis]!,
-                            ),
-                          ),
+                        height: 144,
+                        paintKey: const ValueKey('smart-visual-graph'),
+                        painter: FormulaGraphPainter(
+                          plot,
+                          axis,
+                          model.output,
+                          model.unit,
+                          result,
+                          _values[_axis]!,
                         ),
+                        onProbe: (value) =>
+                            setState(() => _values[_axis] = value),
                       )
                     else
                       const Text('No finite graph in this range.'),
@@ -126,6 +125,9 @@ class _SmartVisualCardState extends State<SmartVisualCard> {
                       key: const ValueKey('smart-visual-explanation'),
                     ),
                     const SizedBox(height: 8),
+                    const Text(
+                      'Tap or drag across the graph to explore the axis value.',
+                    ),
                     const Text(
                       'Reviewed equation · sample values, not measurements',
                     ),

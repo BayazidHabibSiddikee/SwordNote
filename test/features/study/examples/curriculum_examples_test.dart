@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:swordnote/features/science_lab/dc_circuit_study.dart';
 import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
 import 'package:swordnote/features/science_lab/formula_visualization_screen.dart';
 import 'package:swordnote/features/study/examples/curriculum_examples.dart';
@@ -10,7 +11,7 @@ import '../../science_lab/chemical_composition_screen_test.dart' show reveal;
 void main() {
   test('every school grade and college has original examples, stable IDs and honest model flags', () {
     final entries = CurriculumExamples.entries;
-    expect(entries.length, 308);
+    expect(entries.length, 311);
     expect(entries.map((e) => e.id).toSet().length, entries.length);
     expect(entries.map((e) => e.level).toSet(), ExampleLevel.values.toSet());
     expect(
@@ -23,7 +24,7 @@ void main() {
         greaterThanOrEqualTo(10),
       );
     }
-    expect(entries.where((e) => e.hasModel).length, 260);
+    expect(entries.where((e) => e.hasModel).length, 264);
     for (final e in entries) {
       expect(e.problem.trim(), isNotEmpty);
       expect(e.worked.trim(), isNotEmpty);
@@ -34,6 +35,20 @@ void main() {
         expect(e.modelInput!.length, lessThanOrEqualTo(512));
         expect(e.modelInstruction!.trim(), isNotEmpty);
       }
+    }
+  });
+  test('electrical study questions open the exact stated circuit values', () {
+    final cases = {
+      'g12-circuits': (8.0, 3.0, 5.0, DcTopology.series),
+      'g12-series-divider': (9.0, 2.0, 4.0, DcTopology.series),
+      'g12-parallel-branches': (12.0, 4.0, 6.0, DcTopology.parallel),
+      'college-circuit-power-balance': (6.0, 3.0, 6.0, DcTopology.parallel),
+    };
+    for (final entry in cases.entries) {
+      final question = CurriculumExamples.entries.singleWhere((e) => e.id == entry.key);
+      final circuit = DcCircuitStudy.parse(question.modelInput!);
+      expect((circuit.voltage, circuit.r1, circuit.r2, circuit.topology), entry.value);
+      expect(CurriculumExamples.find(question.problem).first.id, entry.key);
     }
   });
   test('related example retrieval handles exact equation and known arithmetic, topic words, level/subject, unmatched text', () {
@@ -320,7 +335,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('308 examples · 260 with model links'), findsOneWidget);
+      expect(find.text('311 examples · 264 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );

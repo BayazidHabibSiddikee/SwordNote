@@ -59,6 +59,17 @@ void main() {
       painter.plot.segments.every((s) => s.last.x < 0 || s.first.x > 0),
       isTrue,
     );
+    final bounds = tester.getRect(graph);
+    final plotRect = FormulaGraphPainter.plotRect(bounds.size);
+    await tester.tapAt(
+      bounds.topLeft +
+          Offset(plotRect.left + .75 * plotRect.width, plotRect.center.dy),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      (tester.widget<CustomPaint>(graph).painter! as FormulaGraphPainter).x,
+      closeTo(5, 1e-8),
+    );
     final slider = find.byKey(const ValueKey('smart-visual-input-x'));
     await tester.ensureVisible(slider);
     tester.widget<Slider>(slider).onChanged!(0);

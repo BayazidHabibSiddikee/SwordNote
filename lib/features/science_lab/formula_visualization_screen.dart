@@ -1087,9 +1087,11 @@ class FormulaGraphPainter extends CustomPainter {
   final String output, unit;
   final double? result;
   final double x;
+  static Rect plotRect(Size size) =>
+      Rect.fromLTRB(54, 18, size.width - 16, size.height - 38);
   @override
   void paint(Canvas c, Size s) {
-    final rect = Rect.fromLTRB(54, 18, s.width - 16, s.height - 38);
+    final rect = plotRect(s);
     if (rect.width <= 0 || rect.height <= 0) return;
     c.drawRRect(
       RRect.fromRectAndRadius(Offset.zero & s, const Radius.circular(14)),

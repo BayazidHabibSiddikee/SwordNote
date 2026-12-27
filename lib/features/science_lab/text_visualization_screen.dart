@@ -95,6 +95,8 @@ import 'experiment_snapshot.dart';
 import 'spring_oscillator.dart';
 import 'spring_oscillator_screen.dart';
 import 'rc_charge_study.dart';
+import 'dc_circuit_study.dart';
+import 'dc_circuit_screen.dart';
 import 'rc_charge_study_screen.dart';
 import 'visualization_catalog_screen.dart';
 import 'ideal_gas_study.dart';
@@ -195,6 +197,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   DataStudy? _data;
   SpringOscillator? _spring;
   RcChargeStudy? _rc;
+  DcCircuitStudy? _dcCircuit;
   IdealGasStudy? _gas;
   PhStudy? _ph;
   BinomialStudy? _binomial;
@@ -276,6 +279,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _data = null;
     _spring = null;
     _rc = null;
+    _dcCircuit = null;
     _gas = null;
     _ph = null;
     _binomial = null;
@@ -518,6 +522,15 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     if (IdealGasStudy.looksLikeRequest(_text.text)) {
       try {
         _gas = IdealGasStudy.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
+      return;
+    }
+    if (DcCircuitStudy.looksLikeRequest(_text.text)) {
+      try {
+        _dcCircuit = DcCircuitStudy.parse(_text.text);
         _error = null;
       } on FormatException catch (error) {
         _error = error.message;
@@ -1089,6 +1102,13 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       );
       return;
     }
+    if (_dcCircuit case final circuit?) {
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => DcCircuitScreen(initial: circuit),
+      ));
+      return;
+    }
     final rc = _rc;
     if (rc != null) {
       final source = _text.text;
@@ -1449,7 +1469,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _diffusion != null ||
                             _data != null ||
                             _spring != null ||
-                            _rc != null ||
+                            _dcCircuit != null || _rc != null ||
                             _gas != null ||
                             _ph != null ||
                             _binomial != null ||
@@ -1542,6 +1562,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Ideal strong acid/base pH'
                                       : _gas != null
                                       ? 'Ideal gas equilibrium'
+                                      : _dcCircuit != null
+                                      ? 'Ideal two-resistor DC circuit'
                                       : _rc != null
                                       ? 'Ideal series RC charging'
                                       : _spring != null
@@ -1607,6 +1629,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Calculated pH, pOH and water equilibrium during dilution.'
                                       : _gas != null
                                       ? 'Calculated pressure against volume, amount and temperature.'
+                                      : _dcCircuit != null
+                                      ? 'Calculated series/parallel resistance, current, voltage and power.'
                                       : _rc != null
                                       ? 'Calculated capacitor voltage, current and time constant.'
                                       : _spring != null
@@ -1924,7 +1948,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _diffusion != null ||
                                   _data != null ||
                                   _spring != null ||
-                                  _rc != null ||
+                                  _dcCircuit != null || _rc != null ||
                                   _gas != null ||
                                   _ph != null ||
                                   _binomial != null ||
@@ -1966,7 +1990,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _diffusion == null &&
                             _data == null &&
                             _spring == null &&
-                            _rc == null &&
+                            _dcCircuit == null && _rc == null &&
                             _gas == null &&
                             _ph == null &&
                             _binomial == null &&

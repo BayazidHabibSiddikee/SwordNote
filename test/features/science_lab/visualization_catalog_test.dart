@@ -36,6 +36,7 @@ void main() {
       'geometry',
       'reaction',
       'combustion',
+      'dc-circuit',
     });
   });
   testWidgets('every catalog example is accepted by actual composer', (
@@ -93,7 +94,7 @@ void main() {
     await reveal(t, electrical);
     await t.tap(electrical);
     await t.pumpAndSettle();
-    expect(find.text('3 supported models'), findsOneWidget);
+    expect(find.text('4 supported models'), findsOneWidget);
     expect(find.text('Weight and gravity'), findsNothing);
     expect(t.takeException(), isNull);
   });

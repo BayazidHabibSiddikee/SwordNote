@@ -1,6 +1,7 @@
 import '../biology/diffusion_study.dart';
 import '../study/data_analysis/data_study.dart';
 import 'rc_charge_study.dart';
+import 'dc_circuit_study.dart';
 import 'spring_oscillator.dart';
 import 'ideal_gas_study.dart';
 import 'ph_study.dart';
@@ -466,6 +467,15 @@ class VisualizationCatalog {
       'P = VI',
       'Power against voltage or current.',
       keywords: 'electric watt',
+    ),
+    VisualModelEntry(
+      'dc-circuit',
+      VisualSubject.electrical,
+      'Series and parallel resistors',
+      DcCircuitStudy.example,
+      'Interactive DC circuit current, resistance, voltage and power.',
+      keywords: 'electrical circuit Kirchhoff resistor branch current',
+      saveable: false,
     ),
     VisualModelEntry(
       'rc',
