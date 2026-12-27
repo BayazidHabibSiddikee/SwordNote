@@ -18,6 +18,9 @@ class RecognitionResult {
   final Map<int, List<String>> symbolAlternatives;
   final String? error;
   final bool needsModelSetup;
+
+  /// A geometrically detected operator conflict must be reviewed, not flattened by prose OCR.
+  final bool requiresLayoutReview;
   const RecognitionResult({
     required this.text,
     this.chart,
@@ -25,10 +28,12 @@ class RecognitionResult {
     this.symbolAlternatives = const {},
     this.error,
     this.needsModelSetup = false,
+    this.requiresLayoutReview = false,
   });
   const RecognitionResult.failure(
     String message, {
     this.needsModelSetup = false,
+    this.requiresLayoutReview = false,
   }) : text = '',
        chart = null,
        alternatives = const [],
@@ -39,6 +44,7 @@ class RecognitionResult {
   factory RecognitionResult.fromCandidates(
     Iterable<String> candidates, {
     Map<int, List<String>> symbolAlternatives = const {},
+    bool requiresLayoutReview = false,
   }) {
     final usable = <String>[];
     final seen = <String>{};
@@ -54,6 +60,7 @@ class RecognitionResult {
       );
     return RecognitionResult(
       text: usable.first,
+      requiresLayoutReview: requiresLayoutReview,
       alternatives: List.unmodifiable(usable.skip(1)),
       symbolAlternatives: Map.unmodifiable({
         for (final entry in symbolAlternatives.entries)

@@ -149,6 +149,27 @@ void main() {
     );
     expect(await run(reader), same(native));
   });
+  test(
+    'operator layout conflict cannot be bypassed by prose recognition',
+    () async {
+      const conflict = RecognitionResult.failure(
+        'Overlapping operator',
+        requiresLayoutReview: true,
+      );
+      const flattened = RecognitionResult(text: 'X=z3');
+      const partial = RecognitionResult(
+        text: 'X=□3',
+        requiresLayoutReview: true,
+      );
+      final reader = Reader(conflict, flattened, draft: partial);
+      expect(await run(reader), same(partial));
+      expect(reader.calls, ['local', 'draft']);
+      final declined = Reader(conflict, flattened);
+      expect(await run(declined), same(conflict));
+      expect(declined.calls, ['local']);
+    },
+  );
+
   test('explicit text-model preparation retries native only', () async {
     const prose = RecognitionResult(text: 'F = mg');
     final reader = Reader(equation, prose);

@@ -79,6 +79,32 @@ class MathSymbolOcr {
       );
       if (structured != null) return structured;
     }
+    // A merged pair may be confidently misclassified as one symbol.
+    // A unique, non-touching two-glyph partition supplies independent
+    // layout evidence; preserve the previous reading for explicit review.
+    final separated = _separateWeakOverlap(bounded, expanded: expanded);
+    if (separated != null) {
+      if (original.error != null || original.text.contains('□'))
+        return separated;
+      if (original.text != separated.text) {
+        return RecognitionResult.fromCandidates([
+          separated.text,
+          ...separated.alternatives.take(3),
+          original.text,
+        ], symbolAlternatives: separated.symbolAlternatives);
+      }
+    }
+    // An operator-shaped pair embedded in a wider merged glyph can
+    // disappear from a confidently accepted reading. If it cannot be
+    // safely separated, block solver use until the student reviews it.
+    if (separated == null) {
+      final conflict = _embeddedOperatorConflict(
+        bounded,
+        original,
+        allowPartial: expanded && allowPartial,
+      );
+      if (conflict != null) return conflict;
+    }
     // Keep the expanded Latin model's accuracy/decline boundary unchanged
     // until the retrained candidate passes independent glyph validation.
     if (expanded || original.error != _unsupported) return original;
@@ -153,8 +179,9 @@ class MathSymbolOcr {
     List<List<InkSample>> input, {
     required bool expanded,
     bool allowPartial = false,
+    List<List<List<InkSample>>>? separatedGroups,
   }) {
-    final groups = _group(input);
+    final groups = separatedGroups ?? _group(input);
     if (groups.isEmpty || groups.length > maxGlyphs) {
       return const RecognitionResult.failure(_unsupported);
     }
@@ -248,6 +275,218 @@ class MathSymbolOcr {
       candidates,
       symbolAlternatives: alternatives,
     );
+  }
+
+  /// Retry a single clearly separated pair whose x projections slightly
+  /// overlap. This is useful for naturally slanted, close handwriting,
+  /// but never split touching or crossing strokes, a valid equals sign,
+  /// or multiple uncertain partitions. An existing accepted alternative
+  /// is retained for review when the independent geometry proves a split.
+  RecognitionResult? _separateWeakOverlap(
+    List<List<InkSample>> input, {
+    required bool expanded,
+  }) {
+    final groups = _group(input);
+    if (groups.length < 3 || groups.length >= maxGlyphs) return null;
+    final heights = [
+      for (final g in groups)
+        if (!_equals(g) && _Box.fromStrokes(g).height > 0)
+          _Box.fromStrokes(g).height,
+    ]..sort();
+    if (heights.length < 2) return null;
+    final h = heights[heights.length ~/ 2];
+    if (h <= 1e-8) return null;
+    List<List<List<InkSample>>>? candidate;
+    for (var index = 0; index < groups.length; index++) {
+      final original = groups[index];
+      if (original.length < 2 || original.length > 8 || _equals(original))
+        continue;
+      final sorted = List<List<InkSample>>.of(original)
+        ..sort(
+          (a, b) =>
+              _Box.fromStrokes([a]).cx.compareTo(_Box.fromStrokes([b]).cx),
+        );
+      for (var split = 1; split < sorted.length; split++) {
+        final left = sorted.take(split).toList(),
+            right = sorted.skip(split).toList();
+        if (left.length > 4 || right.length > 4) continue;
+        final a = _Box.fromStrokes(left), b = _Box.fromStrokes(right);
+        final overlap = a.right - b.left;
+        if (a.width < .16 * h ||
+            b.width < .16 * h ||
+            overlap < -0.01 * h ||
+            overlap > .12 * h ||
+            overlap > .18 * math.min(a.width, b.width) ||
+            b.cx - a.cx < .38 * h ||
+            (a.cy - b.cy).abs() > .30 * h ||
+            (a.height < .45 * h && !_equals(left)) ||
+            (b.height < .45 * h && !_equals(right)) ||
+            a.height > 1.6 * h ||
+            b.height > 1.6 * h)
+          continue;
+        if (!_separatedInk(left, right, .045 * h)) continue;
+        final result = [
+          ...groups.take(index),
+          left,
+          right,
+          ...groups.skip(index + 1),
+        ];
+        if (result.where(_equals).length != 1) continue;
+        if (candidate != null)
+          return null; // geometry does not determine a unique split
+        candidate = result;
+      }
+    }
+    if (candidate == null) return null;
+    final r = _recognizeValidated(
+      input,
+      expanded: expanded,
+      separatedGroups: candidate,
+    );
+    // Only complete reviewed equality drafts are recovered. Never coerce
+    // uncertain text to an answer, and do not accept partial groups here.
+    return r.error == null && r.text.contains('=') ? r : null;
+  }
+
+  static RecognitionResult? _embeddedOperatorConflict(
+    List<List<InkSample>> input,
+    RecognitionResult original, {
+    required bool allowPartial,
+  }) {
+    final groups = _group(input);
+    if (groups.length < 3 || groups.length > maxGlyphs) return null;
+    final complete =
+        original.error == null &&
+        original.text.length == groups.length &&
+        !original.text.contains('□');
+    final bodyHeights = [
+      for (final g in groups)
+        if (!_equals(g) && _Box.fromStrokes(g).height > 0)
+          _Box.fromStrokes(g).height,
+    ]..sort();
+    if (bodyHeights.length < 2) return null;
+    final h = bodyHeights[bodyHeights.length ~/ 2];
+    if (h <= 1e-8) return null;
+    final conflicts = <int>[];
+    final hasEquality = groups.any(_equals);
+    for (var i = 0; i < groups.length; i++) {
+      final g = groups[i];
+      if (g.length < 3 || g.length > 8 || _equals(g)) continue;
+      for (var a = 0; a < g.length; a++) {
+        for (var b = a + 1; b < g.length; b++) {
+          final pair = [g[a], g[b]];
+          // A hidden plus is only evidence inside an otherwise detected
+          // equality. A missing equals itself is evidence of layout loss.
+          final sign = _equals(pair)
+              ? '='
+              : hasEquality && _plusGeometry(pair, h)
+              ? '+'
+              : null;
+          if (sign == null || (complete && original.text[i] == sign)) continue;
+          if (!complete && (sign != '=' || hasEquality)) continue;
+          final op = _Box.fromStrokes(pair);
+          final remaining = [
+            for (var k = 0; k < g.length; k++)
+              if (k != a && k != b) g[k],
+          ];
+          final other = _Box.fromStrokes(remaining);
+          final outside = math.max(
+            op.left - other.left,
+            other.right - op.right,
+          );
+          if (outside < .25 * h ||
+              other.height < .45 * h ||
+              (other.cy - op.cy).abs() > .35 * h ||
+              (other.cx - op.cx).abs() < .35 * h)
+            continue;
+          if (!conflicts.contains(i)) conflicts.add(i);
+        }
+      }
+    }
+    if (conflicts.isEmpty) return null;
+    if (!allowPartial || !complete || conflicts.length != 1) {
+      return const RecognitionResult.failure(
+        'Overlapping writing may hide an operator. Separate the marks or review the text manually.',
+        requiresLayoutReview: true,
+      );
+    }
+    final index = conflicts.single;
+    final draft = original.text.split('')..[index] = '□';
+    return RecognitionResult.fromCandidates(
+      [draft.join()],
+      symbolAlternatives: {
+        for (final e in original.symbolAlternatives.entries)
+          if (e.key != index) e.key: e.value,
+      },
+      requiresLayoutReview: true,
+    );
+  }
+
+  static bool _plusGeometry(List<List<InkSample>> pair, double h) {
+    final a = _Box.fromStrokes([pair[0]]), b = _Box.fromStrokes([pair[1]]);
+    final horizontal = a.width > a.height ? a : b;
+    final vertical = identical(horizontal, a) ? b : a;
+    if (horizontal.width < .35 * h ||
+        horizontal.width > 1.15 * h ||
+        vertical.height < .35 * h ||
+        vertical.height > 1.2 * h ||
+        horizontal.height > horizontal.width * .16 ||
+        vertical.width > vertical.height * .16)
+      return false;
+    // Cross through the middle rather than a T joint or an end cap.
+    if ((vertical.cx - horizontal.cx).abs() > .25 * horizontal.width ||
+        (horizontal.cy - vertical.cy).abs() > .25 * vertical.height)
+      return false;
+    return !_separatedInk([pair[0]], [pair[1]], .025 * h);
+  }
+
+  static bool _separatedInk(
+    List<List<InkSample>> left,
+    List<List<InkSample>> right,
+    double gap,
+  ) {
+    var work = 0;
+    final gap2 = gap * gap;
+    for (final a in left) {
+      for (final b in right) {
+        for (var i = 0; i < math.max(1, a.length - 1); i++) {
+          final p = a[i], q = a[math.min(i + 1, a.length - 1)];
+          for (var j = 0; j < math.max(1, b.length - 1); j++) {
+            if (++work > 100000) return false;
+            final r = b[j], s = b[math.min(j + 1, b.length - 1)];
+            // Cheap inflated AABB rejection before exact segment proximity.
+            if (math.max(p.x, q.x) + gap < math.min(r.x, s.x) ||
+                math.max(r.x, s.x) + gap < math.min(p.x, q.x) ||
+                math.max(p.y, q.y) + gap < math.min(r.y, s.y) ||
+                math.max(r.y, s.y) + gap < math.min(p.y, q.y))
+              continue;
+            double orient(InkSample u, InkSample v, InkSample w) =>
+                (v.x - u.x) * (w.y - u.y) - (v.y - u.y) * (w.x - u.x);
+            final o1 = orient(p, q, r),
+                o2 = orient(p, q, s),
+                o3 = orient(r, s, p),
+                o4 = orient(r, s, q);
+            if (o1 * o2 < 0 && o3 * o4 < 0) return false;
+            double distance2(InkSample point, InkSample u, InkSample v) {
+              final dx = v.x - u.x, dy = v.y - u.y, length = dx * dx + dy * dy;
+              final t = length == 0
+                  ? 0.0
+                  : (((point.x - u.x) * dx + (point.y - u.y) * dy) / length)
+                        .clamp(0.0, 1.0);
+              final ex = point.x - u.x - dx * t, ey = point.y - u.y - dy * t;
+              return ex * ex + ey * ey;
+            }
+
+            if (distance2(p, r, s) <= gap2 ||
+                distance2(q, r, s) <= gap2 ||
+                distance2(r, p, q) <= gap2 ||
+                distance2(s, p, q) <= gap2)
+              return false;
+          }
+        }
+      }
+    }
+    return true;
   }
 
   /// Recognize one clear decimal dot or one small raised digit in a

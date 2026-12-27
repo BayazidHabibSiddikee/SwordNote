@@ -30,6 +30,19 @@ Future<RecognitionResult> recognizeSelectedInk(
       return local;
     }
   }
+  if (local?.requiresLayoutReview == true) {
+    // A lost operator is a spatial conflict, not a text vocabulary error.
+    // Do not allow a prose recognizer to flatten it back into a formula.
+    try {
+      final draft = await service.recognizeMathDraft(
+        strokes,
+        writingWidth: writingWidth,
+        writingHeight: writingHeight,
+      );
+      if (_usable(draft) && draft.text.contains('□')) return draft;
+    } catch (_) {}
+    return local!;
+  }
   final native = await service.recognizeContent(
     strokes,
     writingWidth: writingWidth,
