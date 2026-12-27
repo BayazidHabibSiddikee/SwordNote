@@ -1885,6 +1885,84 @@ void main() {
     expect(repository.savedNote!.strokes.map((s)=>s.toJson()).toList(),original);
   });
 
+  testWidgets('Compact landscape OCR keeps selection, error details and maths controls reachable at 200 percent text', (tester) async {
+    final model = _FakeModelService(text: 'Whole notebook transcript');
+    final repository = _FakeCanvasRepository()
+      ..savedNote = CanvasNote(
+        id: 'landscape-math-ocr', title: 'Maths',
+        strokes: [
+          for (final stroke in math_ocr_fixtures.equation())
+            CanvasStroke(points: [
+                for (final point in stroke)
+                  CanvasPoint(x: 70 + point.x * 3, y: 20 + point.y * 3, timestamp: point.timestamp),
+              ], colorValue: 0xff38bdf8, width: 2),
+        ],
+        recognizedText: 'Whole notebook transcript',
+        createdAt: DateTime.utc(2026), updatedAt: DateTime.utc(2026),
+      );
+    tester.view.physicalSize = const Size(720, 360);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ProviderScope(overrides: [
+      modelServiceProvider.overrideWithValue(model),
+      canvasRepositoryProvider.overrideWithValue(repository),
+    ], child: MaterialApp(
+      builder: (context, child) => MediaQuery(data: MediaQuery.of(context).copyWith(
+        textScaler: const TextScaler.linear(2),
+      ), child: child!),
+      home: const CanvasScreen(noteId: 'landscape-math-ocr'),
+    )));
+    await tester.pumpAndSettle();
+    final original = repository.savedNote!.strokes.map((s) => s.toJson()).toList();
+    final viewer = find.byType(InteractiveViewer);
+    final layer = find.byKey(const ValueKey('committed-ink-layer'));
+    final toolbar = find.byKey(const ValueKey('region-toolbar'));
+    tester.widget<InteractiveViewer>(viewer).transformationController!.value = Matrix4.identity();
+    await tester.pump();
+    await _openWritingOptions(tester);
+    await tester.tap(find.byKey(const ValueKey('recognize-selected-ink')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('strokeWidthSlider')), findsNothing);
+    expect(tester.getSize(layer).height - tester.getSize(toolbar).height, greaterThan(90));
+    final origin = tester.getTopLeft(viewer);
+    await tester.dragFrom(origin + const Offset(80, 10), const Offset(200, 65));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(toolbar).height, lessThanOrEqualTo(tester.getSize(layer).height * .55 + .01));
+    final recognize = find.text('Recognize selection');
+    await tester.ensureVisible(recognize);
+    await tester.pumpAndSettle();
+    await tester.tap(recognize);
+    await tester.pumpAndSettle();
+    expect(model.calls, 0);
+    expect(find.byKey(const ValueKey('selected-ink-error')), findsOneWidget);
+    await tester.tap(find.byTooltip('Read recognition error'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enlarge the region to include whole strokes.'), findsWidgets);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    await tester.dragFrom(origin + const Offset(55, 8), const Offset(230, 65));
+    await tester.pumpAndSettle();
+    final math = find.byKey(const ValueKey('recognize-math-symbols'));
+    await tester.ensureVisible(math);
+    await tester.pumpAndSettle();
+    await tester.tap(math);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Basic maths'));
+    await tester.pumpAndSettle();
+    expect(model.mathCalls, 1);
+    expect(model.calls, 0);
+    expect(tester.widget<TextField>(find.byKey(const ValueKey('visualization-input'))).controller!.text, 'x=2+3');
+    expect(find.byType(SelectedInkPreview), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Save note'));
+    await tester.pumpAndSettle();
+    expect(repository.savedNote!.strokes.map((s) => s.toJson()).toList(), original);
+    expect(repository.savedNote!.recognizedText, 'Whole notebook transcript');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Missing handwriting model can be set up without losing selection', (tester) async {
     final model = _FakeModelService(
       text: 'Whole notebook transcript',

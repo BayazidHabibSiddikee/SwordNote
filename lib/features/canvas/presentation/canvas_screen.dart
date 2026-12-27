@@ -2491,6 +2491,157 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     if (anchor != null) _centerCanvasAt(anchor);
   }
 
+  Widget _regionToolbar({required bool compact, required double canvasHeight}) {
+    final status = _selectionForRecognition
+        ? (_selectedRecognitionBusy
+            ? (_selectedModelDownloading ? 'Downloading handwriting model on Wi-Fi…' : 'Recognizing selected handwriting locally…')
+            : _cadSelectionRect == null
+                ? 'Draw a rectangle around one handwritten equation.'
+                : 'Selected ink · choose maths or text recognition.')
+        : _cadSelectionRect == null
+            ? 'Draw a rectangle around the sketch area to send to CAD.'
+            : 'Selected area is ready to send to CAD.';
+    final error = _selectedRecognitionError;
+    final cancel = TextButton(onPressed: _cancelCadSelection, child: const Text('Cancel'));
+    final actions = <Widget>[
+      if (_selectionForRecognition && _cadSelectionRect != null)
+        OutlinedButton(
+          key: const ValueKey('type-selected-ink'),
+          onPressed: _selectedRecognitionBusy ||
+                  _cadSelectionStart != null
+              ? null
+              : _typeSelectedRegion,
+          child: const Text('Type instead'),
+        ),
+      if (_selectionForRecognition && _cadSelectionRect != null)
+        PopupMenuButton<bool>(
+          key: const ValueKey('recognize-math-symbols'),
+          tooltip: 'Choose math OCR mode',
+          enabled: !_selectedRecognitionBusy && _cadSelectionStart == null,
+          onSelected: (expanded) => _recognizeSelectedRegion(
+            mathSymbols: true, expandedMath: expanded,
+          ),
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: true, child: Text('Expanded OCR (beta)')),
+            PopupMenuItem(value: false, child: Text('Basic maths')),
+          ],
+          child: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.calculate_outlined, size: 20),
+              SizedBox(width: 5),
+              Text('Math OCR'),
+              Icon(Icons.expand_more),
+            ]),
+          ),
+        ),
+      if (_selectionForRecognition && _selectedModelSetupNeeded && !_selectedRecognitionBusy)
+        FilledButton(
+          key: const ValueKey('setup-selected-ink'),
+          onPressed: () => _recognizeSelectedRegion(setup: true),
+          child: const Text('Set up handwriting'),
+        ),
+      if (_cadSelectionRect != null && !_selectedModelSetupNeeded)
+        FilledButton(
+          onPressed: _selectedRecognitionBusy ||
+                  _cadSelectionStart != null
+              ? null
+              : _selectionForRecognition
+                  ? _recognizeSelectedRegion
+                  : _useSelectedCadRegion,
+          child: Text(_selectionForRecognition
+              ? (_selectedRecognitionFailed
+                  ? 'Retry recognition'
+                  : 'Recognize selection')
+              : 'Use region'),
+        ),
+    ];
+    final content = compact
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Tooltip(
+                      message: error ?? status,
+                      child: Text(
+                        error ?? status,
+                        key: error == null ? null : const ValueKey('selected-ink-error'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  if (error != null)
+                    IconButton(
+                      tooltip: 'Read recognition error',
+                      icon: const Icon(Icons.info_outline),
+                      onPressed: () => showDialog<void>(
+                        context: context,
+                        builder: (dialogContext) => AlertDialog(
+                          title: const Text('Recognition details'),
+                          scrollable: true,
+                          content: Text(error),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Close')),
+                          ],
+                        ),
+                      ),
+                    ),
+                  cancel,
+                ],
+              ),
+              if (actions.isNotEmpty)
+                SingleChildScrollView(
+                  key: const ValueKey('compact-region-actions'),
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final action in actions)
+                        Padding(padding: const EdgeInsets.only(right: 8), child: action),
+                    ],
+                  ),
+                ),
+            ],
+          )
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(status),
+              if (_selectionForRecognition && _cadSelectionRect != null && !_selectedRecognitionBusy && error == null)
+                const Text('Choose Basic maths for simple symbols, Expanded OCR for Latin letters, or text recognition. Review any uncertain result.', style: TextStyle(fontSize: 12)),
+              if (error != null)
+                Text(error, key: const ValueKey('selected-ink-error')),
+              Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                children: [cancel, ...actions],
+              ),
+            ],
+          );
+    return Material(
+      key: const ValueKey('region-toolbar'),
+      color: const Color(0xEE0F172A),
+      child: compact
+          ? ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: canvasHeight * .55),
+              child: SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  child: content,
+                ),
+              ),
+            )
+          : Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: content,
+            ),
+    );
+  }
+
   Widget _guardedExit(Widget child) => PopScope<Object?>(
     canPop: !_dirty || _loadFailed,
     onPopInvokedWithResult: (didPop, result) async {
@@ -2510,8 +2661,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   Widget build(BuildContext context) {
     final viewport = MediaQuery.sizeOf(context);
     final compactLandscape = viewport.width > viewport.height && viewport.height < 500;
+    final selectingRegion = _isSelectingCadRegion || _cadSelectionRect != null;
     final showWritingOptions = _styleToolsExpanded &&
-        !(compactLandscape && _studyTrayExpanded);
+        !(compactLandscape && (_studyTrayExpanded || selectingRegion));
     final canUseCad = ref.watch(subscriptionStatusProvider).isPro;
     final auth = ref.watch(authUserProvider);
     if (_ownerUserId != null && auth.asData?.value?.id != _ownerUserId) {
@@ -2785,96 +2937,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                           bottom: _selectionForRecognition ? 0 : null,
                           left: 0,
                           right: 0,
-                          child: Material(
-                            color: const Color(0xEE0F172A),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    _selectionForRecognition
-                                        ? (_selectedRecognitionBusy
-                                            ? (_selectedModelDownloading ? 'Downloading handwriting model on Wi-Fi…' : 'Recognizing selected handwriting locally…')
-                                            : _cadSelectionRect == null
-                                                ? 'Draw a rectangle around one handwritten equation.'
-                                                : 'Selected ink · choose maths or text recognition.')
-                                        : _cadSelectionRect == null
-                                            ? 'Draw a rectangle around the sketch area to send to CAD.'
-                                            : 'Selected area is ready to send to CAD.',
-                                  ),
-                                  if (_selectionForRecognition && _cadSelectionRect != null && !_selectedRecognitionBusy && _selectedRecognitionError == null)
-                                    const Text('Choose Basic maths for simple symbols, Expanded OCR for Latin letters, or text recognition. Review any uncertain result.', style: TextStyle(fontSize: 12)),
-                                  if (_selectedRecognitionError != null)
-                                    Text(_selectedRecognitionError!, key: const ValueKey('selected-ink-error')),
-                                  Wrap(
-                                    alignment: WrapAlignment.end,
-                                    crossAxisAlignment: WrapCrossAlignment.center,
-                                    spacing: 8,
-                                    children: [
-                                      TextButton(
-                                        onPressed: _cancelCadSelection,
-                                        child: const Text('Cancel'),
-                                      ),
-                                      if (_selectionForRecognition && _cadSelectionRect != null)
-                                        OutlinedButton(
-                                          key: const ValueKey('type-selected-ink'),
-                                          onPressed: _selectedRecognitionBusy ||
-                                                  _cadSelectionStart != null
-                                              ? null
-                                              : _typeSelectedRegion,
-                                          child: const Text('Type instead'),
-                                        ),
-                                      if (_selectionForRecognition && _cadSelectionRect != null)
-                                        PopupMenuButton<bool>(
-                                          key: const ValueKey('recognize-math-symbols'),
-                                          tooltip: 'Choose math OCR mode',
-                                          enabled: !_selectedRecognitionBusy && _cadSelectionStart == null,
-                                          onSelected: (expanded) => _recognizeSelectedRegion(
-                                            mathSymbols: true, expandedMath: expanded,
-                                          ),
-                                          itemBuilder: (_) => const [
-                                            PopupMenuItem(value: true, child: Text('Expanded OCR (beta)')),
-                                            PopupMenuItem(value: false, child: Text('Basic maths')),
-                                          ],
-                                          child: const Padding(
-                                            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                                            child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                              Icon(Icons.calculate_outlined, size: 20),
-                                              SizedBox(width: 5),
-                                              Text('Math OCR'),
-                                              Icon(Icons.expand_more),
-                                            ]),
-                                          ),
-                                        ),
-                                      if (_selectionForRecognition && _selectedModelSetupNeeded && !_selectedRecognitionBusy)
-                                        FilledButton(
-                                          key: const ValueKey('setup-selected-ink'),
-                                          onPressed: () => _recognizeSelectedRegion(setup: true),
-                                          child: const Text('Set up handwriting'),
-                                        ),
-                                      if (_cadSelectionRect != null && !_selectedModelSetupNeeded)
-                                        FilledButton(
-                                          onPressed: _selectedRecognitionBusy ||
-                                                  _cadSelectionStart != null
-                                              ? null
-                                              : _selectionForRecognition
-                                                  ? _recognizeSelectedRegion
-                                                  : _useSelectedCadRegion,
-                                          child: Text(_selectionForRecognition
-                                              ? (_selectedRecognitionFailed
-                                                  ? 'Retry recognition'
-                                                  : 'Recognize selection')
-                                              : 'Use region'),
-                                        ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
+                          child: _regionToolbar(
+                            compact: compactLandscape,
+                            canvasHeight: constraints.maxHeight,
                           ),
                         ),
                     ],
