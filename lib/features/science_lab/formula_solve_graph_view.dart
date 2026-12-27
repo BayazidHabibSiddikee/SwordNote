@@ -10,6 +10,7 @@ import 'formula_solve.dart';
 import 'formula_solve_graph.dart';
 import 'formula_solve_probe.dart';
 import 'study_result_section.dart';
+import 'study_visual_frame.dart';
 
 String _level(double value) => value.toStringAsPrecision(6);
 (String, String) _range(double min, double max) {
@@ -142,7 +143,7 @@ class _FormulaSolveGraphViewState extends State<FormulaSolveGraphView>
                   '$output${_unit(unit)}: ${vertical.$1} to ${vertical.$2}',
                   key: const ValueKey('solve-graph-vertical-range'),
                 ),
-                AspectRatio(
+                StudyVisualFrame(
                   aspectRatio: 1.45,
                   child: Semantics(
                     label:

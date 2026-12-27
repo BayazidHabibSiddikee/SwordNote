@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'formula_balance_graph.dart';
+import 'study_visual_frame.dart';
 import 'formula_solve.dart';
 
 class FormulaBalanceGraphView extends StatelessWidget {
@@ -40,7 +41,7 @@ class FormulaBalanceGraphView extends StatelessWidget {
         ),
         if (graph.drawable) ...[
           Text('Shared vertical scale: ${vertical.$1} to ${vertical.$2}'),
-          AspectRatio(
+          StudyVisualFrame(
             aspectRatio: 1.45,
             child: Semantics(
               label: 'Original left and right expressions on shared axes. Solid left curve, dashed right curve, rings at evaluated verified intersections, squares at the probe.',

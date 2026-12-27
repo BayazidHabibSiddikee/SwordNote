@@ -8,6 +8,7 @@ import 'vector_snapshot.dart';
 import 'experiment_snapshot.dart';
 import 'vector_span_study.dart';
 import 'vector_span_screen.dart';
+import 'study_visual_frame.dart';
 
 class VectorStudyScreen extends StatefulWidget {
   const VectorStudyScreen({
@@ -362,7 +363,7 @@ class _VectorStudyScreenState extends State<VectorStudyScreen> {
                               Semantics(
                                 label:
                                     'Vector diagram; A ${vectorText(v.a.values)}, B ${vectorText(v.b.values)}. Selected ${v.operation.label}.',
-                                child: AspectRatio(
+                                child: StudyVisualFrame(
                                   aspectRatio: 1,
                                   child: CustomPaint(
                                     key: const ValueKey('vector-diagram'),

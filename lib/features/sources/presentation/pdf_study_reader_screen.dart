@@ -265,7 +265,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const Text(
-                      'Saving retains this page’s extracted lines and PDF fingerprint in your notebook. The complete original PDF is not copied to the notebook or archive.',
+                      'Add this page to the notebook, then select exact lines and write study comments in Reading Sources. The original PDF stays only if you also save it to the bookshelf.',
                     ),
                   ],
                 ],
@@ -276,7 +276,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                       ? () => Navigator.of(context).pop(source)
                       : null,
                   icon: const Icon(Icons.bookmark_add_outlined),
-                  label: const Text('Use this page as source'),
+                  label: const Text('Add page to notebook'),
                 ),
                 const SizedBox(height: 24),
               ],

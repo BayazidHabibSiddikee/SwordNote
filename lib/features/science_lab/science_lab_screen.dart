@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'science_models.dart';
+import 'study_visual_frame.dart';
 import 'visualization_request.dart';
 import 'stoichiometry_screen.dart';
 
@@ -157,14 +158,10 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
       _Demo.reaction => 'Conservation of atoms',
     };
     final description = switch (_demo) {
-      _Demo.projectile =>
-        'Ideal motion on level ground, with constant gravity and no air resistance.',
-      _Demo.pendulum =>
-        'Small-angle approximation, with no friction. Change the length to see the period change.',
-      _Demo.molecule =>
-        'Rotate an idealized ball-and-stick model. Bond angles are approximate; atom sizes are schematic.',
-      _Demo.reaction =>
-        'A schematic atom rearrangement, not a physical reaction mechanism or rate.',
+      _Demo.projectile => 'Ideal motion on level ground, with constant gravity and no air resistance.',
+      _Demo.pendulum => 'Small-angle approximation, with no friction. Change the length to see the period change.',
+      _Demo.molecule => 'Rotate an idealized ball-and-stick model. Bond angles are approximate; atom sizes are schematic.',
+      _Demo.reaction => 'A schematic atom rearrangement, not a physical reaction mechanism or rate.',
     };
     return Scaffold(
       appBar: AppBar(
@@ -242,7 +239,7 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
                     const SizedBox(height: 6),
                     Text(_requestDescription ?? description),
                     const SizedBox(height: 12),
-                    AspectRatio(
+                    StudyVisualFrame(
                       aspectRatio: 1.55,
                       child: Semantics(
                         label: '$title visual model',
@@ -656,9 +653,9 @@ class _LabPainter extends CustomPainter {
         label.dispose();
       }
     } else {
-      final points = reactionAt(
-        t,
-      ).map((p) => Offset(p.x * s.width, p.y * s.height)).toList();
+      final points = reactionAt(t)
+          .map((p) => Offset(p.x * s.width, p.y * s.height))
+          .toList();
       final bonds = t < .25
           ? [(0, 1), (2, 3), (4, 5)]
           : t > .75

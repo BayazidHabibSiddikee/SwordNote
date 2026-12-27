@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'formula_engine.dart';
 import 'implicit_equation.dart';
 import 'study_result_section.dart';
+import 'study_visual_frame.dart';
 
 class ImplicitEquationScreen extends StatefulWidget {
   const ImplicitEquationScreen({super.key, required this.equation});
@@ -42,7 +43,7 @@ class _ImplicitEquationScreenState extends State<ImplicitEquationScreen> {
                         child: Semantics(
                           label:
                               'Sampled x-y relation, both axes from minus $_extent to $_extent',
-                          child: AspectRatio(
+                          child: StudyVisualFrame(
                             aspectRatio: 1,
                             child: CustomPaint(
                               key: const ValueKey('implicit-equation-plot'),

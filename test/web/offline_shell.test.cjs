@@ -11,7 +11,7 @@ const scope = 'https://example.test/study/';
 
 function harness({ missing, offline = false } = {}) {
   const listeners = new Map();
-  const stores = new Map([['swordnote-static-v4', new Map()], ['other-app', new Map()]]);
+  const stores = new Map([['swordnote-static-v4', new Map()], ['swordnote-static-v5', new Map()], ['other-app', new Map()]]);
   let skipped = false;
   let claimed = false;
   let failure = false;
@@ -81,6 +81,7 @@ test('all three bundled renderer variants, DB, PDF and shell are precached and u
   await h.event('activate');
   assert.ok(h.claimed);
   assert.ok(!h.stores.has('swordnote-static-v4'));
+  assert.ok(!h.stores.has('swordnote-static-v5'));
   assert.ok(h.stores.has('other-app'));
   h.setOffline();
   for (const asset of ['main.dart.js', 'sqlite3.wasm', 'sqflite_sw.js',
@@ -101,20 +102,21 @@ test('failed asset fetch leaves old cache alone and refuses activation', async (
   await assert.rejects(h.event('install'), /offline shell is incomplete/);
   assert.equal(h.skipped, false);
   assert.ok(h.stores.has('swordnote-static-v4'));
-  assert.ok(!h.stores.has('swordnote-static-v5'));
+  assert.ok(h.stores.has('swordnote-static-v5'));
+  assert.ok(!h.stores.has('swordnote-static-v6'));
 });
 
 test('same-origin API, arbitrary URLs, cross-origin and writes bypass static cache', async () => {
   const h = harness();
   await h.event('install');
-  const count = h.stores.get('swordnote-static-v5').size;
+  const count = h.stores.get('swordnote-static-v6').size;
   for (const url of ['api/private-notes', 'unknown.json', 'assets/private.json',
     'https://elsewhere.test/notes', 'main.dart.js?secret=example']) {
     assert.equal(h.request(url), undefined, url);
   }
   assert.equal(h.request('api/private-notes', { mode: 'navigate' }), undefined);
   assert.equal(h.request('main.dart.js', { method: 'POST' }), undefined);
-  assert.equal(h.stores.get('swordnote-static-v5').size, count);
+  assert.equal(h.stores.get('swordnote-static-v6').size, count);
 });
 
 test('storage pressure does not block valid online static response', async () => {

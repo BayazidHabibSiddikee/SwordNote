@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import 'formula_change.dart';
+import 'study_visual_frame.dart';
 import 'formula_engine.dart';
 
 String _fmt(double value) {
@@ -119,7 +121,7 @@ class _FormulaChangeScreenState extends State<FormulaChangeScreen> {
               if (plot == null)
                 const Text('No finite sampled graph in this domain.')
               else ...[
-                AspectRatio(
+                StudyVisualFrame(
                   aspectRatio: 1.6,
                   child: Semantics(
                     label:
