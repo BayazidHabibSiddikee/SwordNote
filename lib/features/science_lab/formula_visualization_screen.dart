@@ -5,6 +5,7 @@ import 'package:swordnote/core/theme/theme.dart';
 
 import 'formula_engine.dart';
 import 'study_result_section.dart';
+import 'study_visual_frame.dart';
 import 'formula_study_explanation.dart';
 import 'formula_solve_screen.dart';
 import 'written_physics_problem.dart';
@@ -256,7 +257,7 @@ class _FormulaVisualizationScreenState
                           'No finite graph in the selected input range.',
                         )
                       else ...[
-                        AspectRatio(
+                        StudyVisualFrame(
                           aspectRatio: 1.4,
                           child: Semantics(
                             label:
@@ -492,7 +493,7 @@ class _FormulaVisualizationScreenState
                           14,
                         ),
                         children: [
-                          AspectRatio(
+                          StudyVisualFrame(
                             aspectRatio: 1.65,
                             child: Semantics(
                               label:

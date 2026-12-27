@@ -9,6 +9,7 @@ import 'frequency_response_study.dart';
 import 'nyquist_study.dart';
 import 'nyquist_criterion_screen.dart';
 import 'vector_span_study.dart';
+import 'study_visual_frame.dart';
 
 String _n(double x) => x == 0 ? '0' : x.toStringAsPrecision(5);
 String _complex(ComplexFraction? r) => r == null
@@ -191,7 +192,7 @@ class _NyquistScreenState extends State<NyquistScreen> {
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 480),
-                  child: AspectRatio(
+                  child: StudyVisualFrame(
                     aspectRatio: 1,
                     child: CustomPaint(
                       key: const ValueKey('nyquist-plot'),

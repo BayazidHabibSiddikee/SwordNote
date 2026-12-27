@@ -7,6 +7,7 @@ import 'experiment_snapshot.dart';
 import 'experiment_save_action.dart';
 import 'vector_span_study.dart';
 import 'vector_study.dart';
+import 'study_visual_frame.dart';
 
 class VectorSpanScreen extends StatefulWidget {
   const VectorSpanScreen({
@@ -478,7 +479,7 @@ class _VectorSpanScreenState extends State<VectorSpanScreen> {
                     Semantics(
                       label:
                           'Projection of vector span; dimension ${v.dimensions}, rank ${a.rank}.',
-                      child: AspectRatio(
+                      child: StudyVisualFrame(
                         aspectRatio: 1,
                         child: CustomPaint(
                           key: const ValueKey('span-diagram'),

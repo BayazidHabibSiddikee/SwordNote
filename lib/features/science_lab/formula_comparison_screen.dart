@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+
 import 'formula_engine.dart';
 import 'formula_comparison.dart';
+import 'study_visual_frame.dart';
 
 String _fmt(double v) {
   if (v == 0) return '0';
@@ -283,7 +285,7 @@ class _FormulaComparisonScreenState extends State<FormulaComparisonScreen> {
                     'Neither model has a finite sampled curve in this domain.',
                   )
                 else ...[
-                  AspectRatio(
+                  StudyVisualFrame(
                     aspectRatio: 1.6,
                     child: Semantics(
                       label:

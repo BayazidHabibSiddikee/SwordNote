@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'formula_change.dart';
 import 'formula_engine.dart';
 import 'formula_integral.dart';
+import 'study_visual_frame.dart';
 import 'formula_snapshot.dart';
 import 'integral_snapshot.dart';
 import 'experiment_snapshot.dart';
@@ -224,7 +225,7 @@ class _FormulaIntegralScreenState extends State<FormulaIntegralScreen> {
                   )
                 else ...[
                   if (plot != null) ...[
-                    AspectRatio(
+                    StudyVisualFrame(
                       aspectRatio: 1.6,
                       child: Semantics(
                         label:
