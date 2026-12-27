@@ -52,6 +52,23 @@ class MathSymbolOcr {
         return const RecognitionResult.failure(_unsupported);
       }
     }
+    final original = _recognizeValidated(input, expanded: expanded);
+    // Keep the expanded Latin model's accuracy/decline boundary unchanged
+    // until the retrained candidate passes independent glyph validation.
+    if (expanded || original.error != _unsupported) return original;
+    // A classroom equation often slopes across the page. Retry only a
+    // geometrically coherent, gently sloped line that the same recognizer
+    // declined; never replace an existing accepted reading or ambiguity.
+    final corrected = _deskewLine(input);
+    if (corrected == null) return original;
+    final retry = _recognizeValidated(corrected, expanded: false);
+    return retry.error == null ? retry : original;
+  }
+
+  RecognitionResult _recognizeValidated(
+    List<List<InkSample>> input, {
+    required bool expanded,
+  }) {
     final groups = _group(input);
     if (groups.isEmpty || groups.length > maxGlyphs) {
       return const RecognitionResult.failure(_unsupported);
@@ -230,6 +247,56 @@ class MathSymbolOcr {
       _ => value,
     };
     return options.map(display).toList();
+  }
+
+  /// Estimate a single writing-line slope from separated glyph-sized boxes.
+  /// No timestamps, labels, expected equation or parser output are used.
+  /// The correction is a vertical shear and preserves x ordering and ink.
+  static List<List<InkSample>>? _deskewLine(List<List<InkSample>> input) {
+    final groups = _group(input);
+    if (groups.length < 4 || groups.length > maxGlyphs) return null;
+    final boxes = groups.map(_Box.fromStrokes).toList();
+    final heights = boxes.map((b) => b.height).where((h) => h > 1e-8).toList()
+      ..sort();
+    if (heights.length < 3) return null;
+    final h = heights[heights.length ~/ 2];
+    // Ignore horizontal operators in estimating the line. A small
+    // superscript or detached mark cannot drive a baseline fit.
+    final anchors = boxes
+        .where(
+          (b) =>
+              b.height >= h * .65 && b.height <= h * 1.5 && b.width <= h * 1.6,
+        )
+        .toList();
+    if (anchors.length < 3 || anchors.last.cx - anchors.first.cx < h * 2.5)
+      return null;
+    final slopes = <double>[];
+    for (var i = 0; i < anchors.length; i++) {
+      for (var j = i + 1; j < anchors.length; j++) {
+        final dx = anchors[j].cx - anchors[i].cx;
+        if (dx >= h) slopes.add((anchors[j].cy - anchors[i].cy) / dx);
+      }
+    }
+    if (slopes.length < 3) return null;
+    slopes.sort();
+    final slope = slopes[slopes.length ~/ 2];
+    // Max ~14 degrees. Do not turn a two-dimensional expression into one line.
+    if (slope.abs() < .04 || slope.abs() > .25) return null;
+    final origin = anchors.first.cx;
+    final intercepts =
+        anchors.map((b) => b.cy - slope * (b.cx - origin)).toList()..sort();
+    final center = intercepts[intercepts.length ~/ 2];
+    if (anchors.any(
+      (b) => (b.cy - slope * (b.cx - origin) - center).abs() > h * .24,
+    ))
+      return null;
+    return [
+      for (final stroke in input)
+        [
+          for (final p in stroke)
+            InkSample(p.x, p.y - slope * (p.x - origin), p.timestamp),
+        ],
+    ];
   }
 
   // Merge overlapping x projections, including disjoint horizontal equals
