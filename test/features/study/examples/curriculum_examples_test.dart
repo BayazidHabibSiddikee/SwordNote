@@ -4,6 +4,7 @@ import 'package:swordnote/features/science_lab/dc_circuit_study.dart';
 import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
 import 'package:swordnote/features/science_lab/formula_visualization_screen.dart';
 import 'package:swordnote/features/science_lab/ph_study.dart';
+import 'package:swordnote/features/science_lab/rc_charge_study.dart';
 import 'package:swordnote/features/study/examples/curriculum_examples.dart';
 import 'package:swordnote/features/study/examples/curriculum_examples_screen.dart';
 
@@ -12,7 +13,7 @@ import '../../science_lab/chemical_composition_screen_test.dart' show reveal;
 void main() {
   test('every school grade and college has original examples, stable IDs and honest model flags', () {
     final entries = CurriculumExamples.entries;
-    expect(entries.length, 331);
+    expect(entries.length, 337);
     expect(entries.map((e) => e.id).toSet().length, entries.length);
     expect(entries.map((e) => e.level).toSet(), ExampleLevel.values.toSet());
     expect(
@@ -25,10 +26,22 @@ void main() {
         greaterThanOrEqualTo(10),
       );
     }
-    expect(entries.where((e) => e.hasModel).length, 267);
+    expect(entries.where((e) => e.hasModel).length, 268);
     expect(
       entries.where((e) => e.subject == ExampleSubject.chemistry),
       hasLength(29),
+    );
+    expect(
+      entries.where((e) => e.subject == ExampleSubject.biology),
+      hasLength(14),
+    );
+    expect(
+      entries.where((e) => e.subject == ExampleSubject.physics),
+      hasLength(23),
+    );
+    expect(
+      entries.where((e) => e.subject == ExampleSubject.engineering),
+      hasLength(8),
     );
     for (final e in entries) {
       expect(e.problem.trim(), isNotEmpty);
@@ -138,6 +151,33 @@ void main() {
       );
     },
   );
+  test('introductory college STEM additions have scoped worked results', () {
+    final expected = {
+      'college-collision-momentum': 'Momentum is conserved',
+      'college-coulomb-force': '1.35 N',
+      'college-biology-hardy-weinberg': '0.42',
+      'college-biology-logistic-growth': '16 organisms per year',
+      'college-engineering-factor-safety': '4.0',
+      'college-engineering-rc-time': '0.47 s',
+    };
+    for (final item in expected.entries) {
+      final example = CurriculumExamples.entries.singleWhere(
+        (candidate) => candidate.id == item.key,
+      );
+      expect(example.level, ExampleLevel.college);
+      expect(example.worked, contains(item.value));
+    }
+    final rc = CurriculumExamples.entries.singleWhere(
+      (item) => item.id == 'college-engineering-rc-time',
+    );
+    expect(rc.subject, ExampleSubject.engineering);
+    expect(rc.hasModel, isTrue);
+    expect(RcChargeStudy.parse(rc.modelInput!).tau, closeTo(0.47, 1e-12));
+    expect(
+      CurriculumExamples.find(rc.problem).map((e) => e.id),
+      contains(rc.id),
+    );
+  });
   test('related example retrieval handles exact equation and known arithmetic, topic words, level/subject, unmatched text', () {
     expect(CurriculumExamples.find('F = mg').first.id, 'g9-weight');
     expect(CurriculumExamples.find('8+4').first.id, 'g1-add');
