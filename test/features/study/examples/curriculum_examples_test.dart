@@ -185,7 +185,7 @@ void main() {
         reason: '${subject.label} undergraduate examples should include a hint',
       );
     }
-    expect(entries.where((e) => e.hasModel).length, 276);
+    expect(entries.where((e) => e.hasModel).length, 277);
     expect(
       entries.where((e) => e.subject == ExampleSubject.chemistry),
       hasLength(49),
@@ -270,6 +270,14 @@ void main() {
     );
     expect(punnett.modelKind, ExampleModelKind.punnettSquare);
     expect(PunnettSquareStudy.parse(punnett.modelInput!).count('Aa'), 2);
+    final secondPunnett = entries.singleWhere(
+      (example) => example.id == 'g11-biology-punnett-cross',
+    );
+    expect(secondPunnett.modelKind, ExampleModelKind.punnettSquare);
+    expect(
+      PunnettSquareStudy.parse(secondPunnett.modelInput!).count('Aa'),
+      2,
+    );
     expect(
       entries.where((e) => e.subject == ExampleSubject.physics),
       hasLength(35),
@@ -1275,7 +1283,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('389 examples · 276 with model links'), findsOneWidget);
+      expect(find.text('389 examples · 277 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );

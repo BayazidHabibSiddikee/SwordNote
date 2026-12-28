@@ -4461,6 +4461,9 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "For an idealized Aa × Aa cross with equal gamete probabilities, what fraction of offspring are expected to be heterozygous Aa?",
     worked: "Each parent can pass A or a. The four equally likely pairings are AA, Aa, aA and aa, so two of four are heterozygous: one half.",
     keywords: "biology genetics Punnett square heterozygous genotype probability inheritance",
+    modelInput: "Punnett: parent1=Aa, parent2=Aa",
+    modelInstruction: "Explore the four pairings, then compare the expected genotype and trait ratios.",
+    modelKind: ExampleModelKind.punnettSquare,
     hint: "List the two alleles each parent can pass and count the pairings that contain one A and one a.",
   ),
   CurriculumExample(
