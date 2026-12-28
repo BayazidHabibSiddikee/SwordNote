@@ -10,6 +10,8 @@ import '../../biology/energy_transfer_study.dart';
 import '../../biology/energy_transfer_study_screen.dart';
 import '../../biology/hardy_weinberg_study.dart';
 import '../../biology/hardy_weinberg_study_screen.dart';
+import '../../biology/mark_recapture_study.dart';
+import '../../biology/mark_recapture_study_screen.dart';
 
 class CurriculumExamplesScreen extends StatefulWidget {
   const CurriculumExamplesScreen({super.key, this.initialQuery = ''});
@@ -488,6 +490,8 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                         'Explore the energy estimate',
                       ExampleModelKind.hardyWeinberg =>
                         'Explore genotype frequencies',
+                      ExampleModelKind.markRecapture =>
+                        'Explore the population estimate',
                       ExampleModelKind.visualizationInput =>
                         'Explore a supported model',
                     },
@@ -517,6 +521,17 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                             MaterialPageRoute<void>(
                               builder: (_) => HardyWeinbergStudyScreen(
                                 initial: HardyWeinbergStudy.parse(
+                                  e.modelInput!,
+                                ),
+                              ),
+                            ),
+                          );
+                          break;
+                        case ExampleModelKind.markRecapture:
+                          Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => MarkRecaptureStudyScreen(
+                                initial: MarkRecaptureStudy.parse(
                                   e.modelInput!,
                                 ),
                               ),

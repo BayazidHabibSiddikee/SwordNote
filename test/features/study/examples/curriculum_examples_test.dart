@@ -13,11 +13,34 @@ import 'package:swordnote/features/study/examples/curriculum_examples.dart';
 import 'package:swordnote/features/study/examples/curriculum_examples_screen.dart';
 import 'package:swordnote/features/study/examples/curriculum_practice_progress.dart';
 import 'package:swordnote/features/study/examples/curriculum_practice_screen.dart';
+import 'package:swordnote/features/biology/mark_recapture_study.dart';
 
 import '../../science_lab/chemical_composition_screen_test.dart' show reveal;
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  test('mark-recapture model parses and validates its catch counts', () {
+    final study = MarkRecaptureStudy.parse(
+      'Mark-recapture: marked=40, caught=50, recaptured=10',
+    );
+    expect(study.populationEstimate, 200);
+    expect(study.markedFractionInSecondCatch, .2);
+    expect(
+      () => MarkRecaptureStudy(
+        marked: 8,
+        caught: 6,
+        recaptured: 7,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => MarkRecaptureStudy.parse(
+        'Mark-recapture: marked=4, caught=50, recaptured=2',
+      ),
+      throwsFormatException,
+    );
+  });
 
   test(
     'curriculum review marks persist without saving written attempts',
@@ -122,7 +145,7 @@ void main() {
         reason: '${subject.label} undergraduate examples should include a hint',
       );
     }
-    expect(entries.where((e) => e.hasModel).length, 274);
+    expect(entries.where((e) => e.hasModel).length, 275);
     expect(
       entries.where((e) => e.subject == ExampleSubject.chemistry),
       hasLength(49),
@@ -174,6 +197,15 @@ void main() {
       (example) => example.id == 'college-biology-hardy-weinberg',
     );
     expect(genetics.modelKind, ExampleModelKind.hardyWeinberg);
+    final markRecapture = entries.singleWhere(
+      (example) => example.id == 'college-biology-mark-recapture',
+    );
+    expect(markRecapture.hasModel, isTrue);
+    expect(markRecapture.modelKind, ExampleModelKind.markRecapture);
+    expect(
+      MarkRecaptureStudy.parse(markRecapture.modelInput!).populationEstimate,
+      200,
+    );
     expect(
       entries.where((e) => e.subject == ExampleSubject.physics),
       hasLength(35),
@@ -756,6 +788,30 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('undergraduate mark-recapture example opens its estimator', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      const MaterialApp(
+        home: CurriculumExamplesScreen(initialQuery: 'mark recapture'),
+      ),
+    );
+    await t.pumpAndSettle();
+    final example =
+        find.byKey(const ValueKey('example-college-biology-mark-recapture'));
+    await reveal(t, example);
+    await t.tap(example);
+    await t.pumpAndSettle();
+    final openModel = find.byKey(const ValueKey('load-example-model'));
+    await reveal(t, openModel);
+    await t.tap(openModel);
+    await t.pumpAndSettle();
+    expect(find.text('Mark–recapture estimate'), findsOneWidget);
+    expect(find.textContaining('200.0 fish'), findsOneWidget);
+    expect(find.byKey(const ValueKey('mark-recapture-recaptured')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('practice hint appears before the worked answer', (t) async {
     final example = CurriculumExamples.entries.singleWhere(
       (item) => item.id == 'college-biology-hardy-weinberg',
@@ -1129,7 +1185,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('389 examples · 274 with model links'), findsOneWidget);
+      expect(find.text('389 examples · 275 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );

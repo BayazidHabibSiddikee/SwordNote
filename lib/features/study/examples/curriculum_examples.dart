@@ -71,7 +71,12 @@ class CurriculumExample {
   bool get hasModel => modelInput != null;
 }
 
-enum ExampleModelKind { visualizationInput, energyTransfer, hardyWeinberg }
+enum ExampleModelKind {
+  visualizationInput,
+  energyTransfer,
+  hardyWeinberg,
+  markRecapture,
+}
 
 /// A direct bank question is not the same as a matching model. The latter
 /// may be linked to many distinct worked problems with different values.

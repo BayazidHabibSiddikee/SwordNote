@@ -4476,6 +4476,10 @@ const _curriculumExamples = <CurriculumExample>[
     worked: "N ≈ (40 × 50)/10 = 200 fish. The estimate assumes, among other conditions, that the population is closed and marked fish have mixed back into it with a similar chance of recapture.",
     keywords: "undergraduate biology ecology mark recapture Lincoln Petersen population estimate assumptions",
     hint: "Scale the marked share in the second catch to the full population using N ≈ MC/R.",
+    modelInput: "Mark-recapture: marked=40, caught=50, recaptured=10",
+    modelInstruction:
+        "Change the two catch sizes and the recaptured marked count. The estimate is illustrative and depends on the assumptions below the model.",
+    modelKind: ExampleModelKind.markRecapture,
   ),
   CurriculumExample(
     id: "college-biology-genetic-drift",

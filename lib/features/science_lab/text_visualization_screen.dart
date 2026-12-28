@@ -18,6 +18,8 @@ import '../biology/energy_transfer_study.dart';
 import '../biology/energy_transfer_study_screen.dart';
 import '../biology/hardy_weinberg_study.dart';
 import '../biology/hardy_weinberg_study_screen.dart';
+import '../biology/mark_recapture_study.dart';
+import '../biology/mark_recapture_study_screen.dart';
 import 'science_lab_screen.dart';
 import 'visualization_request.dart';
 import 'recognized_candidates.dart';
@@ -207,6 +209,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   DiffusionStudy? _diffusion;
   EnergyTransferStudy? _energyTransfer;
   HardyWeinbergStudy? _hardyWeinberg;
+  MarkRecaptureStudy? _markRecapture;
   DataStudy? _data;
   SpringOscillator? _spring;
   RcChargeStudy? _rc;
@@ -320,6 +323,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _diffusion = null;
     _energyTransfer = null;
     _hardyWeinberg = null;
+    _markRecapture = null;
     _data = null;
     _spring = null;
     _rc = null;
@@ -644,6 +648,15 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       }
       return;
     }
+    if (MarkRecaptureStudy.looksLikeRequest(_text.text)) {
+      try {
+        _markRecapture = MarkRecaptureStudy.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
+      return;
+    }
     if (ConcentrationStudy.looksLikeRequest(_text.text)) {
       try {
         _concentration = ConcentrationStudy.parse(_text.text);
@@ -922,6 +935,16 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => HardyWeinbergStudyScreen(initial: hardyWeinberg),
+        ),
+      );
+      return;
+    }
+    final markRecapture = _markRecapture;
+    if (markRecapture != null) {
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => MarkRecaptureStudyScreen(initial: markRecapture),
         ),
       );
       return;
@@ -1677,6 +1700,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _diffusion != null ||
                             _energyTransfer != null ||
                             _hardyWeinberg != null ||
+                            _markRecapture != null ||
                             _data != null ||
                             _spring != null ||
                             _dcCircuit != null || _rc != null ||
@@ -1786,6 +1810,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Food-chain energy transfer estimate'
                                       : _hardyWeinberg != null
                                       ? 'Hardy–Weinberg genotype frequencies'
+                                      : _markRecapture != null
+                                      ? 'Mark–recapture population estimate'
                                       : _concentration != null
                                       ? 'Concentration of ${_concentration!.composition.formula}'
                                       : _vector != null
@@ -1857,6 +1883,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Adjust energy and estimated trophic transfer; this simple calculation does not model real ecosystem pathways.'
                                       : _hardyWeinberg != null
                                       ? 'Explore p², 2pq and q² under the idealized Hardy–Weinberg assumptions.'
+                                      : _markRecapture != null
+                                      ? 'Explore a Lincoln–Petersen estimate with sample counts and explicit assumptions.'
                                       : _concentration != null
                                       ? 'Local concentration, volume and dilution calculations.'
                                       : _vector != null
@@ -2166,6 +2194,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _diffusion != null ||
                                   _energyTransfer != null ||
                                   _hardyWeinberg != null ||
+                                  _markRecapture != null ||
                                   _data != null ||
                                   _spring != null ||
                                   _dcCircuit != null || _rc != null ||
@@ -2204,6 +2233,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _diffusion == null &&
                             _energyTransfer == null &&
                             _hardyWeinberg == null &&
+                            _markRecapture == null &&
                             _data == null &&
                             _spring == null &&
                             _dcCircuit == null && _rc == null &&
