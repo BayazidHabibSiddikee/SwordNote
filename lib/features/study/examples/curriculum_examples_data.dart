@@ -1091,6 +1091,15 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "osmosis membrane water solute biology",
   ),
   CurriculumExample(
+    id: "g10-ecology-energy-transfer",
+    level: ExampleLevel.grade10,
+    subject: ExampleSubject.biology,
+    title: "Estimate energy passed along a food chain",
+    problem: "As a simplified classroom estimate, suppose producers store 8,000 kJ of energy and about 10% is transferred to the next trophic level. Estimate the energy available there.",
+    worked: "Multiply by 10% = 0.10: 8,000 × 0.10 = 800 kJ. The 10% value is a rough teaching approximation, not a fixed rule; actual transfer varies, and much energy is used in life processes or released as heat.",
+    keywords: "biology ecology food chain trophic level energy transfer producer estimate",
+  ),
+  CurriculumExample(
     id: "g10-earth",
     level: ExampleLevel.grade10,
     subject: ExampleSubject.earthSpace,

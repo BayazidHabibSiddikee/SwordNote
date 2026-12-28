@@ -71,7 +71,7 @@ void main() {
 
   test('every school grade and college has original examples, stable IDs and honest model flags', () {
     final entries = CurriculumExamples.entries;
-    expect(entries.length, 366);
+    expect(entries.length, 367);
     expect(entries.map((e) => e.id).toSet().length, entries.length);
     expect(entries.map((e) => e.level).toSet(), ExampleLevel.values.toSet());
     expect(ExampleLevel.college.label, 'Undergraduate');
@@ -92,7 +92,7 @@ void main() {
     );
     expect(
       entries.where((e) => e.subject == ExampleSubject.biology),
-      hasLength(17),
+      hasLength(18),
     );
     expect(
       entries.where((e) => e.subject == ExampleSubject.physics),
@@ -844,7 +844,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('366 examples · 272 with model links'), findsOneWidget);
+      expect(find.text('367 examples · 272 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
