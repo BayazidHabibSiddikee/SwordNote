@@ -28,6 +28,7 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
   ExampleLevel? _level;
   ExampleSubject? _subject;
   bool _modelOnly = false;
+  bool _hintOnly = false;
   @override
   void initState() {
     super.initState();
@@ -60,6 +61,7 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
     _level = null;
     _subject = null;
     _modelOnly = false;
+    _hintOnly = false;
   });
   Widget _filter<T>({
     required String label,
@@ -157,12 +159,15 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final matches = CurriculumExamples.search(
+    final searchedMatches = CurriculumExamples.search(
       _query.text,
       level: _level,
       subject: _subject,
       modelOnly: _modelOnly,
     );
+    final matches = _hintOnly
+        ? searchedMatches.where((m) => m.example.hint != null).toList()
+        : searchedMatches;
     final practiceCount = min(matches.length, 5);
     return Scaffold(
       appBar: AppBar(title: const Text('Textbook-style examples')),
@@ -251,6 +256,14 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                         onChanged: (v) =>
                             _change(() => _modelOnly = v ?? false),
                       ),
+                      CheckboxListTile(
+                        key: const ValueKey('examples-hint-only'),
+                        title: const Text('Only examples with hints'),
+                        contentPadding: EdgeInsets.zero,
+                        value: _hintOnly,
+                        onChanged: (v) =>
+                            _change(() => _hintOnly = v ?? false),
+                      ),
                       const Text(
                         'A matching question is the same bank question; a matching model may use different example values. Related practice is a suggestion, not an answer to your writing.',
                       ),
@@ -258,7 +271,7 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                       Semantics(
                         liveRegion: true,
                         child: Text(
-                          '${matches.length} examples · ${matches.where((m) => m.example.hasModel).length} with model links',
+                          '${matches.length} ${matches.length == 1 ? 'example' : 'examples'} · ${matches.where((m) => m.example.hint != null).length} with hints · ${matches.where((m) => m.example.hasModel).length} with model links',
                           key: const ValueKey('example-count'),
                         ),
                       ),

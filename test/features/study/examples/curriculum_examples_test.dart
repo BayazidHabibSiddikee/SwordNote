@@ -670,9 +670,14 @@ void main() {
       await tap(key('example-level'));
       await t.tap(find.text('Grade 1').last);
       await t.pumpAndSettle();
-      expect(find.text('10 examples · 5 with model links'), findsOneWidget);
+      expect(find.text('10 examples · 1 with hints · 5 with model links'), findsOneWidget);
+      await tap(key('examples-hint-only'));
+      expect(find.text('1 example · 1 with hints · 1 with model links'), findsOneWidget);
+      expect(key('example-g1-add'), findsOneWidget);
+      expect(key('example-g1-count'), findsNothing);
+      await tap(key('examples-hint-only'));
       await tap(key('examples-model-only'));
-      expect(find.text('5 examples · 5 with model links'), findsOneWidget);
+      expect(find.text('10 examples · 1 with hints · 5 with model links'), findsOneWidget);
       await tap(key('examples-model-only'));
       await tap(key('example-g1-shapes'));
       expect(key('example-no-model'), findsOneWidget);
