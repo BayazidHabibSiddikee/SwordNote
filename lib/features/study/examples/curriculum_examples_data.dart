@@ -3928,6 +3928,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "How many carbon dioxide molecules are in 0.25 mol CO₂? Use Avogadro's constant 6.022 × 10²³ mol⁻¹. How many atoms is that in total?",
     worked: "Molecules = nNₐ = (0.25 mol)(6.022 × 10²³ mol⁻¹) ≈ 1.51 × 10²³ molecules. Each CO₂ molecule has 3 atoms, so the sample contains about 4.52 × 10²³ atoms in total. The number of molecules is rounded to two significant figures to match 0.25 mol.",
     keywords: "chemistry grade 10 mole Avogadro constant particles molecules atoms carbon dioxide",
+    modelInput: "Composition of CO2",
+    modelInstruction: "Open the composition visualizer to check that one CO₂ molecule has one carbon and two oxygen atoms. The visualizer shows formula-level counts, not the 1.51 × 10²³ molecules in the sample.",
   ),
   CurriculumExample(
     id: "g11-chem-boyle-law",

@@ -49,7 +49,7 @@ void main() {
         greaterThanOrEqualTo(10),
       );
     }
-    expect(entries.where((e) => e.hasModel).length, 271);
+    expect(entries.where((e) => e.hasModel).length, 272);
     expect(
       entries.where((e) => e.subject == ExampleSubject.chemistry),
       hasLength(46),
@@ -134,6 +134,16 @@ void main() {
     );
     expect(carbonateModel.counts, {'Ca': 1, 'C': 1, 'O': 3});
     expect(carbonateModel.molarMass, closeTo(100.086, .001));
+    final carbonDioxide = CurriculumExamples.entries.singleWhere(
+      (e) => e.id == 'g10-chem-moles-particles',
+    );
+    expect(carbonDioxide.hasModel, isTrue);
+    expect(carbonDioxide.modelInstruction, contains('formula-level counts'));
+    final carbonDioxideModel = ChemicalComposition.parseRequest(
+      carbonDioxide.modelInput!,
+    );
+    expect(carbonDioxideModel.counts, {'C': 1, 'O': 2});
+    expect(carbonDioxideModel.molarMass, closeTo(44.009, .001));
   });
   test(
     'school and college chemistry examples teach the stated assumptions',
@@ -237,7 +247,7 @@ void main() {
       expect(example.subject, ExampleSubject.chemistry);
       expect(example.level, isNot(ExampleLevel.college));
       expect(example.worked, contains(item.value));
-      expect(example.hasModel, isFalse);
+      expect(example.hasModel, item.key == 'g10-chem-moles-particles');
     }
   });
   test('college STEM examples have scoped worked results', () {
@@ -731,7 +741,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('362 examples · 271 with model links'), findsOneWidget);
+      expect(find.text('362 examples · 272 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
