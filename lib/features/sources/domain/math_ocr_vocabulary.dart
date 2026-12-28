@@ -3,9 +3,12 @@
 /// The vocabulary must be the matching model's trusted, pinned vocabulary.
 /// Decoding does not validate a transcription or authorize solving it.
 class MathOcrVocabulary {
-  MathOcrVocabulary._(this._expanded);
+  MathOcrVocabulary._(this._expanded, this._ids);
 
   final List<List<String>> _expanded;
+  final Map<String, int> _ids;
+
+  int? tokenId(String value) => _ids[value];
 
   factory MathOcrVocabulary.fromJson(Map<String, dynamic> json) {
     final base = json['base_itos'];
@@ -17,7 +20,8 @@ class MathOcrVocabulary {
         base.length < 4 ||
         itos.length > 4096 ||
         base.length + merges.length != itos.length ||
-        base.any((token) => token is! String || token.length > 256)) {
+        base.any((token) => token is! String || token.length > 256) ||
+        itos.any((token) => token is! String || token.length > 256)) {
       throw const FormatException('Invalid math OCR vocabulary.');
     }
     final expanded = <List<String>>[
@@ -42,7 +46,9 @@ class MathOcrVocabulary {
       }
       expanded.add([...expanded[a], ...expanded[b]]);
     }
-    return MathOcrVocabulary._(expanded);
+    return MathOcrVocabulary._(expanded, {
+      for (var i = 0; i < itos.length; i++) itos[i] as String: i,
+    });
   }
 
   /// Reconstruct the line-math form emitted by the upstream decoder.

@@ -424,3 +424,21 @@
 **Done:** On the built Linux desktop runner, entered `y=sin(x)` through the text-to-visualize screen and confirmed the graph, equation, and explanation. Used the native GTK picker to import an isolated generated one-page PDF, rendered its page, and searched `Offline Linux` in extracted text. Saved the PDF into the temporary local bookshelf, closed and relaunched the app with the same isolated data home, then reopened the saved PDF. The previously saved notebook and ink stroke also remained present after restart. Opened the offline kinetic-energy physics example and displayed its progressive hint.
 
 **Verification:** `flutter build linux --debug` succeeded. Runtime was the actual Linux bundle at 1280×720. Local note, ink, and saved PDF copy reopened after cold restart. The PDF page preview displayed `Offline Linux PDF import check`; search returned one matching line on page 1. The native GTK picker emitted two GTK critical diagnostics during the session after chooser interaction, while the selected-file and saved-PDF workflows completed. Also selected a hand-drawn `x=2+3` region and ran built-in local math OCR: `X=Z+3` was first and `X=2+3` was retained as an alternative; lowercase exact `x=2+3` was not retained. This verifies one local OCR invocation and review path, not handwriting accuracy. Linux archive chooser remains unverified. The app and generated PDF live under `/tmp` verification data, separate from existing user notebooks.
+
+## 2026-12-29 — Connect offline formula scan to explicit review
+
+Added the pinned Math1D v2 encoder, decoder and vocabulary with a local ONNX
+runtime, bounded token decoding and crop preprocessing. The selected-image
+flow has one recognition action and keeps the original crop and raw output
+visible while students edit or reject the candidate. Unsupported text remains
+manual. The implementation adds about 20 MB of model assets.
+
+The real Linux runtime matched the pinned reference on four synthetic printed
+equations and shared a misread on a separate sans-serif sample. Linux
+integration tests cover repeated inference, blank refusal and the recognition
+button through explicit review. Android hardware, offline device behavior and
+performance are still unverified. No APK was built.
+
+The Android ONNX plugin Kotlin compilation succeeded. Flutter emitted a
+future Kotlin Gradle plugin compatibility warning. This check produced no APK
+and does not verify Android inference.

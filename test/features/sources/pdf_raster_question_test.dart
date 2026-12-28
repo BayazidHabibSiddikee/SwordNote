@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:pdfrx/pdfrx.dart';
 import 'package:swordnote/features/sources/data/pdf_source_importer.dart';
 import 'package:swordnote/features/sources/presentation/pdf_study_reader_screen.dart';
+import 'package:swordnote/features/sources/presentation/pdf_raster_question_screen.dart';
 import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
 
 import 'pdf_fixture.dart';
@@ -14,6 +15,93 @@ import 'pdf_reader_screen_test.dart' show reveal;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  for (final raw in [r'$$x=4$$', r'$$\chi=A$$']) {
+    testWidgets(
+      'recognized scan remains editable and shows original crop: $raw',
+      (t) async {
+        t.view.physicalSize = const Size(390, 844);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.resetPhysicalSize);
+        addTearDown(t.view.resetDevicePixelRatio);
+        final session = await t.runAsync(
+          () => openStudyPdfBytes(
+            filename: 'scan.pdf',
+            bytes: realRasterStudyPdf(),
+            initialize: pdfrxInitialize,
+          ),
+        );
+        addTearDown(session!.close);
+        final page = await t.runAsync(() => session.readPage(1));
+        var requests = 0;
+        await t.pumpWidget(
+          MaterialApp(
+            home: PdfRasterQuestionScreen(
+              session: session,
+              page: page!,
+              recognize: (_) async {
+                requests++;
+                return raw;
+              },
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        final surface = find.byKey(const ValueKey('pdf-raster-mark-surface'));
+        final bounds = t.getRect(surface);
+        await t.dragFrom(
+          bounds.topLeft + Offset(bounds.width * .05, bounds.height * .10),
+          Offset(bounds.width * .53, bounds.height * .09),
+        );
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const ValueKey('pdf-recognize-equation')));
+        for (
+          var i = 0;
+          i < 60 && find.byType(TextVisualizationScreen).evaluate().isEmpty;
+          i++
+        ) {
+          await t.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)),
+          );
+          await t.pump();
+        }
+        await t.pumpAndSettle();
+        expect(requests, 1);
+        expect(find.byKey(const ValueKey('pdf-question-crop')), findsOneWidget);
+        expect(
+          t
+              .widget<SelectableText>(find.byKey(const ValueKey('pdf-ocr-raw')))
+              .data,
+          raw,
+        );
+        final field = t.widget<TextField>(
+          find.byKey(const ValueKey('visualization-input')),
+        );
+        expect(field.controller!.text, raw == r'$$x=4$$' ? 'solve x=4' : '');
+        if (raw != r'$$x=4$$') {
+          expect(
+            find.textContaining('could not be converted safely'),
+            findsOneWidget,
+          );
+        }
+        await reveal(t, find.byKey(const ValueKey('visualization-input')));
+        await t.enterText(
+          find.byKey(const ValueKey('visualization-input')),
+          'solve x=9',
+        );
+        expect(
+          t
+              .widget<TextField>(
+                find.byKey(const ValueKey('visualization-input')),
+              )
+              .controller!
+              .text,
+          'solve x=9',
+        );
+        expect(find.byType(TextVisualizationScreen), findsOneWidget);
+      },
+    );
+  }
 
   test('raster-only PDF renders high-resolution bounded exact crop and rejects bad requests', () async {
     final s = await openStudyPdfBytes(
@@ -165,10 +253,13 @@ void main() {
           expect(find.textContaining('completely white'), findsOneWidget);
           expect(find.byType(TextVisualizationScreen), findsNothing);
         }
+        final currentBounds = t.getRect(surface);
         final start =
-            bounds.topLeft + Offset(bounds.width * .05, bounds.height * .10);
+            currentBounds.topLeft +
+            Offset(currentBounds.width * .05, currentBounds.height * .10);
         final end =
-            bounds.topLeft + Offset(bounds.width * .58, bounds.height * .19);
+            currentBounds.topLeft +
+            Offset(currentBounds.width * .58, currentBounds.height * .19);
         await t.dragFrom(start, end - start);
         await t.pumpAndSettle();
         expect(t.widget<FilledButton>(button).onPressed, isNotNull);

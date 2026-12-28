@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 
 import '../data/pdf_source_importer.dart';
+import '../data/offline_math_scan.dart';
+import '../domain/scan_formula_draft.dart';
 import '../../science_lab/text_visualization_screen.dart';
 
 /// A separate image selection route; never creates a fabricated text quote.
@@ -10,9 +13,11 @@ class PdfRasterQuestionScreen extends StatefulWidget {
     super.key,
     required this.session,
     required this.page,
+    this.recognize,
   });
   final PdfStudySession session;
   final PdfStudyPage page;
+  final Future<String> Function(Uint8List)? recognize;
 
   @override
   State<PdfRasterQuestionScreen> createState() =>
@@ -25,7 +30,7 @@ class _PdfRasterQuestionScreenState extends State<PdfRasterQuestionScreen> {
   bool _busy = false;
   String? _issue;
 
-  Future<void> _review() async {
+  Future<void> _review({bool recognize = false}) async {
     final region = _region;
     if (_busy || region == null) return;
     setState(() {
@@ -49,20 +54,28 @@ class _PdfRasterQuestionScreenState extends State<PdfRasterQuestionScreen> {
         );
         return;
       }
+      final raw = recognize
+          ? await (widget.recognize ?? OfflineMathScan().recognize)(crop.png)
+          : null;
+      if (!mounted) return;
+      final draft = raw == null ? null : ScanFormulaDraft.tryFromOcr(raw);
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
           builder: (_) => TextVisualizationScreen(
-            // No model result is claimed. A supported problem may be typed
-            // against the image, and only an explicit solve/visualize is offered.
-            sourceQuestionReference: _RasterQuestionReference(crop: crop),
+            initialText: draft?.reviewText ?? '',
+            sourceQuestionReference: _RasterQuestionReference(
+              crop: crop,
+              raw: raw,
+            ),
           ),
         ),
       );
     } catch (_) {
       if (mounted)
         setState(
-          () => _issue =
-              'Could not prepare this region. Mark it again and retry.',
+          () => _issue = recognize
+              ? 'Could not recognize this equation. Try a tighter selection or review it manually.'
+              : 'Could not prepare this region. Mark it again and retry.',
         );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -91,7 +104,7 @@ class _PdfRasterQuestionScreenState extends State<PdfRasterQuestionScreen> {
             ),
             IconButton(
               tooltip: 'Review selected image',
-              onPressed: _busy || _region == null ? null : _review,
+              onPressed: _busy || _region == null ? null : () => _review(),
               icon: const Icon(Icons.school_outlined),
             ),
           ],
@@ -102,7 +115,7 @@ class _PdfRasterQuestionScreenState extends State<PdfRasterQuestionScreen> {
               const Padding(
                 padding: EdgeInsets.all(8),
                 child: Text(
-                  'Drag a rectangle around one question. Compare it with the crop before typing it. Automatic scan OCR is not available yet.',
+                  'Select one equation. Compare any recognized text with the image before using it.',
                 ),
               ),
               if (_busy) const LinearProgressIndicator(),
@@ -197,11 +210,29 @@ class _PdfRasterQuestionScreenState extends State<PdfRasterQuestionScreen> {
               ),
               Padding(
                 padding: const EdgeInsets.all(8),
-                child: FilledButton.icon(
-                  key: const ValueKey('pdf-review-raster-region'),
-                  onPressed: _busy || _region == null ? null : _review,
-                  icon: const Icon(Icons.school_outlined),
-                  label: const Text('Review selected image'),
+                child: Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (!kIsWeb)
+                      FilledButton.icon(
+                        key: const ValueKey('pdf-recognize-equation'),
+                        onPressed: _busy || _region == null
+                            ? null
+                            : () => _review(recognize: true),
+                        icon: const Icon(Icons.document_scanner_outlined),
+                        label: const Text('Recognize equation'),
+                      ),
+                    FilledButton.tonalIcon(
+                      key: const ValueKey('pdf-review-raster-region'),
+                      onPressed: _busy || _region == null
+                          ? null
+                          : () => _review(),
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('Type instead'),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -213,8 +244,9 @@ class _PdfRasterQuestionScreenState extends State<PdfRasterQuestionScreen> {
 }
 
 class _RasterQuestionReference extends StatelessWidget {
-  const _RasterQuestionReference({required this.crop});
+  const _RasterQuestionReference({required this.crop, this.raw});
   final PdfQuestionCrop crop;
+  final String? raw;
 
   @override
   Widget build(BuildContext context) => ExpansionTile(
@@ -229,8 +261,21 @@ class _RasterQuestionReference extends StatelessWidget {
         fit: BoxFit.contain,
         semanticLabel: 'Original marked question image',
       ),
+      if (raw != null) ...[
+        const Text(
+          'Recognized text — check every sign, power and symbol against the image.',
+        ),
+        SelectableText(raw!, key: const ValueKey('pdf-ocr-raw')),
+        if (ScanFormulaDraft.tryFromOcr(raw!) == null)
+          const Text(
+            'This result could not be converted safely. Type the equation below.',
+          ),
+      ] else
+        const Text(
+          'Type the question below, including all signs, powers and units.',
+        ),
       const Text(
-        'Type the question below, including all signs, powers and units. This is a temporary review, not a saved text citation or automatic OCR result.',
+        'This is a temporary review and is not a saved text citation.',
       ),
       SelectableText(
         'PDF SHA-256: ${crop.pdfDigest}\nCrop SHA-256: ${crop.imageDigest}',

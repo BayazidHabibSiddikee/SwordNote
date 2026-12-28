@@ -14,6 +14,8 @@ STEM smart notebook for students and educators. Write on an infinite canvas and 
 - **Offline Science Lab** — animate ideal projectile motion, a small-angle pendulum, rotating molecular geometry (H₂O, CO₂, CH₄, NH₃), and balanced water-formation atom rearrangement. Adjust parameters, pause, scrub and reset. The reaction illustration is not a kinetic or mechanistic simulation.
 - **Contextual tools** — graphing, chemistry, biology, AI, and CAD actions appear when the canvas has relevant content.
 
+- **Offline printed equations** — mark a single equation in a scanned PDF, recognize it locally, and compare the editable draft with the original image. The model can make mistakes. The browser offers manual entry. [Details and validation](docs/recognition/OFFLINE_FORMULA_RECOGNITION.md).
+
 ## Tech stack
 
 | Layer | Technology |
