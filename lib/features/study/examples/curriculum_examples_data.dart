@@ -42,7 +42,7 @@ const _curriculumExamples = <CurriculumExample>[
     id: "college-buffer-moles",
     level: ExampleLevel.college,
     subject: ExampleSubject.chemistry,
-    title: "Moles from molar mass",
+    title: "Moles in a water sample",
     problem: "How many moles are in 36 g of water using 18 g/mol as an approximate molar mass?",
     worked: "Amount in moles equals mass divided by molar mass. 36 ÷ 18 = 2 mol, using the stated rounded molar mass.",
     keywords: "moles molar mass water grams chemistry",
@@ -1283,6 +1283,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "An ideal fully dissociated monoprotic acid has concentration 0.01 mol/L at 25 °C. Approximately what is pH?",
     worked: "Hydrogen ion concentration is approximately 10⁻² mol/L; pH≈−log10(10⁻²)=2. Water contribution is negligible at this concentration.",
     keywords: "strong acid pH hydrogen concentration logarithm",
+    modelInput: "pH: strong acid, c=0.01 mol/L, dilution=1",
+    modelInstruction: "Compare the ideal water-aware result with the rounded pH ≈ 2 estimate.",
   ),
   CurriculumExample(
     id: "g12-enzyme",

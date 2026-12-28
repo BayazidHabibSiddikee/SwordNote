@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:swordnote/features/science_lab/dc_circuit_study.dart';
 import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
 import 'package:swordnote/features/science_lab/formula_visualization_screen.dart';
+import 'package:swordnote/features/science_lab/ph_study.dart';
 import 'package:swordnote/features/study/examples/curriculum_examples.dart';
 import 'package:swordnote/features/study/examples/curriculum_examples_screen.dart';
 
@@ -24,7 +25,7 @@ void main() {
         greaterThanOrEqualTo(10),
       );
     }
-    expect(entries.where((e) => e.hasModel).length, 265);
+    expect(entries.where((e) => e.hasModel).length, 266);
     for (final e in entries) {
       expect(e.problem.trim(), isNotEmpty);
       expect(e.worked.trim(), isNotEmpty);
@@ -50,6 +51,17 @@ void main() {
       expect((circuit.voltage, circuit.r1, circuit.r2, circuit.topology), entry.value);
       expect(CurriculumExamples.find(question.problem).first.id, entry.key);
     }
+  });
+  test('strong-acid example opens the exact ideal pH worksheet values', () {
+    final question = CurriculumExamples.entries.singleWhere(
+      (e) => e.id == 'g12-ph',
+    );
+    expect(question.hasModel, isTrue);
+    expect(
+      PhStudy.parse(question.modelInput!).at(1).ph,
+      closeTo(2, 1e-10),
+    );
+    expect(CurriculumExamples.find(question.problem).first.id, 'g12-ph');
   });
   test('related example retrieval handles exact equation and known arithmetic, topic words, level/subject, unmatched text', () {
     expect(CurriculumExamples.find('F = mg').first.id, 'g9-weight');
@@ -348,7 +360,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('317 examples · 265 with model links'), findsOneWidget);
+      expect(find.text('317 examples · 266 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
