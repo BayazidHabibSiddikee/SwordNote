@@ -9,7 +9,7 @@ import '../../science_lab/category_counts.dart';
 part 'curriculum_examples_data.dart';
 
 /// Approximate learning levels, not a claim that countries teach each topic
-/// in exactly the same year. College means introductory tertiary study.
+/// in exactly the same year. Undergraduate means introductory tertiary study.
 enum ExampleLevel {
   grade1('Grade 1'),
   grade2('Grade 2'),
@@ -23,7 +23,7 @@ enum ExampleLevel {
   grade10('Grade 10'),
   grade11('Grade 11'),
   grade12('Grade 12'),
-  college('Intro college');
+  college('Undergraduate');
 
   const ExampleLevel(this.label);
   final String label;

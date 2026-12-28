@@ -114,7 +114,7 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                       const Text(
-                        'Original examples across Grade 1 to introductory college. Levels are approximate international learning stages, not a school-specific syllabus.',
+                        'Original examples from Grade 1 through undergraduate study. Levels are approximate international learning stages, not a school-specific syllabus.',
                       ),
                       const SizedBox(height: 8),
                       TextField(

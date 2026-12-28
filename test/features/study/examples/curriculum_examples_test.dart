@@ -18,6 +18,7 @@ void main() {
     expect(entries.length, 354);
     expect(entries.map((e) => e.id).toSet().length, entries.length);
     expect(entries.map((e) => e.level).toSet(), ExampleLevel.values.toSet());
+    expect(ExampleLevel.college.label, 'Undergraduate');
     expect(
       entries.map((e) => e.subject).toSet(),
       ExampleSubject.values.toSet(),
