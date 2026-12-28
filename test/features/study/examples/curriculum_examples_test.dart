@@ -188,6 +188,22 @@ void main() {
       isTrue,
       reason: 'Every undergraduate statistics example should include a hint',
     );
+    final undergraduateMl = entries
+        .where(
+          (example) =>
+              example.level == ExampleLevel.college &&
+              example.id.startsWith('college-ml-'),
+        )
+        .toList();
+    expect(undergraduateMl, hasLength(33));
+    expect(
+      undergraduateMl.every(
+        (example) => example.hint?.trim().isNotEmpty ?? false,
+      ),
+      isTrue,
+      reason:
+          'Every undergraduate machine-learning example should include a hint',
+    );
     for (final e in entries) {
       expect(e.problem.trim(), isNotEmpty);
       expect(e.worked.trim(), isNotEmpty);

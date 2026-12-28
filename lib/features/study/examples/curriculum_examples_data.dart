@@ -1635,6 +1635,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "ridge regularization validation train test coefficient penalty machine learning",
     modelInput: "Ridge: x=[-1,1,1,2]; y=[-2,2,1,2]; train=2; validation=1; lambdas=[0,1,3]; at=1; test=0",
     modelInstruction: "Browse lambda candidates and reveal the final test only for the validation-selected choice.",
+    hint: "Fit each ridge candidate on training data only, compare validation errors to select λ, and reserve the final test for the selected model.",
   ),
   CurriculumExample(
     id: "college-ml-ridge-unregularized",
@@ -1646,6 +1647,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "ridge regularization validation train test coefficient penalty machine learning",
     modelInput: "Ridge: x=[-1,1,1,2]; y=[-2,2,2,4]; train=2; validation=1; lambdas=[0,1,3]; at=0; test=0",
     modelInstruction: "Browse lambda candidates and reveal the final test only for the validation-selected choice.",
+    hint: "Compare validation error for the unpenalized slope and the stated regularized slope; a penalty can help or hurt.",
   ),
   CurriculumExample(
     id: "college-ml-ridge-tie",
@@ -1657,6 +1659,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "ridge regularization validation train test coefficient penalty machine learning",
     modelInput: "Ridge: x=[-1,1,1,2]; y=[-2,2,3/2,3]; train=2; validation=1; lambdas=[0,1]; at=1; test=0",
     modelInstruction: "Browse lambda candidates and reveal the final test only for the validation-selected choice.",
+    hint: "Evaluate both candidates on validation data; if their errors tie, apply the stated rule that prefers the smaller λ.",
   ),
   CurriculumExample(
     id: "college-ml-ridge-centered",
@@ -1668,6 +1671,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "ridge regularization validation train test coefficient penalty machine learning",
     modelInput: "Ridge: x=[9,11,12,8]; y=[8,12,12,8]; train=2; validation=1; lambdas=[0,1,3]; at=1; test=0",
     modelInstruction: "Browse lambda candidates and reveal the final test only for the validation-selected choice.",
+    hint: "Use training means to center x and y, retain the intercept without a penalty, and keep validation and test rows out of fitting.",
   ),
   CurriculumExample(
     id: "college-ml-ridge-inverse",
@@ -1679,6 +1683,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "ridge regularization validation train test coefficient penalty machine learning",
     modelInput: "Ridge: x=[-1,1,1,2]; y=[2,-2,-1,-2]; train=2; validation=1; lambdas=[0,1,3]; at=1; test=0",
     modelInstruction: "Browse lambda candidates and reveal the final test only for the validation-selected choice.",
+    hint: "A positive penalty adds to the slope denominator, shrinking its magnitude toward zero; assess the result using validation error.",
   ),
   CurriculumExample(
     id: "college-ml-ridge-unrelatedTest",
@@ -1690,6 +1695,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "ridge regularization validation train test coefficient penalty machine learning",
     modelInput: "Ridge: x=[-1,1,1,2]; y=[-2,2,1,4]; train=2; validation=1; lambdas=[0,1,3]; at=1; test=0",
     modelInstruction: "Browse lambda candidates and reveal the final test only for the validation-selected choice.",
+    hint: "Choose λ from training and validation only; changing the final test label must not change that choice.",
   ),
   CurriculumExample(
     id: "college-ml-calibration-confidence",
@@ -1701,6 +1707,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "probability calibration Brier reliability ECE ranking machine learning",
     modelInput: "Calibration: A=[1/4,1/4,1/4,1/4,3/4,3/4,3/4,3/4]; B=[1/20,1/20,1/20,1/20,19/20,19/20,19/20,19/20]; actual=[0,0,0,1,0,1,1,1]; bins=4; at=1",
     modelInstruction: "Compare exact probability error and reliability bins; change the bin count and inspect group statistics.",
+    hint: "Compare within-score-group mean predictions with observed positive fractions, and compute squared probability errors separately.",
   ),
   CurriculumExample(
     id: "college-ml-calibration-perfect",
@@ -1712,6 +1719,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "probability calibration Brier reliability ECE ranking machine learning",
     modelInput: "Calibration: A=[0,0,1,1]; B=[1/4,1/4,3/4,3/4]; actual=[0,0,1,1]; bins=4; at=3",
     modelInstruction: "Compare exact probability error and reliability bins; change the bin count and inspect group statistics.",
+    hint: "For each forecast, average (p−y)² across rows; the same ranking can still give different probability quality.",
   ),
   CurriculumExample(
     id: "college-ml-calibration-constant",
@@ -1723,6 +1731,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "probability calibration Brier reliability ECE ranking machine learning",
     modelInput: "Calibration: A=[1/2,1/2,1/2,1/2]; B=[1/4,1/4,1/4,1/4]; actual=[0,0,1,1]; bins=4; at=2",
     modelInstruction: "Compare exact probability error and reliability bins; change the bin count and inspect group statistics.",
+    hint: "A constant forecast is compared with the overall positive fraction; a match there does not guarantee useful ranking.",
   ),
   CurriculumExample(
     id: "college-ml-calibration-empty",
@@ -1734,6 +1743,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "probability calibration Brier reliability ECE ranking machine learning",
     modelInput: "Calibration: A=[0,1]; B=[0,1]; actual=[0,1]; bins=10; at=5",
     modelInstruction: "Compare exact probability error and reliability bins; change the bin count and inspect group statistics.",
+    hint: "An empty score bin has no observed fraction or mean prediction, so omit its gap rather than assigning a value.",
   ),
   CurriculumExample(
     id: "college-ml-calibration-oneClass",
@@ -1745,6 +1755,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "probability calibration Brier reliability ECE ranking machine learning",
     modelInput: "Calibration: A=[0,0,0]; B=[1/10,1/2,9/10]; actual=[0,0,0]; bins=4; at=0",
     modelInstruction: "Compare exact probability error and reliability bins; change the bin count and inspect group statistics.",
+    hint: "The observed positive fraction is zero in every nonempty group; compare each group’s average forecast with that value.",
   ),
   CurriculumExample(
     id: "college-ml-calibration-coarse",
@@ -1756,6 +1767,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "probability calibration Brier reliability ECE ranking machine learning",
     modelInput: "Calibration: A=[1/10,2/10,3/10,4/10]; B=[1/10,2/10,3/10,4/10]; actual=[0,1,0,0]; bins=2; at=0",
     modelInstruction: "Compare exact probability error and reliability bins; change the bin count and inspect group statistics.",
+    hint: "Coarse bins can average together overprediction and underprediction; compare group gaps at both resolutions.",
   ),
   CurriculumExample(
     id: "college-ml-logistic-balanced",
@@ -1767,6 +1779,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "logistic regression sigmoid classifier cross entropy gradient machine learning training",
     modelInput: "Logistic training: x=[-2,-1,1,2,-3,3]; actual=[0,0,1,1,0,1]; train=4; rate=1/2; steps=1; threshold=1/2",
     modelInstruction: "Train a step or ten, inspect the learned sigmoid, and compare training and held-out loss.",
+    hint: "At zero weight and bias the initial probabilities are one-half; use only the training rows for the batch gradients.",
   ),
   CurriculumExample(
     id: "college-ml-logistic-shifted",
@@ -1778,6 +1791,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "logistic regression sigmoid classifier cross entropy gradient machine learning training",
     modelInput: "Logistic training: x=[999996,999997,999998,999999,999995,1000000]; actual=[0,0,1,1,0,1]; train=4; rate=1/2; steps=10; threshold=1/2",
     modelInstruction: "Train a step or ten, inspect the learned sigmoid, and compare training and held-out loss.",
+    hint: "Center and scale using the training prefix only; large shared offsets should not let held-out rows influence the update.",
   ),
   CurriculumExample(
     id: "college-ml-logistic-imbalance",
@@ -1789,6 +1803,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "logistic regression sigmoid classifier cross entropy gradient machine learning training",
     modelInput: "Logistic training: x=[-3,-2,-1,3,0,2]; actual=[0,0,0,1,0,1]; train=4; rate=1/2; steps=10; threshold=1/2",
     modelInstruction: "Train a step or ten, inspect the learned sigmoid, and compare training and held-out loss.",
+    hint: "At initialization every predicted probability is one-half, so the bias gradient depends on the mean difference between that value and the training labels.",
   ),
   CurriculumExample(
     id: "college-ml-logistic-zero",
@@ -1800,6 +1815,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "logistic regression sigmoid classifier cross entropy gradient machine learning training",
     modelInput: "Logistic training: x=[-2,-1,1,2,-3,3]; actual=[0,0,1,1,0,1]; train=4; rate=1/2; steps=0; threshold=1/2",
     modelInstruction: "Train a step or ten, inspect the learned sigmoid, and compare training and held-out loss.",
+    hint: "With zero steps the initialized logit is zero; apply the sigmoid and the inclusive threshold rule.",
   ),
   CurriculumExample(
     id: "college-ml-logistic-single",
@@ -1811,6 +1827,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "logistic regression sigmoid classifier cross entropy gradient machine learning training",
     modelInput: "Logistic training: x=[-1,1,2]; actual=[0,1,1]; train=2; rate=1; steps=1; threshold=1/2",
     modelInstruction: "Train a step or ten, inspect the learned sigmoid, and compare training and held-out loss.",
+    hint: "Use the two training rows for the single simultaneous batch update, then evaluate the held-out row without updating from it.",
   ),
   CurriculumExample(
     id: "college-ml-logistic-contradictory",
@@ -1823,6 +1840,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "logistic regression sigmoid classifier cross entropy gradient machine learning training",
     modelInput: "Logistic training: x=[-1,-1,1,1,0,2]; actual=[0,1,0,1,0,1]; train=4; rate=1; steps=10; threshold=1/2",
     modelInstruction: "Train a step or ten, inspect the learned sigmoid, and compare training and held-out loss.",
+    hint: "Identical features with conflicting labels cannot be separated by a one-feature deterministic boundary; track training and held-out rows separately.",
   ),
   CurriculumExample(
     id: "college-ml-ranking-mixed",
@@ -1835,6 +1853,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "ROC precision recall ranking average precision AUC threshold machine learning",
     modelInput: "ROC PR: scores=[9/10,4/5,3/5,1/2,2/5,1/10]; actual=[1,0,1,0,1,0]; at=3",
     modelInstruction: "Sweep grouped thresholds, compare exact ROC AUC and AP, and inspect the selected point.",
+    hint: "Sort distinct scores from high to low and add tied rows together; derive ROC points and average precision from each group.",
   ),
   CurriculumExample(
     id: "college-ml-ranking-tie",
@@ -1846,6 +1865,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "ROC precision recall ranking average precision AUC threshold machine learning",
     modelInput: "ROC PR: scores=[9/10,1/2,1/2,1/10]; actual=[1,1,0,0]; at=2",
     modelInstruction: "Sweep grouped thresholds, compare exact ROC AUC and AP, and inspect the selected point.",
+    hint: "For ROC AUC, a tied positive-negative pair contributes half a correctly ordered pair.",
   ),
   CurriculumExample(
     id: "college-ml-ranking-allTie",
@@ -1857,6 +1877,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "ROC precision recall ranking average precision AUC threshold machine learning",
     modelInput: "ROC PR: scores=[1,1,1,1]; actual=[1,0,0,0]; at=1",
     modelInstruction: "Sweep grouped thresholds, compare exact ROC AUC and AP, and inspect the selected point.",
+    hint: "Treat every observation as one tied score group; compare its ROC ranking with the positive prevalence used by AP.",
   ),
   CurriculumExample(
     id: "college-ml-ranking-perfect",
@@ -1868,6 +1889,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "ROC precision recall ranking average precision AUC threshold machine learning",
     modelInput: "ROC PR: scores=[0,1/4,3/4,1]; actual=[0,0,1,1]; at=2",
     modelInstruction: "Sweep grouped thresholds, compare exact ROC AUC and AP, and inspect the selected point.",
+    hint: "Check whether every positive score is above every negative score before calculating pair ranking and recall increments.",
   ),
   CurriculumExample(
     id: "college-ml-ranking-reverse",
@@ -1879,6 +1901,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "ROC precision recall ranking average precision AUC threshold machine learning",
     modelInput: "ROC PR: scores=[0,1/4,3/4,1]; actual=[1,1,0,0]; at=3",
     modelInstruction: "Sweep grouped thresholds, compare exact ROC AUC and AP, and inspect the selected point.",
+    hint: "Count positive-negative pairs in the supplied order; here the positive cases are ranked below the negatives.",
   ),
   CurriculumExample(
     id: "college-ml-ranking-noPositive",
@@ -1890,6 +1913,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "ROC precision recall ranking average precision AUC threshold machine learning",
     modelInput: "ROC PR: scores=[1/10,2/10,3/10]; actual=[0,0,0]; at=0",
     modelInstruction: "Sweep grouped thresholds, compare exact ROC AUC and AP, and inspect the selected point.",
+    hint: "Check the positive-count denominators first; without positives neither ROC AUC nor average precision is defined.",
   ),
   CurriculumExample(
     id: "college-ml-ranking-noNegative",
@@ -1901,6 +1925,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "ROC precision recall ranking average precision AUC threshold machine learning",
     modelInput: "ROC PR: scores=[1/10,9/10,1]; actual=[1,1,1]; at=1",
     modelInstruction: "Sweep grouped thresholds, compare exact ROC AUC and AP, and inspect the selected point.",
+    hint: "ROC AUC needs both classes; the all-positive case still has a defined precision–recall average precision.",
   ),
   CurriculumExample(
     id: "college-ml-classification-mixed",
@@ -1913,6 +1938,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Classification: scores=[9/10,4/5,3/5,1/2,2/5,1/10]; actual=[1,0,1,0,1,0]; threshold=1/2",
     modelInstruction:
         "Change the threshold and inspect exact confusion counts and metrics.",
+    hint: "Apply score ≥ threshold first, then count TP, FP, TN and FN before calculating any metric.",
   ),
   CurriculumExample(
     id: "college-ml-classification-tie",
@@ -1926,6 +1952,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Classification: scores=[1/2,1/2,1/4,3/4]; actual=[1,0,0,1]; threshold=1/2",
     modelInstruction:
         "Change the threshold and inspect exact confusion counts and metrics.",
+    hint: "Scores equal to the threshold are positive; identical scores cannot be split by row order.",
   ),
   CurriculumExample(
     id: "college-ml-classification-none",
@@ -1939,6 +1966,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Classification: scores=[9/10,4/5,3/5,1/2,2/5,1/10]; actual=[1,0,1,0,1,0]; threshold=1",
     modelInstruction:
         "Change the threshold and inspect exact confusion counts and metrics.",
+    hint: "Build the confusion counts at the exact threshold, then check whether the precision denominator is zero.",
   ),
   CurriculumExample(
     id: "college-ml-classification-negative",
@@ -1951,6 +1979,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Classification: scores=[1/10,2/10,3/10]; actual=[0,0,0]; threshold=1/2",
     modelInstruction:
         "Change the threshold and inspect exact confusion counts and metrics.",
+    hint: "With no actual positives, recall has a zero denominator; inspect which other metrics remain defined.",
   ),
   CurriculumExample(
     id: "college-ml-classification-positive",
@@ -1964,6 +1993,7 @@ const _curriculumExamples = <CurriculumExample>[
         "Classification: scores=[1/10,9/10,1]; actual=[1,1,1]; threshold=1",
     modelInstruction:
         "Change the threshold and inspect exact confusion counts and metrics.",
+    hint: "With no actual negatives, specificity and false-positive rate have zero denominators; do not report them as zero.",
   ),
   CurriculumExample(
     id: "college-ml-classification-perfect",
@@ -1977,6 +2007,7 @@ const _curriculumExamples = <CurriculumExample>[
         "Classification: scores=[0,1/4,3/4,1]; actual=[0,0,1,1]; threshold=1/2",
     modelInstruction:
         "Change the threshold and inspect exact confusion counts and metrics.",
+    hint: "Use the inclusive threshold to classify each score, then verify all four confusion counts before summarizing accuracy.",
   ),
   CurriculumExample(
     id: "college-math-gradient-monotone",
