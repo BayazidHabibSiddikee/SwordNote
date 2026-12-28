@@ -1,0 +1,41 @@
+name: Stage 181 source checks
+
+on:
+  push:
+    branches: [integration/181-offline-formula-review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stage181-source-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flutter-source-checks:
+    name: Analyze and test Flutter source (no APK)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+          pub-cache: true
+
+      - name: Prepare local config asset
+        run: cp .env.example .env
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Analyze Dart code
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Run Flutter unit and widget tests
+        run: flutter test
