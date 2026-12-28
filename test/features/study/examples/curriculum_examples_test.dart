@@ -121,6 +121,10 @@ void main() {
       ExampleSubject.physics,
       ExampleSubject.computing,
       ExampleSubject.engineering,
+      ExampleSubject.humanities,
+      ExampleSubject.economics,
+      ExampleSubject.earthSpace,
+      ExampleSubject.measurementData,
     ]) {
       expect(
         entries

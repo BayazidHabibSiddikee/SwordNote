@@ -50,6 +50,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A fair coin is flipped twice. What is the probability of two heads?",
     worked: "Each head has probability 1/2. The flips are independent, so multiply: (1/2)(1/2) = 1/4.",
     keywords: "probability independent events coin multiplication",
+    hint: "For independent flips, multiply the probability of heads on the first flip by the probability on the second.",
   ),
   CurriculumExample(
     id: "college-buffer-moles",
@@ -148,6 +149,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Arithmetic: 9 − 6",
     modelInstruction:
         "Compare the difference in block counts, not a scale drawing.",
+    hint: "The same-sized units make the two counts directly comparable.",
   ),
   CurriculumExample(
     id: "g1-living",
@@ -167,6 +169,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Why do we see daylight at one place and darkness later?",
     worked: "Earth turns. The side facing the Sun receives daylight; the side facing away experiences night.",
     keywords: "sun earth rotation day night",
+    hint: "Think about how Earth turns relative to the Sun during the day at one location.",
   ),
   CurriculumExample(
     id: "g1-data",
@@ -179,6 +182,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Counts: Apples=3, Bananas=5",
     modelInstruction:
         "Count each picture dot, compare the labels and find the difference.",
+    hint: "Compare the two category counts; the larger count represents more choices.",
   ),
   CurriculumExample(
     id: "g2-place",
@@ -244,6 +248,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A lesson starts at 9:00 and ends at 9:30. How long is it?",
     worked: "From 9:00 to 9:30 is 30 minutes, or half an hour.",
     keywords: "clock elapsed time hours minutes",
+    hint: "Count the minutes from the start time to the end time on the same hour.",
   ),
   CurriculumExample(
     id: "g2-length",
@@ -255,6 +260,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "convert length metres centimeters centimetres",
     modelInput: "Convert: 2 m to cm",
     modelInstruction: "The converter has this exact value and units.",
+    hint: "Use 1 metre = 100 centimetres and multiply by the number of metres.",
   ),
   CurriculumExample(
     id: "g2-material",
@@ -355,6 +361,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "capacity volume litre millilitre conversion",
     modelInput: "Convert: 3 L to mL",
     modelInstruction: "The converter uses the stated quantity.",
+    hint: "Use 1 litre = 1000 millilitres and scale by the number of litres.",
   ),
   CurriculumExample(
     id: "g3-cycle",
@@ -364,6 +371,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Water vapour in cool air forms tiny water droplets. What is the process?",
     worked: "Condensation changes water vapour into liquid droplets. The water is still the same substance.",
     keywords: "water cycle condensation clouds vapour vapor",
+    hint: "Cooling water vapour changes from gas into tiny liquid droplets.",
   ),
   CurriculumExample(
     id: "g3-magnet",
@@ -393,6 +401,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A note states that a town opened a library in 2005. What evidence would help check that statement?",
     worked: "A dated opening notice, council record or reliable contemporaneous report would help verify the year.",
     keywords: "history evidence reading primary source",
+    hint: "Look for a dated record close to the event, such as an official opening notice, archive or reliable local report.",
   ),
   CurriculumExample(
     id: "g4-factors",
@@ -460,6 +469,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "mass kilogram grams conversion",
     modelInput: "Convert: 1.5 kg to g",
     modelInstruction: "The converter uses the stated value.",
+    hint: "Use 1 kilogram = 1000 grams and multiply by the kilogram amount.",
   ),
   CurriculumExample(
     id: "g4-circuit",
@@ -501,6 +511,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "tally bar graph sum frequency chart",
     modelInput: "Counts: Swimmers=12, Runners=8, Cyclists=5",
     modelInstruction: "Read all three labeled counts and add the responses.",
+    hint: "Add the counts from all three categories to get the total votes.",
   ),
   CurriculumExample(
     id: "g5-fractions",
@@ -555,6 +566,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "time minute seconds unit convert",
     modelInput: "Convert: 2.5 min to s",
     modelInstruction: "Use the exact conversion request.",
+    hint: "Convert minutes to seconds by multiplying by 60.",
   ),
   CurriculumExample(
     id: "g5-average",
@@ -567,6 +579,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Arithmetic: 20 ÷ 4",
     modelInstruction:
         "After adding the four readings to get 20, divide by four.",
+    hint: "Add all four readings, then divide by the number of readings.",
   ),
   CurriculumExample(
     id: "g5-mixture",
@@ -597,6 +610,7 @@ const _curriculumExamples = <CurriculumExample>[
         "Why do the northern and southern hemispheres have opposite seasons?",
     worked: "Earth's tilted axis changes sunlight angle and day length as Earth orbits the Sun. Opposite hemispheres receive different seasonal sunlight.",
     keywords: "seasons earth axial tilt sun orbit",
+    hint: "Compare daylight length and Sun angle caused by Earth’s axial tilt in each hemisphere.",
   ),
   CurriculumExample(
     id: "g5-reading",
@@ -606,6 +620,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A paragraph explains how a garden saves water by collecting rain. What is its main idea?",
     worked: "Collecting rainwater helps the garden conserve water. Details about the bucket or plants support that idea.",
     keywords: "reading main idea summary evidence",
+    hint: "State the paragraph’s central point about the garden; treat rain collection as a supporting detail.",
   ),
   CurriculumExample(
     id: "g6-ratio",
@@ -718,6 +733,7 @@ const _curriculumExamples = <CurriculumExample>[
     worked:
         "4 × 2 = 8 km, using the given scale and a straight-line map distance.",
     keywords: "geography map scale ratio",
+    hint: "Multiply the map distance by the real distance represented by each centimetre.",
   ),
   CurriculumExample(
     id: "g7-proportion",
@@ -783,6 +799,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "speed unit convert km/h m/s",
     modelInput: "Convert: 36 km/h to m/s",
     modelInstruction: "The converter uses these exact units and value.",
+    hint: "Convert kilometres to metres and hours to seconds; equivalently, divide km/h by 3.6.",
   ),
   CurriculumExample(
     id: "g7-photosynth",
@@ -816,6 +833,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "What distinguishes Earth's rotation from its orbit?",
     worked: "Rotation is turning on its own axis, roughly once per day; its orbit is travel around the Sun, roughly once per year.",
     keywords: "earth space orbit rotation solar system",
+    hint: "Rotation is Earth spinning about its axis; an orbit is its path around another body.",
   ),
   CurriculumExample(
     id: "g7-economics",
@@ -825,6 +843,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A student has time to attend either a music club or a science club, but not both. What is an opportunity cost of choosing science?",
     worked: "The best alternative forgone is attending the music club, if that was the next best choice.",
     keywords: "opportunity cost economics choice tradeoff",
+    hint: "Name the best alternative the student gives up by choosing the science club.",
   ),
   CurriculumExample(
     id: "g8-linear",
@@ -919,6 +938,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "scatter plot data trend correlation",
     modelInput: "Data: (1,2), (2,4), (3,5)",
     modelInstruction: "These are invented teaching data, not actual observations. Explore the plot.",
+    hint: "Check whether larger values of one quantity generally pair with larger values of the other; this pattern alone does not establish cause.",
   ),
   CurriculumExample(
     id: "g8-wave",
@@ -1038,6 +1058,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Data: (1,2), (2,4), (3,6)",
     modelInstruction:
         "These invented data can be analyzed and diagnosed directly.",
+    hint: "Add the three Y values and divide by three; for the slope, compare the change in Y with the change in time.",
   ),
   CurriculumExample(
     id: "g9-computing",
@@ -1057,6 +1078,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A pack of 6 notebooks costs 18 coins. What is the unit price?",
     worked: "Divide total cost by quantity: 18/6 = 3 coins per notebook.",
     keywords: "unit price rate division economics",
+    hint: "Divide the total price by the number of notebooks to get a price for one.",
   ),
   CurriculumExample(
     id: "g10-power",
@@ -1159,6 +1181,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Why can increasing greenhouse-gas concentrations change Earth's energy balance?",
     worked: "These gases interact with outgoing infrared radiation. Changing their abundance changes energy transfer between the surface, atmosphere and space.",
     keywords: "climate greenhouse radiation energy balance",
+    hint: "Consider how greenhouse gases interact with outgoing infrared energy and alter the balance between energy entering and leaving.",
   ),
   CurriculumExample(
     id: "g10-measure",
@@ -1170,6 +1193,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "energy kilowatt hour joule conversion",
     modelInput: "Convert: 2 kWh to J",
     modelInstruction: "Use the exact conversion request.",
+    hint: "Use 1 kWh = 3.6 × 10⁶ J, then multiply by the given number of kilowatt-hours.",
   ),
   CurriculumExample(
     id: "g10-argument",
@@ -1179,6 +1203,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A writer claims that a town became larger after a railway opened. What evidence would make the claim stronger?",
     worked: "Comparable population records before and after the opening support the population-change claim. Other factors are needed to assess causation.",
     keywords: "argument evidence historical claim causation",
+    hint: "Compare reliable population records from before and after the railway, and consider other changes that could explain growth.",
   ),
   CurriculumExample(
     id: "g11-spring",
@@ -1271,6 +1296,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "measurement standard uncertainty propagation add",
     modelInput: "Uncertainty: op=add, a=1 ± 0.02 m, b=20 ± 1 cm, rho=0",
     modelInstruction: "The worksheet uses exact example inputs.",
+    hint: "Convert both lengths and their standard uncertainties to metres, add the values, then combine independent uncertainties in quadrature.",
   ),
   CurriculumExample(
     id: "g11-computing",
@@ -1293,6 +1319,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "percent growth initial baseline economics",
     modelInput: "Percentage change: 80 to 100",
     modelInstruction: "Use 80 as the initial value, not 100.",
+    hint: "Compare the increase with the starting value, then express that fraction as a percentage.",
   ),
   CurriculumExample(
     id: "g12-rc",
@@ -1391,6 +1418,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Data: (1,2), (2,4), (3,3)",
     modelInstruction:
         "Open statistics and residuals for this fictional dataset.",
+    hint: "Use residual = observed value − predicted value, preserving the sign.",
   ),
   CurriculumExample(
     id: "g12-circuits",
@@ -3585,6 +3613,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Data: (1,2),(2,4),(3,3)",
     modelInstruction:
         "The fictional data yield these residuals in diagnostics.",
+    hint: "Square each residual, average those squared values using n, then take the square root.",
   ),
   CurriculumExample(
     id: "college-unc",
@@ -3596,6 +3625,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "uncertainty propagation covariance correlated subtraction",
     modelInput: "Uncertainty: op=subtract, a=8 ± 0.1 m, b=5 ± 0.1 m, rho=1",
     modelInstruction: "Explore the explicitly supplied correlation; the nominal difference is 3 m.",
+    hint: "For a difference, include the covariance term; perfect positive correlation with equal uncertainties cancels the shared variation.",
   ),
   CurriculumExample(
     id: "college-engineering",
