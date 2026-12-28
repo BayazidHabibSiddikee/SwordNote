@@ -32,9 +32,16 @@ fixtures.
 
 The Linux integration test exercises repeated real inference, a blank image,
 and the recognition button through image and editable-text review. PDFium
-widget tests separately exercise actual raster PDF crops and review behavior,
-including unsupported model text. These tests do not establish performance,
-memory use, accuracy or behavior on Android devices.
+tests also exercise an actual raster-only PDF crop through real local OCR and
+into editable review. In one Linux run, PDFium preserved a clearly printed
+`x² = 4` crop, but the model returned `x² = A`. The integration test therefore
+checks that raw OCR and the original crop remain visible and that the draft is
+editable before solving; it does not claim exact transcription on PDFium
+renders. Source-image fixtures still check exact outputs for their pinned
+images. The final integration test adjustment after observing the PDFium
+misread has not been rerun, following the request to avoid more runs on a
+low-memory machine. These results do not establish performance, memory use,
+general scan accuracy or behavior on Android devices.
 
 No Android APK was built for this change. When a physical Android device is
 available, run the integration test on that device after resolving the

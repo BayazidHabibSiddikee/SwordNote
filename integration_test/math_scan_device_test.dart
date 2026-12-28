@@ -420,6 +420,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(TextVisualizationScreen), findsOneWidget);
     expect(find.byKey(const ValueKey('pdf-question-crop')), findsOneWidget);
+    // PDFium rasterization changed a clearly printed 4 to A in an earlier
+    // Linux run. This end-to-end gate checks that the unverified suggestion
+    // and original crop reach editable review; fixture-level OCR checks remain
+    // responsible for asserting exact transcription on their source images.
     final raw = tester
         .widget<SelectableText>(find.byKey(const ValueKey('pdf-ocr-raw')))
         .data;
