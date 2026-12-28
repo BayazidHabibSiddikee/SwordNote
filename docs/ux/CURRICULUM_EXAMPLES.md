@@ -46,8 +46,11 @@ Unmatched text explicitly returns no results; it
 is not a general semantic solver, translation system or OCR model. Each
 example has a private, temporary attempt field so a student can work before
 revealing and comparing with the worked solution. The app does not grade
-free-text attempts. An available linked model has an explicit request and any
-student-entered values/steps needed for the matching exercise. Choosing Load
+free-text attempts. **Practice questions** shuffles the current results into a
+round of up to five; after revealing each solution, the student marks it as
+recalled or needing another look. This self-rating is not saved as a score.
+An available linked model has an explicit request and any student-entered
+values/steps needed for the matching exercise. Choosing Load
 model input shows the existing replacement confirmation when the composer
 already holds text. A worked-only question cannot silently launch an unrelated
 model.

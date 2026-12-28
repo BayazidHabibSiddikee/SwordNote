@@ -1,6 +1,9 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import 'curriculum_examples.dart';
+import 'curriculum_practice_screen.dart';
 
 class CurriculumExamplesScreen extends StatefulWidget {
   const CurriculumExamplesScreen({super.key, this.initialQuery = ''});
@@ -70,6 +73,17 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
     if (mounted && selected != null) Navigator.of(context).pop(selected);
   }
 
+  void _practice(List<CurriculumExampleMatch> matches) {
+    final questions = matches.map((match) => match.example).toList()
+      ..shuffle(Random());
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            CurriculumPracticeScreen(questions: questions.take(5).toList()),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final matches = CurriculumExamples.search(
@@ -78,6 +92,7 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
       subject: _subject,
       modelOnly: _modelOnly,
     );
+    final practiceCount = min(matches.length, 5);
     return Scaffold(
       appBar: AppBar(title: const Text('Textbook-style examples')),
       body: SafeArea(
@@ -176,6 +191,20 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                           key: const ValueKey('example-count'),
                         ),
                       ),
+                      if (matches.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        FilledButton.icon(
+                          key: const ValueKey('start-example-practice'),
+                          onPressed: () => _practice(matches),
+                          icon: const Icon(Icons.quiz_outlined),
+                          label: Text(
+                            'Practice $practiceCount ${practiceCount == 1 ? 'question' : 'questions'}',
+                          ),
+                        ),
+                        const Text(
+                          'Questions follow your current filters. Compare your answer with each worked solution.',
+                        ),
+                      ],
                       if (_query.text.trim().isNotEmpty && matches.isNotEmpty)
                         Semantics(
                           liveRegion: true,
@@ -312,8 +341,7 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                   decoration: const InputDecoration(
                     labelText: 'Your attempt',
                     hintText: 'Write your answer or show your steps',
-                    helperText:
-                        'Try it first, then compare your work with the solution.',
+                    helperText: 'Try it first, then compare your work with the solution.',
                     border: OutlineInputBorder(),
                     alignLabelWithHint: true,
                   ),

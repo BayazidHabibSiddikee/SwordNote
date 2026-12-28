@@ -1,0 +1,156 @@
+import 'package:flutter/material.dart';
+
+import 'curriculum_examples.dart';
+
+/// A short offline practice round with student-controlled self-rating.
+class CurriculumPracticeScreen extends StatefulWidget {
+  const CurriculumPracticeScreen({super.key, required this.questions});
+  final List<CurriculumExample> questions;
+
+  @override
+  State<CurriculumPracticeScreen> createState() =>
+      _CurriculumPracticeScreenState();
+}
+
+class _CurriculumPracticeScreenState extends State<CurriculumPracticeScreen> {
+  final _attempt = TextEditingController();
+  int _index = 0, _recalled = 0, _needReview = 0;
+  bool _revealed = false;
+
+  @override
+  void dispose() {
+    _attempt.dispose();
+    super.dispose();
+  }
+
+  void _rate({required bool recalled}) {
+    setState(() {
+      if (recalled) {
+        _recalled++;
+      } else {
+        _needReview++;
+      }
+      _index++;
+      _revealed = false;
+      _attempt.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.questions.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Practice questions')),
+        body: const Center(child: Text('No questions match these filters.')),
+      );
+    }
+    final complete = _index >= widget.questions.length;
+    final question =
+        widget.questions[_index.clamp(0, widget.questions.length - 1)];
+    return Scaffold(
+      appBar: AppBar(title: const Text('Practice questions')),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: complete
+                  ? [
+                      Text(
+                        'Practice complete',
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                      const SizedBox(height: 12),
+                      Text('Recalled: $_recalled'),
+                      Text('Need another look: $_needReview'),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'This is your self-rating, not an automatic score. Your answers are not saved.',
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: const Text('Back to examples'),
+                      ),
+                    ]
+                  : [
+                      Text(
+                        'Question ${_index + 1} of ${widget.questions.length}',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      LinearProgressIndicator(
+                        value: _index / widget.questions.length,
+                        semanticsLabel: 'Practice round progress',
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        '${question.level.label} · ${question.subject.label}',
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        question.title,
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(question.problem),
+                      const SizedBox(height: 12),
+                      TextField(
+                        key: const ValueKey('practice-attempt'),
+                        controller: _attempt,
+                        minLines: 2,
+                        maxLines: 5,
+                        maxLength: 1200,
+                        decoration: const InputDecoration(
+                          labelText: 'Your attempt',
+                          hintText: 'Write your answer or show your steps',
+                          border: OutlineInputBorder(),
+                          alignLabelWithHint: true,
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        key: const ValueKey('reveal-practice-solution'),
+                        onPressed: () => setState(() => _revealed = !_revealed),
+                        icon: Icon(
+                          _revealed ? Icons.visibility_off : Icons.visibility,
+                        ),
+                        label: Text(
+                          _revealed ? 'Hide solution' : 'Show worked solution',
+                        ),
+                      ),
+                      if (_revealed) ...[
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Text(question.worked),
+                          ),
+                        ),
+                        const Text('How did your answer compare?'),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            OutlinedButton(
+                              key: const ValueKey('rate-practice-again'),
+                              onPressed: () => _rate(recalled: false),
+                              child: const Text('Need another look'),
+                            ),
+                            FilledButton.tonal(
+                              key: const ValueKey('rate-practice-recalled'),
+                              onPressed: () => _rate(recalled: true),
+                              child: const Text('I recalled it'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

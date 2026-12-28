@@ -46,9 +46,16 @@ void main() {
       'college-circuit-power-balance': (6.0, 3.0, 6.0, DcTopology.parallel),
     };
     for (final entry in cases.entries) {
-      final question = CurriculumExamples.entries.singleWhere((e) => e.id == entry.key);
+      final question = CurriculumExamples.entries.singleWhere(
+        (e) => e.id == entry.key,
+      );
       final circuit = DcCircuitStudy.parse(question.modelInput!);
-      expect((circuit.voltage, circuit.r1, circuit.r2, circuit.topology), entry.value);
+      expect((
+        circuit.voltage,
+        circuit.r1,
+        circuit.r2,
+        circuit.topology,
+      ), entry.value);
       expect(CurriculumExamples.find(question.problem).first.id, entry.key);
     }
   });
@@ -57,38 +64,41 @@ void main() {
       (e) => e.id == 'g12-ph',
     );
     expect(question.hasModel, isTrue);
-    expect(
-      PhStudy.parse(question.modelInput!).at(1).ph,
-      closeTo(2, 1e-10),
-    );
+    expect(PhStudy.parse(question.modelInput!).at(1).ph, closeTo(2, 1e-10));
     expect(CurriculumExamples.find(question.problem).first.id, 'g12-ph');
   });
-  test('school and college chemistry examples teach the stated assumptions', () {
-    final empirical = CurriculumExamples.entries.singleWhere(
-      (e) => e.id == 'g10-empirical-formula',
-    );
-    expect(empirical.level, ExampleLevel.grade10);
-    expect(empirical.subject, ExampleSubject.chemistry);
-    expect(empirical.hasModel, isFalse);
-    expect(empirical.worked, contains('CH₂O'));
-    final collegeIds = {
-      'college-chem-buffer-ph',
-      'college-chem-equilibrium-kc',
-      'college-chem-cell-potential',
-      'college-chem-gibbs-energy',
-    };
-    final college = CurriculumExamples.entries
-        .where((e) => collegeIds.contains(e.id))
-        .toList();
-    expect(college, hasLength(collegeIds.length));
-    expect(college.every((e) => e.level == ExampleLevel.college), isTrue);
-    expect(college.every((e) => e.subject == ExampleSubject.chemistry), isTrue);
-    expect(college.every((e) => !e.hasModel), isTrue);
-    expect(college.map((e) => e.worked).join('\n'), contains('4.46'));
-    expect(college.map((e) => e.worked).join('\n'), contains('0.0667 mol/L'));
-    expect(college.map((e) => e.worked).join('\n'), contains('+1.10 V'));
-    expect(college.map((e) => e.worked).join('\n'), contains('−33.0 kJ/mol'));
-  });
+  test(
+    'school and college chemistry examples teach the stated assumptions',
+    () {
+      final empirical = CurriculumExamples.entries.singleWhere(
+        (e) => e.id == 'g10-empirical-formula',
+      );
+      expect(empirical.level, ExampleLevel.grade10);
+      expect(empirical.subject, ExampleSubject.chemistry);
+      expect(empirical.hasModel, isFalse);
+      expect(empirical.worked, contains('CH₂O'));
+      final collegeIds = {
+        'college-chem-buffer-ph',
+        'college-chem-equilibrium-kc',
+        'college-chem-cell-potential',
+        'college-chem-gibbs-energy',
+      };
+      final college = CurriculumExamples.entries
+          .where((e) => collegeIds.contains(e.id))
+          .toList();
+      expect(college, hasLength(collegeIds.length));
+      expect(college.every((e) => e.level == ExampleLevel.college), isTrue);
+      expect(
+        college.every((e) => e.subject == ExampleSubject.chemistry),
+        isTrue,
+      );
+      expect(college.every((e) => !e.hasModel), isTrue);
+      expect(college.map((e) => e.worked).join('\n'), contains('4.46'));
+      expect(college.map((e) => e.worked).join('\n'), contains('0.0667 mol/L'));
+      expect(college.map((e) => e.worked).join('\n'), contains('+1.10 V'));
+      expect(college.map((e) => e.worked).join('\n'), contains('−33.0 kJ/mol'));
+    },
+  );
   test('related example retrieval handles exact equation and known arithmetic, topic words, level/subject, unmatched text', () {
     expect(CurriculumExamples.find('F = mg').first.id, 'g9-weight');
     expect(CurriculumExamples.find('8+4').first.id, 'g1-add');
@@ -307,6 +317,43 @@ void main() {
     },
   );
   testWidgets(
+    'short practice round follows filters and uses honest self-rating',
+    (t) async {
+      t.view.physicalSize = const Size(360, 760);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      await t.pumpWidget(const MaterialApp(home: CurriculumExamplesScreen()));
+      await t.pumpAndSettle();
+      Finder key(String s) => find.byKey(ValueKey(s));
+      Future<void> tap(Finder f) async {
+        await reveal(t, f);
+        await t.tap(f);
+        await t.pumpAndSettle();
+      }
+
+      await tap(key('example-level'));
+      await t.tap(find.text('Grade 1').last);
+      await t.pumpAndSettle();
+      await tap(key('start-example-practice'));
+      expect(find.text('Question 1 of 5'), findsOneWidget);
+      await t.enterText(key('practice-attempt'), 'My steps and answer');
+      await tap(key('reveal-practice-solution'));
+      expect(find.text('How did your answer compare?'), findsOneWidget);
+      await tap(key('rate-practice-again'));
+      expect(find.text('Question 2 of 5'), findsOneWidget);
+      for (var question = 2; question <= 5; question++) {
+        await tap(key('reveal-practice-solution'));
+        await tap(key('rate-practice-recalled'));
+      }
+      expect(find.text('Practice complete'), findsOneWidget);
+      expect(find.text('Recalled: 4'), findsOneWidget);
+      expect(find.text('Need another look: 1'), findsOneWidget);
+      expect(find.textContaining('not an automatic score'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
+  testWidgets(
     'unfamiliar written question suggests related example, explicit draft replacement then opens real model',
     (t) async {
       t.view.physicalSize = const Size(360, 760);
@@ -430,6 +477,10 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('start-example-practice')),
+        findsNothing,
+      );
       final clear = find.text('Clear filters');
       await reveal(t, clear);
       await t.tap(clear);
