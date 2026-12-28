@@ -3382,6 +3382,17 @@ const _curriculumExamples = <CurriculumExample>[
     modelInstruction: "Inspect the half-life and analytical curve.",
   ),
   CurriculumExample(
+    id: "college-limiting-reactant",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.chemistry,
+    title: "Find a limiting reactant",
+    problem: "For 2H₂ + O₂ → 2H₂O, 5 mol H₂ react with 2 mol O₂. Which reactant limits the reaction, and how many moles of water can form?",
+    worked: "Two moles of O₂ require 4 mol H₂. Since 5 mol H₂ are available, O₂ is limiting and 1 mol H₂ remains. The 2:1 ratio of H₂O to O₂ gives 4 mol H₂O theoretically, assuming complete conversion and no competing reaction.",
+    keywords: "limiting reactant stoichiometry theoretical yield mole ratio hydrogen oxygen water",
+    modelInput: "2H2 + O2 -> 2H2O",
+    modelInstruction: "Open the atom-balance model, choose Explore mole ratios, then enter H₂ = 5 mol and O₂ = 2 mol.",
+  ),
+  CurriculumExample(
     id: "college-solute",
     level: ExampleLevel.college,
     subject: ExampleSubject.chemistry,

@@ -12,7 +12,7 @@ import '../../science_lab/chemical_composition_screen_test.dart' show reveal;
 void main() {
   test('every school grade and college has original examples, stable IDs and honest model flags', () {
     final entries = CurriculumExamples.entries;
-    expect(entries.length, 317);
+    expect(entries.length, 318);
     expect(entries.map((e) => e.id).toSet().length, entries.length);
     expect(entries.map((e) => e.level).toSet(), ExampleLevel.values.toSet());
     expect(
@@ -25,7 +25,7 @@ void main() {
         greaterThanOrEqualTo(10),
       );
     }
-    expect(entries.where((e) => e.hasModel).length, 266);
+    expect(entries.where((e) => e.hasModel).length, 267);
     for (final e in entries) {
       expect(e.problem.trim(), isNotEmpty);
       expect(e.worked.trim(), isNotEmpty);
@@ -336,6 +336,54 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'college limiting-reactant example opens the exact mole-ratio practice',
+    (t) async {
+      t.view.physicalSize = const Size(390, 844);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      const prompt =
+          'For 2H₂ + O₂ → 2H₂O, 5 mol H₂ react with 2 mol O₂. Which reactant limits the reaction, and how many moles of water can form?';
+      await t.pumpWidget(
+        const MaterialApp(home: TextVisualizationScreen(initialText: prompt)),
+      );
+      await t.pumpAndSettle();
+      Finder key(String name) => find.byKey(ValueKey(name));
+      Future<void> tap(Finder finder) async {
+        await reveal(t, finder);
+        await t.tap(finder);
+        await t.pumpAndSettle();
+      }
+
+      await tap(key('open-curriculum-examples'));
+      await tap(key('example-college-limiting-reactant'));
+      expect(
+        t.widget<TextField>(key('example-attempt')).controller!.text,
+        isEmpty,
+      );
+      await tap(key('load-example-model'));
+      await t.tap(find.text('Use example'));
+      await t.pumpAndSettle();
+      expect(
+        t.widget<TextField>(key('visualization-input')).controller!.text,
+        '2H2 + O2 -> 2H2O',
+      );
+      await tap(key('visualize-submit'));
+      await tap(find.text('Explore mole ratios'));
+      await t.enterText(key('reactant-H2'), '5');
+      await t.enterText(key('reactant-O2'), '2');
+      t.testTextInput.hide();
+      await t.pumpAndSettle();
+      expect(find.text('Limiting: O2'), findsOneWidget);
+      expect(find.text('H2: 1 mol remaining'), findsOneWidget);
+      await t.ensureVisible(key('product-H2O'));
+      await t.pumpAndSettle();
+      expect(t.widget<Text>(key('product-H2O')).data, '4 mol');
+      expect(t.takeException(), isNull);
+    },
+  );
   testWidgets(
     'empty and filters remain accessible at larger text on narrow screen',
     (t) async {
@@ -360,7 +408,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('317 examples · 266 with model links'), findsOneWidget);
+      expect(find.text('318 examples · 267 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
