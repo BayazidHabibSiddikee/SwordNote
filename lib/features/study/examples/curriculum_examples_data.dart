@@ -4017,6 +4017,9 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "What volume of 0.100 mol/L NaOH reaches the equivalence point for 25.0 mL of 0.100 mol/L HCl? Treat both as strong, monoprotic electrolytes.",
     worked: "At equivalence, n(HCl)=n(NaOH). The acid contains (0.0250 L)(0.100 mol/L)=2.50×10⁻³ mol, so V(NaOH)=n/c=(2.50×10⁻³ mol)/(0.100 mol/L)=0.0250 L=25.0 mL. For this strong acid–strong base pair, the ideal equivalence solution is near pH 7 at 25 °C.",
     keywords: "chemistry acid base titration equivalence point strong acid strong base concentration volume stoichiometry",
+    modelInput: "Titration: acidVolume=25 mL, acidC=0.1 mol/L, baseC=0.1 mol/L",
+    modelInstruction: "Adjust the sample and solution concentrations to see the NaOH volume needed at equivalence.",
+    modelKind: ExampleModelKind.titration,
     hint: "At equivalence, use the balanced reaction’s mole ratio between titrant and analyte, then relate moles to volume.",
   ),
   CurriculumExample(

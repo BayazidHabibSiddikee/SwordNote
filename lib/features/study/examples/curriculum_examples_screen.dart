@@ -20,6 +20,8 @@ import '../../chemistry/moles_study.dart';
 import '../../chemistry/moles_study_screen.dart';
 import '../../chemistry/particle_count_study.dart';
 import '../../chemistry/particle_count_study_screen.dart';
+import '../../chemistry/titration_study.dart';
+import '../../chemistry/titration_study_screen.dart';
 
 class CurriculumExamplesScreen extends StatefulWidget {
   const CurriculumExamplesScreen({super.key, this.initialQuery = ''});
@@ -507,6 +509,8 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                         'Explore particle counts',
                       ExampleModelKind.punnettSquare =>
                         'Explore the inheritance cross',
+                      ExampleModelKind.titration =>
+                        'Explore the titration equivalence point',
                       ExampleModelKind.visualizationInput =>
                         'Explore a supported model',
                     },
@@ -591,6 +595,15 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                                 initial: PunnettSquareStudy.parse(
                                   e.modelInput!,
                                 ),
+                              ),
+                            ),
+                          );
+                          break;
+                        case ExampleModelKind.titration:
+                          Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => TitrationStudyScreen(
+                                initial: TitrationStudy.parse(e.modelInput!),
                               ),
                             ),
                           );

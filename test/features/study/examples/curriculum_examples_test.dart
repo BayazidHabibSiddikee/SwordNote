@@ -14,6 +14,7 @@ import 'package:swordnote/features/study/examples/curriculum_practice_progress.d
 import 'package:swordnote/features/study/examples/curriculum_practice_screen.dart';
 import 'package:swordnote/features/biology/mark_recapture_study.dart';
 import 'package:swordnote/features/biology/punnett_square_study.dart';
+import 'package:swordnote/features/chemistry/titration_study.dart';
 import 'package:swordnote/features/chemistry/limiting_reactant_study.dart';
 import 'package:swordnote/features/chemistry/limiting_reactant_study_screen.dart';
 import 'package:swordnote/features/chemistry/moles_study.dart';
@@ -80,6 +81,12 @@ void main() {
     expect(study.count('aa'), 2);
     expect(study.dominantTraitFraction, .5);
     expect(study.recessiveTraitFraction, .5);
+  });
+
+  test('titration model calculates the 1:1 equivalence volume', () {
+    final study = TitrationStudy.parse(TitrationStudy.example);
+    expect(study.acidMoles, closeTo(.0025, 1e-12));
+    expect(study.baseVolumeAtEquivalenceMl, closeTo(25, 1e-12));
   });
 
   test(
@@ -185,7 +192,7 @@ void main() {
         reason: '${subject.label} undergraduate examples should include a hint',
       );
     }
-    expect(entries.where((e) => e.hasModel).length, 277);
+    expect(entries.where((e) => e.hasModel).length, 278);
     expect(
       entries.where((e) => e.subject == ExampleSubject.chemistry),
       hasLength(49),
@@ -277,6 +284,14 @@ void main() {
     expect(
       PunnettSquareStudy.parse(secondPunnett.modelInput!).count('Aa'),
       2,
+    );
+    final titration = entries.singleWhere(
+      (example) => example.id == 'college-chem-titration',
+    );
+    expect(titration.modelKind, ExampleModelKind.titration);
+    expect(
+      TitrationStudy.parse(titration.modelInput!).baseVolumeAtEquivalenceMl,
+      closeTo(25, 1e-12),
     );
     expect(
       entries.where((e) => e.subject == ExampleSubject.physics),
@@ -937,6 +952,23 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('undergraduate titration example opens equivalence calculator', (t) async {
+    await t.pumpWidget(
+      const MaterialApp(home: CurriculumExamplesScreen(initialQuery: 'plan a strong-acid titration')),
+    );
+    await t.pumpAndSettle();
+    final example = find.byKey(const ValueKey('example-college-chem-titration'));
+    await reveal(t, example);
+    await t.tap(example);
+    await t.pumpAndSettle();
+    final openModel = find.byKey(const ValueKey('load-example-model'));
+    await reveal(t, openModel);
+    await t.tap(openModel);
+    await t.pumpAndSettle();
+    expect(find.textContaining('25.00 mL'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('practice hint appears before the worked answer', (t) async {
     final example = CurriculumExamples.entries.singleWhere(
       (item) => item.id == 'college-biology-hardy-weinberg',
@@ -1283,7 +1315,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('389 examples · 277 with model links'), findsOneWidget);
+      expect(find.text('389 examples · 278 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
