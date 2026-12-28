@@ -1,6 +1,64 @@
 part of 'curriculum_examples.dart';
 
 const _curriculumExamples = <CurriculumExample>[
+
+  CurriculumExample(
+    id: "g6-fraction-share",
+    level: ExampleLevel.grade6,
+    subject: ExampleSubject.mathematics,
+    title: "Sharing a fraction",
+    problem: "Three friends share 2 pizzas equally. How much pizza does each friend receive?",
+    worked: "Divide 2 by 3. Each friend receives 2/3 of a pizza.",
+    keywords: "fractions division sharing equal parts",
+  ),
+  CurriculumExample(
+    id: "g8-density-comparison",
+    level: ExampleLevel.grade8,
+    subject: ExampleSubject.physics,
+    title: "Density from mass and volume",
+    problem: "A sample has mass 120 g and volume 40 cm³. Find its density.",
+    worked: "Density is mass divided by volume. 120 ÷ 40 = 3 g/cm³.",
+    keywords: "density mass volume units",
+  ),
+  CurriculumExample(
+    id: "g10-chem-conservation",
+    level: ExampleLevel.grade10,
+    subject: ExampleSubject.chemistry,
+    title: "Count atoms in a reaction",
+    problem: "In 2H₂ + O₂ → 2H₂O, how many hydrogen and oxygen atoms appear on each side?",
+    worked: "The reactants have 4 hydrogen atoms and 2 oxygen atoms. The products also have 4 hydrogen atoms and 2 oxygen atoms.",
+    keywords: "balanced reaction conservation hydrogen oxygen atoms",
+  ),
+  CurriculumExample(
+    id: "g12-probability-independent",
+    level: ExampleLevel.grade12,
+    subject: ExampleSubject.measurementData,
+    title: "Independent events",
+    problem: "A fair coin is flipped twice. What is the probability of two heads?",
+    worked: "Each head has probability 1/2. The flips are independent, so multiply: (1/2)(1/2) = 1/4.",
+    keywords: "probability independent events coin multiplication",
+  ),
+  CurriculumExample(
+    id: "college-buffer-moles",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.chemistry,
+    title: "Moles from molar mass",
+    problem: "How many moles are in 36 g of water using 18 g/mol as an approximate molar mass?",
+    worked: "Amount in moles equals mass divided by molar mass. 36 ÷ 18 = 2 mol, using the stated rounded molar mass.",
+    keywords: "moles molar mass water grams chemistry",
+  ),
+  CurriculumExample(
+    id: "college-derivative-tangent",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.mathematics,
+    title: "Slope of a tangent",
+    problem: "Find the slope of the tangent to y = x² at x = 3.",
+    worked: "The derivative is dy/dx = 2x. At x = 3 the slope is 6.",
+    keywords: "calculus derivative tangent slope quadratic",
+    modelInput: "y=x^2",
+    modelInstruction: "Open the rate explorer and compare the tangent slope at x = 3.",
+  ),
+
   CurriculumExample(
     id: "g1-count",
     level: ExampleLevel.grade1,
