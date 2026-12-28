@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 
 import '../data/pdf_source_importer.dart';
 import '../data/pdf_text_search.dart';
@@ -24,9 +25,13 @@ class PdfStudyReaderScreen extends StatefulWidget {
 
 class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
   late final TextEditingController _jump;
+  final _scroll = ScrollController();
   PdfStudyPage? _page;
   PdfSearchHit? _hit;
   (int, int)? _selectedQuestionLines;
+  bool _markMode = false;
+  Offset? _dragStart, _dragEnd;
+  String? _markIssue;
   int _requested = 1;
   bool _busy = true;
   String? _error;
@@ -40,17 +45,22 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
   @override
   void dispose() {
     _jump.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
   Future<void> _read(int number, {PdfSearchHit? hit}) async {
     if (number < 1 || number > widget.session.pageCount) return;
+    if (_scroll.hasClients) _scroll.jumpTo(0);
     setState(() {
       _busy = true;
       _requested = number;
       _page = null;
       _hit = null;
       _selectedQuestionLines = null;
+      _markMode = false;
+      _dragStart = _dragEnd = null;
+      _markIssue = null;
       _error = null;
       _jump.text = '$number';
     });
@@ -103,17 +113,186 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
   }
 
   void _markQuestionText(TextSelection selection, StudySourceDraft source) {
-    if (!mounted || _page?.source?.digest != source.digest) return;
+    if (!mounted ||
+        _page?.source?.digest != source.digest ||
+        _page?.source?.origin != source.origin) {
+      return;
+    }
     // The PDF text selection indexes the exact extracted string. Expand
     // to complete lines for review rather than guessing question boundaries.
-    if (!selection.isValid || selection.isCollapsed ||
-        selection.start < 0 || selection.end > source.body.length) return;
+    if (!selection.isValid ||
+        selection.isCollapsed ||
+        selection.start < 0 ||
+        selection.end > source.body.length) {
+      return;
+    }
     int lineAt(int offset) =>
         1 + '\n'.allMatches(source.body.substring(0, offset)).length;
     final selected = (lineAt(selection.start), lineAt(selection.end - 1));
     if (_selectedQuestionLines != selected) {
       setState(() => _selectedQuestionLines = selected);
     }
+  }
+
+  bool _canMark(PdfStudyPage? page, StudySourceDraft? source) =>
+      page?.preview != null &&
+      source != null &&
+      (page!.markLayout?.matches(source) ?? false) &&
+      (page.previewSize?.isFinite ?? false) &&
+      !page.previewSize!.isEmpty;
+
+  void _toggleMarkMode() => setState(() {
+    _markMode = !_markMode;
+    _dragStart = _dragEnd = null;
+    _markIssue = null;
+  });
+
+  Future<void> _reviewQuestion(StudySourceDraft source) => openSourceQuestion(
+    context,
+    StudySource(id: 'temporary-pdf-page', noteId: 'temporary', draft: source),
+    initialLine: _selectedQuestionLines?.$1 ?? _hit?.line ?? 1,
+    endLine: _selectedQuestionLines?.$2,
+  );
+
+  Widget _pagePreview(PdfStudyPage page, StudySourceDraft? source) {
+    final layout = page.markLayout;
+    final size = page.previewSize;
+    final image = Image.memory(
+      page.preview!,
+      key: ValueKey('pdf-preview-${page.number}'),
+      fit: BoxFit.contain,
+      semanticLabel: 'PDF physical page ${page.number} rendered preview',
+    );
+    if (!_canMark(page, source)) return image;
+    // _canMark has checked the provenance and the actual rendered image size.
+    final markLayout = layout!;
+    final imageSize = size!;
+    final markSource = source!;
+    final color = Theme.of(context).colorScheme.primary;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              key: const ValueKey('pdf-mark-question'),
+              onPressed: _toggleMarkMode,
+              icon: Icon(_markMode ? Icons.close : Icons.highlight_alt),
+              label: Text(_markMode ? 'Finish marking' : 'Mark question'),
+            ),
+            if (_selectedQuestionLines != null)
+              TextButton(
+                onPressed: () => setState(() {
+                  _selectedQuestionLines = null;
+                  _markIssue = null;
+                }),
+                child: const Text('Clear mark'),
+              ),
+            if (_selectedQuestionLines != null)
+              FilledButton.tonal(
+                key: const ValueKey('pdf-review-page-mark'),
+                onPressed: () => _reviewQuestion(markSource),
+                child: const Text('Review marked question'),
+              ),
+          ],
+        ),
+        if (_markMode)
+          const Text(
+            'Drag across the question on the page. Whole lines are marked for review. Use the top toolbar to finish marking and scroll.',
+          ),
+        if (_markIssue != null) Text(_markIssue!),
+        AspectRatio(
+          aspectRatio: imageSize.aspectRatio,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final w = constraints.maxWidth, h = constraints.maxHeight;
+              Rect display(Rect r) => Rect.fromLTRB(
+                r.left * w,
+                r.top * h,
+                r.right * w,
+                r.bottom * h,
+              );
+              final selection = _selectedQuestionLines;
+              final dragStart = _dragStart, dragEnd = _dragEnd;
+              return GestureDetector(
+                key: const ValueKey('pdf-mark-surface'),
+                dragStartBehavior: DragStartBehavior.down,
+                onPanStart: !_markMode
+                    ? null
+                    : (e) => setState(() {
+                        _dragStart = _dragEnd = e.localPosition;
+                        _selectedQuestionLines = null;
+                        _markIssue = null;
+                      }),
+                onPanUpdate: !_markMode
+                    ? null
+                    : (e) => setState(() => _dragEnd = e.localPosition),
+                onPanCancel: !_markMode
+                    ? null
+                    : () => setState(() => _dragStart = _dragEnd = null),
+                onPanEnd: !_markMode
+                    ? null
+                    : (_) {
+                        if (_dragStart == null || _dragEnd == null) return;
+                        final band = Rect.fromPoints(
+                          _dragStart!,
+                          _dragEnd!,
+                        ).inflate(5);
+                        final normalized = Rect.fromLTRB(
+                          band.left / w,
+                          band.top / h,
+                          band.right / w,
+                          band.bottom / h,
+                        );
+                        final chosen = markLayout.select(
+                          normalized,
+                          markSource,
+                        );
+                        setState(() {
+                          _dragStart = _dragEnd = null;
+                          _selectedQuestionLines = chosen;
+                          _markIssue = chosen == null
+                              ? 'No clear question lines selected. Drag again or use extracted text.'
+                              : null;
+                        });
+                      },
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    image,
+                    if (selection != null)
+                      for (final e in markLayout.lines.entries)
+                        if (e.key >= selection.$1 && e.key <= selection.$2)
+                          Positioned.fromRect(
+                            rect: display(e.value),
+                            child: IgnorePointer(
+                              child: ColoredBox(
+                                color: color.withValues(alpha: .24),
+                              ),
+                            ),
+                          ),
+                    if (dragStart != null && dragEnd != null)
+                      Positioned.fromRect(
+                        rect: Rect.fromPoints(dragStart, dragEnd).inflate(2),
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: .15),
+                              border: Border.all(color: color),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
   }
 
   void _go() {
@@ -140,6 +319,18 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
         appBar: AppBar(
           title: const Text('Read PDF page'),
           actions: [
+            if (!_busy && _canMark(page, source))
+              IconButton(
+                tooltip: _markMode ? 'Finish page marking' : 'Mark on PDF page',
+                onPressed: _toggleMarkMode,
+                icon: Icon(_markMode ? Icons.close : Icons.highlight_alt),
+              ),
+            if (!_busy && source != null && _selectedQuestionLines != null)
+              IconButton(
+                tooltip: 'Review selected question',
+                onPressed: () => _reviewQuestion(source),
+                icon: const Icon(Icons.school_outlined),
+              ),
             IconButton(
               tooltip: 'Search all PDF pages',
               onPressed: _busy ? null : _openSearch,
@@ -151,6 +342,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
             child: ListView(
+              controller: _scroll,
               padding: const EdgeInsets.all(16),
               children: [
                 Text(
@@ -251,16 +443,16 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                   if (page.preview != null)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Image.memory(
-                        page.preview!,
-                        key: ValueKey('pdf-preview-${page.number}'),
-                        fit: BoxFit.contain,
-                        semanticLabel:
-                            'PDF physical page ${page.number} rendered preview',
-                      ),
+                      child: _pagePreview(page, source),
                     )
                   else
                     Text(page.previewIssue ?? 'Preview unavailable.'),
+                  if (page.preview != null &&
+                      source != null &&
+                      !_canMark(page, source))
+                    const Text(
+                      'Page marking is unavailable for this layout. Select extracted text below instead.',
+                    ),
                   const SizedBox(height: 12),
                   Text(
                     'Extracted page text',
@@ -276,18 +468,18 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                     OutlinedButton.icon(
                       key: const ValueKey('pdf-study-question'),
                       icon: const Icon(Icons.school_outlined),
-                      onPressed: _busy ? null : () => openSourceQuestion(
-                        context,
-                        StudySource(id: 'temporary-pdf-page', noteId: 'temporary', draft: source),
-                        initialLine: _selectedQuestionLines?.$1 ?? _hit?.line ?? 1,
-                        endLine: _selectedQuestionLines?.$2,
+                      onPressed: _busy ? null : () => _reviewQuestion(source),
+                      label: Text(
+                        _selectedQuestionLines == null
+                            ? 'Study a question'
+                            : 'Study marked lines ${_selectedQuestionLines!.$1}–${_selectedQuestionLines!.$2}',
                       ),
-                      label: Text(_selectedQuestionLines == null ? 'Study a question' : 'Study marked lines ${_selectedQuestionLines!.$1}–${_selectedQuestionLines!.$2}'),
                     ),
                     SelectableText(
                       source.body,
                       key: const ValueKey('pdf-page-text'),
-                      onSelectionChanged: (selection, _) => _markQuestionText(selection, source),
+                      onSelectionChanged: (selection, _) =>
+                          _markQuestionText(selection, source),
                     ),
                     const SizedBox(height: 12),
                     Text(

@@ -11,6 +11,7 @@ import '../../../core/platform/platform_capabilities.dart';
 import '../../../core/platform/platform_file_adapter.dart';
 import '../domain/study_source.dart';
 import '../domain/saved_pdf.dart';
+import 'pdf_page_mark_layout.dart';
 
 class PdfStudyPage {
   const PdfStudyPage({
@@ -19,21 +20,32 @@ class PdfStudyPage {
     required this.preview,
     this.textIssue,
     this.previewIssue,
+    this.markLayout,
+    this.previewSize,
   });
   final int number;
   final StudySourceDraft? source;
   final Uint8List? preview;
   final String? textIssue, previewIssue;
+  final PdfPageMarkLayout? markLayout;
+  final ui.Size? previewSize;
 }
 
 enum PdfTextStatus { available, noText, failed }
 
 class PdfStudyText {
-  const PdfStudyText(this.number, this.source, this.status, [this.issue]);
+  const PdfStudyText(
+    this.number,
+    this.source,
+    this.status, [
+    this.issue,
+    this.markLayout,
+  ]);
   final int number;
   final StudySourceDraft? source;
   final PdfTextStatus status;
   final String? issue;
+  final PdfPageMarkLayout? markLayout;
 }
 
 abstract class PdfStudySession {
@@ -153,9 +165,13 @@ class _PdfiumStudySession implements PdfStudySession {
   int get pageCount => _document.pages.length;
   bool _closed = false, _busy = false;
   Completer<void>? _idle;
-  Future<PdfStudyText> _extract(int number) async {
+  Future<PdfStudyText> _extract(
+    int number, {
+    bool includeLayout = false,
+  }) async {
     try {
-      final raw = await _document.pages[number - 1].loadText();
+      final page = _document.pages[number - 1];
+      final raw = await page.loadText();
       final extracted = raw?.fullText;
       if (extracted == null || extracted.trim().isEmpty) {
         return PdfStudyText(
@@ -165,16 +181,34 @@ class _PdfiumStudySession implements PdfStudySession {
           'No extractable page text. This page may be blank or scanned; OCR is not available.',
         );
       }
+      final source = StudySourceDraft.fromPdfPage(
+        filename: filename,
+        page: number,
+        pageCount: pageCount,
+        pdfDigest: pdfDigest,
+        extractedText: extracted,
+      );
+      PdfPageMarkLayout? layout;
+      // Geometry is optional. Extraction remains usable when unsupported.
+      if (includeLayout && raw != null) {
+        try {
+          layout = PdfPageMarkLayout.fromRaw(
+            raw: raw,
+            source: source,
+            width: page.width,
+            height: page.height,
+            rotation: page.rotation,
+          );
+        } catch (_) {
+          layout = null;
+        }
+      }
       return PdfStudyText(
         number,
-        StudySourceDraft.fromPdfPage(
-          filename: filename,
-          page: number,
-          pageCount: pageCount,
-          pdfDigest: pdfDigest,
-          extractedText: extracted,
-        ),
+        source,
         PdfTextStatus.available,
+        null,
+        layout,
       );
     } on FormatException catch (error) {
       return PdfStudyText(number, null, PdfTextStatus.failed, error.message);
@@ -217,11 +251,12 @@ class _PdfiumStudySession implements PdfStudySession {
     _begin(number);
     try {
       final page = _document.pages[number - 1];
-      final text = await _extract(number);
+      final text = await _extract(number, includeLayout: true);
       final source = text.source;
       final textIssue = text.issue;
       String? previewIssue;
       Uint8List? preview;
+      ui.Size? previewSize;
       try {
         final scale = 1000 / math.max(page.width, page.height);
         if (!scale.isFinite ||
@@ -243,12 +278,16 @@ class _PdfiumStudySession implements PdfStudySession {
         } else {
           try {
             final data = await image.toByteData(format: ui.ImageByteFormat.png);
-            if (data != null)
+            if (data != null) {
+              previewSize = ui.Size(
+                image.width.toDouble(),
+                image.height.toDouble(),
+              );
               preview = data.buffer.asUint8List(
                 data.offsetInBytes,
                 data.lengthInBytes,
               );
-            else
+            } else
               previewIssue = 'Page preview unavailable.';
           } finally {
             image.dispose();
@@ -263,6 +302,8 @@ class _PdfiumStudySession implements PdfStudySession {
         preview: preview,
         textIssue: textIssue,
         previewIssue: previewIssue,
+        markLayout: preview == null ? null : text.markLayout,
+        previewSize: previewSize,
       );
     } finally {
       _end();

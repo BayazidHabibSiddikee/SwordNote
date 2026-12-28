@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pdfrx/pdfrx.dart';
+
+import 'pdf_fixture.dart';
+
 import 'package:swordnote/features/sources/domain/study_source.dart';
 import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
 import 'package:swordnote/features/sources/presentation/reading_sources_screen.dart';
@@ -25,10 +29,171 @@ class QuestionPdf extends FakePdfSession {
   );
 }
 
+class RenderedQuestionPdf extends FakePdfSession {
+  RenderedQuestionPdf(this.page, this.digest);
+  final PdfStudyPage page;
+  final String digest;
+  @override
+  String get pdfDigest => digest;
+  @override
+  Future<PdfStudyPage> readPage(int number) async =>
+      number == 1 ? page : super.readPage(number);
+}
+
 void main() {
   const inputKey = ValueKey('visualization-input');
   const acceptKey = ValueKey('open-written-solver');
   const originalKey = ValueKey('source-question-original');
+
+  testWidgets(
+    'drag on real rendered PDF selects only one question and solves after review',
+    (t) async {
+      t.view.physicalSize = const Size(390, 844);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      final rendered = await t.runAsync(() async {
+        final session = await openStudyPdfBytes(
+          filename: 'lecture.pdf',
+          bytes: realStudyPdf(solvingQuestion: true),
+          initialize: () => pdfrxInitialize(),
+        );
+        try {
+          return RenderedQuestionPdf(
+            await session.readPage(1),
+            session.pdfDigest,
+          );
+        } finally {
+          await session.close();
+        }
+      });
+      final page = rendered!.page;
+      final line =
+          page.source!.body.split('\n').indexWhere((s) => s.contains('2x+3')) +
+          1;
+      final bounds = page.markLayout!.lines[line]!;
+      await t.pumpWidget(
+        MaterialApp(home: PdfStudyReaderScreen(session: rendered)),
+      );
+      await t.pumpAndSettle();
+      final mark = find.byKey(const ValueKey('pdf-mark-question'));
+      await reveal(t, mark);
+      await t.tap(mark);
+      await t.pumpAndSettle();
+      final surface = find.byKey(const ValueKey('pdf-mark-surface'));
+      final box = t.getRect(surface);
+      final y = box.top + bounds.center.dy * box.height;
+      final x1 = box.left + (bounds.left - .01) * box.width;
+      final x2 = box.left + (bounds.right + .01) * box.width;
+      await t.dragFrom(Offset(x1, y), Offset(x2 - x1, 0));
+      await t.pumpAndSettle();
+      final review = find.byKey(const ValueKey('pdf-review-page-mark'));
+      expect(review, findsOneWidget);
+      await t.tap(review);
+      await t.pumpAndSettle();
+      expect(
+        t
+            .widget<SelectableText>(
+              find.byKey(const ValueKey('question-excerpt')),
+            )
+            .data!
+            .trim(),
+        problem,
+      );
+      await t.tap(find.text('Review question'));
+      await t.pumpAndSettle();
+      expect(
+        t.widget<SelectableText>(find.byKey(originalKey)).data!.trim(),
+        problem,
+      );
+      expect(find.textContaining(rendered.pdfDigest), findsWidgets);
+      final accept = find.byKey(acceptKey);
+      await reveal(t, accept);
+      await t.tap(accept);
+      await t.pumpAndSettle();
+      final root = find.byKey(const ValueKey('solve-root-0'));
+      await reveal(t, root);
+      expect(t.widget<SelectableText>(root).data, contains('4'));
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'landscape toolbar can mark a lower question and switching pages clears the mark',
+    (t) async {
+      t.view.physicalSize = const Size(720, 360);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      final rendered = await t.runAsync(() async {
+        final session = await openStudyPdfBytes(
+          filename: 'lecture.pdf',
+          bytes: realStudyPdf(solvingQuestion: true),
+          initialize: () => pdfrxInitialize(),
+        );
+        try {
+          return RenderedQuestionPdf(
+            await session.readPage(1),
+            session.pdfDigest,
+          );
+        } finally {
+          await session.close();
+        }
+      });
+      final page = rendered!.page;
+      final line =
+          page.source!.body.split('\n').indexWhere((s) => s.contains('x+1=9')) +
+          1;
+      final bounds = page.markLayout!.lines[line]!;
+      await t.pumpWidget(
+        MaterialApp(home: PdfStudyReaderScreen(session: rendered)),
+      );
+      await t.pumpAndSettle();
+      final surface = find.byKey(const ValueKey('pdf-mark-surface'));
+      await reveal(t, surface);
+      final scroll = t
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      Rect box = t.getRect(surface);
+      scroll.jumpTo(
+        (scroll.pixels + box.top + bounds.center.dy * box.height - 180).clamp(
+          0,
+          scroll.maxScrollExtent,
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('Mark on PDF page'));
+      await t.pumpAndSettle();
+      box = t.getRect(surface);
+      final y = box.top + bounds.center.dy * box.height;
+      final x1 = box.left + (bounds.left - .01) * box.width;
+      final x2 = box.left + (bounds.right + .01) * box.width;
+      await t.dragFrom(Offset(x1, y), Offset(x2 - x1, 0));
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('Review selected question'));
+      await t.pumpAndSettle();
+      expect(
+        t
+            .widget<SelectableText>(
+              find.byKey(const ValueKey('question-excerpt')),
+            )
+            .data!
+            .trim(),
+        'solve x+1=9',
+      );
+      await t.tap(find.text('Cancel'));
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('Finish page marking'));
+      await t.pumpAndSettle();
+      await reveal(t, find.text('Next'));
+      await t.tap(find.text('Next'));
+      await t.pumpAndSettle();
+      expect(find.text('Physical page 2 of 3'), findsOneWidget);
+      expect(find.byTooltip('Review selected question'), findsNothing);
+      expect(find.byTooltip('Mark on PDF page'), findsNothing);
+      expect(t.takeException(), isNull);
+    },
+  );
 
   testWidgets('PDF marked question opens exact review and checked solution', (
     t,

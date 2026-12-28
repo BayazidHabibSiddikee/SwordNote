@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -28,9 +29,7 @@ void main() {
       noteId: 'n',
       draft: page.source!,
     );
-    final line = source.lines.singleWhere(
-      (line) => line.text.contains('solve'),
-    );
+    final line = source.lines.singleWhere((line) => line.text.contains('2x+3'));
     final selected = SourceAnnotation.create(
       source,
       id: 'question',
@@ -43,6 +42,21 @@ void main() {
     final question = WrittenSolveProblem.tryParse(selected.quote)!;
     expect(solve(question).solutions.single.value, closeTo(4, 1e-10));
     expect(page.preview, isNotNull);
+    final layout = page.markLayout;
+    expect(layout, isNotNull);
+    final bounds = layout!.lines[line.number]!;
+    expect(bounds.top, greaterThan(.1));
+    expect(bounds.top, lessThan(.2));
+    expect(layout.select(bounds.inflate(.005), page.source!), (
+      line.number,
+      line.number,
+    ));
+    expect(
+      layout.select(const Rect.fromLTRB(.7, .7, .9, .9), page.source!),
+      isNull,
+    );
+    final blank = await session.readPage(3);
+    expect(blank.markLayout, isNull);
   });
   test('actual PDFium extracts separate physical pages and renders PNG; blank is not fabricated', () async {
     final bytes = realStudyPdf();

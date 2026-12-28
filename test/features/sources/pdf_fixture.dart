@@ -15,7 +15,7 @@ Uint8List realStudyPdf({bool solvingQuestion = false}) {
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
     stream(
       solvingQuestion
-          ? 'BT /F1 20 Tf 50 700 Td (Algebra exercise) Tj 0 -30 Td (solve 2x+3=x+7) Tj ET'
+          ? 'BT /F1 20 Tf 50 700 Td (Algebra exercise) Tj 0 -30 Td (solve 2x+3=x+7) Tj 0 -140 Td (solve x+1=9) Tj ET'
           : 'BT /F1 20 Tf 50 700 Td (Physics on page one) Tj 0 -30 Td (Force equals mass times acceleration.) Tj ET',
     ),
     stream(
