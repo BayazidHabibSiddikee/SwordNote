@@ -161,8 +161,8 @@ class WrittenSolveProblem {
     if (!leftNumber && !rightNumber) {
       // Bounded rational polynomial balances. Do not shift
       // denominators or silently lose a small term during subtraction.
-      final allowed = RegExp(r'^[xXyYzZ0-9+.\-*/^() ²½×÷·]+$');
-      final symbol = RegExp(r'[xXyYzZ]');
+      final allowed = RegExp(r'^[aAbBcCxXyYzZ0-9+.\-*/^() ²½×÷·]+$');
+      final symbol = RegExp(r'[aAbBcCxXyYzZ]');
       bool balanced(String side) {
         var depth = 0;
         for (final char in side.split('')) {
@@ -211,8 +211,8 @@ class WrittenSolveProblem {
     final target = leftNumber ? left : right;
     // No free-form units, prose, hidden conditions or multiple symbols.
     // Generic math parser supplies a bounded, unitless single-variable model.
-    if (!RegExp(r'^[xXyYzZ0-9+\-*/^(). ²³½×÷·]+$').hasMatch(expression) ||
-        !RegExp(r'[xXyYzZ]').hasMatch(expression))
+    if (!RegExp(r'^[aAbBcCxXyYzZ0-9+\-*/^(). ²³½×÷·]+$').hasMatch(expression) ||
+        !RegExp(r'[aAbBcCxXyYzZ]').hasMatch(expression))
       return null;
     final equation = 'result=$expression';
     final model = FormulaParser().parse(equation).model;

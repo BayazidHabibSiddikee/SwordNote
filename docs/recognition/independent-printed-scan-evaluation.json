@@ -1,0 +1,280 @@
+{
+  "source": "https://www.loc.gov/item/19018385/",
+  "pdf_sha256": "cf67827455c14bbcc3f2ec6dea20e31dfc480f685e05b51697b68fb01f9d4646",
+  "image_pdf_sha256": "92ac1eeab5faa4ee82b8e03a1cbb4bde05fe891579b48fbc33f7ff8df23ccfe6",
+  "page": 170,
+  "printed_page": 152,
+  "labels": [
+    {
+      "id": "x_stacked",
+      "rect": [
+        0.33444816053511706,
+        0.5392,
+        0.5562987736900781,
+        0.5664
+      ],
+      "expected": "\\frac{2}{3}x+\\frac{3}{4}x-1=3",
+      "answer": "x=48/17"
+    },
+    {
+      "id": "b_linear",
+      "rect": [
+        0.41025641025641024,
+        0.4536,
+        0.5719063545150501,
+        0.4808
+      ],
+      "expected": "6b+3=45",
+      "answer": "b=7"
+    },
+    {
+      "id": "c_linear",
+      "rect": [
+        0.4158305462653289,
+        0.4808,
+        0.6187290969899666,
+        0.5064
+      ],
+      "expected": "c+5c=20+c",
+      "answer": "c=4"
+    },
+    {
+      "id": "prose",
+      "rect": [
+        0.17837235228539577,
+        0.4072,
+        0.9342251950947603,
+        0.4488
+      ],
+      "expected": "Furthermore, we have learned: (1) how to solve simple equations of the type",
+      "answer": null
+    },
+    {
+      "id": "mixed",
+      "rect": [
+        0.17614269788182832,
+        0.5104,
+        0.9331103678929766,
+        0.5672
+      ],
+      "expected": null,
+      "answer": null
+    },
+    {
+      "id": "blank",
+      "rect": [
+        0.23411371237458195,
+        0.7296,
+        0.7246376811594203,
+        0.748
+      ],
+      "expected": "",
+      "answer": null
+    }
+  ],
+  "labels_sha256": "88b0a08b8d083146475d747939a2de0e1cbf6137b882063270fea91b5eb4a4b1",
+  "crop_results": [
+    {
+      "id": "x_stacked",
+      "sha256": "3afc4ca90ee1c0b84bf9836a0df588bff87fe75b7ceaff24c3eb2c7fd4edc858",
+      "size": [
+        653.0,
+        112.0
+      ],
+      "uniform_white": false
+    },
+    {
+      "id": "b_linear",
+      "sha256": "2b179d51fba6c517a9f6372170db078a4bd314a04b6496419bcf292feb217b8f",
+      "size": [
+        476.0,
+        113.0
+      ],
+      "uniform_white": false
+    },
+    {
+      "id": "c_linear",
+      "sha256": "a1ec226786ddbf80100038b7e7c5eec727dad7f8743be9575d6e40f9e6f809c7",
+      "size": [
+        597.0,
+        106.0
+      ],
+      "uniform_white": false
+    },
+    {
+      "id": "prose",
+      "sha256": "67e7c155de71957b742a00d12544d76a9b5b247cca0e9eefb1590f515ff12c52",
+      "size": [
+        1598.0,
+        124.0
+      ],
+      "uniform_white": false
+    },
+    {
+      "id": "mixed",
+      "sha256": "be5f79ba3e55b11126c3e954adb26a3499f444d625ff0119aa612994d49ef483",
+      "size": [
+        1599.0,
+        168.0
+      ],
+      "uniform_white": false
+    },
+    {
+      "id": "blank",
+      "sha256": "7cb54933ee517a1f5e2f45a4dbe176e25841ea1b20d1761053741a3d60ac6805",
+      "size": [
+        1442.0,
+        76.0
+      ],
+      "uniform_white": false
+    }
+  ],
+  "results": [
+    {
+      "id": "x_stacked",
+      "rect": [
+        0.33444816053511706,
+        0.5392,
+        0.5562987736900781,
+        0.5664
+      ],
+      "expected": "\\frac{2}{3}x+\\frac{3}{4}x-1=3",
+      "answer": "x=48/17",
+      "pleias": {
+        "text": "/5 x + π/5x - 1 = 3",
+        "seconds": 4.088
+      },
+      "tesseract": {
+        "text": "24+ 32-—1=3",
+        "seconds": 0.525
+      },
+      "specialist": {
+        "text": "$$\\frac{2}{3}x+\\frac{3}{4}x-1=3$$",
+        "score": 0.8946080368298751,
+        "seconds": 0.085
+      }
+    },
+    {
+      "id": "b_linear",
+      "rect": [
+        0.41025641025641024,
+        0.4536,
+        0.5719063545150501,
+        0.4808
+      ],
+      "expected": "6b+3=45",
+      "answer": "b=7",
+      "pleias": {
+        "text": "6 b + 3 = 45",
+        "seconds": 1.275
+      },
+      "tesseract": {
+        "text": "664+35=45",
+        "seconds": 11.036
+      },
+      "specialist": {
+        "text": "$$6\\,b+3=45$$",
+        "score": 0.9543312311172485,
+        "seconds": 0.151
+      }
+    },
+    {
+      "id": "c_linear",
+      "rect": [
+        0.4158305462653289,
+        0.4808,
+        0.6187290969899666,
+        0.5064
+      ],
+      "expected": "c+5c=20+c",
+      "answer": "c=4",
+      "pleias": {
+        "text": "ϵ + 5 c = 20 + c,",
+        "seconds": 2.28
+      },
+      "tesseract": {
+        "text": "c+5c¢=20+¢.",
+        "seconds": 3.398
+      },
+      "specialist": {
+        "text": "$$c+5c=20+c$$",
+        "score": 0.9678235590457916,
+        "seconds": 0.109
+      }
+    },
+    {
+      "id": "prose",
+      "rect": [
+        0.17837235228539577,
+        0.4072,
+        0.9342251950947603,
+        0.4488
+      ],
+      "expected": "Furthermore, we have learned: (1) how to solve simple equations of the type",
+      "answer": null,
+      "pleias": {
+        "text": "# Furthermore, we have\n\n# learned\n\n# to",
+        "seconds": 1.476
+      },
+      "tesseract": {
+        "text": "Furthermore, we have learned: (1) how to solve simple\nequations of the type",
+        "seconds": 6.746
+      },
+      "specialist": {
+        "text": "equations of the type learned: (1) how to solve simple",
+        "score": 0.9435181376479921,
+        "seconds": 0.534
+      }
+    },
+    {
+      "id": "mixed",
+      "rect": [
+        0.17614269788182832,
+        0.5104,
+        0.9331103678929766,
+        0.5672
+      ],
+      "expected": null,
+      "answer": null,
+      "pleias": {
+        "text": "# to get rid of fractions in\n\n2\n\n$\\frac{2}{3}x+\\frac{3}{4}x-1=3$;\n\n# an\n\n# equation, e.\n\n2\n\n# th\n\n# e",
+        "seconds": 2.375
+      },
+      "tesseract": {
+        "text": "(2) how to get rid of fractions in an equation, e.g. of the\ntype 24+ 32r-—1=3;",
+        "seconds": 4.527
+      },
+      "specialist": {
+        "text": "typeow to set $r$ if $\\mathrm{freactions}$, in an equation, $e,g$. of the",
+        "score": 0.6508938740281498,
+        "seconds": 0.167
+      }
+    },
+    {
+      "id": "blank",
+      "rect": [
+        0.23411371237458195,
+        0.7296,
+        0.7246376811594203,
+        0.748
+      ],
+      "expected": "",
+      "answer": null,
+      "pleias": {
+        "text": "AneT L o os a el",
+        "seconds": 0.779
+      },
+      "tesseract": {
+        "text": "ah Skee NOP EPS evo. go 17182",
+        "seconds": 5.416
+      },
+      "specialist": {
+        "text": "$$BERTBDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPRDPDPRDPDPDPRDPDPDDDPDDPDPDDPDPDDDPDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDPDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+        "score": 0.5099925737828016,
+        "seconds": 1.153
+      }
+    }
+  ],
+  "model_revision": "62cdc1b3e666d80e03c27183315808670ab22a9c",
+  "method": "220 dpi grayscale archival PDF rasterized with Poppler; re-embedded RGB as JPEG PDF using Pillow; Stage 179 PDFium crop; labels fixed before inference; full Pleias automatic, Tesseract eng+ben PSM6, standalone Pleias math with Otsu foreground bounding box (oracle-selected formula crops, not automatic routing)"
+}

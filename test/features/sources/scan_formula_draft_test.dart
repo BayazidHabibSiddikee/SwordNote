@@ -95,6 +95,44 @@ void main() {
     },
   );
 
+  test('independent archival formula OCR drafts preserve fractional coefficients and original unknowns', () {
+    final report = jsonDecode(
+      File('docs/recognition/independent-printed-scan-evaluation.json')
+          .readAsStringSync(),
+    ) as Map;
+    final rows = report['results'] as List;
+    final targets = <String, (String, double)>{
+      'x_stacked': ('x', 48 / 17),
+      'b_linear': ('b', 7),
+      'c_linear': ('c', 4),
+    };
+    for (final row in rows) {
+      final raw = row['specialist']['text'] as String;
+      final draft = ScanFormulaDraft.tryFromOcr(raw);
+      final expected = targets[row['id']];
+      if (expected == null) {
+        expect(draft, isNull, reason: row['id'] as String);
+        continue;
+      }
+      expect(draft, isNotNull, reason: raw);
+      expect(draft!.raw, raw);
+      final problem = WrittenSolveProblem.tryParse(draft.reviewText)!;
+      expect(problem.unknown, expected.$1);
+      final result = solve(problem);
+      expect(result.status, FormulaSolveStatus.unique);
+      expect(result.solutions.single.value, closeTo(expected.$2, 1e-9));
+    }
+    final coefficient = ScanFormulaDraft.tryFromOcr(r'\frac{1}{3}x=2')!;
+    expect(coefficient.reviewText, 'solve ((1)/3)*x=2');
+    expect(
+      solve(WrittenSolveProblem.tryParse(coefficient.reviewText)!)
+          .solutions
+          .single
+          .value,
+      closeTo(6, 1e-9),
+    );
+  });
+
   test('decline unknown commands, extra equations, scope ambiguity and unsupported domains', () {
     for (final invalid in [
       r'\sqrt{x}=4',
@@ -108,7 +146,11 @@ void main() {
       r'x=1 2',
       r'x2=4',
       r'2\frac{1}{3}=x',
-      r'\frac{1}{3}x=2',
+      r'\frac{1}{3}2=x',
+      r'\frac{1}{3}xy=2',
+      r'1\,2x=4',
+      r'1\,b2=4',
+      r'\frac{1}{3}\frac{2}{3}=x',
       r'x x=4',
       r'x+y=4',
       r'x=4=5',

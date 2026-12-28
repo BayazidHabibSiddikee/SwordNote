@@ -484,6 +484,32 @@ void main() {
     }
   });
 
+  test('reviewed algebra supports a, b and c without renaming the unknown', () {
+    for (final (source, unknown, root) in [
+      ('solve 6b+3=45', 'b', 7.0),
+      ('solve c+5c=20+c', 'c', 4.0),
+      ('solve (2/3)x+(3/4)x-1=3', 'x', 48 / 17),
+      ('solve 2a+3=9', 'a', 3.0),
+      ('solve B+3=5', 'B', 2.0),
+    ]) {
+      final problem = WrittenSolveProblem.tryParse(source)!;
+      expect(problem.unknown, unknown);
+      final result = solve(problem);
+      expect(result.status, FormulaSolveStatus.unique);
+      expect(result.solutions.single.value, closeTo(root, 1e-9));
+    }
+    for (final source in [
+      'solve ab=4',
+      'solve a+B=4',
+      'solve 1 2b=4',
+      'solve b+1=b+3 kg',
+      'solve a+b=a',
+      'solve 2 m=4',
+    ]) {
+      expect(WrittenSolveProblem.tryParse(source), isNull, reason: source);
+    }
+  });
+
   test('unsupported equations and ambiguous or incomplete questions never get a default answer', () {
     for (final source in [
       'solve 4=4',

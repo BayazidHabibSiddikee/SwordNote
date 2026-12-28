@@ -110,7 +110,7 @@ class FormulaModel {
         variables.single.symbol != axis)
       return null;
     final rhs = equation.split(' = ').last;
-    if (!RegExp(r'^[xXyYzZ0-9+.\-*/^()]+$').hasMatch(rhs)) return null;
+    if (!RegExp(r'^[aAbBcCxXyYzZ0-9+.\-*/^()]+$').hasMatch(rhs)) return null;
     // Check the actual normalized literal tokens, not only their binary64
     // values. Longer decimals may round to a short representable value.
     for (final token in RegExp(
@@ -612,21 +612,35 @@ class FormulaParser {
   }
 
   static String? _naturalMathProducts(String source) {
-    const functions = {'sin', 'cos', 'tan', 'sqrt', 'abs', 'ln',
-      'arcsin', 'arccos', 'arctan'};
+    const functions = {
+      'sin',
+      'cos',
+      'tan',
+      'sqrt',
+      'abs',
+      'ln',
+      'arcsin',
+      'arccos',
+      'arctan',
+    };
     const constants = {'pi', 'e', 'theta'};
     // Do not turn arbitrary OCR words such as "secret" into products.
     final classroom = RegExp(r'^[abcxyzuvmknghtr]{2}$');
     final coordinates = RegExp(r'^[abcxyz]{3}$');
-    final tokenPattern = RegExp(r'[A-Za-z][A-Za-z0-9_]*|[0-9]+(?:\.[0-9]*)?|\.[0-9]+|[+*/^().-]');
+    final tokenPattern = RegExp(
+      r'[A-Za-z][A-Za-z0-9_]*|[0-9]+(?:\.[0-9]*)?|\.[0-9]+|[+*/^().-]',
+    );
     final tokens = <String>[];
     var position = 0;
     for (final token in tokenPattern.allMatches(source)) {
-      if (source.substring(position, token.start).trim().isNotEmpty) return null;
+      if (source.substring(position, token.start).trim().isNotEmpty)
+        return null;
       final word = token[0]!;
       position = token.end;
       if (RegExp(r'^[A-Za-z]').hasMatch(word) &&
-          !functions.contains(word) && !constants.contains(word) && word.length > 1) {
+          !functions.contains(word) &&
+          !constants.contains(word) &&
+          word.length > 1) {
         // A number after a variable is an ambiguous subscript, not x*2.
         if (classroom.hasMatch(word) || coordinates.hasMatch(word)) {
           tokens.addAll(word.split(''));
@@ -637,24 +651,28 @@ class FormulaParser {
         tokens.add(word);
       }
     }
-    if (source.substring(position).trim().isNotEmpty || tokens.isEmpty) return null;
+    if (source.substring(position).trim().isNotEmpty || tokens.isEmpty)
+      return null;
     bool identifier(String value) => RegExp(r'^[A-Za-z]').hasMatch(value);
     bool number(String value) => RegExp(r'^(?:[0-9]|\.[0-9])').hasMatch(value);
-    bool classroomLetter(String value) => RegExp(r'^[abcxyzuvmknghtr]$').hasMatch(value);
+    bool classroomLetter(String value) =>
+        RegExp(r'^[abcxyzuvmknghtr]$').hasMatch(value);
     final out = StringBuffer();
     String? previous;
     for (final token in tokens) {
       if (previous != null) {
-        final leftValue = number(previous) || previous == ')' || identifier(previous);
+        final leftValue =
+            number(previous) || previous == ')' || identifier(previous);
         final rightValue = identifier(token) || token == '(' || number(token);
         if (leftValue && rightValue) {
           if (functions.contains(previous)) {
             if (token != '(') return null;
           } else {
             if (number(token) && previous != ')') return null;
-            if (identifier(previous) && identifier(token) &&
+            if (identifier(previous) &&
+                identifier(token) &&
                 !((classroomLetter(previous) && classroomLetter(token)) ||
-                  (classroomLetter(previous) && functions.contains(token)))) {
+                    (classroomLetter(previous) && functions.contains(token)))) {
               return null;
             }
             out.write('*');

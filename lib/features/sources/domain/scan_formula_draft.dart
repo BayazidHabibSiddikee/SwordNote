@@ -36,8 +36,8 @@ class _FormulaScanConverter {
   _FormulaScanConverter(this.input);
   final String input;
   int _i = 0;
-  static final _variable = RegExp(r'^[xXyYzZ]$');
-  static final _ordinary = RegExp(r'^[0-9xXyYzZ+\-*/().]$');
+  static final _variable = RegExp(r'^[aAbBcCxXyYzZ]$');
+  static final _ordinary = RegExp(r'^[0-9aAbBcCxXyYzZ+\-*/().]$');
   static final _decimal = RegExp(r'^[0-9]{1,6}(?:\.[0-9]{1,6})?$');
 
   Never _reject() => throw const FormatException('Unsupported OCR formula');
@@ -97,7 +97,8 @@ class _FormulaScanConverter {
       if (_take(r'\frac')) {
         // Decline adjacency to another atom: e.g. 2 1/3 may mean a mixed
         // number, not multiplication. Require an explicit operator.
-        if (previous.isNotEmpty && RegExp(r'[0-9.xXyYzZ)]$').hasMatch(previous))
+        if (previous.isNotEmpty &&
+            RegExp(r'[0-9.aAbBcCxXyYzZ)]$').hasMatch(previous))
           _reject();
         final numerator = _group(depth);
         final denominator = _group(depth);
@@ -108,9 +109,25 @@ class _FormulaScanConverter {
         // Parenthesize the entire fraction, including the numerator. No
         // adjoining operation can accidentally change the intended scope.
         final remaining = input.substring(_i).trimLeft();
-        if (remaining.isNotEmpty && !RegExp(r'^[+\-−*/)}]').hasMatch(remaining))
+        final coefficient = RegExp(r'^(?:[aAbBcCxXyYzZ])(?=$|[+\-−*/)^} ])')
+            .hasMatch(remaining);
+        if (remaining.isNotEmpty &&
+            !coefficient &&
+            !RegExp(r'^[+\-−*/)}]').hasMatch(remaining)) {
           _reject();
+        }
         emit('(($numerator)/$denominator)');
+        // A stacked fractional coefficient immediately before a single
+        // variable is multiplication, not an ambiguous mixed number.
+        if (coefficient) emit('*');
+      } else if (_take(r'\,')) {
+        // TeX thin space is allowed only in a numeric coefficient, never
+        // between digits or arbitrary atoms.
+        if (!RegExp(r'[0-9]$').hasMatch(previous) ||
+            !RegExp(r'^[aAbBcCxXyYzZ](?=$|[+\-−*/)^} ])')
+                .hasMatch(input.substring(_i))) {
+          _reject();
+        }
       } else if (_take(r'\text') || _take(r'\mathrm')) {
         // Only a single math variable, never arbitrary prose or units.
         if (!_take('{') || _i >= input.length) _reject();
