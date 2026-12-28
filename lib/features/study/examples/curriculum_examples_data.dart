@@ -3976,4 +3976,13 @@ const _curriculumExamples = <CurriculumExample>[
     worked: "Backside attack in an SN2 step inverts the arrangement at the reacting carbon. The R/S label does not have to switch in every named case, because replacing a group can also change CIP priority order. Describe the geometric inversion separately from assigning the new descriptor.",
     keywords: "undergraduate chemistry organic reaction mechanism SN2 backside attack stereochemistry chirality CIP R S inversion",
   ),
+  CurriculumExample(
+    id: "college-biology-cfu-count",
+    level: ExampleLevel.college,
+    subject: ExampleSubject.biology,
+    title: "Estimate viable concentration from a plate count",
+    problem: "A 0.10 mL portion of a 10⁻⁵ dilution produces 63 colonies. Estimate the concentration in the original sample in CFU/mL and state what this count represents.",
+    worked: "The plated portion represents 0.10 mL × 10⁻⁵ = 1.0 × 10⁻⁶ mL of the original sample. The estimate is 63 ÷ (1.0 × 10⁻⁶ mL) = 6.3 × 10⁷ CFU/mL. CFU counts colony-forming units, not guaranteed individual cells; a clump can produce one colony.",
+    keywords: "undergraduate biology microbiology serial dilution viable plate colony count CFU per mL",
+  ),
 ];

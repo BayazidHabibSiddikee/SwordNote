@@ -53,7 +53,8 @@ void main() {
       await tap(key('start-example-practice'));
       expect(find.text('Choose a learning level'), findsOneWidget);
       expect(find.text('Each practice round stays at one level.'), findsOneWidget);
-      await tap(key('practice-level-grade10'));
+      await t.tap(key('practice-level-grade10'));
+      await t.pumpAndSettle();
       expect(find.text('Question 1 of 5'), findsOneWidget);
       for (var question = 0; question < 5; question++) {
         expect(find.textContaining('Grade 10 ·'), findsOneWidget);
@@ -67,7 +68,7 @@ void main() {
 
   test('every school grade and college has original examples, stable IDs and honest model flags', () {
     final entries = CurriculumExamples.entries;
-    expect(entries.length, 365);
+    expect(entries.length, 366);
     expect(entries.map((e) => e.id).toSet().length, entries.length);
     expect(entries.map((e) => e.level).toSet(), ExampleLevel.values.toSet());
     expect(ExampleLevel.college.label, 'Undergraduate');
@@ -88,7 +89,7 @@ void main() {
     );
     expect(
       entries.where((e) => e.subject == ExampleSubject.biology),
-      hasLength(16),
+      hasLength(17),
     );
     expect(
       entries.where((e) => e.subject == ExampleSubject.physics),
@@ -297,6 +298,16 @@ void main() {
       expect(example.hasModel, isFalse);
       expect(example.worked, contains(item.value));
     }
+  });
+  test('undergraduate biology plate count teaches the CFU limitation', () {
+    final example = CurriculumExamples.entries.singleWhere(
+      (entry) => entry.id == 'college-biology-cfu-count',
+    );
+    expect(example.level, ExampleLevel.college);
+    expect(example.subject, ExampleSubject.biology);
+    expect(example.worked, contains('6.3 × 10⁷ CFU/mL'));
+    expect(example.worked, contains('not guaranteed individual cells'));
+    expect(example.hasModel, isFalse);
   });
   test('college STEM examples have scoped worked results', () {
     final expected = {
@@ -640,6 +651,8 @@ void main() {
       }
 
       await tap(key('start-example-practice'));
+      await t.tap(key('practice-level-grade1'));
+      await t.pumpAndSettle();
       await tap(key('reveal-practice-solution'));
       await tap(key('rate-practice-again'));
       await t.pageBack();
@@ -828,7 +841,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('365 examples · 272 with model links'), findsOneWidget);
+      expect(find.text('366 examples · 272 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
