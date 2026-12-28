@@ -11,13 +11,18 @@ class LimitingReactantStudy {
   final double oxygen;
 
   // Reaction ratio: 2 mol H₂ reacts with 1 mol O₂ to make 2 mol H₂O.
-  double get reactionExtent => (hydrogen / 2 < oxygen) ? hydrogen / 2 : oxygen;
+  double get hydrogenReactionSets => hydrogen / 2;
+  double get oxygenReactionSets => oxygen;
+  double get reactionExtent =>
+      hydrogenReactionSets < oxygenReactionSets
+          ? hydrogenReactionSets
+          : oxygenReactionSets;
   double get water => reactionExtent * 2;
   double get hydrogenLeft => hydrogen - reactionExtent * 2;
   double get oxygenLeft => oxygen - reactionExtent;
-  String get limitingReactant => hydrogen / 2 < oxygen
+  String get limitingReactant => hydrogenReactionSets < oxygenReactionSets
       ? 'Hydrogen (H₂)'
-      : oxygen < hydrogen / 2
+      : oxygenReactionSets < hydrogenReactionSets
       ? 'Oxygen (O₂)'
       : 'Neither; the amounts match the ratio';
 

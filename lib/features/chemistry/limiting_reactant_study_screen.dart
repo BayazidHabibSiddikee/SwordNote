@@ -48,13 +48,42 @@ class _LimitingReactantStudyScreenState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Limiting reactant: ${study.limitingReactant}',
-                            style: Theme.of(context).textTheme.titleMedium),
+                        Text(
+                          'Compare the reaction sets',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'H₂: ${_amount(study.hydrogenReactionSets)} sets '
+                          '(available H₂ ÷ 2)',
+                        ),
+                        Text(
+                          'O₂: ${_amount(study.oxygenReactionSets)} sets '
+                          '(available O₂ ÷ 1)',
+                        ),
                         const SizedBox(height: 12),
-                        Text('Theoretical water: ${study.water.toStringAsFixed(2)} mol',
-                            key: const ValueKey('limiting-reactant-water')),
-                        Text('Hydrogen left: ${study.hydrogenLeft.toStringAsFixed(2)} mol'),
-                        Text('Oxygen left: ${study.oxygenLeft.toStringAsFixed(2)} mol'),
+                        DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .primaryContainer,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Text(
+                              'Limiting reactant: ${study.limitingReactant}',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Theoretical water: ${_amount(study.water)} mol',
+                          key: const ValueKey('limiting-reactant-water'),
+                        ),
+                        Text('Hydrogen left: ${_amount(study.hydrogenLeft)} mol'),
+                        Text('Oxygen left: ${_amount(study.oxygenLeft)} mol'),
                       ],
                     ),
                   ),
@@ -88,4 +117,6 @@ class _LimitingReactantStudyScreenState
       ),
     ],
   );
+
+  String _amount(double value) => value.toStringAsFixed(2);
 }
