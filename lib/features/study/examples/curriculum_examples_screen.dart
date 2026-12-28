@@ -16,6 +16,8 @@ import '../../chemistry/limiting_reactant_study.dart';
 import '../../chemistry/limiting_reactant_study_screen.dart';
 import '../../chemistry/moles_study.dart';
 import '../../chemistry/moles_study_screen.dart';
+import '../../chemistry/particle_count_study.dart';
+import '../../chemistry/particle_count_study_screen.dart';
 
 class CurriculumExamplesScreen extends StatefulWidget {
   const CurriculumExamplesScreen({super.key, this.initialQuery = ''});
@@ -499,6 +501,8 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                       ExampleModelKind.limitingReactant =>
                         'Explore the limiting reactant',
                       ExampleModelKind.moles => 'Explore mass and moles',
+                      ExampleModelKind.particleCount =>
+                        'Explore particle counts',
                       ExampleModelKind.visualizationInput =>
                         'Explore a supported model',
                     },
@@ -561,6 +565,17 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                             MaterialPageRoute<void>(
                               builder: (_) => MolesStudyScreen(
                                 initial: MolesStudy.parse(e.modelInput!),
+                              ),
+                            ),
+                          );
+                          break;
+                        case ExampleModelKind.particleCount:
+                          Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ParticleCountStudyScreen(
+                                initial: ParticleCountStudy.parse(
+                                  e.modelInput!,
+                                ),
                               ),
                             ),
                           );

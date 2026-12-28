@@ -24,6 +24,8 @@ import '../chemistry/limiting_reactant_study.dart';
 import '../chemistry/limiting_reactant_study_screen.dart';
 import '../chemistry/moles_study.dart';
 import '../chemistry/moles_study_screen.dart';
+import '../chemistry/particle_count_study.dart';
+import '../chemistry/particle_count_study_screen.dart';
 import 'science_lab_screen.dart';
 import 'visualization_request.dart';
 import 'recognized_candidates.dart';
@@ -216,6 +218,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   MarkRecaptureStudy? _markRecapture;
   LimitingReactantStudy? _limitingReactant;
   MolesStudy? _molesStudy;
+  ParticleCountStudy? _particleCountStudy;
   DataStudy? _data;
   SpringOscillator? _spring;
   RcChargeStudy? _rc;
@@ -332,6 +335,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _markRecapture = null;
     _limitingReactant = null;
     _molesStudy = null;
+    _particleCountStudy = null;
     _data = null;
     _spring = null;
     _rc = null;
@@ -683,6 +687,15 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       }
       return;
     }
+    if (ParticleCountStudy.looksLikeRequest(_text.text)) {
+      try {
+        _particleCountStudy = ParticleCountStudy.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
+      return;
+    }
     if (ConcentrationStudy.looksLikeRequest(_text.text)) {
       try {
         _concentration = ConcentrationStudy.parse(_text.text);
@@ -991,6 +1004,16 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => MolesStudyScreen(initial: molesStudy),
+        ),
+      );
+      return;
+    }
+    final particleCountStudy = _particleCountStudy;
+    if (particleCountStudy != null) {
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ParticleCountStudyScreen(initial: particleCountStudy),
         ),
       );
       return;
@@ -1749,6 +1772,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _markRecapture != null ||
                             _limitingReactant != null ||
                             _molesStudy != null ||
+                            _particleCountStudy != null ||
                             _data != null ||
                             _spring != null ||
                             _dcCircuit != null || _rc != null ||
@@ -1864,6 +1888,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Limiting reactant and theoretical water'
                                       : _molesStudy != null
                                       ? 'Mass and amount of substance'
+                                      : _particleCountStudy != null
+                                      ? 'Moles to molecule and atom counts'
                                       : _concentration != null
                                       ? 'Concentration of ${_concentration!.composition.formula}'
                                       : _vector != null
@@ -1941,6 +1967,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Compare reactant amounts with the balanced 2:1 mole ratio.'
                                       : _molesStudy != null
                                       ? 'Use n = m ÷ M and check that the units leave moles.'
+                                      : _particleCountStudy != null
+                                      ? 'Multiply the mole amount by Avogadro’s constant, then count atoms per molecule.'
                                       : _concentration != null
                                       ? 'Local concentration, volume and dilution calculations.'
                                       : _vector != null
@@ -2253,6 +2281,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _markRecapture != null ||
                                   _limitingReactant != null ||
                                   _molesStudy != null ||
+                                  _particleCountStudy != null ||
                                   _data != null ||
                                   _spring != null ||
                                   _dcCircuit != null || _rc != null ||
@@ -2294,6 +2323,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _markRecapture == null &&
                             _limitingReactant == null &&
                             _molesStudy == null &&
+                            _particleCountStudy == null &&
                             _data == null &&
                             _spring == null &&
                             _dcCircuit == null && _rc == null &&

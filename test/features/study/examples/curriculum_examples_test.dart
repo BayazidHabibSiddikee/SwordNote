@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:swordnote/features/science_lab/chemical_composition_screen.dart';
 import 'package:swordnote/features/science_lab/dc_circuit_study.dart';
 import 'package:swordnote/features/science_lab/chemical_composition.dart';
 import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
@@ -18,6 +17,7 @@ import 'package:swordnote/features/chemistry/limiting_reactant_study.dart';
 import 'package:swordnote/features/chemistry/limiting_reactant_study_screen.dart';
 import 'package:swordnote/features/chemistry/moles_study.dart';
 import 'package:swordnote/features/chemistry/moles_study_screen.dart';
+import 'package:swordnote/features/chemistry/particle_count_study.dart';
 
 import '../../science_lab/chemical_composition_screen_test.dart' show reveal;
 
@@ -65,6 +65,12 @@ void main() {
       () => MolesStudy(massGrams: 36, molarMass: 0),
       throwsFormatException,
     );
+  });
+
+  test('particle-count model uses Avogadro constant and atoms per molecule', () {
+    final study = ParticleCountStudy.parse(ParticleCountStudy.example);
+    expect(study.molecules, closeTo(1.5055e23, 1e19));
+    expect(study.totalAtoms, closeTo(4.5165e23, 1e19));
   });
 
   test(
@@ -242,6 +248,14 @@ void main() {
     final moles = entries.singleWhere((example) => example.id == 'g11-moles');
     expect(moles.modelKind, ExampleModelKind.moles);
     expect(MolesStudy.parse(moles.modelInput!).amountMoles, 2);
+    final particles = entries.singleWhere(
+      (example) => example.id == 'g10-chem-moles-particles',
+    );
+    expect(particles.modelKind, ExampleModelKind.particleCount);
+    expect(
+      ParticleCountStudy.parse(particles.modelInput!).totalAtoms,
+      closeTo(4.5165e23, 1e19),
+    );
     expect(
       entries.where((e) => e.subject == ExampleSubject.physics),
       hasLength(35),
@@ -430,12 +444,11 @@ void main() {
       (e) => e.id == 'g10-chem-moles-particles',
     );
     expect(carbonDioxide.hasModel, isTrue);
-    expect(carbonDioxide.modelInstruction, contains('formula-level counts'));
-    final carbonDioxideModel = ChemicalComposition.parseRequest(
-      carbonDioxide.modelInput!,
+    expect(carbonDioxide.modelKind, ExampleModelKind.particleCount);
+    expect(
+      ParticleCountStudy.parse(carbonDioxide.modelInput!).molecules,
+      closeTo(1.5055e23, 1e19),
     );
-    expect(carbonDioxideModel.counts, {'C': 1, 'O': 2});
-    expect(carbonDioxideModel.molarMass, closeTo(44.009, .001));
   });
   test(
     'school and college chemistry examples teach the stated assumptions',
@@ -1176,7 +1189,7 @@ void main() {
     },
   );
   testWidgets(
-    'Grade 10 CO2 example opens its exact formula composition',
+    'Grade 10 CO2 example opens its molecule and atom count model',
     (t) async {
       t.view.physicalSize = const Size(390, 844);
       t.view.devicePixelRatio = 1;
@@ -1197,20 +1210,8 @@ void main() {
       await tap(key('open-curriculum-examples'));
       await tap(key('example-g10-chem-moles-particles'));
       await tap(key('load-example-model'));
-      await tap(find.text('Use example'));
-      expect(
-        t.widget<TextField>(key('visualization-input')).controller!.text,
-        'Composition of CO2',
-      );
-      await tap(key('visualize-submit'));
-      expect(find.byType(ChemicalCompositionScreen), findsOneWidget);
-      expect(t.widget<Text>(key('composition-formula')).data, 'CO2');
-      expect(
-        find.text('3 atoms per formula unit · 2 element types'),
-        findsOneWidget,
-      );
-      expect(key('composition-element-C'), findsOneWidget);
-      expect(key('composition-element-O'), findsOneWidget);
+      expect(find.text('1.51e+23 molecules'), findsOneWidget);
+      expect(find.text('4.52e+23 atoms'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
