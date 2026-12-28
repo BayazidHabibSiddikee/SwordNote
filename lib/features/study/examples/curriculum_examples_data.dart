@@ -3042,6 +3042,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "Nyquist criterion argument principle Routh roots contour",
     modelInput: "Nyquist criterion: [1]/[1,1]; min=0.01; max=100; probe=1",
     modelInstruction: "Count P=0 and Z=0 for the reduced abstract loop.",
+    hint: "Find open-loop right-half-plane poles and closed-loop roots separately, then check their difference against the stated winding convention.",
   ),
   CurriculumExample(
     id: "college-control-criterion-unstable",
@@ -3053,6 +3054,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "Nyquist criterion argument principle Routh roots contour",
     modelInput: "Nyquist criterion: [-2]/[1,1]; min=0.01; max=100; probe=1",
     modelInstruction: "Count one right-half-plane characteristic root.",
+    hint: "Count open-loop unstable poles P, solve the closed-loop characteristic for Z, then apply the worksheet’s signed winding relation.",
   ),
   CurriculumExample(
     id: "college-control-criterion-stabilized",
@@ -3064,6 +3066,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "Nyquist criterion argument principle Routh roots contour",
     modelInput: "Nyquist criterion: [2]/[1,-1]; min=0.01; max=100; probe=1",
     modelInstruction: "Compare one open-loop right-half-plane root against zero characteristic roots.",
+    hint: "Use N=Z−P with the worksheet’s sign convention; determine P from the open loop and Z from the closed-loop characteristic.",
   ),
   CurriculumExample(
     id: "college-control-criterion-boundary",
@@ -3077,6 +3080,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Nyquist criterion: [-1]/[1,1]; min=0.01; max=100; probe=1",
     modelInstruction:
         "Withhold ordinary winding at an imaginary-axis characteristic root.",
+    hint: "Check whether 1+L(jω) reaches zero on the contour; a boundary hit prevents an ordinary winding count.",
   ),
   CurriculumExample(
     id: "college-control-criterion-axis-pole",
@@ -3089,6 +3093,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Nyquist criterion: [1]/[1,0]; min=0.01; max=100; probe=1",
     modelInstruction:
         "Distinguish a boundary pole from an off-axis characteristic root.",
+    hint: "Locate open-loop poles before contour counting; an imaginary-axis pole needs an indented contour treatment.",
   ),
   CurriculumExample(
     id: "college-control-criterion-canceled",
@@ -3101,6 +3106,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput:
         "Nyquist criterion: [1,-1]/[1,0,-1]; min=0.01; max=100; probe=1",
     modelInstruction: "Separate original and reduced root counts and internal-stability limits.",
+    hint: "Compare the original and reduced characteristic polynomials; an external cancellation can hide an internal unstable root.",
   ),
   CurriculumExample(
     id: "college-control-criterion-ill-posed",
@@ -3112,6 +3118,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "Nyquist criterion argument principle Routh roots contour",
     modelInput: "Nyquist criterion: [-1,0]/[1,1]; min=0.01; max=100; probe=1",
     modelInstruction: "Detect leading cancellation at infinity.",
+    hint: "Form the closed-loop denominator and inspect the resulting transfer order; the usual proper-loop contour assumptions may fail.",
   ),
   CurriculumExample(
     id: "college-control-nyquist-semicircle",
@@ -3299,6 +3306,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "Routh Hurwitz regular cubic stability",
     modelInput: "Routh: [1,6,11,6]",
     modelInstruction: "Inspect each exact row and first-column sign.",
+    hint: "Build the Routh first column and check for sign changes; strict Hurwitz stability also excludes roots on the imaginary axis.",
   ),
   CurriculumExample(
     id: "college-control-routh-unstable",
@@ -3310,6 +3318,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "Routh unstable right half plane sign change",
     modelInput: "Routh: [1,2,-5,-6]",
     modelInstruction: "Follow sign changes and verify the root-count bar.",
+    hint: "Complete the Routh first column and count its sign changes to determine right-half-plane roots.",
   ),
   CurriculumExample(
     id: "college-control-routh-pivot",
@@ -3322,6 +3331,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Routh: [1,2,3,6,5]",
     modelInstruction:
         "Inspect the symbolic pivot and independent shifted-polynomial check.",
+    hint: "Replace the isolated zero pivot with a small positive ε, continue the table, and take the limit of the first-column signs.",
   ),
   CurriculumExample(
     id: "college-control-routh-zero-row",
@@ -3335,6 +3345,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Routh: [1,2,2,2,1]",
     modelInstruction:
         "Select the zero-row replacement and compare shifted signs.",
+    hint: "When an entire row is zero, form the auxiliary polynomial from the row above and use its derivative to continue.",
   ),
   CurriculumExample(
     id: "college-control-routh-origin",
@@ -3347,6 +3358,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Routh: [1,3,2,0,0]",
     modelInstruction:
         "See the separate origin count and remaining quadratic table.",
+    hint: "Factor the powers of s to identify roots at the origin, then count the remaining roots with the Routh table.",
   ),
   CurriculumExample(
     id: "college-control-block-series",
@@ -3360,6 +3372,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Block: series [1] / [1,1]; [2] / [1,2]; probe=1",
     modelInstruction:
         "Inspect the two blocks, polynomial product and exact substitution.",
+    hint: "For blocks in series, multiply their transfer functions and simplify the resulting rational expression.",
   ),
   CurriculumExample(
     id: "college-control-block-parallel",
@@ -3372,6 +3385,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "parallel transfer block algebra summing junction",
     modelInput: "Block: parallel [1] / [1,1]; [1] / [1,2]; probe=1",
     modelInstruction: "Compare each branch with the combined transfer at s=1.",
+    hint: "For a shared input, add the two output transfer functions over a common denominator.",
   ),
   CurriculumExample(
     id: "college-control-block-negative",
@@ -3384,6 +3398,7 @@ const _curriculumExamples = <CurriculumExample>[
         "negative feedback closed loop transfer characteristic polynomial",
     modelInput: "Block: negative [2] / [1,1]; [1] / [1,2]; probe=1",
     modelInstruction: "Follow the exact substitution in the block diagram.",
+    hint: "Use T=G/(1+GH) for negative feedback, then simplify numerator and characteristic denominator.",
   ),
   CurriculumExample(
     id: "college-control-block-positive",
@@ -3396,6 +3411,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Block: positive [2] / [1,1]; [1] / [1]; probe=0",
     modelInstruction:
         "Compare the sign in the signal equation and the denominator.",
+    hint: "For unity positive feedback use T=G/(1−G); check the sign in the characteristic equation.",
   ),
   CurriculumExample(
     id: "college-control-block-cancel",
@@ -3408,6 +3424,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Block: series [1,-1] / [1,1,-2]; [1] / [1]; probe=1",
     modelInstruction:
         "Inspect the common factor, original roots and reduced probe.",
+    hint: "Factor the original denominator first and test the requested point before canceling any common factor.",
   ),
   CurriculumExample(
     id: "college-control-performance-first",
@@ -3420,6 +3437,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Performance: [1] / [1,2]; amplitude=1; t=5; tolerance=2",
     modelInstruction:
         "Change the settling tolerance and compare the analytical crossing.",
+    hint: "Write the denominator as s+a; use τ=1/a, then the standard first-order rise and settling multiples of τ.",
   ),
   CurriculumExample(
     id: "college-control-performance-under",
@@ -3432,6 +3450,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "control underdamped peak time overshoot damping ratio",
     modelInput: "Performance: [4] / [1,2,4]; amplitude=1; t=8; tolerance=2",
     modelInstruction: "Compare the marked peak, last crossing and sufficient settling envelope.",
+    hint: "Match the denominator to s²+2ζωₙs+ωₙ², then use the underdamped peak-time and overshoot formulas.",
   ),
   CurriculumExample(
     id: "college-control-performance-critical",
@@ -3443,6 +3462,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "critical damping monotone response settling",
     modelInput: "Performance: [1] / [1,2,1]; amplitude=1; t=8; tolerance=2",
     modelInstruction: "Find the 10%, 90% and settling crossings without using the underdamped peak formula.",
+    hint: "Factor the denominator to identify the repeated real pole; critical damping has no oscillatory overshoot peak.",
   ),
   CurriculumExample(
     id: "college-control-performance-over",
@@ -3454,6 +3474,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "overdamped slow pole settling tolerance",
     modelInput: "Performance: [2] / [1,3,2]; amplitude=1; t=8; tolerance=5",
     modelInstruction: "Select the 2% and 5% settling thresholds and compare exact-model crossing estimates.",
+    hint: "Factor the denominator, use the pole closest to zero for the slowest time constant, and apply the chosen settling band.",
   ),
   CurriculumExample(
     id: "college-control-transfer-first",
@@ -3467,6 +3488,7 @@ const _curriculumExamples = <CurriculumExample>[
         "Transfer: [1] / [1,2]; input=step; amplitude=1; initial=[0]; t=5",
     modelInstruction:
         "Scrub the actual response and compare the exact DC gain.",
+    hint: "With zero initial state, transform the differential equation to find G(s), then use the step final-value relation.",
   ),
   CurriculumExample(
     id: "college-control-transfer-second",
@@ -3479,6 +3501,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput:
         "Transfer: [4] / [1,2,4]; input=step; amplitude=1; initial=[0,0]; t=8",
     modelInstruction: "Inspect the pole diagram and actual response.",
+    hint: "Find the characteristic roots for the response type and evaluate the stable step’s limiting output from the DC gain.",
   ),
   CurriculumExample(
     id: "college-control-transfer-impulse",
@@ -3492,6 +3515,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Transfer: [1] / [1,2,1]; input=impulse; amplitude=1; initial=[0,0]; t=6",
     modelInstruction:
         "Inspect the inverse-Laplace expression and response near t=1.",
+    hint: "Recognize the repeated first-order factor and use the inverse Laplace pair for t e^(−t)u(t).",
   ),
   CurriculumExample(
     id: "college-control-transfer-cancel",
@@ -3504,6 +3528,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Transfer: [1,-1] / [1,1,-2]; input=step; amplitude=1; initial=[1,0]; t=4",
     modelInstruction:
         "Compare the bounded forced response and growing free response.",
+    hint: "Separate zero-state transfer cancellation from the homogeneous response allowed by nonzero initial conditions.",
   ),
   CurriculumExample(
     id: "college-control-transfer-free",
@@ -3517,6 +3542,7 @@ const _curriculumExamples = <CurriculumExample>[
         "Transfer: [1] / [1,0,4]; input=free; amplitude=0; initial=[1,0]; t=6",
     modelInstruction:
         "Inspect the initial-condition polynomial and forced/free curves.",
+    hint: "Solve the homogeneous oscillator using both initial conditions; with no input, the response is entirely natural.",
   ),
   CurriculumExample(
     id: "college-control-state-stable",
@@ -3528,6 +3554,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "control systems continuous state space eigenvalues Hurwitz equilibrium poles",
     modelInput: "State: continuous [[0,1],[-2,-3]]; x0=[1,0]; t=5",
     modelInstruction: "Compare the exact poles to the numerical state response and phase plane.",
+    hint: "Compute eigenvalues from det(λI−A); negative real parts imply asymptotic stability for this continuous system.",
   ),
   CurriculumExample(
     id: "college-control-state-center",
@@ -3539,6 +3566,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "control system imaginary eigenvalues complex rotation phase plane marginal",
     modelInput: "State: continuous [[0,-1],[1,0]]; x0=[1,0]; t=6",
     modelInstruction: "Scrub the trajectory and compare the pole plane with the rotating state.",
+    hint: "Find the eigenvalues of the rotation matrix; imaginary-axis roots give bounded motion but not asymptotic decay.",
   ),
   CurriculumExample(
     id: "college-control-state-discrete",
@@ -3551,6 +3579,7 @@ const _curriculumExamples = <CurriculumExample>[
         "discrete digital control stability unit circle Schur matrix power",
     modelInput: "State: discrete [[0.5,0],[0,0.8]]; x0=[1,1]; n=10",
     modelInstruction: "Select step 3 in the discrete response and inspect the unit-circle poles.",
+    hint: "Apply the diagonal matrix power componentwise; discrete-time asymptotic stability requires every eigenvalue modulus below one.",
   ),
   CurriculumExample(
     id: "college-control-state-jordan",
@@ -3563,6 +3592,7 @@ const _curriculumExamples = <CurriculumExample>[
         "control system repeated eigenvalue Jordan defective boundary unstable",
     modelInput: "State: discrete [[1,1],[0,1]]; x0=[0,1]; n=6",
     modelInstruction: "Check the defective root classification and increasing discrete state.",
+    hint: "The unit eigenvalue is repeated with a nontrivial Jordan block; inspect its generalized-eigenvector term as n grows.",
   ),
   CurriculumExample(
     id: "college-elimination-unique",

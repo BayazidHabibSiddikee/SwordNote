@@ -249,6 +249,30 @@ void main() {
             'Every undergraduate control ${group.key} example should include a hint',
       );
     }
+    const remainingControlGroups = {
+      'criterion': 7,
+      'routh': 5,
+      'block': 5,
+      'performance': 4,
+      'transfer': 5,
+      'state': 4,
+    };
+    for (final group in remainingControlGroups.entries) {
+      final examples = entries
+          .where(
+            (example) =>
+                example.level == ExampleLevel.college &&
+                example.id.startsWith('college-control-${group.key}-'),
+          )
+          .toList();
+      expect(examples, hasLength(group.value));
+      expect(
+        examples.every((example) => example.hint?.trim().isNotEmpty ?? false),
+        isTrue,
+        reason:
+            'Every undergraduate control ${group.key} example should include a hint',
+      );
+    }
     for (final e in entries) {
       expect(e.problem.trim(), isNotEmpty);
       expect(e.worked.trim(), isNotEmpty);
