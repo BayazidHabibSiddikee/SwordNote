@@ -225,6 +225,30 @@ void main() {
             'Every undergraduate control $topic example should include a hint',
       );
     }
+    const continuousControlGroups = {
+      'locus': 11,
+      'margins': 7,
+      'resonance': 7,
+      'crossover': 4,
+      'bode': 5,
+      'nyquist': 5,
+    };
+    for (final group in continuousControlGroups.entries) {
+      final examples = entries
+          .where(
+            (example) =>
+                example.level == ExampleLevel.college &&
+                example.id.startsWith('college-control-${group.key}-'),
+          )
+          .toList();
+      expect(examples, hasLength(group.value));
+      expect(
+        examples.every((example) => example.hint?.trim().isNotEmpty ?? false),
+        isTrue,
+        reason:
+            'Every undergraduate control ${group.key} example should include a hint',
+      );
+    }
     for (final e in entries) {
       expect(e.problem.trim(), isNotEmpty);
       expect(e.worked.trim(), isNotEmpty);

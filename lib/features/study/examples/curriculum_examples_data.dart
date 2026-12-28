@@ -2722,6 +2722,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput:
         "Locus geometry: poles=[-1,-3]; zeros=[]; scale=1; gain=1; probe=-2",
     modelInstruction: "Compare exact intervals, stationary gain and asymptotes. The figure is not a full complex trajectory.",
+    hint: "Use the real-axis odd-count rule for the locus segments, then differentiate the gain expression to find a stationary point.",
   ),
   CurriculumExample(
     id: "college-control-locus-geometry-cubic",
@@ -2734,6 +2735,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput:
         "Locus geometry: poles=[-1,-1,-1]; zeros=[]; scale=1; gain=8; probe=-2",
     modelInstruction: "Compare exact intervals, stationary gain and asymptotes. The figure is not a full complex trajectory.",
+    hint: "For a triple pole, use the real-axis parity rule and compute the three asymptote angles from the pole count and zero count.",
   ),
   CurriculumExample(
     id: "college-control-locus-geometry-zero",
@@ -2745,6 +2747,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "root locus asymptotes real-axis parity stationary gain",
     modelInput: "Locus geometry: poles=[-1,-3,-5]; zeros=[-2]; scale=1; gain=2; probe=-4",
     modelInstruction: "Compare exact intervals, stationary gain and asymptotes. The figure is not a full complex trajectory.",
+    hint: "Include the finite zero in the real-axis parity count, then use pole and zero counts to find asymptote directions.",
   ),
   CurriculumExample(
     id: "college-control-locus-geometry-cancel",
@@ -2757,6 +2760,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput:
         "Locus geometry: poles=[1,-1,-3]; zeros=[1]; scale=1; gain=1; probe=1",
     modelInstruction: "Compare exact intervals, stationary gain and asymptotes. The figure is not a full complex trajectory.",
+    hint: "Keep the original characteristic equation when classifying roots; cancellation in the external transfer does not remove an internal mode.",
   ),
   CurriculumExample(
     id: "college-control-locus-geometry-negative",
@@ -2769,6 +2773,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput:
         "Locus geometry: poles=[-1,-3]; zeros=[]; scale=-1; gain=3; probe=0",
     modelInstruction: "Compare exact intervals, stationary gain and asymptotes. The figure is not a full complex trajectory.",
+    hint: "Apply the real-axis angle condition for negative gain; the positive-gain interval rule changes when the sign changes.",
   ),
   CurriculumExample(
     id: "college-control-locus-geometry-distinct",
@@ -2782,6 +2787,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput:
         "Locus geometry: poles=[-1,-2,-4]; zeros=[]; scale=1; gain=1; probe=-3",
     modelInstruction: "Compare exact intervals, stationary gain and asymptotes. The figure is not a full complex trajectory.",
+    hint: "Write K as a function of the real root on a valid locus segment and solve dK/ds=0 for stationary roots.",
   ),
   CurriculumExample(
     id: "college-control-locus-quadratic",
@@ -2793,6 +2799,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "root locus characteristic gain polynomial roots",
     modelInput: "Root locus: quadratic [1,4,3]; min=0; max=4; gain=1",
     modelInstruction: "Change the selected gain and compare exact root counts with the complex-plane figure.",
+    hint: "Set the quadratic discriminant to zero to find when the two real branches meet, then check that the resulting gain is allowed.",
   ),
   CurriculumExample(
     id: "college-control-locus-cubic",
@@ -2804,6 +2811,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "root locus characteristic gain polynomial roots",
     modelInput: "Root locus: cubic shift=1; min=0; max=27; gain=1",
     modelInstruction: "Change the selected gain and compare exact root counts with the complex-plane figure.",
+    hint: "Substitute w=s+1 so the equation becomes a cube-root problem, then shift each root back to s.",
   ),
   CurriculumExample(
     id: "college-control-locus-boundary",
@@ -2816,6 +2824,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "root locus characteristic gain polynomial roots",
     modelInput: "Root locus: cubic shift=1; min=0; max=27; gain=8",
     modelInstruction: "Change the selected gain and compare exact root counts with the complex-plane figure.",
+    hint: "Set w=s+1, express −8 in polar form and take its three cube roots before shifting back.",
   ),
   CurriculumExample(
     id: "college-control-locus-right",
@@ -2827,6 +2836,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "root locus characteristic gain polynomial roots",
     modelInput: "Root locus: cubic shift=1; min=0; max=27; gain=27",
     modelInstruction: "Change the selected gain and compare exact root counts with the complex-plane figure.",
+    hint: "Set w=s+1 and take the three cube roots of −27; inspect the real parts after shifting back.",
   ),
   CurriculumExample(
     id: "college-control-locus-origin",
@@ -2838,6 +2848,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "root locus characteristic gain polynomial roots",
     modelInput: "Root locus: quadratic [1,2,-3]; min=0; max=6; gain=3",
     modelInstruction: "Change the selected gain and compare exact root counts with the complex-plane figure.",
+    hint: "A zero root makes the constant term of the characteristic polynomial zero; solve for the gain that enforces it.",
   ),
   CurriculumExample(
     id: "college-control-margins-wrapped",
@@ -2850,6 +2861,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Margins: [27]/[1,3,3,1]; min=0.1; max=10; probe=1",
     modelInstruction:
         "See why adding 180° to the principal angle would be misleading.",
+    hint: "Keep the principal phase in its display range separate from the continuous phase tracked from the DC anchor.",
   ),
   CurriculumExample(
     id: "college-control-margins-regular",
@@ -2862,6 +2874,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Margins: [2]/[1,3,3,1]; min=0.01; max=100; probe=1",
     modelInstruction:
         "Compare the phase offset and gain factor with exact crossover counts.",
+    hint: "Solve |L(jω)|=1 for the unity candidate and follow the anchored phase to that frequency before finding the phase offset.",
   ),
   CurriculumExample(
     id: "college-control-margins-critical",
@@ -2874,6 +2887,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Margins: [8]/[1,3,3,1]; min=0.01; max=100; probe=1",
     modelInstruction:
         "Exact −1 hit withholds the conventional stable-loop summary.",
+    hint: "Check unity magnitude and negative-real response as separate equations; a shared frequency is a critical −1 hit.",
   ),
   CurriculumExample(
     id: "college-control-margins-multiple",
@@ -2886,6 +2900,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Margins: [7.5]/[1,2,10]; min=2; max=3; probe=2",
     modelInstruction:
         "Two global crossings even though none is inside the shown range.",
+    hint: "A finite plotted range can miss global crossovers; use the exact magnitude equation over all positive frequencies.",
   ),
   CurriculumExample(
     id: "college-control-margins-tangent",
@@ -2897,6 +2912,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "frequency response gain phase margin exact crossover",
     modelInput: "Margins: [6]/[1,2,10]; min=0.1; max=10; probe=1",
     modelInstruction: "A tangency is not the simple downward unity crossing of a textbook phase margin.",
+    hint: "Solve the unity-magnitude equation and check root multiplicity; an even-multiplicity root touches instead of crossing.",
   ),
   CurriculumExample(
     id: "college-control-margins-allpass",
@@ -2909,6 +2925,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Margins: [-1,1]/[1,1]; min=0.01; max=100; probe=1",
     modelInstruction:
         "A continuum of unity points is not an isolated gain crossover.",
+    hint: "The magnitude is one for every frequency, so unity gain is a continuum rather than one isolated crossover.",
   ),
   CurriculumExample(
     id: "college-control-margins-axis-pole",
@@ -2921,6 +2938,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Margins: [1]/[1,0]; min=0.01; max=100; probe=1",
     modelInstruction:
         "Show principal phase separately when DC anchoring is unavailable.",
+    hint: "Solve the unity-magnitude condition, then note that the pole on the frequency axis violates the ordinary margin-summary assumptions.",
   ),
   CurriculumExample(
     id: "college-control-resonance-rc",
@@ -2934,6 +2952,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Resonance: [1]/[0.1,1]; min=0.1; max=1000; probe=10",
     modelInstruction:
         "Find the first DC-relative half-power cutoff from exact algebra.",
+    hint: "Compare |H(jω)|² with half its DC value; for a first-order RC low-pass this occurs when ωRC=1.",
   ),
   CurriculumExample(
     id: "college-control-resonance-peak",
@@ -2946,6 +2965,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Resonance: [10]/[1,2,10]; min=0.1; max=10; probe=1",
     modelInstruction:
         "Classify an actual local magnitude maximum, not a nearest sample.",
+    hint: "Set t=ω², differentiate the squared magnitude with respect to t, and retain positive-frequency stationary candidates.",
   ),
   CurriculumExample(
     id: "college-control-resonance-allpass",
@@ -2958,6 +2978,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "frequency resonance bandwidth half power cutoff",
     modelInput: "Resonance: [-1,1]/[1,1]; min=0.01; max=100; probe=1",
     modelInstruction: "A flat magnitude has no isolated peak and no finite half-power cutoff.",
+    hint: "Check the magnitude at general frequency; a constant response has no distinct resonance peak or finite DC-relative cutoff.",
   ),
   CurriculumExample(
     id: "college-control-resonance-zero-dc",
@@ -2971,6 +2992,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Resonance: [1,0]/[1,1]; min=0.01; max=100; probe=1",
     modelInstruction:
         "A zero DC gain cannot define the usual relative half-power bandwidth.",
+    hint: "The half-power reference is defined relative to a finite nonzero DC magnitude; inspect H(0) first.",
   ),
   CurriculumExample(
     id: "college-control-resonance-pole",
@@ -2983,6 +3005,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Resonance: [1]/[1,0,2]; min=0.1; max=10; probe=1",
     modelInstruction:
         "A frequency pole prevents a continuous DC-connected passband.",
+    hint: "Locate the imaginary-axis poles before using a later half-power crossing; an unbounded response breaks the usual bandwidth interpretation.",
   ),
   CurriculumExample(
     id: "college-control-resonance-notch",
@@ -2995,6 +3018,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Resonance: [1,0,4]/[1,2,4]; min=0.1; max=20; probe=1",
     modelInstruction:
         "Find the first downward root and distinguish later recovery.",
+    hint: "Form the squared-magnitude half-power equation and select the first downward crossing connected to DC before the notch.",
   ),
   CurriculumExample(
     id: "college-control-resonance-tangent",
@@ -3006,6 +3030,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "frequency resonance bandwidth half power cutoff",
     modelInput: "Resonance: [1,2,1]/[-1,2,1]; min=0.1; max=10; probe=1",
     modelInstruction: "A touch from above does not terminate a passband.",
+    hint: "Check the sign of the half-power equation on both sides of the touch; touching the boundary need not end the passband.",
   ),
   CurriculumExample(
     id: "college-control-criterion-stable",
@@ -3098,6 +3123,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "Nyquist complex response frequency conjugacy",
     modelInput: "Nyquist: [1]/[1,1]; min=0.01; max=100; probe=1",
     modelInstruction: "Explore conjugate semicircles, exact probe and limits.",
+    hint: "Evaluate 1/(1+jω) by multiplying by the conjugate; real coefficients make the negative-frequency point its mirror.",
   ),
   CurriculumExample(
     id: "college-control-nyquist-integrator",
@@ -3109,6 +3135,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "Nyquist complex response frequency conjugacy",
     modelInput: "Nyquist: [1]/[1,0]; min=0.1; max=10; probe=1",
     modelInstruction: "Two imaginary-axis branches with a pole at DC.",
+    hint: "Evaluate 1/(jω) at each signed frequency and consider how its magnitude behaves as |ω| grows.",
   ),
   CurriculumExample(
     id: "college-control-nyquist-critical",
@@ -3121,6 +3148,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Nyquist: [8]/[1,3,3,1]; min=0.1; max=10; probe=1",
     modelInstruction:
         "Locate the exact −1 point independently of sampled estimates.",
+    hint: "At ω=√3, compare both the magnitude and phase of 8/(1+jω)³ with the complex point −1.",
   ),
   CurriculumExample(
     id: "college-control-nyquist-pole",
@@ -3133,6 +3161,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Nyquist: [1]/[1,0,2]; min=0.1; max=10; probe=1",
     modelInstruction:
         "Keep frequency branches broken across an unsampled pole.",
+    hint: "Substitute s=jω into the denominator and solve for real ω where it vanishes; the locus is undefined there.",
   ),
   CurriculumExample(
     id: "college-control-nyquist-cancel",
@@ -3144,6 +3173,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "Nyquist complex response frequency conjugacy",
     modelInput: "Nyquist: [-1,0,-1]/[1,0,1]; min=0.01; max=100; probe=1",
     modelInstruction: "Original singularity and reduced −1 continuation.",
+    hint: "At ω=1 compare the original numerator and denominator before cancellation with the reduced constant response.",
   ),
   CurriculumExample(
     id: "college-control-crossover-none",
@@ -3155,6 +3185,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "Bode crossover unity gain phase tangency",
     modelInput: "Bode: [5]/[1,2,10]; min=0.1; max=10; probe=1",
     modelInstruction: "Distinguish a global zero count from no points in view.",
+    hint: "Set |H(jω)|²−1 to zero as a polynomial in t=ω² and check for positive roots.",
   ),
   CurriculumExample(
     id: "college-control-crossover-tangent",
@@ -3166,6 +3197,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "Bode crossover unity gain phase tangency",
     modelInput: "Bode: [6]/[1,2,10]; min=0.1; max=10; probe=1",
     modelInstruction: "Isolate the double root at ω²=8 without a sign change.",
+    hint: "Solve the unity-magnitude equation in t=ω² and inspect multiplicity to distinguish a touch from a crossing.",
   ),
   CurriculumExample(
     id: "college-control-crossover-multiple",
@@ -3179,6 +3211,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Bode: [7.5]/[1,2,10]; min=0.1; max=10; probe=1",
     modelInstruction:
         "Find both crossings, even if a narrower viewport misses them.",
+    hint: "Factor the unity-magnitude equation in t=ω², keep positive roots, and take their positive square roots for frequencies.",
   ),
   CurriculumExample(
     id: "college-control-crossover-phase",
@@ -3192,6 +3225,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Bode: [8]/[1,3,3,1]; min=0.1; max=10; probe=1",
     modelInstruction:
         "Separate unity gain from the negative-real phase condition.",
+    hint: "Set the imaginary part of H(jω) to zero and verify the real part is negative before calling it a phase crossover.",
   ),
   CurriculumExample(
     id: "college-control-bode-rc",
@@ -3203,6 +3237,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "RC low-pass frequency response cutoff Bode",
     modelInput: "Bode: [1] / [0.1,1]; min=0.1; max=1000; probe=10",
     modelInstruction: "Compare against an RC charging study using R=1000 Ω and C=100 µF (the older school default is 1000 µF), and the college sampling lesson with the same 0.1 s time constant.",
+    hint: "Use τ=RC and substitute ωτ into H(jω)=1/(1+jωτ), then read magnitude and principal phase.",
   ),
   CurriculumExample(
     id: "college-control-bode-integrator",
@@ -3214,6 +3249,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "Bode integrator phase decibels",
     modelInput: "Bode: [1] / [1,0]; min=0.01; max=100; probe=1",
     modelInstruction: "Explore positive frequencies; probe zero is undefined.",
+    hint: "Substitute s=jω; at positive ω, 1/(jω) has magnitude 1/ω and phase −90°.",
   ),
   CurriculumExample(
     id: "college-control-bode-all-pass",
@@ -3225,6 +3261,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "Bode all pass phase unity gain",
     modelInput: "Bode: [-1,1] / [1,1]; min=0.01; max=100; probe=1",
     modelInstruction: "Inspect the constant 0 dB curve and changing phase.",
+    hint: "Substitute s=jω into numerator and denominator, then multiply by the denominator’s complex conjugate.",
   ),
   CurriculumExample(
     id: "college-control-bode-axis-pole",
@@ -3237,6 +3274,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Bode: [1] / [1,0,2]; min=0.1; max=10; probe=1",
     modelInstruction:
         "Observe the break near √2; the exact probe at 1 has response 1.",
+    hint: "Substitute s=jω into the denominator and find the positive frequency where its real value is zero.",
   ),
   CurriculumExample(
     id: "college-control-bode-cancel",
@@ -3249,6 +3287,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "Bode canceled singularity reduced transfer",
     modelInput: "Bode: [1,0,1] / [1,0,1]; min=0.01; max=100; probe=1",
     modelInstruction: "Compare the exact original and reduced probe status.",
+    hint: "Evaluate the original numerator and denominator at the probe before reducing; distinguish the original 0/0 point from the continued external value.",
   ),
   CurriculumExample(
     id: "college-control-routh-stable",
