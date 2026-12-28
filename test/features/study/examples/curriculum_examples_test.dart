@@ -91,6 +91,18 @@ void main() {
         reason: '${level.label} should include at least one staged hint',
       );
     }
+    final undergraduate = entries
+        .where((example) => example.level == ExampleLevel.college)
+        .toList();
+    for (final subject in undergraduate.map((example) => example.subject).toSet()) {
+      expect(
+        undergraduate.any(
+          (example) => example.subject == subject && example.hint != null,
+        ),
+        isTrue,
+        reason: '${subject.label} undergraduate examples should include a hint',
+      );
+    }
     expect(entries.where((e) => e.hasModel).length, 274);
     expect(
       entries.where((e) => e.subject == ExampleSubject.chemistry),
