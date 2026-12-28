@@ -14,6 +14,7 @@ class CurriculumPracticeScreen extends StatefulWidget {
 
 class _CurriculumPracticeScreenState extends State<CurriculumPracticeScreen> {
   final _attempt = TextEditingController();
+  final _reviewQuestions = <CurriculumExample>[];
   int _index = 0, _recalled = 0, _needReview = 0;
   bool _revealed = false;
 
@@ -29,6 +30,7 @@ class _CurriculumPracticeScreenState extends State<CurriculumPracticeScreen> {
         _recalled++;
       } else {
         _needReview++;
+        _reviewQuestions.add(widget.questions[_index]);
       }
       _index++;
       _revealed = false;
@@ -69,6 +71,23 @@ class _CurriculumPracticeScreenState extends State<CurriculumPracticeScreen> {
                         'This is your self-rating, not an automatic score. Your answers are not saved.',
                       ),
                       const SizedBox(height: 12),
+                      if (_reviewQuestions.isNotEmpty) ...[
+                        OutlinedButton.icon(
+                          key: const ValueKey('retry-marked-practice'),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => CurriculumPracticeScreen(
+                                questions: List.of(_reviewQuestions),
+                              ),
+                            ),
+                          ),
+                          icon: const Icon(Icons.replay),
+                          label: Text(
+                            'Retry ${_reviewQuestions.length} marked ${_reviewQuestions.length == 1 ? 'question' : 'questions'}',
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
                       FilledButton(
                         onPressed: () => Navigator.of(context).pop(),
                         child: const Text('Back to examples'),

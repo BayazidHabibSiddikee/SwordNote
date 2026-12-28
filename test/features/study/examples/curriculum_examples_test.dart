@@ -350,6 +350,11 @@ void main() {
       expect(find.text('Recalled: 4'), findsOneWidget);
       expect(find.text('Need another look: 1'), findsOneWidget);
       expect(find.textContaining('not an automatic score'), findsOneWidget);
+      await tap(key('retry-marked-practice'));
+      expect(find.text('Question 1 of 1'), findsOneWidget);
+      await tap(key('reveal-practice-solution'));
+      await tap(key('rate-practice-recalled'));
+      expect(find.text('Recalled: 1'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
