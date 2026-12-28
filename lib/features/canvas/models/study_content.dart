@@ -1,8 +1,16 @@
 import 'dart:convert';
 
+import '../../sources/domain/saved_source_question.dart';
+
 class StudySection {
-  const StudySection({required this.title, required this.text});
+  const StudySection({required this.title, required this.text})
+    : question = null;
+  StudySection.savedQuestion(SavedSourceQuestion value)
+    : title = value.title,
+      text = value.text,
+      question = value;
   final String title, text;
+  final SavedSourceQuestion? question;
 }
 
 class StudyContent {
@@ -70,9 +78,14 @@ class StudyContent {
     if (unavailable)
       throw const FormatException('Saved study content is unavailable.');
     final payload = jsonEncode({
-      'version': 1,
+      'version': sections.any((s) => s.question != null) ? 2 : 1,
       'sections': [
-        for (final s in sections) {'title': s.title, 'text': s.text},
+        for (final s in sections)
+          {
+            'title': s.title,
+            'text': s.text,
+            if (s.question != null) 'question': s.question!.toJson(),
+          },
       ],
       'subjects': subjects,
     });
@@ -88,7 +101,7 @@ class StudyContent {
         throw const FormatException('Invalid content');
       final data = jsonDecode(payload);
       if (data is! Map<String, dynamic> ||
-          data['version'] != 1 ||
+          (data['version'] != 1 && data['version'] != 2) ||
           data['sections'] is! List ||
           data['subjects'] is! List) {
         throw const FormatException('Unsupported content');
@@ -100,12 +113,27 @@ class StudyContent {
             item['text'] is! String) {
           throw const FormatException('Invalid section');
         }
-        sections.add(
-          StudySection(
-            title: item['title'] as String,
-            text: item['text'] as String,
-          ),
-        );
+        if (item.containsKey('question')) {
+          if (data['version'] != 2 || item.length != 3) {
+            throw const FormatException('Invalid saved question section.');
+          }
+          final question = SavedSourceQuestion.fromJson(item['question']);
+          if (item['title'] != question.title ||
+              item['text'] != question.text) {
+            throw const FormatException('Saved question citation has changed.');
+          }
+          sections.add(StudySection.savedQuestion(question));
+        } else {
+          sections.add(
+            StudySection(
+              title: item['title'] as String,
+              text: item['text'] as String,
+            ),
+          );
+        }
+      }
+      if (data['version'] == 2 && !sections.any((s) => s.question != null)) {
+        throw const FormatException('Unsupported content');
       }
       final subjects = <String>[];
       for (final item in data['subjects'] as List) {

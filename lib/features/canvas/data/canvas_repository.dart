@@ -10,6 +10,7 @@ import '../../study/domain/revision_planner.dart';
 import '../../study/domain/recall_excerpt.dart';
 import '../../projects/domain/study_projects.dart';
 import '../../sources/domain/study_source.dart';
+import '../../sources/domain/saved_source_question.dart';
 import '../../sources/data/pdf_bookshelf_repository.dart';
 import '../../science_lab/formula_snapshot.dart';
 import 'package:swordnote/features/science_lab/vector_snapshot.dart';
@@ -292,6 +293,30 @@ class CanvasRepository {
     StudySection section,
   ) async => (await database).transaction((tx) async {
     final noteOwner = await _requireVisibleNote(tx, noteId, ownerId);
+    if (section.question != null) {
+      throw const FormatException('Use the saved source question path.');
+    }
+    return _appendStudySection(tx, noteId, noteOwner, section);
+  });
+
+  /// Validate the actual durable source in the same transaction as the append.
+  Future<StudyContent> appendSourceQuestion(
+    String noteId, String? ownerId, StudySource source,
+    SourceAnnotation excerpt, String reviewed,
+  ) async => (await database).transaction((tx) async {
+    final noteOwner = await _requireVisibleNote(tx, noteId, ownerId);
+    final stored = await _requireReadingSource(tx, noteId, source.id, ownerId);
+    if (source.noteId != noteId || stored.draft.origin != source.draft.origin ||
+        stored.draft.title != source.draft.title || stored.draft.digest != source.draft.digest) {
+      throw const FormatException('Saved PDF source has changed.');
+    }
+    final question = SavedSourceQuestion.fromSource(stored, excerpt, reviewed);
+    return _appendStudySection(tx, noteId, noteOwner, StudySection.savedQuestion(question));
+  });
+
+  Future<StudyContent> _appendStudySection(
+    Transaction tx, String noteId, String? noteOwner, StudySection section,
+  ) async {
     final scope = _ownerScope(noteOwner);
     final existing = await tx.query(
       'note_study_content',
@@ -305,7 +330,8 @@ class CanvasRepository {
       throw StateError('Existing study data is unavailable; it has not been overwritten.');
     }
     if (current.sections.any(
-      (s) => s.title == section.title && s.text == section.text,
+      (s) => s.title == section.title && s.text == section.text &&
+          jsonEncode(s.question?.toJson()) == jsonEncode(section.question?.toJson()),
     )) return current;
     final updated = StudyContent.create([
       ...current.sections,
@@ -320,7 +346,7 @@ class CanvasRepository {
       'payload': payload,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
     return updated;
-  });
+  }
 
   static Future<void> _createCardReviews(Database db) async {
     await db.execute('''CREATE TABLE IF NOT EXISTS note_card_reviews (

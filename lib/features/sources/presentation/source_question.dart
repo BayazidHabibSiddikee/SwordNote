@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../domain/study_source.dart';
+import '../domain/saved_source_question.dart';
 import '../../science_lab/text_visualization_screen.dart';
 
 /// A question is always an exact excerpt of an identified source. The
@@ -11,6 +12,7 @@ Future<void> openSourceQuestion(
   int initialLine = 1,
   int? endLine,
   SourceAnnotation? annotation,
+  Future<void> Function(SourceAnnotation, String)? onSaveQuestion,
 }) async {
   SourceAnnotation? selected = annotation;
   if (selected == null) {
@@ -42,6 +44,9 @@ Future<void> openSourceQuestion(
     MaterialPageRoute(
       builder: (_) => TextVisualizationScreen(
         initialText: excerpt.quote,
+        onSaveSourceQuestion: source.draft.isPdfPage && onSaveQuestion != null
+            ? (reviewed) => onSaveQuestion(excerpt, reviewed)
+            : null,
         sourceQuestionReference: _SourceQuestionReference(
           source: source,
           excerpt: excerpt,
@@ -50,6 +55,23 @@ Future<void> openSourceQuestion(
     ),
   );
 }
+
+/// Reopen the immutable snapshot in the normal offline review composer.
+Future<void> openSavedSourceQuestion(
+  BuildContext context,
+  SavedSourceQuestion question,
+) => Navigator.of(context).push<void>(
+  MaterialPageRoute(
+    builder: (_) => TextVisualizationScreen(
+      initialText: question.reviewed,
+      sourceQuestionReference: _QuestionReference(
+        title: '${question.sourceTitle} · ${question.anchor}',
+        quote: question.quote,
+        origin: question.origin,
+      ),
+    ),
+  ),
+);
 
 class _QuestionRangeDialog extends StatefulWidget {
   const _QuestionRangeDialog({
@@ -164,10 +186,25 @@ class _SourceQuestionReference extends StatelessWidget {
   final SourceAnnotation excerpt;
 
   @override
+  Widget build(BuildContext context) => _QuestionReference(
+    title: '${source.draft.title} · ${excerpt.anchor}',
+    quote: excerpt.quote,
+    origin: source.draft.origin,
+  );
+}
+
+class _QuestionReference extends StatelessWidget {
+  const _QuestionReference({
+    required this.title,
+    required this.quote,
+    required this.origin,
+  });
+  final String title, quote, origin;
+  @override
   Widget build(BuildContext context) => ExpansionTile(
     key: const ValueKey('source-question-reference'),
     initiallyExpanded: true,
-    title: Text('${source.draft.title} · ${excerpt.anchor}'),
+    title: Text(title),
     subtitle: const Text('Original excerpt — read only'),
     children: [
       Padding(
@@ -176,14 +213,11 @@ class _SourceQuestionReference extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SelectableText(
-              excerpt.quote,
+              quote,
               key: const ValueKey('source-question-original'),
             ),
             const SizedBox(height: 8),
-            Text(
-              source.draft.origin,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
+            Text(origin, style: Theme.of(context).textTheme.bodySmall),
           ],
         ),
       ),

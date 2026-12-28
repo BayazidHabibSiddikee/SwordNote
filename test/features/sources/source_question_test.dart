@@ -102,6 +102,7 @@ void main() {
       );
       await t.tap(find.text('Review question'));
       await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('save-source-question')), findsNothing);
       expect(
         t.widget<SelectableText>(find.byKey(originalKey)).data!.trim(),
         problem,

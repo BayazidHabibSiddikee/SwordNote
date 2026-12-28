@@ -137,6 +137,7 @@ class TextVisualizationScreen extends StatefulWidget {
     this.recognitionSymbolAlternatives = const {},
     this.handwritingReference,
     this.sourceQuestionReference,
+    this.onSaveSourceQuestion,
     this.onPreviewFormula,
     this.onSaveFormula,
     this.onSaveVector,
@@ -148,6 +149,7 @@ class TextVisualizationScreen extends StatefulWidget {
   final Map<int, List<String>> recognitionSymbolAlternatives;
   final Widget? handwritingReference;
   final Widget? sourceQuestionReference;
+  final Future<void> Function(String)? onSaveSourceQuestion;
   final void Function(String source, FormulaModel model)? onPreviewFormula;
   final Future<void> Function(FormulaSnapshot)? onSaveFormula;
   final Future<void> Function(VectorSnapshot)? onSaveVector;
@@ -223,6 +225,28 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   WrittenChemistryProblem? _writtenChemistry;
   WrittenMeasurementProblem? _writtenMeasurement;
   String? _error;
+  bool _savingSourceQuestion = false;
+  String? _lastSavedSourceQuestion;
+  String? _sourceQuestionSaveIssue;
+  Future<void> _saveSourceQuestion() async {
+    final save = widget.onSaveSourceQuestion;
+    final value = _text.text;
+    if (save == null || _savingSourceQuestion || value.trim().isEmpty ||
+        value.length > 4000 || value.contains('□')) return;
+    setState(() {
+      _savingSourceQuestion = true;
+      _sourceQuestionSaveIssue = null;
+    });
+    try {
+      await save(value);
+      if (mounted) setState(() => _lastSavedSourceQuestion = value);
+    } catch (_) {
+      if (mounted) setState(() => _sourceQuestionSaveIssue =
+        'Question not saved. Your reviewed text is retained; retry.');
+    } finally {
+      if (mounted) setState(() => _savingSourceQuestion = false);
+    }
+  }
   VisualizationRequest? _request;
 
   // Only a selected, single-line ink review skips the duplicated line picker.
@@ -1531,6 +1555,22 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           ),
                           onChanged: (_) => setState(_validate),
                         ),
+                        if (widget.onSaveSourceQuestion != null) ...[
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            key: const ValueKey('save-source-question'),
+                            onPressed: _savingSourceQuestion || _text.text.trim().isEmpty ||
+                                _text.text.length > 4000 || _text.text.contains('□') ||
+                                _lastSavedSourceQuestion == _text.text
+                              ? null : _saveSourceQuestion,
+                            icon: const Icon(Icons.bookmark_add_outlined),
+                            label: Text(_savingSourceQuestion ? 'Saving question…' :
+                              _lastSavedSourceQuestion == _text.text ? 'Question saved' : 'Save question to notebook'),
+                          ),
+                          const Text('Saved with the original quote in Typed notes & subjects. Reopen to try it again.'),
+                          if (_sourceQuestionSaveIssue != null)
+                            Text(_sourceQuestionSaveIssue!),
+                        ],
                         if (_compactInkReview && widget.recognitionAlternatives.isNotEmpty) ...[
                           const SizedBox(height: 8),
                           Text('Other possible readings',

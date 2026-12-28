@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:swordnote/features/canvas/models/study_content.dart';
 
 import '../../study/domain/recall_excerpt.dart';
+import '../../sources/domain/saved_source_question.dart';
 
 class StudyContentScreen extends StatefulWidget {
   const StudyContentScreen({
@@ -14,6 +15,7 @@ class StudyContentScreen extends StatefulWidget {
     required this.onVisualize,
     this.onExport,
     this.onRecall,
+    this.onOpenQuestion,
   });
 
   final String noteTitle;
@@ -22,6 +24,7 @@ class StudyContentScreen extends StatefulWidget {
   final Future<void> Function(String) onVisualize;
   final Future<void> Function(StudyContent)? onExport;
   final Future<void> Function(String, RecallExcerpt)? onRecall;
+  final Future<void> Function(SavedSourceQuestion)? onOpenQuestion;
 
   @override
   State<StudyContentScreen> createState() => _StudyContentScreenState();
@@ -29,9 +32,14 @@ class StudyContentScreen extends StatefulWidget {
 
 class _DraftSection {
   _DraftSection(StudySection section)
-    : title = TextEditingController(text: section.title),
+    : question = section.question,
+      title = TextEditingController(text: section.title),
       text = TextEditingController(text: section.text);
   final TextEditingController title, text;
+  final SavedSourceQuestion? question;
+  StudySection snapshot() => question == null
+      ? StudySection(title: title.text, text: text.text)
+      : StudySection.savedQuestion(question!);
   void dispose() {
     title.dispose();
     text.dispose();
@@ -62,7 +70,8 @@ class _StudyContentScreenState extends State<StudyContentScreen>
   bool _saving = false,
       _leaving = false,
       _exporting = false,
-      _recalling = false;
+      _recalling = false,
+      _openingQuestion = false;
   String? _error, _tagError;
   bool get _dirty => _savedRevision != _revision;
 
@@ -128,8 +137,7 @@ class _StudyContentScreenState extends State<StudyContentScreen>
       do {
         final revision = _revision;
         final snapshot = StudyContent.create([
-          for (final s in _drafts)
-            StudySection(title: s.title.text, text: s.text.text),
+          for (final s in _drafts) s.snapshot(),
         ], _subjects);
         await widget.onSave(snapshot);
         if (!mounted) return true;
@@ -218,6 +226,30 @@ class _StudyContentScreenState extends State<StudyContentScreen>
     await widget.onVisualize(text);
   }
 
+  Future<void> _reopenQuestion(_DraftSection section) async {
+    final open = widget.onOpenQuestion;
+    final question = section.question;
+    if (open == null || question == null || _openingQuestion) return;
+    setState(() => _openingQuestion = true);
+    try {
+      if (!await _save() || !mounted || !_drafts.contains(section)) return;
+      FocusScope.of(context).unfocus();
+      await open(question);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Question could not be opened. Return to the notebook and retry.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _openingQuestion = false);
+    }
+  }
+
   Future<void> _recall(_DraftSection section) async {
     if (_recalling || widget.onRecall == null) return;
     final source = section.text.text;
@@ -265,8 +297,7 @@ class _StudyContentScreenState extends State<StudyContentScreen>
     try {
       if (!await _save() || !mounted || _dirty) return;
       final snapshot = StudyContent.create([
-        for (final s in _drafts)
-          StudySection(title: s.title.text, text: s.text.text),
+        for (final s in _drafts) s.snapshot(),
       ], _subjects);
       FocusScope.of(context).unfocus();
       await widget.onExport!(snapshot);
@@ -292,7 +323,8 @@ class _StudyContentScreenState extends State<StudyContentScreen>
       if (didPop || _leaving) return;
       _leaving = true;
       try {
-        if (await _save() && context.mounted && !_dirty) Navigator.of(context).pop();
+        if (await _save() && context.mounted && !_dirty)
+          Navigator.of(context).pop();
       } finally {
         _leaving = false;
       }
@@ -483,44 +515,65 @@ class _StudyContentScreenState extends State<StudyContentScreen>
               ),
             ],
           ),
-          TextField(
-            key: ValueKey('study-section-title-$index'),
-            controller: draft.title,
-            maxLength: StudyContent.maxTitle,
-            decoration: const InputDecoration(labelText: 'Section title'),
-            onChanged: (_) => _changed(),
-          ),
-          TextField(
-            key: ValueKey('study-section-text-$index'),
-            controller: draft.text,
-            maxLength: StudyContent.maxSectionText,
-            minLines: 5,
-            maxLines: 12,
-            decoration: const InputDecoration(
-              labelText: 'Study text',
-              hintText: 'Explain what you learned or write an equation.',
-            ),
-            onChanged: (_) => _changed(),
-          ),
-          OutlinedButton.icon(
-            onPressed: draft.text.text.trim().isEmpty || _saving
-                ? null
-                : () => _visualize(draft),
-            icon: const Icon(Icons.auto_graph),
-            label: const Text('Visualize typed text'),
-          ),
-          if (widget.onRecall != null) ...[
-            OutlinedButton.icon(
-              key: ValueKey('recall-typed-section-$index'),
-              onPressed: draft.text.text.trim().isEmpty || _saving || _recalling
-                  ? null
-                  : () => _recall(draft),
-              icon: const Icon(Icons.psychology_outlined),
-              label: const Text('Create recall card'),
+          if (draft.question != null) ...[
+            Text(
+              draft.title.text,
+              style: Theme.of(context).textTheme.titleSmall,
             ),
             const Text(
-              'Select a passage first, or use the whole section if it is short.',
+              'Saved PDF question · original and reviewed text retained',
             ),
+            SelectableText(draft.question!.reviewed),
+            if (widget.onOpenQuestion != null)
+              FilledButton.tonalIcon(
+                key: ValueKey('reopen-source-question-$index'),
+                onPressed: _saving || _openingQuestion
+                    ? null
+                    : () => _reopenQuestion(draft),
+                icon: const Icon(Icons.school_outlined),
+                label: const Text('Practice or solve question'),
+              ),
+          ] else ...[
+            TextField(
+              key: ValueKey('study-section-title-$index'),
+              controller: draft.title,
+              maxLength: StudyContent.maxTitle,
+              decoration: const InputDecoration(labelText: 'Section title'),
+              onChanged: (_) => _changed(),
+            ),
+            TextField(
+              key: ValueKey('study-section-text-$index'),
+              controller: draft.text,
+              maxLength: StudyContent.maxSectionText,
+              minLines: 5,
+              maxLines: 12,
+              decoration: const InputDecoration(
+                labelText: 'Study text',
+                hintText: 'Explain what you learned or write an equation.',
+              ),
+              onChanged: (_) => _changed(),
+            ),
+            OutlinedButton.icon(
+              onPressed: draft.text.text.trim().isEmpty || _saving
+                  ? null
+                  : () => _visualize(draft),
+              icon: const Icon(Icons.auto_graph),
+              label: const Text('Visualize typed text'),
+            ),
+            if (widget.onRecall != null) ...[
+              OutlinedButton.icon(
+                key: ValueKey('recall-typed-section-$index'),
+                onPressed:
+                    draft.text.text.trim().isEmpty || _saving || _recalling
+                    ? null
+                    : () => _recall(draft),
+                icon: const Icon(Icons.psychology_outlined),
+                label: const Text('Create recall card'),
+              ),
+              const Text(
+                'Select a passage first, or use the whole section if it is short.',
+              ),
+            ],
           ],
         ],
       ),

@@ -33,6 +33,7 @@ import 'package:swordnote/features/canvas/models/study_content.dart';
 import 'package:swordnote/features/study/domain/revision_planner.dart';
 import 'package:swordnote/features/projects/domain/study_projects.dart';
 import 'package:swordnote/features/sources/domain/study_source.dart';
+import 'package:swordnote/features/sources/domain/saved_source_question.dart';
 import 'package:swordnote/features/canvas/domain/note_library.dart';
 import 'package:swordnote/features/canvas/presentation/selected_ink_preview.dart';
 import 'package:swordnote/features/auth/providers/auth_providers.dart';
@@ -794,6 +795,66 @@ void main() {
     expect(repository.savedNote?.recognizedText,'F = mg');
     expect(tester.takeException(),isNull);
   });
+
+  for (final switchProfile in [false, true]) {
+    testWidgets('PDF question notebook flow ${switchProfile ? 'rejects changed profile' : 'saves and reopens'}', (tester) async {
+      final users = StreamController<User?>();
+      final repository = _FakeCanvasRepository();
+      addTearDown(users.close);
+      tester.view.physicalSize = const Size(390,844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(ProviderScope(overrides: [
+        authUserProvider.overrideWith((_) => users.stream),
+        modelServiceProvider.overrideWithValue(_FakeModelService(text: 'F=mg')),
+        canvasRepositoryProvider.overrideWithValue(repository),
+      ], child: const MaterialApp(home: CanvasScreen())));
+      users.add(null); await tester.pump();
+      await tester.dragFrom(const Offset(100,310), const Offset(60,25));
+      await tester.pump(const Duration(milliseconds:901));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Save note'));
+      await tester.pumpAndSettle();
+      final noteId = repository.savedNote!.id;
+      final source = await repository.addReadingSource(noteId, null,
+        StudySourceDraft.fromPdfPage(filename: 'exam.pdf', page: 1, pageCount: 1,
+          pdfDigest: 'a' * 64, extractedText: 'solve 2x+3=x+7'));
+      await _openStudyTray(tester);
+      final reading = find.byKey(const ValueKey('open-reading-sources'));
+      await tester.ensureVisible(reading); await tester.tap(reading); await tester.pumpAndSettle();
+      await tester.tap(find.text(source.draft.title)); await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('source-study-question'))); await tester.pumpAndSettle();
+      await tester.tap(find.text('Review question')); await tester.pumpAndSettle();
+      final save = find.byKey(const ValueKey('save-source-question'));
+      await tester.ensureVisible(save);
+      if (switchProfile) {
+        users.add(const User(id:'different-profile',appMetadata:{},userMetadata:{},aud:'authenticated',createdAt:'2026-12-25'));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(save); await tester.pumpAndSettle();
+      if (switchProfile) {
+        expect(repository.savedQuestionWrites, 0);
+        expect(find.textContaining('Question not saved'), findsOneWidget);
+      } else {
+        expect(repository.savedQuestionWrites, 1);
+        expect(repository.savedStudy[noteId]!.sections.single.question!.quote, 'solve 2x+3=x+7');
+        await tester.pageBack(); await tester.pumpAndSettle();
+        await tester.pageBack(); await tester.pumpAndSettle();
+        await tester.pageBack(); await tester.pumpAndSettle();
+        await _openStudyTray(tester);
+        final typed = find.byKey(const ValueKey('open-study-content'));
+        await tester.ensureVisible(typed); await tester.tap(typed); await tester.pumpAndSettle();
+        final reopen = find.byKey(const ValueKey('reopen-source-question-0'));
+        if (reopen.evaluate().isEmpty) await tester.scrollUntilVisible(reopen, 130, scrollable: find.byType(Scrollable).first);
+        await tester.ensureVisible(reopen); await tester.pumpAndSettle();
+        await tester.tap(reopen); await tester.pumpAndSettle();
+        expect(tester.widget<TextField>(find.byKey(const ValueKey('visualization-input'))).controller!.text, 'solve 2x+3=x+7');
+        expect(find.byKey(const ValueKey('solve-root-0')), findsNothing);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('Dense visible committed ink is not repainted by active pen motion', (tester) async {
     final repository = _FakeCanvasRepository();
@@ -3076,6 +3137,15 @@ class _FakeCanvasRepository extends CanvasRepository {
   Future<void> saveStudyContent(String noteId,String? ownerId,StudyContent study) async {
     if(savedNote?.id!=noteId) throw StateError('Missing note');
     savedStudy[noteId]=study;
+  }
+  int savedQuestionWrites = 0;
+  @override
+  Future<StudyContent> appendSourceQuestion(String noteId, String? ownerId, StudySource source,
+      SourceAnnotation excerpt, String reviewed) async {
+    savedQuestionWrites++;
+    final stored = savedSources.singleWhere((s) => s.id == source.id && s.noteId == noteId);
+    return appendStudySection(noteId, ownerId,
+      StudySection.savedQuestion(SavedSourceQuestion.fromSource(stored, excerpt, reviewed)));
   }
   @override
   Future<StudyContent> appendStudySection(String noteId,String? ownerId,StudySection section) async {

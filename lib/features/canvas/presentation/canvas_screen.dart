@@ -29,6 +29,7 @@ import 'package:swordnote/features/study/presentation/recall_excerpt_screen.dart
 import 'package:swordnote/features/projects/presentation/connected_notes_screen.dart';
 import 'package:swordnote/features/sources/presentation/reading_sources_screen.dart';
 import 'package:swordnote/features/sources/presentation/pdf_bookshelf_screen.dart';
+import 'package:swordnote/features/sources/presentation/source_question.dart';
 import 'package:swordnote/features/chemistry/pubchem_service.dart';
 import 'package:swordnote/features/math/desmos_graph_embed.dart';
 import 'package:swordnote/features/subscription/providers/subscription_providers.dart';
@@ -1702,6 +1703,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
 
   Future<void> _openReadingSources() async {
     if (!_loaded || _loadFailed) return;
+    final openingOwner = _currentVisualOwner();
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ReadingSourcesScreen(
@@ -1771,6 +1773,19 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
           onRemoveSource: (id) async => ref
               .read(canvasRepositoryProvider)
               .removeReadingSource(_noteId, id, _currentVisualOwner()),
+          onSaveQuestion: (source, excerpt, reviewed) async {
+            if (_currentVisualOwner() != openingOwner ||
+                !await _saveNote(force: true) || !mounted ||
+                _currentVisualOwner() != openingOwner) {
+              throw StateError('Notebook could not be saved or profile changed.');
+            }
+            final updated = await ref.read(canvasRepositoryProvider)
+                .appendSourceQuestion(_noteId, openingOwner, source, excerpt, reviewed);
+            if (mounted && _activeOwner() == openingOwner) {
+              setState(() => _studyContent = updated);
+              ref.invalidate(savedNotesProvider);
+            }
+          },
           onAddToStudy: (source, annotation) async {
             _currentVisualOwner();
             if (_studyContent.unavailable)
@@ -1908,6 +1923,12 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                 owner: openingOwner,
               )),
             );
+          },
+          onOpenQuestion: (question) async {
+            if (!mounted || _currentVisualOwner() != openingOwner) {
+              throw StateError('Notebook profile changed.');
+            }
+            await openSavedSourceQuestion(context, question);
           },
           onVisualize: (text) async {
             if (!mounted) return;

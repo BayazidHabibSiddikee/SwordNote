@@ -292,7 +292,10 @@ class StudyArchive {
           jsonEncode(data['subjects']) != jsonEncode(content.subjects))
         _invalid();
       for (final section in data['sections'] as List) {
-        _object(section, ['title', 'text']);
+        _object(section, [
+          'title', 'text',
+          if (data['version'] == 2 && section is Map && section.containsKey('question')) 'question',
+        ]);
       }
     }
     for (final r in rows['note_card_reviews']!) {

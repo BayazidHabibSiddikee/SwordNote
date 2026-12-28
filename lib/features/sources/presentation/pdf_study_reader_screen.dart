@@ -487,7 +487,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const Text(
-                      'Add this page to the notebook, then select exact lines and write study comments in Reading Sources. The original PDF stays only if you also save it to the bookshelf.',
+                      'Add this page to the notebook, then reopen it in Reading Sources to save reviewed questions or write study comments. The original PDF stays only if you also save it to the bookshelf.',
                     ),
                   ],
                 ],

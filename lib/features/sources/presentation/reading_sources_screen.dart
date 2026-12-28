@@ -22,6 +22,7 @@ class ReadingSourcesScreen extends StatefulWidget {
     this.importText = pickLocalStudyText,
     this.importPdf = pickLocalStudyPdf,
     this.bookshelf,
+    this.onSaveQuestion,
   });
   final String noteTitle;
   final Future<List<StudySource>> Function() load;
@@ -34,6 +35,7 @@ class ReadingSourcesScreen extends StatefulWidget {
   final Future<StudySourceDraft?> Function() importText;
   final Future<PdfStudySession?> Function() importPdf;
   final PdfBookshelfActions? bookshelf;
+  final Future<void> Function(StudySource, SourceAnnotation, String)? onSaveQuestion;
   @override
   State<ReadingSourcesScreen> createState() => _ReadingSourcesScreenState();
 }
@@ -233,6 +235,8 @@ class _ReadingSourcesScreenState extends State<ReadingSourcesScreen> {
               widget.onAnnotate(source.id, start, end, comment),
           onRemoveAnnotation: (id) => widget.onRemoveAnnotation(source.id, id),
           onAddToStudy: (annotation) => widget.onAddToStudy(source, annotation),
+          onSaveQuestion: widget.onSaveQuestion == null ? null :
+            (annotation, reviewed) => widget.onSaveQuestion!(source, annotation, reviewed),
         ),
       ),
     );
@@ -457,12 +461,14 @@ class SourceReaderScreen extends StatefulWidget {
     required this.onAnnotate,
     required this.onRemoveAnnotation,
     required this.onAddToStudy,
+    this.onSaveQuestion,
   });
   final StudySource source;
   final Future<List<SourceAnnotation>> Function() loadAnnotations;
   final Future<SourceAnnotation> Function(int, int, String) onAnnotate;
   final Future<void> Function(String) onRemoveAnnotation;
   final Future<void> Function(SourceAnnotation) onAddToStudy;
+  final Future<void> Function(SourceAnnotation, String)? onSaveQuestion;
   @override
   State<SourceReaderScreen> createState() => _SourceReaderScreenState();
 }
@@ -554,6 +560,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
           load: widget.loadAnnotations,
           remove: widget.onRemoveAnnotation,
           copy: widget.onAddToStudy,
+          onSaveQuestion: widget.onSaveQuestion,
         ),
       ),
     );
@@ -700,7 +707,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                         OutlinedButton.icon(
                           key: const ValueKey('source-study-question'),
                           onPressed: _busy || _pending != null || lines.isEmpty ? null
-                            : () => openSourceQuestion(context, widget.source, initialLine: lines.first.number),
+                            : () => openSourceQuestion(context, widget.source, initialLine: lines.first.number, onSaveQuestion: widget.onSaveQuestion),
                           icon: const Icon(Icons.school_outlined),
                           label: const Text('Study a question'),
                         ),
@@ -835,11 +842,13 @@ class _AnnotationsScreen extends StatefulWidget {
     required this.load,
     required this.remove,
     required this.copy,
+    this.onSaveQuestion,
   });
   final StudySource source;
   final Future<List<SourceAnnotation>> Function() load;
   final Future<void> Function(String) remove;
   final Future<void> Function(SourceAnnotation) copy;
+  final Future<void> Function(SourceAnnotation, String)? onSaveQuestion;
   @override
   State<_AnnotationsScreen> createState() => _AnnotationsScreenState();
 }
@@ -929,7 +938,7 @@ class _AnnotationsScreenState extends State<_AnnotationsScreen> {
                                 key: ValueKey('study-annotation-${a.id}'),
                                 icon: const Icon(Icons.school_outlined),
                                 onPressed: _busy ? null : () => openSourceQuestion(
-                                  context, widget.source, annotation: a,
+                                  context, widget.source, annotation: a, onSaveQuestion: widget.onSaveQuestion,
                                 ),
                                 label: const Text('Study marked question'),
                               ),
