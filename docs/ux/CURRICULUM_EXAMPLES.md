@@ -20,16 +20,17 @@ consulted for the broad progression, not copied as exercises:
 - [Australian Curriculum v9 mathematics](https://www.australiancurriculum.edu.au/curriculum-information/understand-this-learning-area/mathematics/) and [science](https://www.australiancurriculum.edu.au/curriculum-information/understand-this-learning-area/science/): number, algebra, measurement, space, statistics, and science understanding/inquiry.
 - [OpenStax math](https://openstax.org/new-subjects/math-books) and [science](https://openstax.org/new-subjects/science-books): introductory college algebra, calculus, statistics, physics, general chemistry and biology scope. Open textbooks are referenced by topic, not reproduced here.
 
-The current bank contains 337 original worked examples across grades 1–12
+The current bank contains 338 original worked examples across grades 1–12
 and introductory college. Every level has at least ten examples. Eleven subject
 categories cover mathematics, general science, physics, chemistry, biology,
 earth/space, measurement/data, computing, engineering, humanities/language and
-economics. Chemistry now includes 29 examples from mixtures and ion formulas
+economics. Chemistry now includes 30 examples from mixtures and ion formulas
 through school stoichiometry, calorimetry, acid equilibria, thermodynamics,
 spectroscopy and Beer–Lambert calculations. Introductory college examples also
 cover momentum, electrostatics, population genetics, ecology and engineering
-stress; an RC example opens the existing interactive worksheet. Worked
-solutions state key assumptions and show short calculation steps. 268 have
+stress; RC and formula-composition examples open existing interactive
+worksheets. Worked solutions state key assumptions and show short calculation
+steps. 269 have
 explicit model requests
 with instructions for a currently available worksheet or visualization. The
 other 69 are worked-only and never

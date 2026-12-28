@@ -3716,4 +3716,15 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "RC: V=5 V, R=4700 ohm, C=100 uF",
     modelInstruction: "Open the RC worksheet and inspect the 0.47 s time constant and capacitor voltage. This is an ideal series circuit.",
   ),
+  CurriculumExample(
+    id: "g10-calcium-hydroxide-composition",
+    level: ExampleLevel.grade10,
+    subject: ExampleSubject.chemistry,
+    title: "Read a formula and its mass composition",
+    problem: "For Ca(OH)₂, find the atom count for each element, molar mass and mass percentage of calcium, oxygen and hydrogen using the app's stated standard atomic weights.",
+    worked: "One formula unit contains 1 Ca, 2 O and 2 H atoms. The molar mass is 40.078 + 2(15.999) + 2(1.008) = 74.092 g/mol. The element mass percentages are Ca ≈ 54.09%, O ≈ 43.19% and H ≈ 2.72%; they sum to 100.00% after rounding.",
+    keywords: "calcium hydroxide formula mass composition molar mass percentage percent atoms Ca OH",
+    modelInput: "Composition of Ca(OH)2",
+    modelInstruction: "Open the composition visualizer and compare the atom counts, mass contributions and percentages. Atomic weights use the app's stated reference.",
+  ),
 ];

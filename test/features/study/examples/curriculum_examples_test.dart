@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swordnote/features/science_lab/dc_circuit_study.dart';
+import 'package:swordnote/features/science_lab/chemical_composition.dart';
 import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
 import 'package:swordnote/features/science_lab/formula_visualization_screen.dart';
 import 'package:swordnote/features/science_lab/ph_study.dart';
@@ -13,7 +14,7 @@ import '../../science_lab/chemical_composition_screen_test.dart' show reveal;
 void main() {
   test('every school grade and college has original examples, stable IDs and honest model flags', () {
     final entries = CurriculumExamples.entries;
-    expect(entries.length, 337);
+    expect(entries.length, 338);
     expect(entries.map((e) => e.id).toSet().length, entries.length);
     expect(entries.map((e) => e.level).toSet(), ExampleLevel.values.toSet());
     expect(
@@ -26,10 +27,10 @@ void main() {
         greaterThanOrEqualTo(10),
       );
     }
-    expect(entries.where((e) => e.hasModel).length, 268);
+    expect(entries.where((e) => e.hasModel).length, 269);
     expect(
       entries.where((e) => e.subject == ExampleSubject.chemistry),
-      hasLength(29),
+      hasLength(30),
     );
     expect(
       entries.where((e) => e.subject == ExampleSubject.biology),
@@ -83,6 +84,21 @@ void main() {
     expect(question.hasModel, isTrue);
     expect(PhStudy.parse(question.modelInput!).at(1).ph, closeTo(2, 1e-10));
     expect(CurriculumExamples.find(question.problem).first.id, 'g12-ph');
+  });
+  test('calcium hydroxide example opens exact formula composition', () {
+    final example = CurriculumExamples.entries.singleWhere(
+      (item) => item.id == 'g10-calcium-hydroxide-composition',
+    );
+    expect(example.level, ExampleLevel.grade10);
+    expect(example.subject, ExampleSubject.chemistry);
+    expect(example.hasModel, isTrue);
+    final composition = ChemicalComposition.parseRequest(example.modelInput!);
+    expect(composition.counts, {'Ca': 1, 'O': 2, 'H': 2});
+    expect(composition.molarMass, closeTo(74.092, .001));
+    expect(
+      CurriculumExamples.find(example.problem).map((item) => item.id),
+      contains(example.id),
+    );
   });
   test(
     'school and college chemistry examples teach the stated assumptions',
