@@ -2426,6 +2426,7 @@ const _curriculumExamples = <CurriculumExample>[
         "RC sampling time constant numerical Euler trapezoid exact sample",
     modelInput: "Sampling: R=1000; C=100; T=1/10; initial=0; target=1; n=10; index=1; method=forward",
     modelInstruction: "Compare equal sample times and exact numerical poles; analytical exponential values are approximate.",
+    hint: "Set h=T/τ in the Euler update; compare the discrete first step with the continuous step response evaluated at one time constant.",
   ),
   CurriculumExample(
     id: "college-control-sampling-boundary",
@@ -2438,6 +2439,7 @@ const _curriculumExamples = <CurriculumExample>[
         "RC sampling time constant numerical Euler trapezoid exact sample",
     modelInput: "Sampling: R=1000; C=100; T=1/5; initial=0; target=1; n=10; index=2; method=forward",
     modelInstruction: "Compare equal sample times and exact numerical poles; analytical exponential values are approximate.",
+    hint: "Derive the forward-Euler pole 1−T/τ and check its magnitude at the stated sample interval.",
   ),
   CurriculumExample(
     id: "college-control-sampling-outside",
@@ -2450,6 +2452,7 @@ const _curriculumExamples = <CurriculumExample>[
         "RC sampling time constant numerical Euler trapezoid exact sample",
     modelInput: "Sampling: R=1000; C=100; T=1/4; initial=0; target=1; n=10; index=2; method=forward",
     modelInstruction: "Compare equal sample times and exact numerical poles; analytical exponential values are approximate.",
+    hint: "Use the discrete pole 1−T/τ to predict the sign and growth of successive samples before comparing numerically.",
   ),
   CurriculumExample(
     id: "college-control-sampling-backward",
@@ -2462,6 +2465,7 @@ const _curriculumExamples = <CurriculumExample>[
         "RC sampling time constant numerical Euler trapezoid exact sample",
     modelInput: "Sampling: R=1000; C=100; T=1/4; initial=0; target=1; n=10; index=1; method=backward",
     modelInstruction: "Compare equal sample times and exact numerical poles; analytical exponential values are approximate.",
+    hint: "For backward Euler, solve the implicit step for the new state; its pole is 1/(1+T/τ).",
   ),
   CurriculumExample(
     id: "college-control-sampling-trapezoid",
@@ -2474,6 +2478,7 @@ const _curriculumExamples = <CurriculumExample>[
         "RC sampling time constant numerical Euler trapezoid exact sample",
     modelInput: "Sampling: R=1000; C=100; T=1/4; initial=0; target=1; n=10; index=1; method=trapezoid",
     modelInstruction: "Compare equal sample times and exact numerical poles; analytical exponential values are approximate.",
+    hint: "Substitute h=T/τ into the trapezoidal pole (1−h/2)/(1+h/2), then use the step recurrence for the first sample.",
   ),
   CurriculumExample(
     id: "college-control-sampling-initial",
@@ -2486,6 +2491,7 @@ const _curriculumExamples = <CurriculumExample>[
         "RC sampling time constant numerical Euler trapezoid exact sample",
     modelInput: "Sampling: R=1000; C=100; T=1/20; initial=5; target=1; n=12; index=1; method=forward",
     modelInstruction: "Compare equal sample times and exact numerical poles; analytical exponential values are approximate.",
+    hint: "Track error from the held target; forward Euler multiplies that error by 1−T/τ on the first step.",
   ),
   CurriculumExample(
     id: "college-control-schur-stable",
@@ -2497,6 +2503,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "Schur unit disk polynomial root classification",
     modelInput: "Schur: [1,-3/4,1/8]",
     modelInstruction: "Inspect the region counts, exact projected polynomial and independent strict Schur reduction.",
+    hint: "Find or classify both roots and check that each has modulus strictly less than one.",
   ),
   CurriculumExample(
     id: "college-control-schur-outside",
@@ -2508,6 +2515,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "Schur unit disk polynomial root classification",
     modelInput: "Schur: [1,-5/2,1]",
     modelInstruction: "Inspect the region counts, exact projected polynomial and independent strict Schur reduction.",
+    hint: "A coefficient magnitude equality is not enough; determine the roots or apply the full unit-disk criterion.",
   ),
   CurriculumExample(
     id: "college-control-schur-conjugate",
@@ -2519,6 +2527,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "Schur unit disk polynomial root classification",
     modelInput: "Schur: [1,0,1]",
     modelInstruction: "Inspect the region counts, exact projected polynomial and independent strict Schur reduction.",
+    hint: "Solve z²+1=0 and compare each root’s modulus with the strict unit-circle boundary.",
   ),
   CurriculumExample(
     id: "college-control-schur-repeated",
@@ -2530,6 +2539,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "Schur unit disk polynomial root classification",
     modelInput: "Schur: [1,1,-1,-1]",
     modelInstruction: "Inspect the region counts, exact projected polynomial and independent strict Schur reduction.",
+    hint: "Read multiplicity from the factors and distinguish roots on the unit circle from roots strictly inside.",
   ),
   CurriculumExample(
     id: "college-control-schur-mixed",
@@ -2541,6 +2551,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "Schur unit disk polynomial root classification",
     modelInput: "Schur: [1,-1/2,-1,1/2]",
     modelInstruction: "Inspect the region counts, exact projected polynomial and independent strict Schur reduction.",
+    hint: "Use each factor to identify the roots, then classify their moduli separately.",
   ),
   CurriculumExample(
     id: "college-control-schur-zero",
@@ -2552,6 +2563,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "Schur unit disk polynomial root classification",
     modelInput: "Schur: [1,-1/2,0,0]",
     modelInstruction: "Inspect the region counts, exact projected polynomial and independent strict Schur reduction.",
+    hint: "Use the factors to list all roots, including multiplicity, and check every modulus against one.",
   ),
   CurriculumExample(
     id: "college-control-difference-step",
@@ -2564,6 +2576,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput:
         "Difference: a=[1/2]; b=[1]; history=[0]; input=step(1); n=8; index=2",
     modelInstruction: "Compare the total and component stems, exact table, and unilateral transform relation.",
+    hint: "Start with zero history, apply the input at k=0, then feed each computed output into the recurrence.",
   ),
   CurriculumExample(
     id: "college-control-difference-mixed",
@@ -2576,6 +2589,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput:
         "Difference: a=[1/2]; b=[1]; history=[2]; input=step(1); n=8; index=2",
     modelInstruction: "Compare the total and component stems, exact table, and unilateral transform relation.",
+    hint: "Compute y[0], y[1] and y[2] in order using the stated nonzero initial history and held input.",
   ),
   CurriculumExample(
     id: "college-control-difference-delay",
@@ -2587,6 +2601,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "difference equations discrete recurrence impulse convolution",
     modelInput: "Difference: a=[1/2]; b=[0,1]; history=[0]; input=impulse(1); n=8; index=2",
     modelInstruction: "Compare the total and component stems, exact table, and unilateral transform relation.",
+    hint: "The input is delayed by one sample: evaluate u[k−1] separately from the prior-output term at each k.",
   ),
   CurriculumExample(
     id: "college-control-difference-second",
@@ -2598,6 +2613,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "difference equations discrete recurrence impulse convolution",
     modelInput: "Difference: a=[1,-1/4]; b=[1]; history=[0,0]; input=impulse(1); n=10; index=3",
     modelInstruction: "Compare the total and component stems, exact table, and unilateral transform relation.",
+    hint: "Insert the unit impulse at k=0 and use zero prior outputs to generate each successive sample.",
   ),
   CurriculumExample(
     id: "college-control-difference-finite",
@@ -2609,6 +2625,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "difference equations discrete recurrence impulse convolution",
     modelInput: "Difference: a=[-1/2]; b=[1,1/2]; history=[0]; input=[1,2,-1]; n=8; index=2",
     modelInstruction: "Compare the total and component stems, exact table, and unilateral transform relation.",
+    hint: "Use zero output history and the input values at k=2 and k=1 in the recurrence; keep the delayed term’s sign.",
   ),
   CurriculumExample(
     id: "college-control-difference-cancel",
@@ -2620,6 +2637,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "difference equations discrete recurrence impulse convolution",
     modelInput: "Difference: a=[2]; b=[1,-2]; history=[1]; input=impulse(1); n=8; index=2",
     modelInstruction: "Compare the total and component stems, exact table, and unilateral transform relation.",
+    hint: "Preserve the supplied nonzero initial history while stepping the recurrence; zero-state transfer cancellation does not erase a free response.",
   ),
   CurriculumExample(
     id: "college-control-z-finite",
@@ -2631,6 +2649,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "discrete sequence z transform convergence bilateral",
     modelInput: "Z transform: samples=[1,2,3]; start=-1; from=-4; to=5; z=(2,0); index=0",
     modelInstruction: "Inspect the stem plot, selected sample, exact formula, finite window sum and convergence region.",
+    hint: "Use the bilateral definition X(z)=Σx[k]z^(−k); the k=−1 sample contributes a positive power of z.",
   ),
   CurriculumExample(
     id: "college-control-z-right",
@@ -2642,6 +2661,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "discrete sequence z transform convergence bilateral",
     modelInput: "Z transform: right; a=1/2; amp=1; shift=0; from=-4; to=10; z=(2,0); index=3",
     modelInstruction: "Inspect the stem plot, selected sample, exact formula, finite window sum and convergence region.",
+    hint: "Recognize a geometric series and state its region of convergence before substituting the requested z.",
   ),
   CurriculumExample(
     id: "college-control-z-left",
@@ -2653,6 +2673,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "discrete sequence z transform convergence bilateral",
     modelInput: "Z transform: left; a=1/2; amp=-1; shift=0; from=-8; to=4; z=(1/4,0); index=-2",
     modelInstruction: "Inspect the stem plot, selected sample, exact formula, finite window sum and convergence region.",
+    hint: "Re-index the negative-time terms as a geometric series; the left-sided support gives an inside-circle convergence region.",
   ),
   CurriculumExample(
     id: "college-control-z-outside",
@@ -2664,6 +2685,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "discrete sequence z transform convergence bilateral",
     modelInput: "Z transform: right; a=1/2; amp=1; shift=0; from=-4; to=10; z=(1/4,0); index=2",
     modelInstruction: "Inspect the stem plot, selected sample, exact formula, finite window sum and convergence region.",
+    hint: "Use the right-sided geometric-series condition |z|>1/2 and check whether the proposed point lies in that region.",
   ),
   CurriculumExample(
     id: "college-control-z-complex",
@@ -2675,6 +2697,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "discrete sequence z transform convergence bilateral",
     modelInput: "Z transform: right; a=-1/2; amp=1; shift=0; from=-3; to=8; z=(0,1); index=3",
     modelInstruction: "Inspect the stem plot, selected sample, exact formula, finite window sum and convergence region.",
+    hint: "Substitute z=i into the geometric-transform expression and simplify using complex division.",
   ),
   CurriculumExample(
     id: "college-control-z-delay",
@@ -2686,6 +2709,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "discrete sequence z transform convergence bilateral",
     modelInput: "Z transform: left; a=2; amp=1; shift=2; from=-6; to=5; z=(0,0); index=1",
     modelInstruction: "Inspect the stem plot, selected sample, exact formula, finite window sum and convergence region.",
+    hint: "Separate the infinite left-sided tail from the finite positive-time term; check convergence and whether any negative powers make z=0 invalid.",
   ),
   CurriculumExample(
     id: "college-control-locus-geometry-quadratic",

@@ -204,6 +204,27 @@ void main() {
       reason:
           'Every undergraduate machine-learning example should include a hint',
     );
+    for (final topic in [
+      'sampling',
+      'schur',
+      'difference',
+      'z',
+    ]) {
+      final examples = entries
+          .where(
+            (example) =>
+                example.level == ExampleLevel.college &&
+                example.id.startsWith('college-control-$topic-'),
+          )
+          .toList();
+      expect(examples, hasLength(6));
+      expect(
+        examples.every((example) => example.hint?.trim().isNotEmpty ?? false),
+        isTrue,
+        reason:
+            'Every undergraduate control $topic example should include a hint',
+      );
+    }
     for (final e in entries) {
       expect(e.problem.trim(), isNotEmpty);
       expect(e.worked.trim(), isNotEmpty);
