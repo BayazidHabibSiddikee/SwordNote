@@ -12,7 +12,7 @@ import '../../science_lab/chemical_composition_screen_test.dart' show reveal;
 void main() {
   test('every school grade and college has original examples, stable IDs and honest model flags', () {
     final entries = CurriculumExamples.entries;
-    expect(entries.length, 318);
+    expect(entries.length, 323);
     expect(entries.map((e) => e.id).toSet().length, entries.length);
     expect(entries.map((e) => e.level).toSet(), ExampleLevel.values.toSet());
     expect(
@@ -62,6 +62,32 @@ void main() {
       closeTo(2, 1e-10),
     );
     expect(CurriculumExamples.find(question.problem).first.id, 'g12-ph');
+  });
+  test('school and college chemistry examples teach the stated assumptions', () {
+    final empirical = CurriculumExamples.entries.singleWhere(
+      (e) => e.id == 'g10-empirical-formula',
+    );
+    expect(empirical.level, ExampleLevel.grade10);
+    expect(empirical.subject, ExampleSubject.chemistry);
+    expect(empirical.hasModel, isFalse);
+    expect(empirical.worked, contains('CH₂O'));
+    final collegeIds = {
+      'college-chem-buffer-ph',
+      'college-chem-equilibrium-kc',
+      'college-chem-cell-potential',
+      'college-chem-gibbs-energy',
+    };
+    final college = CurriculumExamples.entries
+        .where((e) => collegeIds.contains(e.id))
+        .toList();
+    expect(college, hasLength(collegeIds.length));
+    expect(college.every((e) => e.level == ExampleLevel.college), isTrue);
+    expect(college.every((e) => e.subject == ExampleSubject.chemistry), isTrue);
+    expect(college.every((e) => !e.hasModel), isTrue);
+    expect(college.map((e) => e.worked).join('\n'), contains('4.46'));
+    expect(college.map((e) => e.worked).join('\n'), contains('0.0667 mol/L'));
+    expect(college.map((e) => e.worked).join('\n'), contains('+1.10 V'));
+    expect(college.map((e) => e.worked).join('\n'), contains('−33.0 kJ/mol'));
   });
   test('related example retrieval handles exact equation and known arithmetic, topic words, level/subject, unmatched text', () {
     expect(CurriculumExamples.find('F = mg').first.id, 'g9-weight');
@@ -408,7 +434,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('318 examples · 267 with model links'), findsOneWidget);
+      expect(find.text('323 examples · 267 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );

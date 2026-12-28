@@ -20,12 +20,12 @@ consulted for the broad progression, not copied as exercises:
 - [Australian Curriculum v9 mathematics](https://www.australiancurriculum.edu.au/curriculum-information/understand-this-learning-area/mathematics/) and [science](https://www.australiancurriculum.edu.au/curriculum-information/understand-this-learning-area/science/): number, algebra, measurement, space, statistics, and science understanding/inquiry.
 - [OpenStax math](https://openstax.org/new-subjects/math-books) and [science](https://openstax.org/new-subjects/science-books): introductory college algebra, calculus, statistics, physics, general chemistry and biology scope. Open textbooks are referenced by topic, not reproduced here.
 
-The current bank contains 318 original worked examples across grades 1–12
+The current bank contains 323 original worked examples across grades 1–12
 and introductory college. Every level has at least ten examples. Eleven subject
 categories cover mathematics, general science, physics, chemistry, biology,
 earth/space, measurement/data, computing, engineering, humanities/language and
 economics. 267 have explicit model requests with instructions for a currently
-available worksheet or visualization. The other 51 are worked-only and never
+available worksheet or visualization. The other 56 are worked-only and never
 present a fake visualizer.
 Examples are deliberately short and original, with invented teaching data
 labelled as such. Grade mapping and country-specific book editions (including
