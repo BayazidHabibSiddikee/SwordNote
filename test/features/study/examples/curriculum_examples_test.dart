@@ -36,7 +36,7 @@ void main() {
 
   test('every school grade and college has original examples, stable IDs and honest model flags', () {
     final entries = CurriculumExamples.entries;
-    expect(entries.length, 362);
+    expect(entries.length, 365);
     expect(entries.map((e) => e.id).toSet().length, entries.length);
     expect(entries.map((e) => e.level).toSet(), ExampleLevel.values.toSet());
     expect(ExampleLevel.college.label, 'Undergraduate');
@@ -53,7 +53,7 @@ void main() {
     expect(entries.where((e) => e.hasModel).length, 272);
     expect(
       entries.where((e) => e.subject == ExampleSubject.chemistry),
-      hasLength(46),
+      hasLength(49),
     );
     expect(
       entries.where((e) => e.subject == ExampleSubject.biology),
@@ -249,6 +249,22 @@ void main() {
       expect(example.level, isNot(ExampleLevel.college));
       expect(example.worked, contains(item.value));
       expect(example.hasModel, item.key == 'g10-chem-moles-particles');
+    }
+  });
+  test('undergraduate chemistry includes lab and mechanism interpretation', () {
+    final expected = {
+      'college-chem-tlc-rf': 'Rf is dimensionless',
+      'college-chem-nmr-integration': '3:2',
+      'college-chem-sn2-inversion': 'does not have to switch',
+    };
+    for (final item in expected.entries) {
+      final example = CurriculumExamples.entries.singleWhere(
+        (entry) => entry.id == item.key,
+      );
+      expect(example.level, ExampleLevel.college);
+      expect(example.subject, ExampleSubject.chemistry);
+      expect(example.hasModel, isFalse);
+      expect(example.worked, contains(item.value));
     }
   });
   test('college STEM examples have scoped worked results', () {
@@ -781,7 +797,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('362 examples · 272 with model links'), findsOneWidget);
+      expect(find.text('365 examples · 272 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
