@@ -29,7 +29,7 @@ void main() {
         greaterThanOrEqualTo(10),
       );
     }
-    expect(entries.where((e) => e.hasModel).length, 270);
+    expect(entries.where((e) => e.hasModel).length, 271);
     expect(
       entries.where((e) => e.subject == ExampleSubject.chemistry),
       hasLength(42),
@@ -105,6 +105,15 @@ void main() {
       CurriculumExamples.find(example.problem).map((item) => item.id),
       contains(example.id),
     );
+    final carbonate = CurriculumExamples.entries.singleWhere(
+      (e) => e.id == 'g8-chem-formula-mass',
+    );
+    expect(carbonate.hasModel, isTrue);
+    final carbonateModel = ChemicalComposition.parseRequest(
+      carbonate.modelInput!,
+    );
+    expect(carbonateModel.counts, {'Ca': 1, 'C': 1, 'O': 3});
+    expect(carbonateModel.molarMass, closeTo(100.086, .001));
   });
   test(
     'school and college chemistry examples teach the stated assumptions',
@@ -177,7 +186,7 @@ void main() {
           (item) => item.id == entry.key,
         );
         expect(example.subject, ExampleSubject.chemistry);
-        expect(example.hasModel, isFalse);
+        expect(example.hasModel, entry.key == 'g8-chem-formula-mass');
         expect(example.worked, contains(entry.value));
       }
       expect(
@@ -642,7 +651,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('358 examples · 270 with model links'), findsOneWidget);
+      expect(find.text('358 examples · 271 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );

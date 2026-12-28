@@ -3899,6 +3899,8 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Use the rounded relative atomic masses Ca=40, C=12 and O=16 to find the formula mass of CaCO₃. How many oxygen atoms does one formula unit contain?",
     worked: "CaCO₃ contains 1 Ca atom, 1 C atom and 3 O atoms. Its formula mass is 40 + 12 + 3×16 = 100 u per formula unit. The subscript ₃ applies only to oxygen, not calcium or carbon.",
     keywords: "chemistry grade 8 formula mass calcium carbonate atom count subscript relative atomic mass",
+    modelInput: "Composition of CaCO3",
+    modelInstruction: "Open the composition visualizer to check one Ca, one C and three O atoms, then compare the app's standard-weight molar mass with the rounded classroom calculation.",
   ),
   CurriculumExample(
     id: "g9-chem-ph-ratio",
