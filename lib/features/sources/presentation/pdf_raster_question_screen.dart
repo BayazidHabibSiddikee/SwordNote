@@ -115,7 +115,7 @@ class _PdfRasterQuestionScreenState extends State<PdfRasterQuestionScreen> {
               const Padding(
                 padding: EdgeInsets.all(8),
                 child: Text(
-                  'Select one equation. Compare any recognized text with the image before using it.',
+                  'Mark one equation closely, leaving a little margin. Compare recognized text with the image before using it.',
                 ),
               ),
               if (_busy) const LinearProgressIndicator(),

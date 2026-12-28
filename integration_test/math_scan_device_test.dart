@@ -403,7 +403,7 @@ void main() {
     final bounds = tester.getRect(surface);
     await tester.dragFrom(
       bounds.topLeft + Offset(bounds.width * .02, bounds.height * .10),
-      Offset(bounds.width * .96, bounds.height * .17),
+      Offset(bounds.width * .24, bounds.height * .17),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('pdf-recognize-equation')));
