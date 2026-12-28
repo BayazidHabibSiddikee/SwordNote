@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'curriculum_examples.dart';
+import 'curriculum_practice_progress.dart';
 
 /// A short offline practice round with student-controlled self-rating.
 class CurriculumPracticeScreen extends StatefulWidget {
@@ -8,9 +10,11 @@ class CurriculumPracticeScreen extends StatefulWidget {
     super.key,
     required this.questions,
     this.initialAttempts = const {},
+    this.progress,
   });
   final List<CurriculumExample> questions;
   final Map<String, String> initialAttempts;
+  final CurriculumPracticeProgress? progress;
 
   @override
   State<CurriculumPracticeScreen> createState() =>
@@ -21,8 +25,11 @@ class _CurriculumPracticeScreenState extends State<CurriculumPracticeScreen> {
   late final TextEditingController _attempt;
   final _attempts = <String, String>{};
   final _reviewQuestions = <CurriculumExample>[];
+  late final CurriculumPracticeProgress _progress =
+      widget.progress ??
+      CurriculumPracticeProgress(SharedPreferences.getInstance);
   int _index = 0, _recalled = 0, _needReview = 0;
-  bool _revealed = false;
+  bool _revealed = false, _savingRating = false;
 
   @override
   void initState() {
@@ -40,7 +47,18 @@ class _CurriculumPracticeScreenState extends State<CurriculumPracticeScreen> {
     super.dispose();
   }
 
-  void _rate({required bool recalled}) {
+  Future<void> _rate({required bool recalled}) async {
+    setState(() => _savingRating = true);
+    var saved = true;
+    try {
+      await _progress.rate(
+        widget.questions[_index].id,
+        needsReview: !recalled,
+      );
+    } catch (_) {
+      saved = false;
+    }
+    if (!mounted) return;
     setState(() {
       final question = widget.questions[_index];
       _attempts[question.id] = _attempt.text;
@@ -55,7 +73,15 @@ class _CurriculumPracticeScreenState extends State<CurriculumPracticeScreen> {
       _attempt.text = _index < widget.questions.length
           ? _attempts[widget.questions[_index].id] ?? ''
           : '';
+      _savingRating = false;
     });
+    if (!saved) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not save this review mark on your device.'),
+        ),
+      );
+    }
   }
 
   @override
@@ -88,7 +114,7 @@ class _CurriculumPracticeScreenState extends State<CurriculumPracticeScreen> {
                       Text('Need another look: $_needReview'),
                       const SizedBox(height: 8),
                       const Text(
-                        'This is your self-rating, not an automatic score. Your answers stay in this session, not in your notes.',
+                        'This is your self-rating, not an automatic score. Review marks save on this device; written answers stay in this session, not in your notes.',
                       ),
                       const SizedBox(height: 12),
                       if (_reviewQuestions.isNotEmpty) ...[
@@ -99,6 +125,7 @@ class _CurriculumPracticeScreenState extends State<CurriculumPracticeScreen> {
                               builder: (_) => CurriculumPracticeScreen(
                                 questions: List.of(_reviewQuestions),
                                 initialAttempts: Map.of(_attempts),
+                                progress: _progress,
                               ),
                             ),
                           ),
@@ -178,12 +205,16 @@ class _CurriculumPracticeScreenState extends State<CurriculumPracticeScreen> {
                           children: [
                             OutlinedButton(
                               key: const ValueKey('rate-practice-again'),
-                              onPressed: () => _rate(recalled: false),
+                              onPressed: _savingRating
+                                  ? null
+                                  : () => _rate(recalled: false),
                               child: const Text('Need another look'),
                             ),
                             FilledButton.tonal(
                               key: const ValueKey('rate-practice-recalled'),
-                              onPressed: () => _rate(recalled: true),
+                              onPressed: _savingRating
+                                  ? null
+                                  : () => _rate(recalled: true),
                               child: const Text('I recalled it'),
                             ),
                           ],

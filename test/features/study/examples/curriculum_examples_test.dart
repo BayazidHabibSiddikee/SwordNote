@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:swordnote/features/science_lab/dc_circuit_study.dart';
 import 'package:swordnote/features/science_lab/chemical_composition.dart';
 import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
@@ -9,10 +10,29 @@ import 'package:swordnote/features/science_lab/rc_charge_study.dart';
 import 'package:swordnote/features/science_lab/spring_oscillator.dart';
 import 'package:swordnote/features/study/examples/curriculum_examples.dart';
 import 'package:swordnote/features/study/examples/curriculum_examples_screen.dart';
+import 'package:swordnote/features/study/examples/curriculum_practice_progress.dart';
 
 import '../../science_lab/chemical_composition_screen_test.dart' show reveal;
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  test(
+    'curriculum review marks persist without saving written attempts',
+    () async {
+      final store = CurriculumPracticeProgress(SharedPreferences.getInstance);
+      await store.rate('g1-count', needsReview: true);
+      await store.rate('g1-count', needsReview: true);
+      await store.rate('g1-add', needsReview: true);
+      expect(await store.loadReviewIds(), ['g1-add', 'g1-count']);
+
+      await store.rate('g1-count', needsReview: false);
+      expect(await store.loadReviewIds(), ['g1-add']);
+      final preferences = await SharedPreferences.getInstance();
+      expect(preferences.getKeys(), {'curriculum.practice.review_ids.v1'});
+    },
+  );
+
   test('every school grade and college has original examples, stable IDs and honest model flags', () {
     final entries = CurriculumExamples.entries;
     expect(entries.length, 362);
@@ -542,6 +562,40 @@ void main() {
       await tap(key('reveal-practice-solution'));
       await tap(key('rate-practice-recalled'));
       expect(find.text('Recalled: 1'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'marked curriculum questions can be reviewed across sessions',
+    (t) async {
+      t.view.physicalSize = const Size(360, 760);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      await t.pumpWidget(const MaterialApp(home: CurriculumExamplesScreen()));
+      await t.pumpAndSettle();
+      Finder key(String value) => find.byKey(ValueKey(value));
+      Future<void> tap(Finder finder) async {
+        await reveal(t, finder);
+        await t.tap(finder);
+        await t.pumpAndSettle();
+      }
+
+      await tap(key('start-example-practice'));
+      await tap(key('reveal-practice-solution'));
+      await tap(key('rate-practice-again'));
+      await t.pageBack();
+      await t.pumpAndSettle();
+      expect(key('review-marked-examples'), findsOneWidget);
+      expect(find.text('Review marked (1)'), findsOneWidget);
+
+      await tap(key('review-marked-examples'));
+      expect(find.text('Question 1 of 1'), findsOneWidget);
+      await tap(key('reveal-practice-solution'));
+      await tap(key('rate-practice-recalled'));
+      expect(find.text('Practice complete'), findsOneWidget);
+      await tap(find.text('Back to examples'));
+      expect(key('review-marked-examples'), findsNothing);
       expect(t.takeException(), isNull);
     },
   );

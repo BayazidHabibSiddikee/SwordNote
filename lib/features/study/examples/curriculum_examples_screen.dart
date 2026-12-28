@@ -1,9 +1,11 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'curriculum_examples.dart';
 import 'curriculum_practice_screen.dart';
+import 'curriculum_practice_progress.dart';
 
 class CurriculumExamplesScreen extends StatefulWidget {
   const CurriculumExamplesScreen({super.key, this.initialQuery = ''});
@@ -16,9 +18,27 @@ class CurriculumExamplesScreen extends StatefulWidget {
 class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
   late final _query = TextEditingController(text: widget.initialQuery);
   final _scroll = ScrollController();
+  late final CurriculumPracticeProgress _progress =
+      CurriculumPracticeProgress(SharedPreferences.getInstance);
+  Set<String> _reviewIds = {};
   ExampleLevel? _level;
   ExampleSubject? _subject;
   bool _modelOnly = false;
+  @override
+  void initState() {
+    super.initState();
+    _refreshReviewIds();
+  }
+
+  Future<void> _refreshReviewIds() async {
+    try {
+      final ids = await _progress.loadReviewIds();
+      if (mounted) setState(() => _reviewIds = ids.toSet());
+    } catch (_) {
+      if (mounted) setState(() => _reviewIds = {});
+    }
+  }
+
   @override
   void dispose() {
     _query.dispose();
@@ -73,15 +93,29 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
     if (mounted && selected != null) Navigator.of(context).pop(selected);
   }
 
+  Future<void> _openPractice(List<CurriculumExample> questions) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => CurriculumPracticeScreen(
+          questions: questions,
+          progress: _progress,
+        ),
+      ),
+    );
+    if (mounted) await _refreshReviewIds();
+  }
+
   void _practice(List<CurriculumExampleMatch> matches) {
     final questions = matches.map((match) => match.example).toList()
       ..shuffle(Random());
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            CurriculumPracticeScreen(questions: questions.take(5).toList()),
-      ),
-    );
+    _openPractice(questions.take(5).toList());
+  }
+
+  void _reviewMarked() {
+    final questions = CurriculumExamples.entries
+        .where((example) => _reviewIds.contains(example.id))
+        .toList();
+    _openPractice(questions);
   }
 
   @override
@@ -203,6 +237,18 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                         ),
                         const Text(
                           'Questions follow your current filters. Compare your answer with each worked solution.',
+                        ),
+                      ],
+                      if (_reviewIds.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          key: const ValueKey('review-marked-examples'),
+                          onPressed: _reviewMarked,
+                          icon: const Icon(Icons.replay),
+                          label: Text('Review marked (${_reviewIds.length})'),
+                        ),
+                        const Text(
+                          'Only review marks are saved on this device. Written answers are not saved.',
                         ),
                       ],
                       if (_query.text.trim().isNotEmpty && matches.isNotEmpty)
