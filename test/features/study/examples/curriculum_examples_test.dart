@@ -14,6 +14,8 @@ import 'package:swordnote/features/study/examples/curriculum_examples_screen.dar
 import 'package:swordnote/features/study/examples/curriculum_practice_progress.dart';
 import 'package:swordnote/features/study/examples/curriculum_practice_screen.dart';
 import 'package:swordnote/features/biology/mark_recapture_study.dart';
+import 'package:swordnote/features/chemistry/limiting_reactant_study.dart';
+import 'package:swordnote/features/chemistry/limiting_reactant_study_screen.dart';
 
 import '../../science_lab/chemical_composition_screen_test.dart' show reveal;
 
@@ -38,6 +40,18 @@ void main() {
       () => MarkRecaptureStudy.parse(
         'Mark-recapture: marked=4, caught=50, recaptured=2',
       ),
+      throwsFormatException,
+    );
+  });
+
+  test('limiting-reactant model calculates product and leftovers', () {
+    final study = LimitingReactantStudy.parse(LimitingReactantStudy.example);
+    expect(study.limitingReactant, 'Oxygen (O₂)');
+    expect(study.water, 4);
+    expect(study.hydrogenLeft, 1);
+    expect(study.oxygenLeft, 0);
+    expect(
+      () => LimitingReactantStudy(hydrogen: 101, oxygen: 2),
       throwsFormatException,
     );
   });
@@ -205,6 +219,14 @@ void main() {
     expect(
       MarkRecaptureStudy.parse(markRecapture.modelInput!).populationEstimate,
       200,
+    );
+    final limitingReactant = entries.singleWhere(
+      (example) => example.id == 'college-limiting-reactant',
+    );
+    expect(limitingReactant.modelKind, ExampleModelKind.limitingReactant);
+    expect(
+      LimitingReactantStudy.parse(limitingReactant.modelInput!).water,
+      4,
     );
     expect(
       entries.where((e) => e.subject == ExampleSubject.physics),
@@ -785,6 +807,29 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Food chain energy'), findsOneWidget);
     expect(find.text('800 kJ estimated for the next level'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('undergraduate chemistry example opens limiting-reactant study', (t) async {
+    await t.pumpWidget(
+      const MaterialApp(
+        home: CurriculumExamplesScreen(initialQuery: 'limiting reactant'),
+      ),
+    );
+    await t.pumpAndSettle();
+    final example = find.byKey(
+      const ValueKey('example-college-limiting-reactant'),
+    );
+    await reveal(t, example);
+    await t.tap(example);
+    await t.pumpAndSettle();
+    expect(find.text('Explore the limiting reactant'), findsOneWidget);
+    final openModel = find.byKey(const ValueKey('load-example-model'));
+    await reveal(t, openModel);
+    await t.tap(openModel);
+    await t.pumpAndSettle();
+    expect(find.text('Limiting reactant: Oxygen (O₂)'), findsOneWidget);
+    expect(find.text('Theoretical water: 4.00 mol'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

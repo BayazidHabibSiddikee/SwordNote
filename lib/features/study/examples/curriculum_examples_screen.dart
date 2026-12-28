@@ -12,6 +12,8 @@ import '../../biology/hardy_weinberg_study.dart';
 import '../../biology/hardy_weinberg_study_screen.dart';
 import '../../biology/mark_recapture_study.dart';
 import '../../biology/mark_recapture_study_screen.dart';
+import '../../chemistry/limiting_reactant_study.dart';
+import '../../chemistry/limiting_reactant_study_screen.dart';
 
 class CurriculumExamplesScreen extends StatefulWidget {
   const CurriculumExamplesScreen({super.key, this.initialQuery = ''});
@@ -492,6 +494,8 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                         'Explore genotype frequencies',
                       ExampleModelKind.markRecapture =>
                         'Explore the population estimate',
+                      ExampleModelKind.limitingReactant =>
+                        'Explore the limiting reactant',
                       ExampleModelKind.visualizationInput =>
                         'Explore a supported model',
                     },
@@ -532,6 +536,17 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                             MaterialPageRoute<void>(
                               builder: (_) => MarkRecaptureStudyScreen(
                                 initial: MarkRecaptureStudy.parse(
+                                  e.modelInput!,
+                                ),
+                              ),
+                            ),
+                          );
+                          break;
+                        case ExampleModelKind.limitingReactant:
+                          Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => LimitingReactantStudyScreen(
+                                initial: LimitingReactantStudy.parse(
                                   e.modelInput!,
                                 ),
                               ),

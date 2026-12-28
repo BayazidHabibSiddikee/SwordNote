@@ -3755,8 +3755,9 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "For 2H₂ + O₂ → 2H₂O, 5 mol H₂ react with 2 mol O₂. Which reactant limits the reaction, and how many moles of water can form?",
     worked: "Two moles of O₂ require 4 mol H₂. Since 5 mol H₂ are available, O₂ is limiting and 1 mol H₂ remains. The 2:1 ratio of H₂O to O₂ gives 4 mol H₂O theoretically, assuming complete conversion and no competing reaction.",
     keywords: "limiting reactant stoichiometry theoretical yield mole ratio hydrogen oxygen water",
-    modelInput: "2H2 + O2 -> 2H2O",
-    modelInstruction: "Open the atom-balance model, choose Explore mole ratios, then enter H₂ = 5 mol and O₂ = 2 mol.",
+    modelInput: "Stoichiometry: H2=5 mol, O2=2 mol",
+    modelInstruction: "Adjust the reactant amounts to see which one runs out first and how much water can form.",
+    modelKind: ExampleModelKind.limitingReactant,
     hint: "Compare each available amount with the reaction’s required mole ratio; use the limiting amount to calculate product.",
   ),
   CurriculumExample(

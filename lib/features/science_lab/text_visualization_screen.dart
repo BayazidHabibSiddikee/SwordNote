@@ -20,6 +20,8 @@ import '../biology/hardy_weinberg_study.dart';
 import '../biology/hardy_weinberg_study_screen.dart';
 import '../biology/mark_recapture_study.dart';
 import '../biology/mark_recapture_study_screen.dart';
+import '../chemistry/limiting_reactant_study.dart';
+import '../chemistry/limiting_reactant_study_screen.dart';
 import 'science_lab_screen.dart';
 import 'visualization_request.dart';
 import 'recognized_candidates.dart';
@@ -210,6 +212,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   EnergyTransferStudy? _energyTransfer;
   HardyWeinbergStudy? _hardyWeinberg;
   MarkRecaptureStudy? _markRecapture;
+  LimitingReactantStudy? _limitingReactant;
   DataStudy? _data;
   SpringOscillator? _spring;
   RcChargeStudy? _rc;
@@ -324,6 +327,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _energyTransfer = null;
     _hardyWeinberg = null;
     _markRecapture = null;
+    _limitingReactant = null;
     _data = null;
     _spring = null;
     _rc = null;
@@ -657,6 +661,15 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       }
       return;
     }
+    if (LimitingReactantStudy.looksLikeRequest(_text.text)) {
+      try {
+        _limitingReactant = LimitingReactantStudy.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
+      return;
+    }
     if (ConcentrationStudy.looksLikeRequest(_text.text)) {
       try {
         _concentration = ConcentrationStudy.parse(_text.text);
@@ -945,6 +958,16 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => MarkRecaptureStudyScreen(initial: markRecapture),
+        ),
+      );
+      return;
+    }
+    final limitingReactant = _limitingReactant;
+    if (limitingReactant != null) {
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => LimitingReactantStudyScreen(initial: limitingReactant),
         ),
       );
       return;
@@ -1701,6 +1724,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _energyTransfer != null ||
                             _hardyWeinberg != null ||
                             _markRecapture != null ||
+                            _limitingReactant != null ||
                             _data != null ||
                             _spring != null ||
                             _dcCircuit != null || _rc != null ||
@@ -1812,6 +1836,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Hardy–Weinberg genotype frequencies'
                                       : _markRecapture != null
                                       ? 'Mark–recapture population estimate'
+                                      : _limitingReactant != null
+                                      ? 'Limiting reactant and theoretical water'
                                       : _concentration != null
                                       ? 'Concentration of ${_concentration!.composition.formula}'
                                       : _vector != null
@@ -1885,6 +1911,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Explore p², 2pq and q² under the idealized Hardy–Weinberg assumptions.'
                                       : _markRecapture != null
                                       ? 'Explore a Lincoln–Petersen estimate with sample counts and explicit assumptions.'
+                                      : _limitingReactant != null
+                                      ? 'Compare reactant amounts with the balanced 2:1 mole ratio.'
                                       : _concentration != null
                                       ? 'Local concentration, volume and dilution calculations.'
                                       : _vector != null
@@ -2195,6 +2223,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _energyTransfer != null ||
                                   _hardyWeinberg != null ||
                                   _markRecapture != null ||
+                                  _limitingReactant != null ||
                                   _data != null ||
                                   _spring != null ||
                                   _dcCircuit != null || _rc != null ||
@@ -2234,6 +2263,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _energyTransfer == null &&
                             _hardyWeinberg == null &&
                             _markRecapture == null &&
+                            _limitingReactant == null &&
                             _data == null &&
                             _spring == null &&
                             _dcCircuit == null && _rc == null &&
