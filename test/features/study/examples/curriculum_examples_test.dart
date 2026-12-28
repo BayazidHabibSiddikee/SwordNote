@@ -72,7 +72,7 @@ void main() {
 
   test('every school grade and college has original examples, stable IDs and honest model flags', () {
     final entries = CurriculumExamples.entries;
-    expect(entries.length, 379);
+    expect(entries.length, 389);
     expect(
       entries.every((example) => example.hint?.trim().isNotEmpty ?? false),
       isTrue,
@@ -176,7 +176,15 @@ void main() {
     expect(genetics.modelKind, ExampleModelKind.hardyWeinberg);
     expect(
       entries.where((e) => e.subject == ExampleSubject.physics),
-      hasLength(25),
+      hasLength(35),
+    );
+    expect(
+      CurriculumExamples.find('thin lens').first.id,
+      'g10-physics-thin-lens',
+    );
+    expect(
+      CurriculumExamples.find('angular momentum').first.id,
+      'college-phys-angular-momentum',
     );
     expect(
       entries.where((e) => e.subject == ExampleSubject.engineering),
@@ -1121,7 +1129,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('379 examples · 274 with model links'), findsOneWidget);
+      expect(find.text('389 examples · 274 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
