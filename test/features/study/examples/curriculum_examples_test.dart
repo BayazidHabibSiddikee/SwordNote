@@ -500,6 +500,10 @@ void main() {
       expect(find.textContaining('not an automatic score'), findsOneWidget);
       await tap(key('retry-marked-practice'));
       expect(find.text('Question 1 of 1'), findsOneWidget);
+      expect(
+        t.widget<TextField>(key('practice-attempt')).controller!.text,
+        'My steps and answer',
+      );
       await tap(key('reveal-practice-solution'));
       await tap(key('rate-practice-recalled'));
       expect(find.text('Recalled: 1'), findsOneWidget);

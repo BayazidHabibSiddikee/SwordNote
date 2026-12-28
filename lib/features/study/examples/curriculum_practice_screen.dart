@@ -4,8 +4,13 @@ import 'curriculum_examples.dart';
 
 /// A short offline practice round with student-controlled self-rating.
 class CurriculumPracticeScreen extends StatefulWidget {
-  const CurriculumPracticeScreen({super.key, required this.questions});
+  const CurriculumPracticeScreen({
+    super.key,
+    required this.questions,
+    this.initialAttempts = const {},
+  });
   final List<CurriculumExample> questions;
+  final Map<String, String> initialAttempts;
 
   @override
   State<CurriculumPracticeScreen> createState() =>
@@ -13,10 +18,21 @@ class CurriculumPracticeScreen extends StatefulWidget {
 }
 
 class _CurriculumPracticeScreenState extends State<CurriculumPracticeScreen> {
-  final _attempt = TextEditingController();
+  late final TextEditingController _attempt;
+  final _attempts = <String, String>{};
   final _reviewQuestions = <CurriculumExample>[];
   int _index = 0, _recalled = 0, _needReview = 0;
   bool _revealed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _attempts.addAll(widget.initialAttempts);
+    final initialText = widget.questions.isEmpty
+        ? null
+        : _attempts[widget.questions.first.id];
+    _attempt = TextEditingController(text: initialText);
+  }
 
   @override
   void dispose() {
@@ -26,15 +42,19 @@ class _CurriculumPracticeScreenState extends State<CurriculumPracticeScreen> {
 
   void _rate({required bool recalled}) {
     setState(() {
+      final question = widget.questions[_index];
+      _attempts[question.id] = _attempt.text;
       if (recalled) {
         _recalled++;
       } else {
         _needReview++;
-        _reviewQuestions.add(widget.questions[_index]);
+        _reviewQuestions.add(question);
       }
       _index++;
       _revealed = false;
-      _attempt.clear();
+      _attempt.text = _index < widget.questions.length
+          ? _attempts[widget.questions[_index].id] ?? ''
+          : '';
     });
   }
 
@@ -68,7 +88,7 @@ class _CurriculumPracticeScreenState extends State<CurriculumPracticeScreen> {
                       Text('Need another look: $_needReview'),
                       const SizedBox(height: 8),
                       const Text(
-                        'This is your self-rating, not an automatic score. Your answers are not saved.',
+                        'This is your self-rating, not an automatic score. Your answers stay in this session, not in your notes.',
                       ),
                       const SizedBox(height: 12),
                       if (_reviewQuestions.isNotEmpty) ...[
@@ -78,6 +98,7 @@ class _CurriculumPracticeScreenState extends State<CurriculumPracticeScreen> {
                             MaterialPageRoute<void>(
                               builder: (_) => CurriculumPracticeScreen(
                                 questions: List.of(_reviewQuestions),
+                                initialAttempts: Map.of(_attempts),
                               ),
                             ),
                           ),
