@@ -372,6 +372,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Two bar magnets have their north poles facing each other. What happens when free to move?",
     worked: "Like magnetic poles repel. Unlike poles attract.",
     keywords: "magnetic force poles magnetism",
+    hint: "Like magnetic poles push apart, while unlike poles pull together.",
   ),
   CurriculumExample(
     id: "g3-roots",
@@ -467,6 +468,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A battery and bulb are connected with a gap in the wire. Why is the bulb off?",
     worked: "The gap breaks the circuit, so current cannot flow around the loop. A complete circuit is needed.",
     keywords: "electrical electricity circuit bulb switch",
+    hint: "Current needs a continuous conducting path from one battery terminal through the bulb and back to the other terminal.",
   ),
   CurriculumExample(
     id: "g4-chain",
@@ -659,6 +661,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "speed distance time rate v d t",
     modelInput: "v=d/t",
     modelInstruction: "Set d = 40 m and t = 20 s.",
+    hint: "Use average speed = total distance ÷ elapsed time and include the distance-per-time unit.",
   ),
   CurriculumExample(
     id: "g6-density",
@@ -670,6 +673,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "density mass volume rho",
     modelInput: "ρ=m/V",
     modelInstruction: "Set m = 2 kg and V = 0.1 m³.",
+    hint: "Use density = mass ÷ volume; keep the units as kilograms per cubic metre.",
   ),
   CurriculumExample(
     id: "g6-cell",
@@ -765,6 +769,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "pressure area force pascal",
     modelInput: "P=F/A",
     modelInstruction: "Load the pressure model and adjust the force and area; the worked values are given above.",
+    hint: "Use pressure = perpendicular force ÷ area and check that the unit is N/m².",
   ),
   CurriculumExample(
     id: "g7-convert",
@@ -861,6 +866,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "newton force mass acceleration f ma",
     modelInput: "F=ma",
     modelInstruction: "Set m = 2 kg and a = 3 m/s².",
+    hint: "Apply Newton’s second law: net force equals mass multiplied by acceleration.",
   ),
   CurriculumExample(
     id: "g8-circuit",
@@ -873,6 +879,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "ohm law voltage current resistance v ir",
     modelInput: "V=IR",
     modelInstruction: "Set I = 0.5 A and R = 4 Ω.",
+    hint: "Use Ohm’s law V = IR, with current in amperes and resistance in ohms.",
   ),
   CurriculumExample(
     id: "g8-atoms",
@@ -921,6 +928,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "wave frequency wavelength speed",
     modelInput: "v=fλ",
     modelInstruction: "Set f = 2 Hz and λ = 3 m.",
+    hint: "Multiply frequency by wavelength; hertz times metres gives metres per second.",
   ),
   CurriculumExample(
     id: "g8-binary",
@@ -941,6 +949,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "f mg weight gravity mass gravitational acceleration",
     modelInput: "F=mg",
     modelInstruction: "Set m = 5 kg and g = 9.8 m/s².",
+    hint: "Weight is the gravitational force m g; multiply mass by the local field strength.",
   ),
   CurriculumExample(
     id: "g9-work",
@@ -952,6 +961,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "w 1/2mv2 work energy kinetic speed",
     modelInput: "W=1/2mv²",
     modelInstruction: "Set m = 4 kg and v = 3 m/s; this is net work from rest.",
+    hint: "Use the work–kinetic-energy theorem: net work equals the change in kinetic energy.",
   ),
   CurriculumExample(
     id: "g9-momentum",
@@ -963,6 +973,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "momentum mass velocity p mv",
     modelInput: "p=mv",
     modelInstruction: "Enter m = 3 kg and v = 2 m/s.",
+    hint: "Momentum magnitude is mass multiplied by speed, with units kg·m/s.",
   ),
   CurriculumExample(
     id: "g9-molar",
@@ -1054,6 +1065,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "power voltage current electrical watts",
     modelInput: "P=VI",
     modelInstruction: "Set V = 12 V and I = 2 A.",
+    hint: "For an ideal electrical load use P = VI; volts times amperes gives watts.",
   ),
   CurriculumExample(
     id: "g10-gravity",
@@ -1065,6 +1077,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "potential energy height mass gravity mgh",
     modelInput: "E=mgh",
     modelInstruction: "Set m = 2 kg, g = 10 m/s² and h = 3 m.",
+    hint: "For a height change in a uniform field, use ΔU = mgΔh.",
   ),
   CurriculumExample(
     id: "g10-vector",
@@ -1173,6 +1186,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "spring harmonic oscillator period SHM",
     modelInput: "Spring: m=2 kg, k=8 N/m, A=0.1 m",
     modelInstruction: "Use the oscillator with m = 2 kg and k = 8 N/m; amplitude does not change the ideal period.",
+    hint: "For an ideal mass–spring oscillator, use T = 2π√(m/k) and keep the mass and stiffness units consistent.",
   ),
   CurriculumExample(
     id: "g11-gas",
@@ -1231,6 +1245,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "thermal cooling temperature exponential equilibrium",
     modelInput: "Thermal: T0=80 °C, Ta=20 °C, k=0.05 1/s, time=60 s",
     modelInstruction: "Use these illustrative model parameters; not material-specific measured data.",
+    hint: "The temperature difference from ambient shrinks over time; the ideal model approaches ambient without crossing it.",
   ),
   CurriculumExample(
     id: "g11-dna",
@@ -1284,6 +1299,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "capacitor RC charging time constant exponential",
     modelInput: "RC: V=5 V, R=1000 ohm, C=1000 uF",
     modelInstruction: "Use the RC worksheet and inspect the time constant; the fraction is independent of the illustrative source value.",
+    hint: "Use the charging fraction 1 − e^(−t/RC), then substitute t = RC.",
   ),
   CurriculumExample(
     id: "g12-waves",
@@ -1296,6 +1312,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput:
         "Waves: A1=2 cm, A2=2 cm, wavelength=1 m, f=1 Hz, phase=180 deg",
     modelInstruction: "Move the position/time probe to verify cancellation.",
+    hint: "Equal waves traveling together with opposite phase cancel point by point.",
   ),
   CurriculumExample(
     id: "g12-integral",
@@ -1433,6 +1450,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "thermal relaxation exponential tau",
     modelInput: "Thermal: T0=80 °C, Ta=20 °C, k=0.05 1/s, time=60 s",
     modelInstruction: "Select one time constant in the thermal worksheet.",
+    hint: "For Newton cooling, the time constant is the reciprocal of the positive cooling coefficient.",
   ),
   CurriculumExample(
     id: "college-wave",
@@ -1445,6 +1463,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput:
         "Waves: A1=3 cm, A2=4 cm, wavelength=2 m, f=0.5 Hz, phase=90 deg",
     modelInstruction: "Use the specified amplitudes and phase.",
+    hint: "For two waves separated by 90°, combine their amplitudes as perpendicular components.",
   ),
   CurriculumExample(
     id: "college-mech",
@@ -1456,6 +1475,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "hooke spring elastic energy oscillator",
     modelInput: "Spring: m=2 kg, k=8 N/m, A=0.5 m",
     modelInstruction: "Inspect initial elastic energy at amplitude 0.5 m. The sample mass only affects the period.",
+    hint: "Elastic energy in an ideal spring is U = ½kx²; displacement is measured from equilibrium.",
   ),
   CurriculumExample(
     id: "college-integral",
@@ -3825,6 +3845,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A 2.0 kg cart moving at 3.0 m/s hits a stationary 1.0 kg cart. They stick together. Find their shared speed and compare kinetic energy before and after.",
     worked: "Conserve momentum: (2.0 kg)(3.0 m/s) + (1.0 kg)(0) = (3.0 kg)v, so v = 2.0 m/s. Initial kinetic energy is ½(2.0)(3.0²) = 9.0 J; final is ½(3.0)(2.0²) = 6.0 J. Momentum is conserved while 3.0 J of kinetic energy becomes other forms such as heat and sound.",
     keywords: "physics momentum inelastic collision carts kinetic energy conservation",
+    hint: "Conserve total momentum to find the shared speed, then compare the total kinetic energies before and after.",
   ),
   CurriculumExample(
     id: "college-coulomb-force",
@@ -3834,6 +3855,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Two point charges +2.0 μC and +3.0 μC are 0.20 m apart in vacuum. Use k = 8.99 × 10⁹ N·m²/C² to estimate the force magnitude and state its direction.",
     worked: "Coulomb's law gives F = k|q₁q₂|/r². Substituting (8.99 × 10⁹)(2.0 × 10⁻⁶)(3.0 × 10⁻⁶)/(0.20)² gives about 1.35 N. Both charges are positive, so the force is repulsive. This is the ideal point-charge result.",
     keywords: "physics electrostatics coulomb law point charges electric force repulsion",
+    hint: "Use Coulomb’s law k|q₁q₂|/r² for magnitude; two positive charges repel along the line joining them.",
   ),
   CurriculumExample(
     id: "college-biology-hardy-weinberg",
@@ -3910,6 +3932,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Light of wavelength 600 nm passes through two slits 0.30 mm apart onto a screen 2.0 m away. Use the small-angle relation Δy=λL/d to estimate the spacing between adjacent bright fringes.",
     worked: "Convert units: λ=600×10⁻⁹ m and d=0.30×10⁻³ m. Then Δy=λL/d=(600×10⁻⁹)(2.0)/(0.30×10⁻³)=0.0040 m=4.0 mm. The approximation assumes the screen distance is much larger than the slit separation.",
     keywords: "physics waves optics double slit interference wavelength fringe spacing small angle",
+    hint: "Use Δy = λL/d, converting wavelength and slit separation to metres before substituting.",
   ),
   CurriculumExample(
     id: "college-biology-chi-square",

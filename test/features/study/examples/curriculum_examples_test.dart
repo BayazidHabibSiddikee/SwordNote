@@ -118,6 +118,7 @@ void main() {
     for (final subject in [
       ExampleSubject.biology,
       ExampleSubject.generalScience,
+      ExampleSubject.physics,
     ]) {
       expect(
         entries
