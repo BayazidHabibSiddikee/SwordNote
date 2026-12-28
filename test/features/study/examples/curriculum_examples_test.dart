@@ -15,7 +15,7 @@ import '../../science_lab/chemical_composition_screen_test.dart' show reveal;
 void main() {
   test('every school grade and college has original examples, stable IDs and honest model flags', () {
     final entries = CurriculumExamples.entries;
-    expect(entries.length, 354);
+    expect(entries.length, 358);
     expect(entries.map((e) => e.id).toSet().length, entries.length);
     expect(entries.map((e) => e.level).toSet(), ExampleLevel.values.toSet());
     expect(ExampleLevel.college.label, 'Undergraduate');
@@ -32,7 +32,7 @@ void main() {
     expect(entries.where((e) => e.hasModel).length, 270);
     expect(
       entries.where((e) => e.subject == ExampleSubject.chemistry),
-      hasLength(38),
+      hasLength(42),
     );
     expect(
       entries.where((e) => e.subject == ExampleSubject.biology),
@@ -159,6 +159,10 @@ void main() {
     'chemistry examples span school and introductory undergraduate topics',
     () {
       final additions = {
+        'g6-chem-changes': 'atoms are rearranged',
+        'g7-chem-separate-mixture': 'Filter the mixture first',
+        'g8-chem-formula-mass': '100 u per formula unit',
+        'g9-chem-ph-ratio': '1000 times',
         'g8-ionic-formula': 'Al₂O₃',
         'g10-balance-propane': '3CO₂ + 4H₂O',
         'g11-calorimetry-water': '5.02 kJ',
@@ -634,7 +638,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('354 examples · 270 with model links'), findsOneWidget);
+      expect(find.text('358 examples · 270 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
