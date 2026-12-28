@@ -90,6 +90,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A basket has 8 pencils. Four more are added. How many are in the basket?",
     worked: "Start at 8 and count on 4: 9, 10, 11, 12. So 8 + 4 = 12.",
     keywords: "add plus sum counting on number line",
+    hint: "Start with 8, then count four more numbers. Keep track of each count-on step.",
     modelInput: "Arithmetic: 8 + 4",
     modelInstruction: "Add four counters to eight.",
   ),
@@ -192,6 +193,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Find 47 + 28.",
     worked: "Add the ones: 7 + 8 = 15. Carry 1 ten and leave 5 ones. Add tens: 4 + 2 + 1 = 7. Answer 75.",
     keywords: "addition regroup carry",
+    hint: "Add the ones first. If their sum is 10 or more, regroup ten ones as one ten.",
     modelInput: "Arithmetic: 47 + 28",
     modelInstruction: "Count the total in tens and ones.",
   ),
@@ -267,6 +269,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Two similar seedlings are watered equally, but one receives no light. Which is more likely to grow normally for a long time?",
     worked: "The one receiving light can make sugars through photosynthesis. Other conditions must also be suitable.",
     keywords: "plant growth sunlight photosynthesis fair test",
+    hint: "Both seedlings get water, so compare the one condition that changed: access to light.",
   ),
   CurriculumExample(
     id: "g2-algorithm",
@@ -286,6 +289,7 @@ const _curriculumExamples = <CurriculumExample>[
     worked:
         "6 × 4 = 24 chairs. Six equal rows of four form a rectangular array.",
     keywords: "array groups multiplication times table",
+    hint: "Count four chairs in each of six rows. You can add 4 six times or use 6 × 4.",
     modelInput: "Arithmetic: 6 × 4",
     modelInstruction: "Make six equal rows of four.",
   ),
@@ -372,6 +376,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "What are two jobs of the roots of a typical plant?",
     worked: "Roots anchor the plant and take up water and dissolved mineral nutrients from the soil.",
     keywords: "root stem plant function water",
+    hint: "Think about what keeps a plant in place and how water from soil reaches it.",
   ),
   CurriculumExample(
     id: "g3-sources",
@@ -390,6 +395,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "List every positive factor of 18.",
     worked: "The factor pairs are 1 × 18, 2 × 9 and 3 × 6. The factors are 1, 2, 3, 6, 9 and 18.",
     keywords: "factor multiple divisibility",
+    hint: "List whole-number pairs whose product is 18, starting with 1 × 18, and stop when pairs repeat.",
   ),
   CurriculumExample(
     id: "g4-fraction",
@@ -465,6 +471,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Grass, an insect and a bird form a feeding chain. Which is the producer?",
     worked: "Grass is the producer because it makes organic food using light. The insect and bird are consumers.",
     keywords: "ecosystem food chain producer consumer",
+    hint: "Look for the organism that makes its own food rather than eating another organism.",
   ),
   CurriculumExample(
     id: "g4-evap",
@@ -516,6 +523,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Find 15% of 80.",
     worked: "15% = 0.15. 0.15 × 80 = 12.",
     keywords: "percentage percent ratio fraction",
+    hint: "Change 15% to a decimal by dividing by 100, then multiply by the whole number 80.",
     modelInput: "Percentage: 15% of 80",
     modelInstruction: "Use 80 as the whole.",
   ),
@@ -714,6 +722,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Solve 3x + 5 = 20.",
     worked: "Subtract 5 from both sides to get 3x = 15. Divide by 3: x = 5.",
     keywords: "equation balance solve algebra one variable",
+    hint: "Undo the +5 first, using the same operation on both sides, then isolate x.",
   ),
   CurriculumExample(
     id: "g7-probability",
@@ -766,6 +775,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Name two material inputs to photosynthesis in green plants.",
     worked: "Water and carbon dioxide. Light supplies energy; it is not a material reactant.",
     keywords: "photosynthesis carbon dioxide water chlorophyll",
+    hint: "Separate the materials used in the reaction from the light that supplies energy.",
   ),
   CurriculumExample(
     id: "g7-atoms",
@@ -873,6 +883,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Two equal compartments contain concentrations 80 and 20 mmol/L. Which way is the net transfer in the simple model?",
     worked: "Net exchange is from higher concentration to lower. With equal volumes and conserved solute, equilibrium is 50 mmol/L.",
     keywords: "diffusion concentration gradient equilibrium",
+    hint: "In the simple model, solute moves net from higher concentration to lower. With equal volumes, conserve the total amount.",
     modelInput: "Diffusion: left 80, right 20 mmol/L",
     modelInstruction:
         "Explore the ideal two-compartment model and check conservation.",
@@ -986,6 +997,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "In a simplified single-gene model, one parent is Aa and the other aa. What fraction of offspring is expected to be Aa?",
     worked: "The first parent can pass A or a, the second always a. Under equal segregation, half are expected to be Aa.",
     keywords: "inheritance allele punnett genetics probability",
+    hint: "Write the allele each parent can pass. The aa parent always contributes a; count the two equally likely pairings.",
   ),
   CurriculumExample(
     id: "g9-mean",
@@ -1154,6 +1166,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "An ideal gas has 1 mol at 300 K in 24 L. Estimate its pressure.",
     worked: "Using R ≈ 8.314 L·kPa/(mol·K), P = nRT/V ≈ 103.9 kPa.",
     keywords: "ideal gas law PV nRT pressure",
+    hint: "Rearrange PV = nRT to make P the subject, then substitute the values with the stated units for R.",
     modelInput: "Ideal gas: n=1 mol, T=300 K, V=24 L",
     modelInstruction: "Use the ideal gas worksheet with the stated inputs.",
   ),
@@ -1210,6 +1223,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "What is the complementary DNA sequence to 5′-ATGC-3′, written antiparallel?",
     worked: "The complement is 3′-TACG-5′. A pairs with T, and G with C.",
     keywords: "DNA genetic base pairs complementary antiparallel",
+    hint: "Pair A with T and G with C, then preserve the opposite strand direction.",
   ),
   CurriculumExample(
     id: "g11-uncertainty",
@@ -1274,6 +1288,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Evaluate the definite integral of x² from 0 to 2.",
     worked: "The antiderivative is x³/3. Evaluate at 2 and 0: 8/3 ≈ 2.6667.",
     keywords: "calculus definite integral area antiderivative",
+    hint: "Find an antiderivative of x², then evaluate it at the upper and lower limits and subtract.",
     modelInput: "y=x²",
     modelInstruction: "Open the equation’s integral explorer and set bounds 0 and 2; compare numerical estimate with the exact worked result.",
   ),
@@ -1320,6 +1335,7 @@ const _curriculumExamples = <CurriculumExample>[
         "In the Michaelis–Menten model, what is the reaction rate at S=Km?",
     worked: "v=Vmax S/(Km+S)=Vmax/2 at S=Km.",
     keywords: "enzyme Michaelis Menten substrate saturation half maximum",
+    hint: "Substitute S = Km into the rate expression and simplify the denominator before dividing.",
     modelInput: "Enzyme: S=2 mM, Km=2 mM, Vmax=8 mM/s, range=20 mM",
     modelInstruction: "The model gives 4 mM/s for the illustrative Vmax=8.",
   ),

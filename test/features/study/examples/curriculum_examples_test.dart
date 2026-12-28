@@ -85,6 +85,11 @@ void main() {
         CurriculumExamples.find('', level: level).length,
         greaterThanOrEqualTo(10),
       );
+      expect(
+        entries.any((example) => example.level == level && example.hint != null),
+        isTrue,
+        reason: '${level.label} should include at least one staged hint',
+      );
     }
     expect(entries.where((e) => e.hasModel).length, 274);
     expect(
