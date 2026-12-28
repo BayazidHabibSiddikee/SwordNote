@@ -1098,6 +1098,9 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "As a simplified classroom estimate, suppose producers store 8,000 kJ of energy and about 10% is transferred to the next trophic level. Estimate the energy available there.",
     worked: "Multiply by 10% = 0.10: 8,000 × 0.10 = 800 kJ. The 10% value is a rough teaching approximation, not a fixed rule; actual transfer varies, and much energy is used in life processes or released as heat.",
     keywords: "biology ecology food chain trophic level energy transfer producer estimate",
+    modelInput: "Food chain energy: 8000 kJ, transfer 10%",
+    modelInstruction: "Adjust the starting energy and estimated transfer percentage. The 10% example is a rough classroom approximation, not a universal ecological constant.",
+    modelKind: ExampleModelKind.energyTransfer,
   ),
   CurriculumExample(
     id: "g10-earth",

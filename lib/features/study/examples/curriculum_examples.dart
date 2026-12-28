@@ -59,13 +59,17 @@ class CurriculumExample {
     required this.keywords,
     this.modelInput,
     this.modelInstruction,
+    this.modelKind = ExampleModelKind.visualizationInput,
   });
   final String id, title, problem, worked, keywords;
   final ExampleLevel level;
   final ExampleSubject subject;
   final String? modelInput, modelInstruction;
+  final ExampleModelKind modelKind;
   bool get hasModel => modelInput != null;
 }
+
+enum ExampleModelKind { visualizationInput, energyTransfer }
 
 /// A direct bank question is not the same as a matching model. The latter
 /// may be linked to many distinct worked problems with different values.

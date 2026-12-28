@@ -85,7 +85,7 @@ void main() {
         greaterThanOrEqualTo(10),
       );
     }
-    expect(entries.where((e) => e.hasModel).length, 272);
+    expect(entries.where((e) => e.hasModel).length, 273);
     expect(
       entries.where((e) => e.subject == ExampleSubject.chemistry),
       hasLength(49),
@@ -94,6 +94,11 @@ void main() {
       entries.where((e) => e.subject == ExampleSubject.biology),
       hasLength(18),
     );
+    final ecology = entries.singleWhere(
+      (example) => example.id == 'g10-ecology-energy-transfer',
+    );
+    expect(ecology.hasModel, isTrue);
+    expect(ecology.modelKind, ExampleModelKind.energyTransfer);
     expect(
       entries.where((e) => e.subject == ExampleSubject.physics),
       hasLength(25),
@@ -509,8 +514,12 @@ void main() {
     },
   );
 
-  testWidgets('every model link is accepted by the actual composer', (t) async {
+  testWidgets('composer model links are accepted as actual inputs', (t) async {
     for (final e in CurriculumExamples.entries.where((e) => e.hasModel)) {
+      if (e.modelKind != ExampleModelKind.visualizationInput) {
+        expect(e.modelKind, ExampleModelKind.energyTransfer, reason: e.id);
+        continue;
+      }
       await t.pumpWidget(
         MaterialApp(
           home: TextVisualizationScreen(
@@ -530,6 +539,30 @@ void main() {
       expect(find.text('Validated input'), findsOneWidget, reason: e.id);
       expect(t.takeException(), isNull, reason: e.id);
     }
+  });
+
+  testWidgets('Grade 10 ecology example opens its adjustable model', (t) async {
+    await t.pumpWidget(
+      const MaterialApp(
+        home: CurriculumExamplesScreen(
+          initialQuery: 'energy passed along a food chain',
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    final example =
+        find.byKey(const ValueKey('example-g10-ecology-energy-transfer'));
+    await reveal(t, example);
+    await t.tap(example);
+    await t.pumpAndSettle();
+    expect(find.text('Explore the energy estimate'), findsOneWidget);
+    final openModel = find.byKey(const ValueKey('load-example-model'));
+    await reveal(t, openModel);
+    await t.tap(openModel);
+    await t.pumpAndSettle();
+    expect(find.text('Food chain energy'), findsOneWidget);
+    expect(find.text('800 kJ estimated for the next level'), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
   testWidgets(
     'compact Grade 1 filter shows worked-only example and hides the answer until requested',
@@ -844,7 +877,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('367 examples · 272 with model links'), findsOneWidget);
+      expect(find.text('367 examples · 273 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );

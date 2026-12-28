@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'curriculum_examples.dart';
 import 'curriculum_practice_screen.dart';
 import 'curriculum_practice_progress.dart';
+import '../../biology/energy_transfer_study.dart';
+import '../../biology/energy_transfer_study_screen.dart';
 
 class CurriculumExamplesScreen extends StatefulWidget {
   const CurriculumExamplesScreen({super.key, this.initialQuery = ''});
@@ -453,7 +455,9 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                 const SizedBox(height: 12),
                 if (e.hasModel) ...[
                   Text(
-                    'Explore a supported model',
+                    e.modelKind == ExampleModelKind.energyTransfer
+                        ? 'Explore the energy estimate'
+                        : 'Explore a supported model',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   Text(e.modelInstruction!),
@@ -462,13 +466,26 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                   const SizedBox(height: 8),
                   FilledButton.icon(
                     key: const ValueKey('load-example-model'),
-                    onPressed: () => Navigator.pop(context, e.modelInput),
+                    onPressed: e.modelKind == ExampleModelKind.energyTransfer
+                        ? () => Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => EnergyTransferStudyScreen(
+                                initial: EnergyTransferStudy.parse(e.modelInput!),
+                              ),
+                            ),
+                          )
+                        : () => Navigator.pop(context, e.modelInput),
                     icon: const Icon(Icons.science_outlined),
-                    label: const Text('Load model input'),
+                    label: Text(
+                      e.modelKind == ExampleModelKind.energyTransfer
+                          ? 'Open interactive model'
+                          : 'Load model input',
+                    ),
                   ),
-                  const Text(
-                    'This opens the validated model input for review; it does not replace your original notebook.',
-                  ),
+                  if (e.modelKind == ExampleModelKind.visualizationInput)
+                    const Text(
+                      'This opens the validated model input for review; it does not replace your original notebook.',
+                    ),
                 ] else
                   const Text(
                     'Worked example only. An interactive model for this question is not implemented yet.',
