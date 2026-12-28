@@ -14,6 +14,8 @@ import '../../biology/mark_recapture_study.dart';
 import '../../biology/mark_recapture_study_screen.dart';
 import '../../chemistry/limiting_reactant_study.dart';
 import '../../chemistry/limiting_reactant_study_screen.dart';
+import '../../chemistry/moles_study.dart';
+import '../../chemistry/moles_study_screen.dart';
 
 class CurriculumExamplesScreen extends StatefulWidget {
   const CurriculumExamplesScreen({super.key, this.initialQuery = ''});
@@ -496,6 +498,7 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                         'Explore the population estimate',
                       ExampleModelKind.limitingReactant =>
                         'Explore the limiting reactant',
+                      ExampleModelKind.moles => 'Explore mass and moles',
                       ExampleModelKind.visualizationInput =>
                         'Explore a supported model',
                     },
@@ -549,6 +552,15 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                                 initial: LimitingReactantStudy.parse(
                                   e.modelInput!,
                                 ),
+                              ),
+                            ),
+                          );
+                          break;
+                        case ExampleModelKind.moles:
+                          Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => MolesStudyScreen(
+                                initial: MolesStudy.parse(e.modelInput!),
                               ),
                             ),
                           );

@@ -1271,8 +1271,9 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Find the amount of substance in 36 g of a compound of molar mass 18 g/mol.",
     worked: "n = m/M = 36/18 = 2 mol.",
     keywords: "moles amount molar mass",
-    modelInput: "n=m/M",
-    modelInstruction: "Set m = 36 g and M = 18 g/mol.",
+    modelInput: "Moles: mass=36 g, molarMass=18 g/mol",
+    modelInstruction: "Adjust the sample mass and molar mass to see how many moles they represent.",
+    modelKind: ExampleModelKind.moles,
     hint: "Use n = m/M, then check that the mass units cancel.",
   ),
   CurriculumExample(

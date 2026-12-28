@@ -22,6 +22,8 @@ import '../biology/mark_recapture_study.dart';
 import '../biology/mark_recapture_study_screen.dart';
 import '../chemistry/limiting_reactant_study.dart';
 import '../chemistry/limiting_reactant_study_screen.dart';
+import '../chemistry/moles_study.dart';
+import '../chemistry/moles_study_screen.dart';
 import 'science_lab_screen.dart';
 import 'visualization_request.dart';
 import 'recognized_candidates.dart';
@@ -213,6 +215,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   HardyWeinbergStudy? _hardyWeinberg;
   MarkRecaptureStudy? _markRecapture;
   LimitingReactantStudy? _limitingReactant;
+  MolesStudy? _molesStudy;
   DataStudy? _data;
   SpringOscillator? _spring;
   RcChargeStudy? _rc;
@@ -328,6 +331,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _hardyWeinberg = null;
     _markRecapture = null;
     _limitingReactant = null;
+    _molesStudy = null;
     _data = null;
     _spring = null;
     _rc = null;
@@ -670,6 +674,15 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       }
       return;
     }
+    if (MolesStudy.looksLikeRequest(_text.text)) {
+      try {
+        _molesStudy = MolesStudy.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
+      return;
+    }
     if (ConcentrationStudy.looksLikeRequest(_text.text)) {
       try {
         _concentration = ConcentrationStudy.parse(_text.text);
@@ -968,6 +981,16 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => LimitingReactantStudyScreen(initial: limitingReactant),
+        ),
+      );
+      return;
+    }
+    final molesStudy = _molesStudy;
+    if (molesStudy != null) {
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => MolesStudyScreen(initial: molesStudy),
         ),
       );
       return;
@@ -1725,6 +1748,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _hardyWeinberg != null ||
                             _markRecapture != null ||
                             _limitingReactant != null ||
+                            _molesStudy != null ||
                             _data != null ||
                             _spring != null ||
                             _dcCircuit != null || _rc != null ||
@@ -1838,6 +1862,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Mark–recapture population estimate'
                                       : _limitingReactant != null
                                       ? 'Limiting reactant and theoretical water'
+                                      : _molesStudy != null
+                                      ? 'Mass and amount of substance'
                                       : _concentration != null
                                       ? 'Concentration of ${_concentration!.composition.formula}'
                                       : _vector != null
@@ -1913,6 +1939,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Explore a Lincoln–Petersen estimate with sample counts and explicit assumptions.'
                                       : _limitingReactant != null
                                       ? 'Compare reactant amounts with the balanced 2:1 mole ratio.'
+                                      : _molesStudy != null
+                                      ? 'Use n = m ÷ M and check that the units leave moles.'
                                       : _concentration != null
                                       ? 'Local concentration, volume and dilution calculations.'
                                       : _vector != null
@@ -2224,6 +2252,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _hardyWeinberg != null ||
                                   _markRecapture != null ||
                                   _limitingReactant != null ||
+                                  _molesStudy != null ||
                                   _data != null ||
                                   _spring != null ||
                                   _dcCircuit != null || _rc != null ||
@@ -2264,6 +2293,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _hardyWeinberg == null &&
                             _markRecapture == null &&
                             _limitingReactant == null &&
+                            _molesStudy == null &&
                             _data == null &&
                             _spring == null &&
                             _dcCircuit == null && _rc == null &&

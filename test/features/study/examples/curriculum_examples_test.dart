@@ -16,6 +16,8 @@ import 'package:swordnote/features/study/examples/curriculum_practice_screen.dar
 import 'package:swordnote/features/biology/mark_recapture_study.dart';
 import 'package:swordnote/features/chemistry/limiting_reactant_study.dart';
 import 'package:swordnote/features/chemistry/limiting_reactant_study_screen.dart';
+import 'package:swordnote/features/chemistry/moles_study.dart';
+import 'package:swordnote/features/chemistry/moles_study_screen.dart';
 
 import '../../science_lab/chemical_composition_screen_test.dart' show reveal;
 
@@ -52,6 +54,15 @@ void main() {
     expect(study.oxygenLeft, 0);
     expect(
       () => LimitingReactantStudy(hydrogen: 101, oxygen: 2),
+      throwsFormatException,
+    );
+  });
+
+  test('mass-to-moles model checks valid inputs and calculates n = m / M', () {
+    final study = MolesStudy.parse(MolesStudy.example);
+    expect(study.amountMoles, 2);
+    expect(
+      () => MolesStudy(massGrams: 36, molarMass: 0),
       throwsFormatException,
     );
   });
@@ -228,6 +239,9 @@ void main() {
       LimitingReactantStudy.parse(limitingReactant.modelInput!).water,
       4,
     );
+    final moles = entries.singleWhere((example) => example.id == 'g11-moles');
+    expect(moles.modelKind, ExampleModelKind.moles);
+    expect(MolesStudy.parse(moles.modelInput!).amountMoles, 2);
     expect(
       entries.where((e) => e.subject == ExampleSubject.physics),
       hasLength(35),
@@ -826,6 +840,23 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Limiting reactant: Oxygen (O₂)'), findsOneWidget);
     expect(find.text('Theoretical water: 4.00 mol'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Grade 11 mass example opens the moles calculation', (t) async {
+    await t.pumpWidget(
+      const MaterialApp(home: CurriculumExamplesScreen(initialQuery: 'mass and amount of substance')),
+    );
+    await t.pumpAndSettle();
+    final example = find.byKey(const ValueKey('example-g11-moles'));
+    await reveal(t, example);
+    await t.tap(example);
+    await t.pumpAndSettle();
+    final openModel = find.byKey(const ValueKey('load-example-model'));
+    await reveal(t, openModel);
+    await t.tap(openModel);
+    await t.pumpAndSettle();
+    expect(find.text('36.00 g ÷ 18.00 g/mol = 2.00 mol'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
