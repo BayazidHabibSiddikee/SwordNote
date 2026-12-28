@@ -14,7 +14,7 @@ import '../../science_lab/chemical_composition_screen_test.dart' show reveal;
 void main() {
   test('every school grade and college has original examples, stable IDs and honest model flags', () {
     final entries = CurriculumExamples.entries;
-    expect(entries.length, 338);
+    expect(entries.length, 346);
     expect(entries.map((e) => e.id).toSet().length, entries.length);
     expect(entries.map((e) => e.level).toSet(), ExampleLevel.values.toSet());
     expect(
@@ -30,7 +30,7 @@ void main() {
     expect(entries.where((e) => e.hasModel).length, 269);
     expect(
       entries.where((e) => e.subject == ExampleSubject.chemistry),
-      hasLength(30),
+      hasLength(38),
     );
     expect(
       entries.where((e) => e.subject == ExampleSubject.biology),
@@ -115,6 +115,14 @@ void main() {
         'college-chem-equilibrium-kc',
         'college-chem-cell-potential',
         'college-chem-gibbs-energy',
+        'college-chem-titration',
+        'college-chem-ksp',
+        'college-chem-nernst',
+        'college-chem-arrhenius',
+        'college-chem-electrolysis',
+        'college-chem-first-order',
+        'college-chem-freezing-point',
+        'college-chem-organic-yield',
       };
       final college = CurriculumExamples.entries
           .where((e) => collegeIds.contains(e.id))
@@ -130,10 +138,19 @@ void main() {
       expect(college.map((e) => e.worked).join('\n'), contains('0.0667 mol/L'));
       expect(college.map((e) => e.worked).join('\n'), contains('+1.10 V'));
       expect(college.map((e) => e.worked).join('\n'), contains('−33.0 kJ/mol'));
+      final added = college.map((e) => e.worked).join('\n');
+      expect(added, contains('25.0 mL'));
+      expect(added, contains('1.80×10⁻¹⁰'));
+      expect(added, contains('1.04 V'));
+      expect(added, contains('55.3 kJ/mol'));
+      expect(added, contains('6.36 g'));
+      expect(added, contains('30.0 min'));
+      expect(added, contains('−0.372 °C'));
+      expect(added, contains('80.1%'));
     },
   );
   test(
-    'new chemistry examples span school and introductory college topics',
+    'chemistry examples span school and introductory undergraduate topics',
     () {
       final additions = {
         'g8-ionic-formula': 'Al₂O₃',
@@ -585,7 +602,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('338 examples · 269 with model links'), findsOneWidget);
+      expect(find.text('346 examples · 269 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
