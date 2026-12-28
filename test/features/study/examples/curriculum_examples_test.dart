@@ -115,6 +115,18 @@ void main() {
       isTrue,
       reason: 'Every chemistry example should offer a staged learning hint',
     );
+    for (final subject in [
+      ExampleSubject.biology,
+      ExampleSubject.generalScience,
+    ]) {
+      expect(
+        entries
+            .where((example) => example.subject == subject)
+            .every((example) => example.hint?.trim().isNotEmpty ?? false),
+        isTrue,
+        reason: 'Every ${subject.label} example should offer a staged hint',
+      );
+    }
     expect(
       entries.where((e) => e.subject == ExampleSubject.biology),
       hasLength(18),

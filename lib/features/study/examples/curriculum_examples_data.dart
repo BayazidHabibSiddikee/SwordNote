@@ -157,6 +157,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A seedling and a stone are on a table. Which one is a living organism?",
     worked: "The seedling is alive: it grows and carries out life processes. The stone does not.",
     keywords: "living nonliving plants organisms",
+    hint: "Look for signs of life such as growth and carrying out life processes, rather than appearance alone.",
   ),
   CurriculumExample(
     id: "g1-daynight",
@@ -263,6 +264,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A clear glass sheet and a wooden board are placed in front of a lamp. Which lets more visible light through?",
     worked: "Clear glass is transparent and lets much more light through. A wooden board is opaque.",
     keywords: "transparency opaque light materials",
+    hint: "Think about whether the material transmits most of the visible light or blocks it.",
   ),
   CurriculumExample(
     id: "g2-plant",
@@ -484,6 +486,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A shallow puddle slowly dries without boiling. What happened to its water?",
     worked: "Some liquid water molecules escaped as vapour. This is evaporation, not boiling.",
     keywords: "states of matter evaporation phase liquid gas",
+    hint: "Liquid can become vapour at its surface even when it is below its boiling point.",
   ),
   CurriculumExample(
     id: "g4-chart",
@@ -580,6 +583,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A cube of ice warms until it becomes liquid water. What changes?",
     worked: "It melts: water goes from solid to liquid. Its molecules remain water molecules.",
     keywords: "melting ice matter phase solid liquid",
+    hint: "Name the solid-to-liquid change, then check whether the substance itself has changed identity.",
   ),
   CurriculumExample(
     id: "g5-seasons",
@@ -676,6 +680,7 @@ const _curriculumExamples = <CurriculumExample>[
         "Which cell structure controls what enters and leaves a typical cell?",
     worked: "The selectively permeable cell membrane controls movement of many substances across the cell boundary.",
     keywords: "cell membrane biology diffusion",
+    hint: "Look for the selectively permeable boundary around the cell that regulates exchange with its surroundings.",
   ),
   CurriculumExample(
     id: "g6-mixtures",
@@ -1114,6 +1119,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Across a membrane permeable to water but not a dissolved solute, why can water move toward a more concentrated solution?",
     worked: "A difference in water chemical potential drives net water movement under appropriate conditions. Hydrostatic pressure can oppose that movement.",
     keywords: "osmosis membrane water solute biology",
+    hint: "Compare water potential across the membrane; net movement depends on the gradient and can be opposed by pressure.",
   ),
   CurriculumExample(
     id: "g10-ecology-energy-transfer",
@@ -3523,6 +3529,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "How can a thermodynamically unfavorable cellular reaction proceed when coupled to ATP hydrolysis?",
     worked: "Coupling links reactions so the total free-energy change can be negative under the stated cellular conditions. It does not change the free-energy change of the uncoupled reaction itself.",
     keywords: "ATP thermodynamics free energy coupling biochemistry",
+    hint: "Consider the sum of the free-energy changes for the linked reactions under the same cellular conditions.",
   ),
   CurriculumExample(
     id: "college-data",
@@ -3849,6 +3856,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "For dN/dt = rN(1 − N/K), let N = 200 organisms, r = 0.10 per year and carrying capacity K = 1000 organisms. Find the model's instantaneous growth rate.",
     worked: "dN/dt = (0.10/year)(200)(1 − 200/1000) = 20 × 0.80 = 16 organisms per year. This deterministic model predicts a rate at the stated population; it does not account for age structure, environmental change or random effects.",
     keywords: "biology ecology logistic growth population carrying capacity rate differential equation",
+    hint: "Substitute the values into rN first, then multiply by the remaining-capacity fraction 1 − N/K.",
   ),
   CurriculumExample(
     id: "college-engineering-factor-safety",
@@ -3911,6 +3919,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A genetics model predicts counts of 50, 40 and 10 in three categories. An experiment observes 52, 38 and 10. Calculate χ²=Σ(O−E)²/E and state what the small result means without claiming proof of the model.",
     worked: "χ²=(52−50)²/50+(38−40)²/40+(10−10)²/10=4/50+4/40+0=0.18. The observed counts are close to these expectations. A formal decision also needs degrees of freedom, a chosen significance level and the test's assumptions; this value alone does not prove the model is true.",
     keywords: "biology genetics statistics chi square observed expected counts degrees freedom significance",
+    hint: "For each category, square observed minus expected, divide by expected, and add the contributions.",
   ),
   CurriculumExample(
     id: "college-biology-competitive-inhibition",
@@ -3920,6 +3929,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "For a competitive-inhibition model, use Vmax=12 μmol/min, Km=2.0 mmol/L, inhibitor factor α=3.0 and substrate concentration [S]=6.0 mmol/L. Find v=Vmax[S]/(αKm+[S]) and compare with the no-inhibitor rate.",
     worked: "With inhibitor, v=12×6/(3×2+6)=72/12=6.0 μmol/min. Without inhibitor, α=1 and v=12×6/(2+6)=9.0 μmol/min. This equation is the ideal competitive-inhibition model; it is not a fit to experimental data.",
     keywords: "biology biochemistry enzyme competitive inhibition Michaelis Menten inhibitor substrate rate",
+    hint: "Substitute into the inhibited denominator αKm + [S], then repeat with α = 1 for the comparison.",
   ),
   CurriculumExample(
     id: "college-engineering-axial-strain",
@@ -4079,5 +4089,6 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A 0.10 mL portion of a 10⁻⁵ dilution produces 63 colonies. Estimate the concentration in the original sample in CFU/mL and state what this count represents.",
     worked: "The plated portion represents 0.10 mL × 10⁻⁵ = 1.0 × 10⁻⁶ mL of the original sample. The estimate is 63 ÷ (1.0 × 10⁻⁶ mL) = 6.3 × 10⁷ CFU/mL. CFU counts colony-forming units, not guaranteed individual cells; a clump can produce one colony.",
     keywords: "undergraduate biology microbiology serial dilution viable plate colony count CFU per mL",
+    hint: "Work out what volume of the original sample the plated dilution represents, then divide the colony count by that volume.",
   ),
 ];
