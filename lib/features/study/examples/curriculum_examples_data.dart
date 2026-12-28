@@ -85,6 +85,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "count number objects addition groups counters",
     modelInput: "Arithmetic: 4 + 3",
     modelInstruction: "Count the first and added counters.",
+    hint: "Start with the red counters and count three more objects.",
   ),
   CurriculumExample(
     id: "g1-add",
@@ -108,6 +109,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "subtract minus take away difference number line",
     modelInput: "Arithmetic: 13 − 5",
     modelInstruction: "Cross out five counters.",
+    hint: "Begin at 13 and count backward once for each block removed.",
   ),
   CurriculumExample(
     id: "g1-compare",
@@ -118,6 +120,7 @@ const _curriculumExamples = <CurriculumExample>[
     worked:
         "Both have one ten. Compare the ones: 7 is larger than 4, so 17 > 14.",
     keywords: "greater less equal comparing place value",
+    hint: "Both numbers have one ten; compare their ones digits.",
   ),
   CurriculumExample(
     id: "g1-place",
@@ -127,6 +130,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "How many tens and ones make 36?",
     worked: "36 is 30 + 6, so it has 3 tens and 6 ones.",
     keywords: "place value tens ones regroup base ten",
+    hint: "Separate the tens from the ones in 36.",
   ),
   CurriculumExample(
     id: "g1-shapes",
@@ -137,6 +141,7 @@ const _curriculumExamples = <CurriculumExample>[
         "A shape has exactly three straight sides and three corners. Name it.",
     worked: "It is a triangle. A triangle has three sides and three vertices.",
     keywords: "geometry triangle side corner shape 2d",
+    hint: "Use the name for a shape with three straight sides and three corners.",
   ),
   CurriculumExample(
     id: "g1-measure",
@@ -192,6 +197,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Write 247 using hundreds, tens and ones.",
     worked: "247 = 200 + 40 + 7. It has 2 hundreds, 4 tens and 7 ones.",
     keywords: "place value expanded form number",
+    hint: "Read each digit by its place: hundreds, tens and ones.",
   ),
   CurriculumExample(
     id: "g2-regroup",
@@ -216,6 +222,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "subtract borrow regroup",
     modelInput: "Arithmetic: 62 − 28",
     modelInstruction: "Cross out 28 and count the remaining tens and ones.",
+    hint: "Subtract the ones first; if there are not enough, regroup one ten as ten ones.",
   ),
   CurriculumExample(
     id: "g2-groups",
@@ -227,6 +234,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "multiplication repeated addition groups",
     modelInput: "Arithmetic: 4 × 3",
     modelInstruction: "Make four equal rows of three.",
+    hint: "Add the same number once for each bag, or multiply bags by marbles per bag.",
   ),
   CurriculumExample(
     id: "g2-halves",
@@ -239,6 +247,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "fraction half equal share",
     modelInput: "Fraction: 1/2",
     modelInstruction: "Shade one of two equal parts.",
+    hint: "Two equal parts make one whole, so each part is one of two equal shares.",
   ),
   CurriculumExample(
     id: "g2-clock",
@@ -316,6 +325,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "division share equal groups",
     modelInput: "Arithmetic: 27 ÷ 3",
     modelInstruction: "Share 27 counters among three groups.",
+    hint: "Share the 27 stickers into 3 equal groups; division gives the size of each group.",
   ),
   CurriculumExample(
     id: "g3-fraction",
@@ -327,6 +337,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "fraction numerator denominator equal parts",
     modelInput: "Fraction: 3/8",
     modelInstruction: "Shade three of eight equal parts of the strip.",
+    hint: "Use the number of shaded parts as the numerator and all equal parts as the denominator.",
   ),
   CurriculumExample(
     id: "g3-perimeter",
@@ -339,6 +350,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Geometry: rectangle 7 cm by 4 cm",
     modelInstruction:
         "Inspect a rectangle with these sides and calculate the perimeter.",
+    hint: "Add all four sides; the opposite sides of a rectangle have equal lengths.",
   ),
   CurriculumExample(
     id: "g3-area",
@@ -350,6 +362,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "area rectangle square units arrays",
     modelInput: "Geometry: rectangle 5 cm by 3 cm",
     modelInstruction: "Use centimeter sides to illustrate the same 5 by 3 area in square centimeters.",
+    hint: "Multiply the number of rows by the number of unit squares in each row.",
   ),
   CurriculumExample(
     id: "g3-volume",
@@ -424,6 +437,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "fraction common denominator addition",
     modelInput: "Fraction: 3/8 + 2/8",
     modelInstruction: "Add fractions that have a common denominator.",
+    hint: "The denominators already match, so combine the numerators and keep the same-sized parts.",
   ),
   CurriculumExample(
     id: "g4-decimal",
@@ -435,6 +449,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "decimal tenths hundredths compare",
     modelInput: "Decimal: compare 0.6 and 0.58",
     modelInstruction: "Align the decimals to hundredths and compare.",
+    hint: "Write both values to the same number of decimal places before comparing.",
   ),
   CurriculumExample(
     id: "g4-angle",
@@ -446,6 +461,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "angles geometry degrees obtuse",
     modelInput: "Geometry: angle 120 degrees",
     modelInstruction: "Draw a 120-degree angle and see its classification.",
+    hint: "Compare 120° with a right angle of 90° and a straight angle of 180°.",
   ),
   CurriculumExample(
     id: "g4-area",
@@ -458,6 +474,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Geometry: rectangle 6 cm by 4 cm",
     modelInstruction:
         "Keep width at 4 cm and adjust the length to explore the area.",
+    hint: "Use rectangle area = length × width with the fixed width and stated length.",
   ),
   CurriculumExample(
     id: "g4-mass",
@@ -523,6 +540,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "fractions common denominator lcm",
     modelInput: "Fraction: 1/3 + 1/4",
     modelInstruction: "Use the common denominator 12 to add the two fractions.",
+    hint: "Find a common denominator for thirds and fourths, then add the equivalent numerators.",
   ),
   CurriculumExample(
     id: "g5-decimal",
@@ -534,6 +552,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "decimals multiplication price rate",
     modelInput: "Decimal: 2.5 × 3.2",
     modelInstruction: "Multiply the exact price per metre and the length.",
+    hint: "Multiply the cost for one metre by the number of metres.",
   ),
   CurriculumExample(
     id: "g5-percent",
@@ -555,6 +574,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A rectangular box is 5 cm × 4 cm × 3 cm. Find its volume.",
     worked: "Volume = length × width × height = 5 × 4 × 3 = 60 cm³.",
     keywords: "cuboid volume geometry cubic units",
+    hint: "Multiply length, width and height to count cubic centimetres.",
   ),
   CurriculumExample(
     id: "g5-speed",
@@ -632,6 +652,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "ratio proportion scale recipe",
     modelInput: "Ratio: 2:3, first=8",
     modelInstruction: "Scale both parts so the first amount is 8.",
+    hint: "Scale both parts of the ratio by the same factor that changes juice from 2 to 8.",
   ),
   CurriculumExample(
     id: "g6-integers",
@@ -643,6 +664,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "integer negative temperature difference",
     modelInput: "Convert: 8 Δ°C to ΔK",
     modelInstruction: "The converter illustrates that an 8-degree Celsius change equals an 8-kelvin change; the subtraction is worked above.",
+    hint: "Measure the distance on the number line from −3 up to 5.",
   ),
   CurriculumExample(
     id: "g6-expr",
@@ -654,6 +676,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "algebra substitution expression variables",
     modelInput: "y=2*x+3",
     modelInstruction: "Set x to 5 in the equation workbench.",
+    hint: "Replace x with 5, then follow multiplication before addition.",
   ),
   CurriculumExample(
     id: "g6-coordinates",
@@ -666,6 +689,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "coordinate plane graph proportional linear",
     modelInput: "y=3*x",
     modelInstruction: "Graph the rule and inspect x = 1, 2 or 3.",
+    hint: "Compare each y-value with its x-value to find the constant multiplier.",
   ),
   CurriculumExample(
     id: "g6-speed",
@@ -745,6 +769,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "direct proportionality linear graph ratio",
     modelInput: "y=3*x",
     modelInstruction: "Inspect x = 4 and compare the model's y with 12.",
+    hint: "For direct proportion, divide y by x to find the constant k.",
   ),
   CurriculumExample(
     id: "g7-equation",
@@ -765,6 +790,7 @@ const _curriculumExamples = <CurriculumExample>[
     worked:
         "There are 3 even faces of 6 possible faces. Probability = 3/6 = 1/2.",
     keywords: "probability dice outcomes fraction chance",
+    hint: "Count the even outcomes on a standard die and divide by all six equally likely outcomes.",
   ),
   CurriculumExample(
     id: "g7-circle",
@@ -776,6 +802,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "circle radius circumference pi geometry",
     modelInput: "Geometry: circle radius 4 cm",
     modelInstruction: "Explore a 4 cm circle circumference and area.",
+    hint: "Use circumference = 2πr and substitute the radius.",
   ),
   CurriculumExample(
     id: "g7-pressure",
@@ -855,6 +882,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "slope intercept gradient linear algebra graph",
     modelInput: "y=2*x+3",
     modelInstruction: "Inspect the graph and compare the point values.",
+    hint: "Compare the equation with y = mx + b: m is slope and b is the vertical intercept.",
   ),
   CurriculumExample(
     id: "g8-pythagoras",
@@ -867,6 +895,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Geometry: right triangle 6 cm by 8 cm",
     modelInstruction:
         "Change the legs and verify the Pythagorean relationship.",
+    hint: "For a right triangle, square both legs, add them, and take the positive square root.",
   ),
   CurriculumExample(
     id: "g8-exponents",
@@ -876,6 +905,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Simplify 2³ × 2⁴.",
     worked: "For the same base, add the exponents: 2⁷ = 128.",
     keywords: "powers indices exponent product",
+    hint: "When multiplying powers with the same base, add their exponents.",
   ),
   CurriculumExample(
     id: "g8-force",
@@ -1036,6 +1066,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "y=x²",
     modelInstruction:
         "Inspect the two input positions; both produce the same output.",
+    hint: "Substitute each input in x²; squaring makes opposite inputs have the same output.",
   ),
   CurriculumExample(
     id: "g9-genetics",
@@ -1115,6 +1146,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "vector addition resultant components displacement",
     modelInput: "Vectors (3,4) + (-1,2)",
     modelInstruction: "The vector worksheet contains these exact components.",
+    hint: "Add the two x-components together and the two y-components together.",
   ),
   CurriculumExample(
     id: "g10-sine",
@@ -1126,6 +1158,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "sine trigonometry radians sinusoidal graph",
     modelInput: "y=sin(x)",
     modelInstruction: "Graph the sine function; the input angle is in radians.",
+    hint: "Use the unit-circle sine values at the two given angles in radians.",
   ),
   CurriculumExample(
     id: "g10-recip",
@@ -1137,6 +1170,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "asymptote reciprocal division zero function",
     modelInput: "y=1/x",
     modelInstruction: "Inspect the graph gap, not an invented value at zero.",
+    hint: "A reciprocal requires division by the input; check what happens when that divisor is zero.",
   ),
   CurriculumExample(
     id: "g10-conc",
@@ -1252,6 +1286,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Binomial: n=3, p=0.5",
     modelInstruction:
         "Use the binomial model with n=3, p=0.5 and both interval bounds 2.",
+    hint: "Choose which two of the three trials are heads, then multiply by the probability of each exact sequence.",
   ),
   CurriculumExample(
     id: "g11-vector",
@@ -1263,6 +1298,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "dot product vector scalar multiplication",
     modelInput: "Vectors (2,3) + (4,-1)",
     modelInstruction: "The vector worksheet shows the dot product in addition to the resultant.",
+    hint: "Multiply matching components, then add the two products.",
   ),
   CurriculumExample(
     id: "g11-thermal",
@@ -1368,6 +1404,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "derivative rate change tangent slope calculus",
     modelInput: "y=x²",
     modelInstruction: "Open the change/slope explorer, select x=3; compare the numerical estimate with 6.",
+    hint: "Apply the power rule to x², then substitute x = 3 into the derivative.",
   ),
   CurriculumExample(
     id: "g12-kinetics",

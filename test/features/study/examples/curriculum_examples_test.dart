@@ -90,6 +90,20 @@ void main() {
         isTrue,
         reason: '${level.label} should include at least one staged hint',
       );
+      if (level != ExampleLevel.college) {
+        expect(
+          entries
+              .where(
+                (example) =>
+                    example.subject == ExampleSubject.mathematics &&
+                    example.level == level,
+              )
+              .every((example) => example.hint?.trim().isNotEmpty ?? false),
+          isTrue,
+          reason:
+              'Every school mathematics example at ${level.label} should include a staged hint',
+        );
+      }
     }
     final undergraduate = entries
         .where((example) => example.level == ExampleLevel.college)
