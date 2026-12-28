@@ -34,6 +34,37 @@ void main() {
     },
   );
 
+  testWidgets(
+    'unfiltered practice picks one learning level before starting',
+    (t) async {
+      t.view.physicalSize = const Size(360, 760);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      await t.pumpWidget(const MaterialApp(home: CurriculumExamplesScreen()));
+      await t.pumpAndSettle();
+      Finder key(String value) => find.byKey(ValueKey(value));
+      Future<void> tap(Finder finder) async {
+        await reveal(t, finder);
+        await t.tap(finder);
+        await t.pumpAndSettle();
+      }
+
+      await tap(key('start-example-practice'));
+      expect(find.text('Choose a learning level'), findsOneWidget);
+      expect(find.text('Each practice round stays at one level.'), findsOneWidget);
+      await tap(key('practice-level-grade10'));
+      expect(find.text('Question 1 of 5'), findsOneWidget);
+      for (var question = 0; question < 5; question++) {
+        expect(find.textContaining('Grade 10 ·'), findsOneWidget);
+        await tap(key('reveal-practice-solution'));
+        await tap(key('rate-practice-recalled'));
+      }
+      expect(find.text('Practice complete'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
+
   test('every school grade and college has original examples, stable IDs and honest model flags', () {
     final entries = CurriculumExamples.entries;
     expect(entries.length, 365);

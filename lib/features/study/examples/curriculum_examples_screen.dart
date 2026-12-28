@@ -105,8 +105,41 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
     if (mounted) await _refreshReviewIds();
   }
 
-  void _practice(List<CurriculumExampleMatch> matches) {
-    final questions = matches.map((match) => match.example).toList()
+  Future<void> _practice(List<CurriculumExampleMatch> matches) async {
+    var level = _level;
+    if (level == null) {
+      level = await showDialog<ExampleLevel>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: const Text('Choose a learning level'),
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(24, 0, 24, 12),
+              child: Text('Each practice round stays at one level.'),
+            ),
+            for (final option in ExampleLevel.values)
+              if (matches.any((match) => match.example.level == option))
+                SimpleDialogOption(
+                  key: ValueKey('practice-level-${option.name}'),
+                  onPressed: () => Navigator.of(context).pop(option),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(option.label)),
+                      Text(
+                        '${matches.where((match) => match.example.level == option).length} examples',
+                      ),
+                    ],
+                  ),
+                ),
+          ],
+        ),
+      );
+    }
+    if (!mounted || level == null) return;
+    final questions = matches
+        .where((match) => match.example.level == level)
+        .map((match) => match.example)
+        .toList()
       ..shuffle(Random());
     _openPractice(questions.take(5).toList());
   }
@@ -232,11 +265,13 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                           onPressed: () => _practice(matches),
                           icon: const Icon(Icons.quiz_outlined),
                           label: Text(
-                            'Practice $practiceCount ${practiceCount == 1 ? 'question' : 'questions'}',
+                            _level == null
+                                ? 'Choose level to practice'
+                                : 'Practice $practiceCount ${practiceCount == 1 ? 'question' : 'questions'}',
                           ),
                         ),
                         const Text(
-                          'Questions follow your current filters. Compare your answer with each worked solution.',
+                          'Keep each round at one learning level. Subject, search and model filters still apply.',
                         ),
                       ],
                       if (_reviewIds.isNotEmpty) ...[
