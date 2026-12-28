@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:swordnote/features/science_lab/chemical_composition_screen.dart';
 import 'package:swordnote/features/science_lab/dc_circuit_study.dart';
 import 'package:swordnote/features/science_lab/chemical_composition.dart';
 import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
@@ -710,6 +711,45 @@ void main() {
       await t.ensureVisible(key('product-H2O'));
       await t.pumpAndSettle();
       expect(t.widget<Text>(key('product-H2O')).data, '4 mol');
+      expect(t.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'Grade 10 CO2 example opens its exact formula composition',
+    (t) async {
+      t.view.physicalSize = const Size(390, 844);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      const prompt = 'How many carbon dioxide molecules are in 0.25 mol CO₂?';
+      await t.pumpWidget(
+        const MaterialApp(home: TextVisualizationScreen(initialText: prompt)),
+      );
+      await t.pumpAndSettle();
+      Finder key(String name) => find.byKey(ValueKey(name));
+      Future<void> tap(Finder finder) async {
+        await reveal(t, finder);
+        await t.tap(finder);
+        await t.pumpAndSettle();
+      }
+
+      await tap(key('open-curriculum-examples'));
+      await tap(key('example-g10-chem-moles-particles'));
+      await tap(key('load-example-model'));
+      await tap(find.text('Use example'));
+      expect(
+        t.widget<TextField>(key('visualization-input')).controller!.text,
+        'Composition of CO2',
+      );
+      await tap(key('visualize-submit'));
+      expect(find.byType(ChemicalCompositionScreen), findsOneWidget);
+      expect(t.widget<Text>(key('composition-formula')).data, 'CO2');
+      expect(
+        find.text('3 atoms per formula unit · 2 element types'),
+        findsOneWidget,
+      );
+      expect(key('composition-element-C'), findsOneWidget);
+      expect(key('composition-element-O'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
