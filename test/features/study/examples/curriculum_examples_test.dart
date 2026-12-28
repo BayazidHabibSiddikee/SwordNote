@@ -514,12 +514,8 @@ void main() {
     },
   );
 
-  testWidgets('composer model links are accepted as actual inputs', (t) async {
+  testWidgets('every model link is accepted by the actual composer', (t) async {
     for (final e in CurriculumExamples.entries.where((e) => e.hasModel)) {
-      if (e.modelKind != ExampleModelKind.visualizationInput) {
-        expect(e.modelKind, ExampleModelKind.energyTransfer, reason: e.id);
-        continue;
-      }
       await t.pumpWidget(
         MaterialApp(
           home: TextVisualizationScreen(
@@ -564,6 +560,26 @@ void main() {
     expect(find.text('800 kJ estimated for the next level'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('food-chain model input opens from the visualization composer', (t) async {
+    await t.pumpWidget(
+      const MaterialApp(
+        home: TextVisualizationScreen(
+          initialText: 'Food chain energy: 8000 kJ, transfer 10%',
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    final visualize = find.byKey(const ValueKey('visualize-submit'));
+    await reveal(t, visualize);
+    expect(t.widget<FilledButton>(visualize).onPressed, isNotNull);
+    await t.tap(visualize);
+    await t.pumpAndSettle();
+    expect(find.text('Food chain energy'), findsOneWidget);
+    expect(find.text('800 kJ estimated for the next level'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets(
     'compact Grade 1 filter shows worked-only example and hides the answer until requested',
     (t) async {

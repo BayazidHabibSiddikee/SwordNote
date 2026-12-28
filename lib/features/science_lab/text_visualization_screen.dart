@@ -14,6 +14,8 @@ import '../study/data_analysis/data_csv_import_screen.dart';
 import '../study/examples/curriculum_examples_screen.dart';
 import '../biology/diffusion_study.dart';
 import '../biology/diffusion_study_screen.dart';
+import '../biology/energy_transfer_study.dart';
+import '../biology/energy_transfer_study_screen.dart';
 import 'science_lab_screen.dart';
 import 'visualization_request.dart';
 import 'recognized_candidates.dart';
@@ -201,6 +203,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   RouthStabilityStudy? _routhStability;
   ConcentrationStudy? _concentration;
   DiffusionStudy? _diffusion;
+  EnergyTransferStudy? _energyTransfer;
   DataStudy? _data;
   SpringOscillator? _spring;
   RcChargeStudy? _rc;
@@ -312,6 +315,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _routhStability = null;
     _concentration = null;
     _diffusion = null;
+    _energyTransfer = null;
     _data = null;
     _spring = null;
     _rc = null;
@@ -618,6 +622,15 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       }
       return;
     }
+    if (EnergyTransferStudy.looksLikeRequest(_text.text)) {
+      try {
+        _energyTransfer = EnergyTransferStudy.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
+      return;
+    }
     if (ConcentrationStudy.looksLikeRequest(_text.text)) {
       try {
         _concentration = ConcentrationStudy.parse(_text.text);
@@ -880,6 +893,16 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   void _visualize({bool acceptWritten = false}) {
     // Recheck instead of relying on a stale, previously valid parse.
     _validate();
+    final energyTransfer = _energyTransfer;
+    if (energyTransfer != null) {
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => EnergyTransferStudyScreen(initial: energyTransfer),
+        ),
+      );
+      return;
+    }
     final solving = acceptWritten ? _writtenSolve : null;
     if (solving != null) {
       FocusScope.of(context).unfocus();
@@ -1629,6 +1652,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _ridgeRegression != null || _probabilityCalibration != null || _logisticTraining != null || _rankingCurves != null || _binaryClassification != null || _gradientDescent != null || _weightedComparison != null || _binomialInterval != null || _samplingDistribution != null || _jointProbability != null || _rcSampling != null || _unitCircle != null || _differenceEquation != null || _zTransform != null || _locusGeometry != null || _rootLocus != null || _frequency != null || _routhStability != null || _blockAlgebra != null || _stepPerformance != null || _transferResponse != null || _controlState != null || _elimination != null || _matrix != null || _span != null ||
                             _concentration != null ||
                             _diffusion != null ||
+                            _energyTransfer != null ||
                             _data != null ||
                             _spring != null ||
                             _dcCircuit != null || _rc != null ||
@@ -1734,6 +1758,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? '${_data!.points.length} paired observations'
                                       : _diffusion != null
                                       ? 'Two-compartment diffusion'
+                                      : _energyTransfer != null
+                                      ? 'Food-chain energy transfer estimate'
                                       : _concentration != null
                                       ? 'Concentration of ${_concentration!.composition.formula}'
                                       : _vector != null
@@ -1801,6 +1827,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Local scatter plot, means and least-squares fit.'
                                       : _diffusion != null
                                       ? 'Local solute exchange with conservation and equilibrium.'
+                                      : _energyTransfer != null
+                                      ? 'Adjust energy and estimated trophic transfer; this simple calculation does not model real ecosystem pathways.'
                                       : _concentration != null
                                       ? 'Local concentration, volume and dilution calculations.'
                                       : _vector != null
@@ -2108,6 +2136,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _ridgeRegression != null || _probabilityCalibration != null || _logisticTraining != null || _rankingCurves != null || _binaryClassification != null || _gradientDescent != null || _weightedComparison != null || _binomialInterval != null || _samplingDistribution != null || _jointProbability != null || _rcSampling != null || _unitCircle != null || _differenceEquation != null || _zTransform != null || _locusGeometry != null || _rootLocus != null || _frequency != null || _routhStability != null || _blockAlgebra != null || _stepPerformance != null || _transferResponse != null || _controlState != null || _elimination != null || _matrix != null || _span != null ||
                                   _concentration != null ||
                                   _diffusion != null ||
+                                  _energyTransfer != null ||
                                   _data != null ||
                                   _spring != null ||
                                   _dcCircuit != null || _rc != null ||
@@ -2144,6 +2173,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _vector == null &&
                             _concentration == null &&
                             _diffusion == null &&
+                            _energyTransfer == null &&
                             _data == null &&
                             _spring == null &&
                             _dcCircuit == null && _rc == null &&
