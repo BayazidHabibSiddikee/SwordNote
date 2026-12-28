@@ -921,7 +921,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('New Note'), findsOneWidget);
-    expect(find.text('Math Solver'), findsNothing);
+    expect(find.text('Math Solver'), findsOneWidget);
+    expect(find.text('Chemistry'), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const ValueKey('home-more-study-tools')));
     await tester.tap(find.byKey(const ValueKey('home-more-study-tools')));
     await tester.pumpAndSettle();
     expect(find.text('Math Solver'), findsOneWidget);
@@ -932,6 +934,66 @@ void main() {
     await tester.tap(find.text('Science Lab'));
     await tester.pumpAndSettle();
     expect(find.text('Projectile motion'), findsOneWidget);
+  });
+
+  testWidgets('Home opens a working solver and molecule model on a phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          onboardingRepositoryProvider.overrideWithValue(
+            _FakeOnboardingRepository(completed: true),
+          ),
+          savedNotesProvider.overrideWith((ref) async => const <CanvasNote>[]),
+        ],
+        child: const SwordNoteApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Future<void> tap(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.text('Math Solver'));
+    expect(find.text('More ways to study'), findsNothing);
+    await tap(find.widgetWithText(ActionChip, '2x + 3 = 11'));
+    await tap(find.text('Practice with hints'));
+    expect(find.text('Algebra practice'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    final field = find.byKey(const ValueKey('visualization-input'));
+    await tester.enterText(field, 'x + y = 3');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('open-written-solver')), findsNothing);
+    await tester.enterText(field, '2x + 3 = 11');
+    tester.testTextInput.hide();
+    await tester.pumpAndSettle();
+    await tap(find.text('Solve for x'));
+    expect(find.text('x ≈ 4.0'), findsOneWidget);
+    expect(find.text('x = 4').hitTestable(), findsOneWidget);
+    await tap(find.text('Show algebraic steps'));
+    expect(find.byKey(const ValueKey('solve-algebra-expression-0')), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tap(find.text('Chemistry'));
+    expect(find.text('Water · Bent'), findsOneWidget);
+    await tap(find.text('CO₂'));
+    expect(find.text('Carbon dioxide · Linear'), findsOneWidget);
+    await tap(find.byKey(const ValueKey('molecule-composition')));
+    expect(find.text('CO2'), findsOneWidget);
+    expect(find.text('Estimated molar mass'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Student shell tabs work on compact phone and preserve composer text', (tester) async {
@@ -956,7 +1018,9 @@ void main() {
     await tester.tap(find.widgetWithText(NavigationDestination, 'Notes'));
     await tester.pumpAndSettle();
     expect(find.text('Your saved notes will appear here.'), findsOneWidget);
-    await tester.tap(find.widgetWithText(NavigationDestination, 'Visualize'));
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Home'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Text to visualize'));
     await tester.pumpAndSettle();
     expect(find.text('Projectile at 20 m/s at 30°'), findsWidgets);
     await tester.tap(find.widgetWithText(NavigationDestination, 'Settings'));

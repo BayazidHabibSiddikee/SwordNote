@@ -15,7 +15,12 @@ class StudentShell extends StatefulWidget {
 class _StudentShellState extends State<StudentShell> {
   int _index = 0;
   final _pagesKey = GlobalKey();
-  final List<Widget?> _pages = [const HomeScreen(), null, null, null];
+  late final List<Widget?> _pages = [
+    HomeScreen(onVisualize: () => _select(2)),
+    null,
+    null,
+    null,
+  ];
   static const icons = [
     Icons.home_outlined,
     Icons.folder_open_outlined,
@@ -28,7 +33,6 @@ class _StudentShellState extends State<StudentShell> {
     if (index == _index) return;
     setState(() {
       _pages[index] ??= switch (index) {
-        0 => const HomeScreen(),
         1 => const NotesScreen(),
         2 => const TextVisualizationScreen(),
         _ => const StudentSettingsScreen(),

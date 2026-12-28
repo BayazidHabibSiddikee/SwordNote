@@ -2,6 +2,16 @@
 
 STEM smart notebook for students and educators. Write on an infinite canvas and use contextual tools for equations, chemistry, biology, study questions, and CAD.
 
+## Try it offline
+
+| Home | Chemistry | Math Solver |
+| --- | --- | --- |
+| ![Home with notebook and subject buttons](docs/ux/student/home.png) | ![Water model with a 104.5 degree bond angle](docs/ux/student/chem.png) | ![Exact answer and graph for a linear equation](docs/ux/student/solved.png) |
+
+- **Chemistry** opens a model you can drag to rotate. Switch between water, carbon dioxide, methane and ammonia. For a different formula, tap **Molar mass**, enter `Ca(OH)2` and tap **Calculate** to explore the composition and convert grams to moles.
+- **Math Solver** accepts equations such as `2x + 3 = 11`. Try **Practice with hints** before revealing the answer. For supported polynomial equations, **Show algebraic steps** explains the exact solution, including solutions outside the graph’s default range of −10 to 10.
+- **Review** starts up to five due flashcards from Home. Open **Revision planner** to change the subject or session size.
+
 ## What it does
 
 - **Infinite canvas** with freehand pen/stylus input

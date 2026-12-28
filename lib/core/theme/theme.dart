@@ -62,7 +62,11 @@ abstract class AppTheme {
       ),
       shape: WidgetStatePropertyAll(rounded),
       textStyle: const WidgetStatePropertyAll(
-        TextStyle(fontWeight: FontWeight.w700),
+        TextStyle(
+          fontFamily: fontFamily,
+          fontFamilyFallback: fontFallback,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
     return base.copyWith(

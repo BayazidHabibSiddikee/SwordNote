@@ -72,6 +72,58 @@ void main() {
     expect(find.text('2H₂ + O₂ → 2H₂O'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'custom molar mass checks the formula before opening the worksheet',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(home: ScienceLabScreen.chemistry()),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Molar mass'));
+      await tester.pumpAndSettle();
+      final field = find.byKey(const ValueKey('chemical-formula'));
+      await tester.enterText(field, 'Xx2');
+      await tester.tap(find.text('Calculate'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Unknown element'), findsOneWidget);
+      await tester.enterText(field, 'Ca(OH)2');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Calculate'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ca(OH)2'), findsOneWidget);
+      expect(find.textContaining('5 atoms per formula unit'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'dragging a molecule stops playback and changes its orientation',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(home: ScienceLabScreen.chemistry()),
+      );
+      await tester.pumpAndSettle();
+      final model = find.byKey(const ValueKey('science-model'));
+      await tester.ensureVisible(find.text('Play'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Play'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('Pause'), findsOneWidget);
+      await tester.drag(model, const Offset(85, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Play'), findsOneWidget);
+      final timeline = find.byKey(const ValueKey('timeline'));
+      expect(tester.widget<Slider>(timeline).value, greaterThan(.1));
+      expect(find.text('Hydrogen'), findsOneWidget);
+      expect(find.text('Oxygen'), findsOneWidget);
+      await tester.ensureVisible(find.text('NH₃'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('NH₃'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nitrogen'), findsOneWidget);
+      expect(find.text('Oxygen'), findsNothing);
+    },
+  );
+
   testWidgets('reduced-motion chemistry model remains manually explorable', (
     tester,
   ) async {

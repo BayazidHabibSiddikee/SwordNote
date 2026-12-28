@@ -428,3 +428,11 @@
 ## 2026-12-28 — Make the first notebook action obvious
 
 **Done:** Put the New Note action inside the first notebook card so new students can start writing from the explanation. The home screen shows only the secondary Text to visualize action beneath that card; returning students retain Continue Note, New Note, and Text to visualize.
+
+## 2026-12-28 — Put offline chemistry, algebra and quick review on Home
+
+Students can open Chemistry or Math Solver from Home. The chemistry screen links four rotatable models to composition worksheets and accepts custom formulas for molar mass. Plain equations support exact steps and guided practice where available. The graph shows the selected interval separately from exact algebraic results.
+
+Home also reuses the Visualize tab’s draft, lists the latest note once and starts a review of up to five due cards through the planner’s profile checks. The README includes Flutter widget previews at 360 × 760.
+
+Verification covered 1,266 passing Flutter tests, then 71 passing tests after lint cleanup. Flutter analysis reported informational findings only. The phone previews use Flutter widget rendering. Physical Android hardware remains unverified.

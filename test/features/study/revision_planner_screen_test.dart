@@ -63,6 +63,39 @@ void main() {
     createdAt: now,
     updatedAt: now,
   );
+  testWidgets('Home reviews up to five due cards, then refreshes the count', (
+    t,
+  ) async {
+    final repository = ReviewRepository([
+      for (var i = 1; i <= 6; i++)
+        note('$i', 'Note $i', CanvasFlashcard(front: 'Q$i', back: 'A$i')),
+    ]);
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [
+          canvasRepositoryProvider.overrideWithValue(repository),
+          reviewClockProvider.overrideWithValue(() => now),
+        ],
+        child: const MaterialApp(home: HomeScreen()),
+      ),
+    );
+    await t.pumpAndSettle();
+    await reveal(t, find.text('Review 5 cards'));
+    await t.tap(find.text('Review 5 cards'));
+    await t.pumpAndSettle();
+    for (var i = 0; i < 5; i++) {
+      await t.tap(find.text('Reveal answer'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('I recalled it'));
+      await t.pumpAndSettle();
+    }
+    expect(repository.records, hasLength(5));
+    await t.tap(find.text('Back to Home'));
+    await t.pumpAndSettle();
+    expect(find.text('1 due now · 5 scheduled later'), findsOneWidget);
+    expect(find.text('Review 1 card'), findsOneWidget);
+  });
+
   testWidgets('Home refreshes due cards when app resumes', (tester) async {
     final repository = ReviewRepository([
       note(
@@ -92,6 +125,9 @@ void main() {
     await tester.ensureVisible(find.text('Revision planner'));
     await tester.pumpAndSettle();
     expect(find.text('0 due now · 1 scheduled later'), findsOneWidget);
+    expect(find.text('Review 1 card'), findsNothing);
+    expect(find.text('Physics'), findsOneWidget);
+    expect(find.text('Recent notes'), findsNothing);
     current = now.add(const Duration(days: 1));
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
@@ -158,7 +194,7 @@ void main() {
       await tester.tap(find.text('Practice again'));
       await tester.pumpAndSettle();
       expect(find.text('Recalled: 1 · Practice again: 1'), findsOneWidget);
-      await tester.tap(find.text('Back to deck'));
+      await tester.tap(find.text('Back to planner'));
       await tester.pumpAndSettle();
       expect(find.text('1 due now'), findsOneWidget);
       expect(find.text('Scheduled later'), findsOneWidget);
@@ -291,7 +327,7 @@ void main() {
       await t.pumpAndSettle();
     }
     expect(find.text('Recalled: 5 · Practice again: 0'), findsOneWidget);
-    await t.tap(find.text('Back to deck'));
+    await t.tap(find.text('Back to planner'));
     await t.pumpAndSettle();
     await reveal(t, find.text('1 due now'));
     expect(find.text('1 due now'), findsOneWidget);

@@ -2,6 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/theme/theme.dart';
+import 'chemical_composition.dart';
+import 'chemical_composition_screen.dart';
 import 'science_models.dart';
 import 'study_visual_frame.dart';
 import 'visualization_request.dart';
@@ -10,7 +13,13 @@ import 'stoichiometry_screen.dart';
 enum _Demo { projectile, pendulum, molecule, reaction }
 
 class ScienceLabScreen extends StatefulWidget {
-  const ScienceLabScreen({super.key, this.initialRequest});
+  const ScienceLabScreen({super.key, this.initialRequest})
+    : _initialDemo = _Demo.projectile;
+  const ScienceLabScreen.chemistry({super.key})
+    : initialRequest = null,
+      _initialDemo = _Demo.molecule;
+
+  final _Demo _initialDemo;
   final VisualizationRequest? initialRequest;
   @override
   State<ScienceLabScreen> createState() => _ScienceLabScreenState();
@@ -19,7 +28,7 @@ class ScienceLabScreen extends StatefulWidget {
 class _ScienceLabScreenState extends State<ScienceLabScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _clock;
-  _Demo _demo = _Demo.projectile;
+  late _Demo _demo = widget._initialDemo;
   double _speed = 16, _angle = 45, _length = 1, _amplitude = 15;
   int _molecule = 0;
   bool _running = false;
@@ -90,6 +99,34 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
     _customReaction = null;
   });
 
+  void _rotate(DragUpdateDetails drag) {
+    _clock.stop();
+    setState(() {
+      _running = false;
+      _clock.value = (_clock.value + drag.delta.dx / 300) % 1;
+    });
+  }
+
+  Future<void> _enterFormula() async {
+    _clock.stop();
+    setState(() => _running = false);
+    final composition = await showDialog<ChemicalComposition>(
+      context: context,
+      builder: (_) => const _FormulaDialog(),
+    );
+    if (mounted && composition != null) _openComposition(composition);
+  }
+
+  void _openComposition(ChemicalComposition composition) {
+    _clock.stop();
+    setState(() => _running = false);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ChemicalCompositionScreen(composition: composition),
+      ),
+    );
+  }
+
   void _toggle() {
     if (_reducedMotion) return;
     setState(() {
@@ -150,6 +187,8 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
 
   @override
   Widget build(BuildContext context) {
+    final chemistryOnly = widget._initialDemo == _Demo.molecule;
+    final molecule = molecules[_molecule];
     final chemistry = _demo == _Demo.molecule || _demo == _Demo.reaction;
     final title = switch (_demo) {
       _Demo.projectile => 'Projectile motion',
@@ -160,12 +199,13 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
     final description = switch (_demo) {
       _Demo.projectile => 'Ideal motion on level ground, with constant gravity and no air resistance.',
       _Demo.pendulum => 'Small-angle approximation, with no friction. Change the length to see the period change.',
-      _Demo.molecule => 'Rotate an idealized ball-and-stick model. Bond angles are approximate; atom sizes are schematic.',
+      _Demo.molecule =>
+        'Drag across the model to rotate it. Angles are approximate.',
       _Demo.reaction => 'A schematic atom rearrangement, not a physical reaction mechanism or rate.',
     };
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Science Lab'),
+        title: Text(chemistryOnly ? 'Chemistry' : 'Science Lab'),
         actions: [
           IconButton(
             tooltip: 'Text to visualize',
@@ -178,55 +218,57 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(
-              _requestDescription == null
-                  ? 'Learn by experimenting'
-                  : 'From your text',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 4),
-            const Text('Offline interactive STEM animations'),
-            const SizedBox(height: 16),
+            if (_requestDescription != null)
+              Text(
+                'From your text',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+            if (!chemistryOnly)
+              Wrap(
+                spacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: const Text('Physics'),
+                    selected: !chemistry,
+                    onSelected: (selected) {
+                      if (selected) _select(_Demo.projectile);
+                    },
+                  ),
+                  ChoiceChip(
+                    label: const Text('Chemistry'),
+                    selected: chemistry,
+                    onSelected: (selected) {
+                      if (selected) _select(_Demo.molecule);
+                    },
+                  ),
+                ],
+              ),
             Wrap(
               spacing: 8,
               children: [
-                ChoiceChip(
-                  label: const Text('Physics'),
-                  selected: !chemistry,
-                  onSelected: (selected) {
-                    if (selected) _select(_Demo.projectile);
-                  },
-                ),
-                ChoiceChip(
-                  label: const Text('Chemistry'),
-                  selected: chemistry,
-                  onSelected: (selected) {
-                    if (selected) _select(_Demo.molecule);
-                  },
-                ),
+                for (final d
+                    in chemistry
+                        ? [_Demo.molecule, _Demo.reaction]
+                        : [_Demo.projectile, _Demo.pendulum])
+                  ChoiceChip(
+                    showCheckmark: false,
+                    label: Text(switch (d) {
+                      _Demo.projectile => 'Projectile',
+                      _Demo.pendulum => 'Pendulum',
+                      _Demo.molecule => 'Molecules',
+                      _Demo.reaction => 'Reaction',
+                    }),
+                    selected: _demo == d,
+                    onSelected: (selected) {
+                      if (selected) _select(d);
+                    },
+                  ),
+                if (chemistry)
+                  ActionChip(
+                    label: const Text('Molar mass'),
+                    onPressed: _enterFormula,
+                  ),
               ],
-            ),
-            Wrap(
-              spacing: 8,
-              children:
-                  (chemistry
-                          ? [_Demo.molecule, _Demo.reaction]
-                          : [_Demo.projectile, _Demo.pendulum])
-                      .map(
-                        (d) => ChoiceChip(
-                          label: Text(switch (d) {
-                            _Demo.projectile => 'Projectile',
-                            _Demo.pendulum => 'Pendulum',
-                            _Demo.molecule => 'Molecules',
-                            _Demo.reaction => 'Reaction',
-                          }),
-                          selected: _demo == d,
-                          onSelected: (selected) {
-                            if (selected) _select(d);
-                          },
-                        ),
-                      )
-                      .toList(),
             ),
             const SizedBox(height: 12),
             Card(
@@ -239,25 +281,79 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
                     const SizedBox(height: 6),
                     Text(_requestDescription ?? description),
                     const SizedBox(height: 12),
-                    StudyVisualFrame(
-                      aspectRatio: 1.55,
-                      child: Semantics(
-                        label: '$title visual model',
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF101C2D),
-                            borderRadius: BorderRadius.circular(12),
+                    if (_demo == _Demo.molecule) ...[
+                      Wrap(
+                        spacing: 8,
+                        children: List.generate(
+                          molecules.length,
+                          (i) => ChoiceChip(
+                            tooltip: molecules[i].name,
+                            showCheckmark: false,
+                            label: Text(molecules[i].formula),
+                            selected: _molecule == i,
+                            onSelected: (_) => setState(() {
+                              _reset();
+                              _requestDescription = null;
+                              _molecule = i;
+                            }),
                           ),
-                          child: AnimatedBuilder(
-                            animation: _clock,
-                            builder: (_, _) => CustomPaint(
-                              painter: _LabPainter(
-                                _demo,
-                                _clock.value,
-                                _projectile,
-                                _pendulum,
-                                molecules[_molecule],
-                                _customReaction,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: 8,
+                        children: [
+                          Text(
+                            '${molecule.name} · ${molecule.geometry}',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          Text(
+                            molecule.angle,
+                            semanticsLabel: 'Bond angle ${molecule.angle}',
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(color: const Color(0xFF7DE1B5)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    StudyVisualFrame(
+                      aspectRatio: _demo == _Demo.molecule ? 1.4 : 1.55,
+                      child: GestureDetector(
+                        key: const ValueKey('science-model'),
+                        onHorizontalDragUpdate: _demo == _Demo.molecule
+                            ? _rotate
+                            : null,
+                        child: Semantics(
+                          label: _demo == _Demo.molecule
+                              ? '${molecule.name} model, ${molecule.geometry}, bond angle ${molecule.angle}'
+                              : '$title visual model',
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF101C2D),
+                              gradient: _demo == _Demo.molecule
+                                  ? const RadialGradient(
+                                      radius: .85,
+                                      colors: [
+                                        Color(0xFF203C4F),
+                                        Color(0xFF0B1526),
+                                      ],
+                                    )
+                                  : null,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: AnimatedBuilder(
+                              animation: _clock,
+                              builder: (_, _) => CustomPaint(
+                                painter: _LabPainter(
+                                  _demo,
+                                  _clock.value,
+                                  _projectile,
+                                  _pendulum,
+                                  molecules[_molecule],
+                                  _customReaction,
+                                ),
                               ),
                             ),
                           ),
@@ -382,23 +478,40 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
                       _readout('Formula', 'T = 2π√(L/g)'),
                     ] else if (_demo == _Demo.molecule) ...[
                       Wrap(
-                        spacing: 8,
-                        children: List.generate(
-                          molecules.length,
-                          (i) => ChoiceChip(
-                            label: Text(molecules[i].formula),
-                            selected: _molecule == i,
-                            onSelected: (_) => setState(() {
-                              _reset();
-                              _molecule = i;
-                            }),
-                          ),
-                        ),
+                        spacing: 18,
+                        runSpacing: 6,
+                        children: [
+                          for (final element
+                              in molecule.atoms.map((a) => a.element).toSet())
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.circle,
+                                  size: 12,
+                                  color: _LabPainter._atomColor(element),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(switch (element) {
+                                  ChemicalElement.hydrogen => 'Hydrogen',
+                                  ChemicalElement.oxygen => 'Oxygen',
+                                  ChemicalElement.carbon => 'Carbon',
+                                  ChemicalElement.nitrogen => 'Nitrogen',
+                                }),
+                              ],
+                            ),
+                        ],
                       ),
-                      _readout('Shape', molecules[_molecule].geometry),
-                      _readout('Bond angle', molecules[_molecule].angle),
-                      const Text(
-                        'H: white  ·  O: red  ·  C: graphite  ·  N: blue',
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        key: const ValueKey('molecule-composition'),
+                        onPressed: () => _openComposition(
+                          ChemicalComposition.parse(molecule.formula),
+                        ),
+                        icon: const Icon(Icons.calculate_outlined),
+                        label: Text(
+                          'Molar mass and moles of ${molecule.formula}',
+                        ),
                       ),
                     ] else ...[
                       Text(
@@ -469,6 +582,57 @@ class _ScienceLabScreenState extends State<ScienceLabScreen>
   );
 }
 
+class _FormulaDialog extends StatefulWidget {
+  const _FormulaDialog();
+
+  @override
+  State<_FormulaDialog> createState() => _FormulaDialogState();
+}
+
+class _FormulaDialogState extends State<_FormulaDialog> {
+  String _formula = '';
+  String? _error;
+
+  void _calculate() {
+    try {
+      final composition = ChemicalComposition.parse(_formula);
+      Navigator.pop(context, composition);
+    } on FormatException catch (error) {
+      setState(() => _error = error.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    title: const Text('Molar mass'),
+    content: TextField(
+      key: const ValueKey('chemical-formula'),
+      autofocus: true,
+      autocorrect: false,
+      enableSuggestions: false,
+      decoration: InputDecoration(
+        labelText: 'Chemical formula',
+        hintText: 'NaCl or Ca(OH)2',
+        errorText: _error,
+        errorMaxLines: 6,
+      ),
+      onChanged: (text) {
+        _formula = text;
+        if (_error != null) setState(() => _error = null);
+      },
+      onSubmitted: (_) => _calculate(),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(onPressed: _calculate, child: const Text('Calculate')),
+    ],
+  );
+}
+
 class _LabPainter extends CustomPainter {
   const _LabPainter(
     this.demo,
@@ -495,7 +659,22 @@ class _LabPainter extends CustomPainter {
   };
 
   void _atom(Canvas c, Offset p, double radius, ChemicalElement e) {
-    c.drawCircle(p, radius, Paint()..color = _atomColor(e));
+    final color = _atomColor(e);
+    c.drawCircle(
+      p,
+      radius,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-.32, -.4),
+          radius: .78,
+          colors: [
+            Color.lerp(color, Colors.white, .60)!,
+            color,
+            Color.lerp(color, Colors.black, .52)!,
+          ],
+          stops: const [0, .55, 1],
+        ).createShader(Rect.fromCircle(center: p, radius: radius)),
+    );
     c.drawCircle(
       p,
       radius,
@@ -513,6 +692,7 @@ class _LabPainter extends CustomPainter {
       text: TextSpan(
         text: label,
         style: TextStyle(
+          fontFamily: AppTheme.fontFamily,
           fontSize: radius * .9,
           fontWeight: FontWeight.w800,
           color: const Color(0xFF101C2D),
@@ -530,17 +710,19 @@ class _LabPainter extends CustomPainter {
     final grid = Paint()
       ..color = muted
       ..strokeWidth = .6;
-    for (var i = 1; i < 10; i++) {
-      c.drawLine(
-        Offset(s.width * i / 10, 0),
-        Offset(s.width * i / 10, s.height),
-        grid,
-      );
-      c.drawLine(
-        Offset(0, s.height * i / 10),
-        Offset(s.width, s.height * i / 10),
-        grid,
-      );
+    if (demo != _Demo.molecule) {
+      for (var i = 1; i < 10; i++) {
+        c.drawLine(
+          Offset(s.width * i / 10, 0),
+          Offset(s.width * i / 10, s.height),
+          grid,
+        );
+        c.drawLine(
+          Offset(0, s.height * i / 10),
+          Offset(s.width, s.height * i / 10),
+          grid,
+        );
+      }
     }
     final line = Paint()
       ..color = ink
@@ -580,8 +762,12 @@ class _LabPainter extends CustomPainter {
       c.drawCircle(pivot, 5, Paint()..color = ink);
       c.drawCircle(bob, 12, Paint()..color = const Color(0xFFFBBF24));
     } else if (demo == _Demo.molecule) {
-      final scale = math.min(s.width, s.height) * .26;
-      final center = s.center(Offset.zero);
+      final scale = math.min(s.width, s.height) * .34;
+      // Keep the projected molecule centered as it rotates.
+      final meanY =
+          molecule.atoms.fold<double>(0, (sum, p) => sum + p.y) /
+          molecule.atoms.length;
+      final center = s.center(Offset.zero) - Offset(0, meanY * scale * .94);
       final a = t * 2 * math.pi;
       final points = molecule.atoms.map((p) {
         final x = p.x * math.cos(a) + p.z * math.sin(a);
@@ -614,7 +800,7 @@ class _LabPainter extends CustomPainter {
         final atom = molecule.atoms[i];
         final r =
             math.min(s.width, s.height) *
-            (atom.element == ChemicalElement.hydrogen ? .055 : .085);
+            (atom.element == ChemicalElement.hydrogen ? .083 : .115);
         _atom(c, points[i].p, r, atom.element);
       }
     } else if (customReaction != null) {

@@ -7,13 +7,16 @@ import 'package:swordnote/features/canvas/presentation/canvas_screen.dart';
 import 'package:swordnote/providers/canvas_providers.dart';
 import 'package:swordnote/providers/model_providers.dart';
 import 'package:swordnote/providers/revision_providers.dart';
+import 'package:swordnote/features/study/domain/revision_planner.dart';
 import 'package:swordnote/features/study/presentation/revision_planner_screen.dart';
 import 'package:swordnote/features/study/presentation/study_search_screen.dart';
 import 'package:swordnote/features/projects/presentation/study_projects_screen.dart';
 
 /// Home reads the actual local note repository. No demo notes are seeded.
 class HomeScreen extends ConsumerStatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.onVisualize});
+  final VoidCallback? onVisualize;
+
   @override
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
@@ -69,10 +72,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Widget build(BuildContext context) {
     final notes = ref.watch(savedNotesProvider);
     final review = ref.watch(revisionOverviewProvider);
-    final needsFirstNote = notes.maybeWhen(
-      data: (items) => items.isEmpty,
-      orElse: () => false,
-    );
+    final items = notes.asData?.value;
+    final recent = items?.skip(1).take(3) ?? const <CanvasNote>[];
+    final overview = review.asData?.value;
+    final quickLimit = RevisionOverview.sessionSizes.first;
+    final quickCount = overview?.due.take(quickLimit).length ?? 0;
     return Scaffold(
       appBar: AppBar(
         title: const Text('SwordNote'),
@@ -112,11 +116,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Study workspace',
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                const SizedBox(height: 12),
                 notes.when(
                   skipLoadingOnRefresh: false,
                   skipLoadingOnReload: false,
@@ -142,8 +141,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     ),
                   ),
                   data: (items) {
-                    final latest = sortedNotes(items).firstOrNull;
-                    if (latest == null)
+                    final latest = items.firstOrNull;
+                    if (latest == null) {
                       return Card(
                         child: Padding(
                           padding: const EdgeInsets.all(18),
@@ -168,6 +167,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           ),
                         ),
                       );
+                    }
                     return Card(
                       color: const Color(0xFF132C44),
                       child: Padding(
@@ -218,16 +218,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       label: const Text('New Note'),
                     );
                     final b = OutlinedButton.icon(
-                      onPressed: () => _route('/visualize'),
+                      onPressed:
+                          widget.onVisualize ?? () => _route('/visualize'),
                       icon: const Icon(Icons.auto_graph),
                       label: const Text('Text to visualize'),
                     );
-                    if (needsFirstNote) {
-                      return Align(
-                        alignment: Alignment.centerLeft,
-                        child: b,
-                      );
-                    }
+                    if (items?.isEmpty == true) return b;
                     return c.maxWidth < 600
                         ? Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -242,87 +238,120 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           );
                   },
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        'Recent notes',
-                        style: Theme.of(context).textTheme.titleLarge,
+                      child: _SubjectTile(
+                        title: 'Math Solver',
+                        icon: Icons.functions,
+                        color: AppTheme.mathColor,
+                        onTap: () => _route('/solve'),
                       ),
                     ),
-                    TextButton(
-                      onPressed: () => _route('/notes'),
-                      child: const Text('Saved Notes'),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _SubjectTile(
+                        title: 'Chemistry',
+                        icon: Icons.science_outlined,
+                        color: AppTheme.chemColor,
+                        onTap: () => _route('/chemistry'),
+                      ),
                     ),
                   ],
                 ),
-                notes.maybeWhen(
-                  data: (items) => items.isEmpty
-                      ? const Padding(
-                          padding: EdgeInsets.only(bottom: 12),
-                          child: Text(
-                            'Your saved notes will appear here.',
-                            style: TextStyle(color: AppTheme.muted),
-                          ),
-                        )
-                      : Column(
-                          children: [
-                            for (final note in sortedNotes(items).take(3))
-                              Card(
-                                child: ListTile(
-                                  leading: CircleAvatar(
-                                    backgroundColor: AppTheme.elevated,
-                                    foregroundColor: AppTheme.accentText,
-                                    child: const Icon(
-                                      Icons.description_outlined,
-                                    ),
-                                  ),
-                                  title: Text(
-                                    note.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  subtitle: Text(
-                                    '${noteSubjectLabels(note).join(' · ')} · Saved locally',
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  trailing: const Icon(Icons.chevron_right),
-                                  onTap: () => _open(note),
-                                ),
-                              ),
-                          ],
-                        ),
-                  orElse: () => const SizedBox.shrink(),
-                ),
+                const SizedBox(height: 12),
                 Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.psychology_outlined),
-                    title: const Text('Revision planner'),
-                    subtitle: review.when(
-                      loading: () =>
-                          const Text('Checking your local study cards…'),
-                      error: (_, __) => const Text(
-                        'Review schedule unavailable. Open to retry.',
-                      ),
-                      data: (data) => Text(
-                        data.items.isEmpty
-                            ? 'No study cards yet'
-                            : '${data.due.length} due now · ${data.upcoming.length} scheduled later',
-                      ),
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const RevisionPlannerScreen(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.psychology_outlined),
+                        title: const Text('Revision planner'),
+                        subtitle: review.when(
+                          skipLoadingOnRefresh: false,
+                          skipLoadingOnReload: false,
+                          loading: () =>
+                              const Text('Checking your local study cards…'),
+                          error: (_, _) => const Text(
+                            'Review schedule unavailable. Open to retry.',
+                          ),
+                          data: (data) => Text(
+                            data.items.isEmpty
+                                ? 'No study cards yet'
+                                : '${data.due.length} due now · ${data.upcoming.length} scheduled later',
+                          ),
                         ),
-                      );
-                      if (mounted) ref.invalidate(revisionOverviewProvider);
-                    },
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () async {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const RevisionPlannerScreen(),
+                            ),
+                          );
+                          if (mounted) ref.invalidate(revisionOverviewProvider);
+                        },
+                      ),
+                      if (overview != null && quickCount > 0)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                          child: FilledButton.tonalIcon(
+                            onPressed: () => startDueReview(
+                              context,
+                              ref,
+                              overview,
+                              limit: quickLimit,
+                              returnLabel: 'Back to Home',
+                            ),
+                            icon: const Icon(Icons.style_outlined),
+                            label: Text(
+                              quickCount == 1
+                                  ? 'Review 1 card'
+                                  : 'Review $quickCount cards',
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
+                if (recent.isNotEmpty) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Recent notes',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () => _route('/notes'),
+                        child: const Text('Saved Notes'),
+                      ),
+                    ],
+                  ),
+                  for (final note in recent)
+                    Card(
+                      child: ListTile(
+                        leading: const CircleAvatar(
+                          backgroundColor: AppTheme.elevated,
+                          foregroundColor: AppTheme.accentText,
+                          child: Icon(Icons.description_outlined),
+                        ),
+                        title: Text(
+                          note.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          '${noteSubjectLabels(note).join(' · ')} · Saved locally',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _open(note),
+                      ),
+                    ),
+                ],
                 Card(
                   child: ListTile(
                     leading: const Icon(Icons.folder_open),
@@ -344,21 +373,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   child: ExpansionTile(
                     key: const ValueKey('home-more-study-tools'),
                     title: const Text('More study tools'),
-                    subtitle: const Text('Math, science and sketches'),
+                    subtitle: const Text('Science Lab and CAD sketches'),
                     children: [
                       for (final action in [
-                        (
-                          icon: Icons.calculate_outlined,
-                          title: 'Math Solver',
-                          subtitle: 'Explore equations',
-                          route: '/canvas',
-                        ),
-                        (
-                          icon: Icons.science_outlined,
-                          title: 'Chemistry',
-                          subtitle: 'Recognize molecule names',
-                          route: '/canvas',
-                        ),
                         (
                           icon: Icons.biotech_outlined,
                           title: 'Science Lab',
@@ -385,11 +402,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                TextButton(
-                  onPressed: () => _route('/settings'),
-                  child: const Text('Handwriting setup and settings'),
-                ),
               ],
             ),
           ),
@@ -397,4 +409,47 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       ),
     );
   }
+}
+
+class _SubjectTile extends StatelessWidget {
+  const _SubjectTile({
+    required this.title,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String title;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Color.alphaBlend(
+      color.withValues(alpha: .10),
+      AppTheme.surfaceVariant,
+    ),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: BorderSide(color: color.withValues(alpha: .32)),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+        child: Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Icon(icon, color: color),
+            Text(title, style: Theme.of(context).textTheme.titleSmall),
+          ],
+        ),
+      ),
+    ),
+  );
 }

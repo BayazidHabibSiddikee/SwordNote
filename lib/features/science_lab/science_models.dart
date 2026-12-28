@@ -39,12 +39,14 @@ typedef Bond = ({int a, int b, int order});
 
 class Molecule {
   const Molecule(
+    this.name,
     this.formula,
     this.geometry,
     this.angle,
     this.atoms,
     this.bonds,
   );
+  final String name;
   final String formula;
   final String geometry;
   final String angle;
@@ -54,6 +56,7 @@ class Molecule {
 
 const molecules = [
   Molecule(
+    'Water',
     'H₂O',
     'Bent',
     '104.5°',
@@ -65,6 +68,7 @@ const molecules = [
     [(a: 0, b: 1, order: 1), (a: 0, b: 2, order: 1)],
   ),
   Molecule(
+    'Carbon dioxide',
     'CO₂',
     'Linear',
     '180°',
@@ -76,6 +80,7 @@ const molecules = [
     [(a: 0, b: 1, order: 2), (a: 0, b: 2, order: 2)],
   ),
   Molecule(
+    'Methane',
     'CH₄',
     'Tetrahedral',
     '109.5°',
@@ -94,6 +99,7 @@ const molecules = [
     ],
   ),
   Molecule(
+    'Ammonia',
     'NH₃',
     'Trigonal pyramidal',
     '107°',

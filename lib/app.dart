@@ -29,6 +29,8 @@ class SwordNoteApp extends ConsumerWidget {
       routes: {
         '/': (_) => const OnboardingGate(),
         '/canvas': (_) => const CanvasScreen(),
+        '/solve': (_) => const TextVisualizationScreen(mathSolver: true),
+        '/chemistry': (_) => const ScienceLabScreen.chemistry(),
         '/science-lab': (_) => const ScienceLabScreen(),
         '/visualize': (context) {
           final text = ModalRoute.of(context)?.settings.arguments;

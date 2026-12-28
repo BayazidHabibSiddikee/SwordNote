@@ -17,8 +17,14 @@ class FormulaBalanceGraphView extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final sides = graph.problem.sides!;
+    String axisLabel(double value) {
+      final label = value.toStringAsPrecision(7);
+      if (label.contains('e') || !label.contains('.')) return label;
+      return label.replaceFirst(RegExp(r'\.?0+$'), '');
+    }
+
     (String, String) range(double a, double b) {
-      final x = a.toStringAsPrecision(7), y = b.toStringAsPrecision(7);
+      final x = axisLabel(a), y = axisLabel(b);
       return x == y ? (a.toString(), b.toString()) : (x, y);
     }
 
@@ -55,20 +61,16 @@ class FormulaBalanceGraphView extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Flexible(child: Text(horizontal.$1)),
+              Text(graph.problem.unknown),
               Flexible(child: Text(horizontal.$2, textAlign: TextAlign.end)),
             ],
-          ),
-          Text(
-            '${graph.problem.unknown} · same horizontal and vertical scales for both sides.',
           ),
         ] else
           const Text(
             'Two-sided chart unavailable at this interval. Exact numerical results remain above.',
           ),
         if (graph.solver.result.status == FormulaSolveStatus.identity)
-          const Text(
-            'Identity: both sides are algebraically equal. Tiny numerical differences may come from rounding; there are no isolated intersection markers.',
-          )
+          const Text('Both sides are equal throughout this range.')
         else
           Text(
             '${graph.drawable ? graph.intersections.length : 0} of ${graph.solver.result.solutions.length} verified intersections shown.',
@@ -76,11 +78,10 @@ class FormulaBalanceGraphView extends StatelessWidget {
           ),
         for (final p in graph.intersections)
           SelectableText(
-            '${graph.problem.unknown} ≈ ${p.x}; left = ${p.left}, right = ${p.right}',
+            '${graph.problem.unknown} ≈ ${p.x}  ·  left = ${p.left}, right = ${p.right}',
           ),
-        const Text(
-          'Only the bounded numerical solver verifies roots. Rings mark actual side evaluations, not crossings guessed from pixels.',
-        ),
+        if (graph.drawable && graph.intersections.isNotEmpty)
+          const Text('Each ring marks a solution checked in both expressions.'),
       ],
     );
   }

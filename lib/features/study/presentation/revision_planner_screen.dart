@@ -7,6 +7,34 @@ import 'package:swordnote/providers/revision_providers.dart';
 import '../domain/revision_planner.dart';
 import 'study_cards_screen.dart';
 
+/// Start the same profile-scoped review from Home or the planner.
+Future<void> startDueReview(
+  BuildContext context,
+  WidgetRef ref,
+  RevisionOverview overview, {
+  required int limit,
+  required String returnLabel,
+}) async {
+  final auth = ref.read(authUserProvider).asData;
+  if (auth == null ||
+      auth.value?.id != overview.owner ||
+      ModalRoute.of(context)?.isCurrent == false) {
+    return;
+  }
+  final entries = overview.focusedDue(limit);
+  if (entries.isEmpty) return;
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => _ScopedReviewSession(
+        entries: entries,
+        owner: overview.owner,
+        returnLabel: returnLabel,
+      ),
+    ),
+  );
+  if (context.mounted) ref.invalidate(revisionOverviewProvider);
+}
+
 class RevisionPlannerScreen extends ConsumerStatefulWidget {
   const RevisionPlannerScreen({super.key});
 
@@ -21,19 +49,16 @@ class _RevisionPlannerScreenState extends ConsumerState<RevisionPlannerScreen> {
   bool _starting = false;
 
   Future<void> _start(RevisionOverview overview) async {
-    final auth = ref.read(authUserProvider).asData;
-    if (_starting || auth == null || auth.value?.id != overview.owner) return;
-    final entries = overview.focusedDue(_limit);
-    if (entries.isEmpty) return;
+    if (_starting) return;
     setState(() => _starting = true);
     try {
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) =>
-              _ScopedReviewSession(entries: entries, owner: overview.owner),
-        ),
+      await startDueReview(
+        context,
+        ref,
+        overview,
+        limit: _limit,
+        returnLabel: 'Back to planner',
       );
-      if (mounted) ref.invalidate(revisionOverviewProvider);
     } finally {
       if (mounted) setState(() => _starting = false);
     }
@@ -211,8 +236,13 @@ class _RevisionPlannerScreenState extends ConsumerState<RevisionPlannerScreen> {
 /// The captured account cannot be changed mid-round. The deck is never
 /// displayed again after a profile switch, even if the user signs back in.
 class _ScopedReviewSession extends ConsumerStatefulWidget {
-  const _ScopedReviewSession({required this.entries, required this.owner});
+  const _ScopedReviewSession({
+    required this.entries,
+    required this.owner,
+    required this.returnLabel,
+  });
   final List<ReviewCard> entries;
+  final String returnLabel;
   final String? owner;
   @override
   ConsumerState<_ScopedReviewSession> createState() =>
@@ -250,6 +280,7 @@ class _ScopedReviewSessionState extends ConsumerState<_ScopedReviewSession> {
     }
     return StudyReviewScreen(
       entries: widget.entries,
+      returnLabel: widget.returnLabel,
       onRate: (entry, rating) async {
         if (!_sameOwner) throw StateError('Review profile changed.');
         await ref

@@ -285,9 +285,11 @@ class StudyReviewScreen extends StatefulWidget {
     this.cards = const [],
     this.entries,
     this.onRate,
+    this.returnLabel = 'Back to deck',
   });
   final List<CanvasFlashcard> cards;
   final List<ReviewCard>? entries;
+  final String returnLabel;
   final Future<void> Function(ReviewCard, RecallRating)? onRate;
   @override
   State<StudyReviewScreen> createState() => _StudyReviewScreenState();
@@ -391,7 +393,7 @@ class _StudyReviewScreenState extends State<StudyReviewScreen> {
                       ),
                     TextButton(
                       onPressed: () => Navigator.pop(context),
-                      child: const Text('Back to deck'),
+                      child: Text(widget.returnLabel),
                     ),
                   ] else ...[
                     Card(

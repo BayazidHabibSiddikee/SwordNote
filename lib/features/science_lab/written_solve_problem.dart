@@ -145,7 +145,8 @@ class WrittenSolveProblem {
       return build('v=fλ', 'L', m[1]!, {'f': m[2]!}, FormulaScene.wave);
     }
 
-    if (!looksLikeRequest(text)) return null;
+    if (!text.contains('=')) return null;
+    final explicit = looksLikeRequest(text);
     final body = text
         .replaceFirst(RegExp(r'^solve\s+', caseSensitive: false), '')
         .trim();
@@ -158,7 +159,7 @@ class WrittenSolveProblem {
     final leftNumber = numeric.hasMatch(left),
         rightNumber = numeric.hasMatch(right);
     if (leftNumber && rightNumber) return null;
-    if (!leftNumber && !rightNumber) {
+    WrittenSolveProblem? balance() {
       // Bounded rational polynomial balances. Do not shift
       // denominators or silently lose a small term during subtraction.
       final allowed = RegExp(r'^[xXyYzZ0-9+.\-*/^() ²½×÷·]+$');
@@ -174,8 +175,8 @@ class WrittenSolveProblem {
 
       if (!allowed.hasMatch(left) ||
           !allowed.hasMatch(right) ||
-          !symbol.hasMatch(left) ||
-          !symbol.hasMatch(right) ||
+          (!leftNumber && !symbol.hasMatch(left)) ||
+          (!rightNumber && !symbol.hasMatch(right)) ||
           !balanced(left) ||
           !balanced(right) ||
           RegExp(r'[0-9]{7,}').hasMatch('$left=$right')) {
@@ -191,8 +192,12 @@ class WrittenSolveProblem {
       if (model.exactQuadratic(axis) == null) return null;
       // Parse each original side separately using exactly the same grammar.
       // Never recover sides by splitting the normalized residual at a minus.
-      final a = FormulaParser().parse('leftSide=$left').model;
-      final b = FormulaParser().parse('rightSide=$right').model;
+      final a = FormulaParser()
+          .parse('leftSide=$left', constantAxis: axis)
+          .model;
+      final b = FormulaParser()
+          .parse('rightSide=$right', constantAxis: axis)
+          .model;
       if (a == null ||
           b == null ||
           a.exactQuadratic(axis) == null ||
@@ -206,6 +211,14 @@ class WrittenSolveProblem {
         FormulaScene.generic,
         sides: (left: a, right: b),
       );
+    }
+
+    if (!leftNumber && !rightNumber) return balance();
+    // Keep the editable numeric target for existing "solve" studies. For
+    // plain equations, prefer exact steps when both sides can be verified.
+    if (!explicit) {
+      final exact = balance();
+      if (exact != null) return exact;
     }
     final expression = leftNumber ? right : left;
     final target = leftNumber ? left : right;

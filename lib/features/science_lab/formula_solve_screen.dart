@@ -162,6 +162,7 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
             lower: graph.lower,
             upper: graph.upper,
           );
+    final exactRoots = derivation?.exactRoots ?? const <String>[];
     final summary = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -169,15 +170,19 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
           key: const ValueKey('solve-equation-section'),
           title: 'Equation',
           children: [
-            SelectableText(
-              m.equation,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
+            if (_written?.isBalance != true)
+              SelectableText(
+                m.equation,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
             if (_written case final question?) ...[
               const SizedBox(height: 8),
               SelectableText(
                 question.source,
                 key: const ValueKey('solve-original-question'),
+                style: question.isBalance
+                    ? Theme.of(context).textTheme.titleLarge
+                    : null,
               ),
             ],
           ],
@@ -240,7 +245,11 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
       ],
     );
     return Scaffold(
-      appBar: AppBar(title: const Text('Solve for an unknown')),
+      appBar: AppBar(
+        title: Text(
+          _written == null ? 'Solve for an unknown' : 'Solve for $_axis',
+        ),
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -251,6 +260,74 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (exactRoots.isNotEmpty)
+                    StudyResultSection(
+                      title:
+                          'Exact solution${exactRoots.length == 1 ? '' : 's'}',
+                      children: [
+                        SelectableText(
+                          exactRoots
+                              .map((root) => '$_axis = $root')
+                              .join(' or '),
+                          key: const ValueKey('solve-exact-answer'),
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        if (exactRoots.length > solved.solutions.length)
+                          const Text(
+                            'The graph only checks the selected range. See the steps for the full equation.',
+                          ),
+                      ],
+                    ),
+                  if (derivation != null)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            OutlinedButton.icon(
+                              key: const ValueKey('solve-algebra-steps'),
+                              icon: Icon(
+                                _showAlgebra
+                                    ? Icons.expand_less
+                                    : Icons.expand_more,
+                              ),
+                              label: Text(
+                                _showAlgebra
+                                    ? 'Hide algebraic steps'
+                                    : 'Show algebraic steps',
+                              ),
+                              onPressed: () =>
+                                  setState(() => _showAlgebra = !_showAlgebra),
+                            ),
+                            if (_showAlgebra)
+                              for (final (i, step) in derivation.steps.indexed)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 12),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Text(
+                                        '${i + 1}. ${step.title}',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium,
+                                      ),
+                                      SelectableText(
+                                        step.expression,
+                                        key: ValueKey(
+                                          'solve-algebra-expression-$i',
+                                        ),
+                                      ),
+                                      Text(step.explanation),
+                                    ],
+                                  ),
+                                ),
+                          ],
+                        ),
+                      ),
+                    ),
                   if (graph != null &&
                       solved.status != FormulaSolveStatus.invalid)
                     FormulaSolveGraphView(
@@ -299,39 +376,42 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
                     ),
                   ],
                   const SizedBox(height: 8),
-                  const Text(
-                    'Choose one unknown and give the required output. Other inputs stay fixed at the values from your formula. This bounded solver supports linear/quadratic equations and a single quotient of them; it is not a general symbolic solver.',
-                  ),
-                  const SizedBox(height: 12),
-                  InputDecorator(
-                    decoration: const InputDecoration(
-                      labelText: 'Unknown input',
-                      border: OutlineInputBorder(),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        key: const ValueKey('solve-unknown'),
-                        isExpanded: true,
-                        value: _axis,
-                        items: [
-                          for (final x in m.variables)
-                            DropdownMenuItem(
-                              value: x.symbol,
-                              child: Text(
-                                '${x.symbol} · ${x.label}${_unit(x.unit)}',
-                                overflow: TextOverflow.ellipsis,
+                  if (_written?.isBalance != true) ...[
+                    if (_written == null)
+                      const Text(
+                        'Choose one unknown and give the required output. Other inputs stay fixed at the values from your formula. This bounded solver supports linear/quadratic equations and a single quotient of them; it is not a general symbolic solver.',
+                      ),
+                    const SizedBox(height: 12),
+                    InputDecorator(
+                      decoration: const InputDecoration(
+                        labelText: 'Unknown input',
+                        border: OutlineInputBorder(),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          key: const ValueKey('solve-unknown'),
+                          isExpanded: true,
+                          value: _axis,
+                          items: [
+                            for (final x in m.variables)
+                              DropdownMenuItem(
+                                value: x.symbol,
+                                child: Text(
+                                  '${x.symbol} · ${x.label}${_unit(x.unit)}',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
-                        ],
-                        onChanged: _written != null
-                            ? null
-                            : (s) {
-                                if (s != null) _choose(s);
-                              },
+                          ],
+                          onChanged: _written != null
+                              ? null
+                              : (s) {
+                                  if (s != null) _choose(s);
+                                },
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
+                    const SizedBox(height: 12),
+                  ],
                   _field(
                     'solve-target',
                     _target,
@@ -349,12 +429,12 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
                   const SizedBox(height: 8),
                   _field('solve-upper', _upper, 'Upper bound'),
                   const SizedBox(height: 12),
-                  const Text('Other inputs (fixed)'),
+                  if (m.variables.length > 1)
+                    const Text('Other inputs (fixed)'),
                   for (final x in m.variables.where((x) => x.symbol != _axis))
                     Text(
                       '${x.symbol} = ${_fmt(_fixed[x.symbol]!)}${_unit(x.unit)}',
                     ),
-                  if (m.variables.length == 1) const Text('No other inputs.'),
                   const SizedBox(height: 12),
                   if (derivation != null || physicsTutor != null) ...[
                     OutlinedButton.icon(
@@ -379,59 +459,6 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
                       },
                     ),
                   ],
-                  if (derivation != null)
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            OutlinedButton.icon(
-                              key: const ValueKey('solve-algebra-steps'),
-                              icon: Icon(
-                                _showAlgebra
-                                    ? Icons.expand_less
-                                    : Icons.expand_more,
-                              ),
-                              label: Text(
-                                _showAlgebra
-                                    ? 'Hide algebraic steps'
-                                    : 'Show algebraic steps',
-                              ),
-                              onPressed: () =>
-                                  setState(() => _showAlgebra = !_showAlgebra),
-                            ),
-                            const Text(
-                              'Exact transformations, then interval verification',
-                            ),
-                            if (_showAlgebra)
-                              for (final (i, step) in derivation.steps.indexed)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 12),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      Text(
-                                        '${i + 1}. ${step.title}',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleMedium,
-                                      ),
-                                      SelectableText(
-                                        step.expression,
-                                        key: ValueKey(
-                                          'solve-algebra-expression-$i',
-                                        ),
-                                      ),
-                                      Text(step.explanation),
-                                    ],
-                                  ),
-                                ),
-                          ],
-                        ),
-                      ),
-                    ),
                   if (widget.onSave != null) ...[
                     ExperimentSaveAction(
                       snapshot: null,
@@ -445,11 +472,12 @@ class _FormulaSolveScreenState extends State<FormulaSolveScreen> {
                         'Resolve the equation and interval before saving.',
                       ),
                   ],
-                  Text(
-                    widget.allowApply
-                        ? 'Approximate real numeric solutions within the chosen interval; no change is made until you choose a value.'
-                        : 'Reopened study. Editing or saving a copy does not apply any root to the original formula.',
-                  ),
+                  if (widget.allowApply)
+                    const Text('Choose a value to use it in your formula.')
+                  else if (widget.initialStudy != null)
+                    const Text(
+                      'Editing this copy leaves the original formula unchanged.',
+                    ),
                 ],
               ),
             ),

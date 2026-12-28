@@ -676,7 +676,8 @@ class FormulaParser {
         .hasMatch(s);
   }
 
-  FormulaParseResult parse(String input) {
+  // A constant side of an equation shares the other side's graph axis.
+  FormulaParseResult parse(String input, {String constantAxis = 'x'}) {
     if (input.trim().length > 160)
       return const FormulaParseResult(
         null,
@@ -839,7 +840,7 @@ class FormulaParser {
         null,
         'Choose a formula with at most six input variables.',
       );
-    if (names.isEmpty) names.add('x');
+    if (names.isEmpty) names.add(constantAxis);
     final ordered = names.toList()
       ..sort(
         (a, b) => a == b

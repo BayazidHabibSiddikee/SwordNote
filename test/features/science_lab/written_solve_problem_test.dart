@@ -54,6 +54,57 @@ Future<void> tap(WidgetTester t, Finder f) async {
 }
 
 void main() {
+  test('plain equations support exact steps, Bengali digits and saved studies', () {
+    for (final source in ['2x + 3 = 11', '১১ = ২x + ৩', '2x + 3 = x + 7']) {
+      final problem = WrittenSolveProblem.tryParse(source)!;
+      expect(problem.isBalance, isTrue, reason: source);
+      expect(solve(problem).solutions.single.value, 4);
+      final study = snapshot(problem).solve!;
+      expect(study.question, source);
+      expect(study.result.solutions.single.value, 4);
+    }
+    for (final axis in ['y', 'z']) {
+      final q = WrittenSolveProblem.tryParse('2$axis = 6')!;
+      expect(q.isBalance, isTrue);
+      expect(solve(q).solutions.single.value, 3);
+    }
+    final quadratic = WrittenSolveProblem.tryParse('x² = 9')!;
+    expect(solve(quadratic).solutions.map((s) => s.value), [-3, 3]);
+    for (final invalid in ['y = 2x + 1', 'x + y = 0', '3=3', 'x=4 kg']) {
+      expect(WrittenSolveProblem.tryParse(invalid), isNull, reason: invalid);
+    }
+  });
+
+  testWidgets('exact algebra shows a solution beyond the graph range', (t) async {
+    await t.pumpWidget(
+      const MaterialApp(
+        home: TextVisualizationScreen(mathSolver: true, initialText: '2x = 40'),
+      ),
+    );
+    await tap(t, key('open-written-solver'));
+    expect(t.widget<SelectableText>(key('solve-exact-answer')).data, 'x = 20');
+    expect(find.textContaining('graph only checks'), findsOneWidget);
+    expect(key('solve-root-0'), findsNothing);
+  });
+
+  testWidgets('the general composer keeps graph assignments and accepts algebra', (
+    t,
+  ) async {
+    await t.pumpWidget(const MaterialApp(home: TextVisualizationScreen()));
+    final input = key('visualization-input');
+    for (final graph in ['y = 3', 'y = 2x + 1']) {
+      await t.enterText(input, graph);
+      await t.pumpAndSettle();
+      expect(key('open-written-solver'), findsNothing);
+      expect(t.widget<FilledButton>(key('visualize-submit')).onPressed, isNotNull);
+    }
+    await t.enterText(input, '2x + 3 = 11');
+    await t.pumpAndSettle();
+    await tap(t, key('open-written-solver'));
+    expect(t.widget<SelectableText>(key('solve-root-0')).data, 'x ≈ 4.0');
+  });
+
+
   test('written source survives owner-scoped archive and search', () async {
     const source = 'Find the speed of a 3 kg mass with kinetic energy 24 J';
     final saved = snapshot(WrittenSolveProblem.tryParse(source)!, target: 54);

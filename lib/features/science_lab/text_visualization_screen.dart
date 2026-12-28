@@ -132,6 +132,7 @@ class TextVisualizationScreen extends StatefulWidget {
   const TextVisualizationScreen({
     super.key,
     this.initialText = '',
+    this.mathSolver = false,
     this.recognitionAlternatives = const [],
     this.handwritingReference,
     this.onPreviewFormula,
@@ -141,6 +142,7 @@ class TextVisualizationScreen extends StatefulWidget {
     this.onSaveExperiment,
   });
   final String initialText;
+  final bool mathSolver;
   final List<String> recognitionAlternatives;
   final Widget? handwritingReference;
   final void Function(String source, FormulaModel model)? onPreviewFormula;
@@ -299,6 +301,14 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _writtenSolve = null;
     _writtenChemistry = null;
     _writtenMeasurement = null;
+    if (widget.mathSolver) {
+      final problem = WrittenSolveProblem.tryParse(_text.text);
+      if (problem?.model.scene == FormulaScene.generic) _writtenSolve = problem;
+      _error = _text.text.trim().isEmpty || _writtenSolve != null
+          ? null
+          : 'Use one variable (x, y or z) and one equals sign. Try 2x + 3 = 11.';
+      return;
+    }
     final vectorInput = VectorStudy.looksLikeRequest(_text.text);
     final spanInput = VectorSpanStudy.looksLikeRequest(_text.text);
     final matrixInput = MatrixStudy.looksLikeRequest(_text.text);
@@ -393,7 +403,10 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       }
       return;
     }
-    _writtenSolve = WrittenSolveProblem.tryParse(_text.text);
+    // Keep assignments such as y = 3 on the graphing path.
+    if (!RegExp(r'^\s*[xyzXYZ]\s*=').hasMatch(_text.text)) {
+      _writtenSolve = WrittenSolveProblem.tryParse(_text.text);
+    }
     if (_writtenSolve != null) {
       _error = null;
       return;
@@ -1313,8 +1326,127 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     );
   }
 
+  Widget _solveActions(WrittenSolveProblem solving) {
+    final PracticeTutor? tutor = solving.isBalance
+        ? AlgebraTutor.fromProblem(solving)
+        : PhysicsTutor.fromProblem(solving);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (tutor != null)
+          OutlinedButton.icon(
+            key: const ValueKey('open-written-practice'),
+            icon: const Icon(Icons.school_outlined),
+            label: const Text('Practice with hints'),
+            onPressed: () {
+              FocusScope.of(context).unfocus();
+              Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => AlgebraPracticeScreen(
+                    tutor: tutor,
+                    onSave: widget.onSaveExperiment,
+                  ),
+                ),
+              );
+            },
+          ),
+        FilledButton.icon(
+          key: const ValueKey('open-written-solver'),
+          onPressed: () => _visualize(acceptWritten: true),
+          icon: const Icon(Icons.check_circle_outline),
+          label: Text(widget.mathSolver
+              ? 'Solve for ${solving.unknown}'
+              : 'Accept and open solver'),
+        ),
+      ],
+    );
+  }
+
+  Widget _mathSolver() => Scaffold(
+    appBar: AppBar(title: const Text('Math Solver')),
+    body: SafeArea(
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: Column(
+              key: _composerKey,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'What equation are you solving?',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
+                const Text('Enter a linear or quadratic equation with one unknown.'),
+                const SizedBox(height: 20),
+                TextField(
+                  key: const ValueKey('visualization-input'),
+                  controller: _text,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  maxLength: 256,
+                  maxLengthEnforcement: MaxLengthEnforcement.none,
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 18),
+                  decoration: InputDecoration(
+                    labelText: 'Equation',
+                    hintText: '2x + 3 = 11',
+                    errorText: _error,
+                    errorMaxLines: 4,
+                    suffixIcon: _text.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear equation',
+                            icon: const Icon(Icons.clear),
+                            onPressed: () => _choose(''),
+                          ),
+                  ),
+                  onChanged: (_) => setState(_validate),
+                  onSubmitted: (_) {
+                    if (_writtenSolve != null) _visualize(acceptWritten: true);
+                  },
+                ),
+                if (_text.text.trim().isEmpty) ...[
+                  const Text('Try an example'),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final example in const [
+                        '2x + 3 = 11',
+                        'x² = 9',
+                        '2x + 3 = x + 7',
+                      ])
+                        ActionChip(
+                          label: Text(example),
+                          onPressed: () => _loadExample(example),
+                        ),
+                    ],
+                  ),
+                ],
+                if (_writtenSolve case final problem?) ...[
+                  Text(
+                    'Graph range for ${problem.unknown} is ${problem.lower} to ${problem.upper}.',
+                  ),
+                  const SizedBox(height: 12),
+                  _solveActions(problem),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) =>
+      widget.mathSolver ? _mathSolver() : _composer(context);
+
+  Widget _composer(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Text to visualize'),
       actions: [
@@ -1700,48 +1832,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   'Review the unknown, target, fixed inputs and bounded interval. No missing physical quantities are inferred.',
                                 ),
                                 const SizedBox(height: 8),
-                                if (solving.isBalance ||
-                                    PhysicsTutor.fromProblem(solving) != null)
-                                  OutlinedButton.icon(
-                                    key: const ValueKey(
-                                      'open-written-practice',
-                                    ),
-                                    icon: const Icon(Icons.school_outlined),
-                                    label: const Text('Practice with hints'),
-                                    onPressed: () {
-                                      final PracticeTutor? tutor =
-                                          solving.isBalance
-                                          ? AlgebraTutor.fromProblem(solving)
-                                          : PhysicsTutor.fromProblem(solving);
-                                      if (tutor == null) {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                              const SnackBar(
-                                                content: Text(
-                                                  'This equation is outside the tutor’s exact scope.',
-                                                ),
-                                              ),
-                                            );
-                                        return;
-                                      }
-                                      Navigator.push<void>(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) => AlgebraPracticeScreen(
-                                            tutor: tutor,
-                                            onSave: widget.onSaveExperiment,
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                FilledButton.icon(
-                                  key: const ValueKey('open-written-solver'),
-                                  onPressed: () =>
-                                      _visualize(acceptWritten: true),
-                                  icon: const Icon(Icons.check_circle_outline),
-                                  label: const Text('Accept and open solver'),
-                                ),
+                                _solveActions(solving),
                               ],
                             ),
                           ),
