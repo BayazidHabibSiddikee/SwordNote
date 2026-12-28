@@ -69,6 +69,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Widget build(BuildContext context) {
     final notes = ref.watch(savedNotesProvider);
     final review = ref.watch(revisionOverviewProvider);
+    final needsFirstNote = notes.maybeWhen(
+      data: (items) => items.isEmpty,
+      orElse: () => false,
+    );
     return Scaffold(
       appBar: AppBar(
         title: const Text('SwordNote'),
@@ -154,6 +158,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               const Text(
                                 'Start a note without signing in. It will be saved on this device.',
                               ),
+                              const SizedBox(height: 12),
+                              FilledButton.icon(
+                                onPressed: () => _route('/canvas'),
+                                icon: const Icon(Icons.edit_outlined),
+                                label: const Text('New Note'),
+                              ),
                             ],
                           ),
                         ),
@@ -212,6 +222,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       icon: const Icon(Icons.auto_graph),
                       label: const Text('Text to visualize'),
                     );
+                    if (needsFirstNote) {
+                      return Align(
+                        alignment: Alignment.centerLeft,
+                        child: b,
+                      );
+                    }
                     return c.maxWidth < 600
                         ? Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
