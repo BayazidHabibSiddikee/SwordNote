@@ -20,12 +20,13 @@ consulted for the broad progression, not copied as exercises:
 - [Australian Curriculum v9 mathematics](https://www.australiancurriculum.edu.au/curriculum-information/understand-this-learning-area/mathematics/) and [science](https://www.australiancurriculum.edu.au/curriculum-information/understand-this-learning-area/science/): number, algebra, measurement, space, statistics, and science understanding/inquiry.
 - [OpenStax math](https://openstax.org/new-subjects/math-books) and [science](https://openstax.org/new-subjects/science-books): introductory college algebra, calculus, statistics, physics, general chemistry and biology scope. Open textbooks are referenced by topic, not reproduced here.
 
-The initial bank contains 140 original worked examples: ten for each of
-grades 1–12 and twenty at introductory college. Eleven subject categories
-cover mathematics, general science, physics, chemistry, biology, earth/space,
-measurement/data, computing, engineering, humanities/language and economics.
-85 have explicit model requests with instructions for the currently available
-worksheet. The other 55 are worked-only and never present a fake visualizer.
+The current bank contains 318 original worked examples across grades 1–12
+and introductory college. Every level has at least ten examples. Eleven subject
+categories cover mathematics, general science, physics, chemistry, biology,
+earth/space, measurement/data, computing, engineering, humanities/language and
+economics. 267 have explicit model requests with instructions for a currently
+available worksheet or visualization. The other 51 are worked-only and never
+present a fake visualizer.
 Examples are deliberately short and original, with invented teaching data
 labelled as such. Grade mapping and country-specific book editions (including
 Bangladesh NCTB and regional syllabi) still require localized review; this
@@ -43,11 +44,13 @@ operands with or without the worksheet prefix (for example `1/3 + 1/4`).
 Different operations or isolated numbers do not count as exact matches.
 Unmatched text explicitly returns no results; it
 is not a general semantic solver, translation system or OCR model. Each
-example reveals a worked solution only when requested. An available linked
-model has an explicit request and any student-entered values/steps needed
-for the matching exercise. Choosing Load model input shows the existing
-replacement confirmation when the composer already holds text. A worked-only
-question cannot silently launch an unrelated model.
+example has a private, temporary attempt field so a student can work before
+revealing and comparing with the worked solution. The app does not grade
+free-text attempts. An available linked model has an explicit request and any
+student-entered values/steps needed for the matching exercise. Choosing Load
+model input shows the existing replacement confirmation when the composer
+already holds text. A worked-only question cannot silently launch an unrelated
+model.
 
 ## Expansion order
 

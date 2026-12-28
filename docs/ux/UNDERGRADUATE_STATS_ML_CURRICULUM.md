@@ -17,4 +17,7 @@ vectors/matrices, and the introductory linear regression training lesson.
    tiny hint model and real-device experience before a release.
 
 This is a development sequence, not a claim that all stages or the whole
-undergraduate curriculum are complete. Chemistry remains deferred.
+undergraduate curriculum are complete. The separate example bank and chemistry
+worksheets include introductory college topics such as limiting reactants,
+dilution and reaction kinetics; a complete undergraduate chemistry track is
+still open work.
