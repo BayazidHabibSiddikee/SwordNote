@@ -571,6 +571,7 @@ void main() {
     final example =
         find.byKey(const ValueKey('example-g10-ecology-energy-transfer'));
     await reveal(t, example);
+    expect(find.text('Hint available'), findsOneWidget);
     await t.tap(example);
     await t.pumpAndSettle();
     expect(find.text('Explore the energy estimate'), findsOneWidget);

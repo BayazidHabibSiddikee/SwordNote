@@ -346,6 +346,25 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                               : 'Worked example only',
                           style: Theme.of(context).textTheme.labelMedium,
                         ),
+                        if (e.hint != null)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.lightbulb_outline,
+                                size: 16,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Hint available',
+                                style: Theme.of(context).textTheme.labelMedium
+                                    ?.copyWith(
+                                      color: Theme.of(context).colorScheme.primary,
+                                    ),
+                              ),
+                            ],
+                          ),
                       ],
                     ),
                     trailing: const Icon(Icons.chevron_right),
