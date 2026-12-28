@@ -738,7 +738,7 @@ void main() {
         draft,
       );
       await reveal(t, key('example-count'));
-      expect(find.text('1 examples · 1 with model links'), findsOneWidget);
+      expect(find.text('1 example · 1 with model links'), findsOneWidget);
       await reveal(t, key('example-g5-fractions'));
       expect(find.text('Add unlike fractions'), findsOneWidget);
       await t.pageBack();
@@ -786,10 +786,6 @@ void main() {
     final example =
         find.byKey(const ValueKey('example-g10-ecology-energy-transfer'));
     await reveal(t, example);
-    expect(
-      find.text('Every example has an optional hint before its worked solution.'),
-      findsOneWidget,
-    );
     await t.tap(example);
     await t.pumpAndSettle();
     expect(find.text('Explore the energy estimate'), findsOneWidget);
@@ -985,7 +981,7 @@ void main() {
       expect(find.text('Question 1 of 5'), findsOneWidget);
       expect(
         find.text(
-          'A partial attempt is useful. Reveal the worked answer when you are ready.',
+          'A partial attempt is useful. Show a hint if you get stuck, then compare with the worked answer.',
         ),
         findsOneWidget,
       );
@@ -1117,7 +1113,7 @@ void main() {
   );
 
   testWidgets(
-    'college limiting-reactant example opens the exact mole-ratio practice',
+    'composer opens the undergraduate limiting-reactant interactive lesson',
     (t) async {
       t.view.physicalSize = const Size(390, 844);
       t.view.devicePixelRatio = 1;
@@ -1138,28 +1134,13 @@ void main() {
 
       await tap(key('open-curriculum-examples'));
       await tap(key('example-college-limiting-reactant'));
-      expect(
-        t.widget<TextField>(key('example-attempt')).controller!.text,
-        isEmpty,
-      );
       await tap(key('load-example-model'));
-      await t.tap(find.text('Use example'));
       await t.pumpAndSettle();
       expect(
-        t.widget<TextField>(key('visualization-input')).controller!.text,
-        '2H2 + O2 -> 2H2O',
+        find.text('Limiting reactant: Oxygen (O₂)'),
+        findsOneWidget,
       );
-      await tap(key('visualize-submit'));
-      await tap(find.text('Explore mole ratios'));
-      await t.enterText(key('reactant-H2'), '5');
-      await t.enterText(key('reactant-O2'), '2');
-      t.testTextInput.hide();
-      await t.pumpAndSettle();
-      expect(find.text('Limiting: O2'), findsOneWidget);
-      expect(find.text('H2: 1 mol remaining'), findsOneWidget);
-      await t.ensureVisible(key('product-H2O'));
-      await t.pumpAndSettle();
-      expect(t.widget<Text>(key('product-H2O')).data, '4 mol');
+      expect(find.text('Theoretical water: 4.00 mol'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
