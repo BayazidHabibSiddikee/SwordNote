@@ -1587,6 +1587,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Binomial: n=10, p=0.3",
     modelInstruction:
         "Inspect mean and variance for ten independent Bernoulli trials.",
+    hint: "For a binomial count, use mean np and variance np(1−p); keep the variance in squared-count units.",
   ),
   CurriculumExample(
     id: "college-linalg",
@@ -1598,6 +1599,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "linear algebra orthogonal dot product vector",
     modelInput: "Vectors (2,3) + (3,-2)",
     modelInstruction: "Inspect the dot product and angle.",
+    hint: "Compute the dot product; in two dimensions a zero dot product means the nonzero vectors are perpendicular.",
   ),
   CurriculumExample(
     id: "college-vector-cross",
@@ -1609,6 +1611,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "vector cross product three dimensional normal right hand rule orthogonal",
     modelInput: "Vectors (1,2,3) cross (4,-1,2)",
     modelInstruction: "View the computed cross product and its isometric direction; the arrow is scaled for visibility.",
+    hint: "Use the determinant formula for the cross product; its direction is perpendicular to both vectors by the right-hand rule.",
   ),
   CurriculumExample(
     id: "college-vector-features",
@@ -1987,6 +1990,7 @@ const _curriculumExamples = <CurriculumExample>[
         "gradient descent quadratic numerical optimization machine learning",
     modelInput: "Gradient descent: a=[2]; center=[1]; start=[5]; rate=1/4; steps=6; at=2",
     modelInstruction: "Change the learning rate, select an iteration, and inspect exact steps and loss.",
+    hint: "Differentiate the loss, then apply x ← x − η∇L twice, recalculating the gradient after the first update.",
   ),
   CurriculumExample(
     id: "college-math-gradient-alternating",
@@ -1999,6 +2003,7 @@ const _curriculumExamples = <CurriculumExample>[
         "gradient descent quadratic numerical optimization machine learning",
     modelInput: "Gradient descent: a=[2]; center=[1]; start=[5]; rate=3/4; steps=6; at=2",
     modelInstruction: "Change the learning rate, select an iteration, and inspect exact steps and loss.",
+    hint: "Track the signed distance from the minimizer; the update can cross to the other side while reducing its magnitude.",
   ),
   CurriculumExample(
     id: "college-math-gradient-cycle",
@@ -2012,6 +2017,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput:
         "Gradient descent: a=[2]; center=[1]; start=[5]; rate=1; steps=6; at=3",
     modelInstruction: "Change the learning rate, select an iteration, and inspect exact steps and loss.",
+    hint: "Write the update for the error x−1 and check whether its magnitude changes after each step.",
   ),
   CurriculumExample(
     id: "college-math-gradient-divergent",
@@ -2024,6 +2030,7 @@ const _curriculumExamples = <CurriculumExample>[
         "gradient descent quadratic numerical optimization machine learning",
     modelInput: "Gradient descent: a=[2]; center=[1]; start=[5]; rate=5/4; steps=6; at=2",
     modelInstruction: "Change the learning rate, select an iteration, and inspect exact steps and loss.",
+    hint: "Express the update as a multiplier on the error from x=1; a multiplier with magnitude above one moves away.",
   ),
   CurriculumExample(
     id: "college-math-gradient-anisotropic",
@@ -2036,6 +2043,7 @@ const _curriculumExamples = <CurriculumExample>[
         "gradient descent quadratic numerical optimization machine learning",
     modelInput: "Gradient descent: a=[1,4]; center=[0,0]; start=[4,4]; rate=1/4; steps=8; at=1",
     modelInstruction: "Change the learning rate, select an iteration, and inspect exact steps and loss.",
+    hint: "Differentiate with respect to x and y separately; the y-gradient has stronger curvature and may change faster.",
   ),
   CurriculumExample(
     id: "college-math-gradient-flat",
@@ -2048,6 +2056,7 @@ const _curriculumExamples = <CurriculumExample>[
         "gradient descent quadratic numerical optimization machine learning",
     modelInput: "Gradient descent: a=[2,0]; center=[1,3]; start=[5,9]; rate=1/2; steps=4; at=1",
     modelInstruction: "Change the learning rate, select an iteration, and inspect exact steps and loss.",
+    hint: "The loss has no y-dependent term, so its y-gradient is zero even though the starting y differs from 3.",
   ),
   CurriculumExample(
     id: "college-math-gradient-frozen",
@@ -2061,6 +2070,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput:
         "Gradient descent: a=[2]; center=[1]; start=[5]; rate=0; steps=4; at=4",
     modelInstruction: "Change the learning rate, select an iteration, and inspect exact steps and loss.",
+    hint: "A zero step size multiplies every gradient by zero, so compare the starting and final x directly.",
   ),
   CurriculumExample(
     id: "college-stats-weighted-reversal",
@@ -3447,6 +3457,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Eliminate: [[2,1],[1,-1]] -> [7,2]",
     modelInstruction:
         "Step through elimination and compare the two equation lines.",
+    hint: "Write the augmented matrix and use row operations to reach reduced row-echelon form; check for a pivot in each variable column.",
   ),
   CurriculumExample(
     id: "college-elimination-infinite",
@@ -3458,6 +3469,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "rank deficiency null space free variables infinite solutions",
     modelInput: "Eliminate: [[1,2,3],[2,4,6]] -> [4,8]",
     modelInstruction: "Inspect each row operation, exact particular solution and null-space basis.",
+    hint: "One equation is a multiple of the other, so determine the rank and count the free variables among x, y and z.",
   ),
   CurriculumExample(
     id: "college-elimination-inconsistent",
@@ -3470,6 +3482,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Eliminate: [[1,2],[2,4]] -> [3,7]",
     modelInstruction:
         "Inspect the contradictory row and compare the two lines.",
+    hint: "Eliminate one variable and check whether the resulting row says zero equals a nonzero number.",
   ),
   CurriculumExample(
     id: "college-elimination-inverse",
@@ -3482,6 +3495,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Eliminate: [[2,1],[1,1]]",
     modelInstruction:
         "Trace the augmented identity and verify the exact inverse.",
+    hint: "Compute ad−bc first; then augment the matrix with the identity and row-reduce if the determinant is nonzero.",
   ),
   CurriculumExample(
     id: "college-rectangular-matrix-product",
@@ -3493,6 +3507,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "matrix multiply row column dot product inner dimensions",
     modelInput: "Matrix: [[1,2,3],[4,5,6]] * [[1,2],[0,1],[2,0]]",
     modelInstruction: "Tap different output cells and inspect their exact row-column products.",
+    hint: "Each result entry is a row of the first matrix dotted with a column of the second; the inner dimensions must match.",
   ),
   CurriculumExample(
     id: "college-matrix-linear-map",
@@ -3504,6 +3519,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "matrix vector linear transformation basis column combination",
     modelInput: "Matrix: [[2,1],[0,1]] * [1,2]",
     modelInstruction: "Inspect the exact output and the mapped unit square, then edit A and x.",
+    hint: "Multiply the matrix by the given column; its first and second columns are the images of the standard basis vectors.",
   ),
   CurriculumExample(
     id: "college-vector-span",
@@ -3515,6 +3531,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "vector space span linear combination rank independent basis",
     modelInput: "Span: [1,0,1]; [0,1,1] -> [2,3,5]; c=[2,3]",
     modelInstruction: "Inspect the exact coefficients, rank, basis, and orthonormal projection.",
+    hint: "Set a(1,0,1)+b(0,1,1) equal to the target and solve the component equations; the generators are independent.",
   ),
   CurriculumExample(
     id: "college-vector-dependence",
@@ -3527,6 +3544,7 @@ const _curriculumExamples = <CurriculumExample>[
         "dependent generators vector space span basis inconsistent target",
     modelInput: "Span: [1,2]; [2,4]; [0,0] -> [1,3]; c=[1,0,0]",
     modelInstruction: "Observe the redundant generator relationships and the numerical projection residual.",
+    hint: "Check whether one generator is a multiple of another, then test whether the target lies on the resulting line.",
   ),
   CurriculumExample(
     id: "college-kinetics",
