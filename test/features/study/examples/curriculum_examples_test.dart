@@ -173,6 +173,21 @@ void main() {
       entries.where((e) => e.subject == ExampleSubject.computing),
       hasLength(12),
     );
+    final undergraduateStatistics = entries
+        .where(
+          (example) =>
+              example.level == ExampleLevel.college &&
+              example.id.startsWith('college-stats-'),
+        )
+        .toList();
+    expect(undergraduateStatistics, hasLength(25));
+    expect(
+      undergraduateStatistics.every(
+        (example) => example.hint?.trim().isNotEmpty ?? false,
+      ),
+      isTrue,
+      reason: 'Every undergraduate statistics example should include a hint',
+    );
     for (final e in entries) {
       expect(e.problem.trim(), isNotEmpty);
       expect(e.worked.trim(), isNotEmpty);

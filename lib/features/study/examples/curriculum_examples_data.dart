@@ -2082,6 +2082,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "weighted average subgroup model evaluation Simpson paradox",
     modelInput: "Model comparison: groups=[one-step,multi-step]; A=[9/10,30/100]; B=[80/100,2/10]; weights=[1/2,1/2]",
     modelInstruction: "Compare pooled observations, exact subgroup rates, and shared hypothetical weights.",
+    hint: "Compute each tutor’s rate separately for each task type, then compare a pooled rate with an equal-weight average of those two task rates.",
   ),
   CurriculumExample(
     id: "college-stats-weighted-balanced",
@@ -2093,6 +2094,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "weighted average subgroup model evaluation Simpson paradox",
     modelInput: "Model comparison: groups=[easy,hard]; A=[18/20,6/20]; B=[16/20,4/20]; weights=[1/2,1/2]",
     modelInstruction: "Compare pooled observations, exact subgroup rates, and shared hypothetical weights.",
+    hint: "Find each model’s rate in both groups, apply the same one-half weight to each group, and compare the weighted totals.",
   ),
   CurriculumExample(
     id: "college-stats-weighted-missing",
@@ -2105,6 +2107,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "weighted average subgroup model evaluation Simpson paradox",
     modelInput: "Model comparison: groups=[easy,hard]; A=[9/10,0/0]; B=[8/10,2/10]; weights=[1/2,1/2]",
     modelInstruction: "Compare pooled observations, exact subgroup rates, and shared hypothetical weights.",
+    hint: "Do not divide by the zero-sized A hard group; use only defined group rates and renormalize the available weights.",
   ),
   CurriculumExample(
     id: "college-stats-weighted-zero",
@@ -2116,6 +2119,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "weighted average subgroup model evaluation Simpson paradox",
     modelInput: "Model comparison: groups=[easy,hard]; A=[9/10,0/0]; B=[8/10,2/10]; weights=[1,0]",
     modelInstruction: "Compare pooled observations, exact subgroup rates, and shared hypothetical weights.",
+    hint: "Apply the specified weights to the available group rates; a zero weight removes that group’s contribution.",
   ),
   CurriculumExample(
     id: "college-stats-weighted-crossing",
@@ -2127,6 +2131,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "weighted average subgroup model evaluation Simpson paradox",
     modelInput: "Model comparison: groups=[easy,hard]; A=[9/10,3/10]; B=[7/10,5/10]; weights=[1/2,1/2]",
     modelInstruction: "Compare pooled observations, exact subgroup rates, and shared hypothetical weights.",
+    hint: "Calculate both group-specific rates first, then give the two groups equal weight in each overall comparison.",
   ),
   CurriculumExample(
     id: "college-stats-weighted-three",
@@ -2139,6 +2144,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "weighted average subgroup model evaluation Simpson paradox",
     modelInput: "Model comparison: groups=[one,two,three]; A=[6/10,7/10,8/10]; B=[5/10,8/10,7/10]; weights=[1/4,1/4,1/2]",
     modelInstruction: "Compare pooled observations, exact subgroup rates, and shared hypothetical weights.",
+    hint: "Compute each method’s rate in all three groups, multiply by 1/4, 1/4 and 1/2, then add.",
   ),
   CurriculumExample(
     id: "college-stats-interval-coverage",
@@ -2151,6 +2157,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "Binomial interval: n=4; k=1; confidence=19/20; probe=1/4",
     modelInstruction:
         "Inspect the included bars and change the hypothetical probability.",
+    hint: "For each possible success count, check whether its reported interval contains the stated true p, then sum the corresponding binomial probabilities.",
   ),
   CurriculumExample(
     id: "college-stats-interval-balanced",
@@ -2162,6 +2169,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "binomial confidence interval statistics inference coverage",
     modelInput: "Binomial interval: n=10; k=5; confidence=19/20; probe=1/2",
     modelInstruction: "Change the observed count and hypothetical probability, then inspect exact tail inclusion and coverage.",
+    hint: "Use the exact equal-tailed binomial interval: find lower and upper p values from the two tail-probability conditions.",
   ),
   CurriculumExample(
     id: "college-stats-interval-zero",
@@ -2174,6 +2182,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "binomial confidence interval statistics inference coverage",
     modelInput: "Binomial interval: n=10; k=0; confidence=19/20; probe=1/10",
     modelInstruction: "Change the observed count and hypothetical probability, then inspect exact tail inclusion and coverage.",
+    hint: "With zero successes, the lower endpoint is the boundary; solve the upper-tail binomial condition for the upper endpoint.",
   ),
   CurriculumExample(
     id: "college-stats-interval-all",
@@ -2187,6 +2196,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "binomial confidence interval statistics inference coverage",
     modelInput: "Binomial interval: n=10; k=10; confidence=19/20; probe=9/10",
     modelInstruction: "Change the observed count and hypothetical probability, then inspect exact tail inclusion and coverage.",
+    hint: "With all successes, the upper endpoint is the boundary; use the lower-tail condition to find the lower endpoint.",
   ),
   CurriculumExample(
     id: "college-stats-interval-boundary",
@@ -2198,6 +2208,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "binomial confidence interval statistics inference coverage",
     modelInput: "Binomial interval: n=1; k=0; confidence=1/2; probe=3/4",
     modelInstruction: "Change the observed count and hypothetical probability, then inspect exact tail inclusion and coverage.",
+    hint: "For zero successes in one trial, invert the probability of zero successes at the stated tail level and check endpoint inclusion.",
   ),
   CurriculumExample(
     id: "college-stats-interval-outside",
@@ -2209,6 +2220,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "binomial confidence interval statistics inference coverage",
     modelInput: "Binomial interval: n=1; k=0; confidence=1/2; probe=4/5",
     modelInstruction: "Change the observed count and hypothetical probability, then inspect exact tail inclusion and coverage.",
+    hint: "Evaluate the probability of each possible outcome whose interval contains p=4/5; include the outcome probabilities, not just interval labels.",
   ),
   CurriculumExample(
     id: "college-stats-sampling-coin",
@@ -2220,6 +2232,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "sample mean IID probability mass sampling distribution variance standard error",
     modelInput: "Sample mean: X=[0,1]; p=[1/2,1/2]; n=2; at=1/2",
     modelInstruction: "Change sample size, inspect the exact mass function and select a threshold to compare both tails.",
+    hint: "List the possible numbers of heads in two flips; each count determines the sample mean and its probability.",
   ),
   CurriculumExample(
     id: "college-stats-sampling-die",
@@ -2231,6 +2244,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "sample mean IID probability mass sampling distribution variance standard error",
     modelInput: "Sample mean: X=[1,2,3,4,5,6]; p=[1/6,1/6,1/6,1/6,1/6,1/6]; n=2; at=7/2",
     modelInstruction: "Change sample size, inspect the exact mass function and select a threshold to compare both tails.",
+    hint: "The two-die sample mean is half the sum; count ordered die pairs for each sum and divide by 36.",
   ),
   CurriculumExample(
     id: "college-stats-sampling-weighted",
@@ -2243,6 +2257,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "sample mean IID probability mass sampling distribution variance standard error",
     modelInput: "Sample mean: X=[0,1]; p=[3/4,1/4]; n=4; at=1/2",
     modelInstruction: "Change sample size, inspect the exact mass function and select a threshold to compare both tails.",
+    hint: "A sample mean of 1/2 requires exactly two successes; use the binomial probability with n=4 and p=1/4.",
   ),
   CurriculumExample(
     id: "college-stats-sampling-rational",
@@ -2254,6 +2269,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "sample mean IID probability mass sampling distribution variance standard error",
     modelInput: "Sample mean: X=[-1,1/2,2]; p=[1/3,1/3,1/3]; n=2; at=1/2",
     modelInstruction: "Change sample size, inspect the exact mass function and select a threshold to compare both tails.",
+    hint: "The two values must sum to 1; count the ordered pairs that do so and divide by the nine equally likely pairs.",
   ),
   CurriculumExample(
     id: "college-stats-sampling-counts",
@@ -2265,6 +2281,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "sample mean IID probability mass sampling distribution variance standard error",
     modelInput: "Sample mean: X=[10,20]; counts=[1,3]; n=3; at=50/3",
     modelInstruction: "Change sample size, inspect the exact mass function and select a threshold to compare both tails.",
+    hint: "The target mean fixes the number of 10s and 20s in three draws; count their possible positions and multiply draw probabilities.",
   ),
   CurriculumExample(
     id: "college-stats-sampling-gap",
@@ -2276,6 +2293,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "sample mean IID probability mass sampling distribution variance standard error",
     modelInput: "Sample mean: X=[0,1]; p=[1/2,1/2]; n=2; at=1/4",
     modelInstruction: "Change sample size, inspect the exact mass function and select a threshold to compare both tails.",
+    hint: "Enumerate the possible sample means, then distinguish the probability at one value from the cumulative probability up to a threshold.",
   ),
   CurriculumExample(
     id: "college-stats-sampling-constant",
@@ -2288,6 +2306,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "sample mean IID probability mass sampling distribution variance standard error",
     modelInput: "Sample mean: X=[0,5,10]; p=[0,1,0]; n=12; at=5",
     modelInstruction: "Change sample size, inspect the exact mass function and select a threshold to compare both tails.",
+    hint: "Every draw has the same value, so averaging any positive number of draws cannot change it.",
   ),
   CurriculumExample(
     id: "college-stats-joint-independent",
@@ -2299,6 +2318,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "joint probability marginal conditional independence covariance correlation",
     modelInput: "Joint: X=[0,1]; Y=[0,1]; p=[[1/6,1/3],[1/6,1/3]]; cell=(1,2)",
     modelInstruction: "Select cells in the exact joint table, inspect conditional distributions and compare covariance with independence.",
+    hint: "Compare every joint cell with the product of its row and column marginals; compute the conditional probability within the specified row.",
   ),
   CurriculumExample(
     id: "college-stats-joint-positive",
@@ -2311,6 +2331,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "joint probability marginal conditional independence covariance correlation",
     modelInput: "Joint: X=[0,1]; Y=[0,1]; p=[[1/2,0],[0,1/2]]; cell=(2,2)",
     modelInstruction: "Select cells in the exact joint table, inspect conditional distributions and compare covariance with independence.",
+    hint: "Use the two equiprobable pairs to find the means and covariance; both variables move together and have nonzero variance.",
   ),
   CurriculumExample(
     id: "college-stats-joint-negative",
@@ -2323,6 +2344,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "joint probability marginal conditional independence covariance correlation",
     modelInput: "Joint: X=[0,1]; Y=[0,1]; p=[[0,1/2],[1/2,0]]; cell=(1,2)",
     modelInstruction: "Select cells in the exact joint table, inspect conditional distributions and compare covariance with independence.",
+    hint: "Compute the covariance from the two equiprobable pairs; the variables move in opposite directions with nonzero variance.",
   ),
   CurriculumExample(
     id: "college-stats-joint-uncorrelated",
@@ -2335,6 +2357,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput:
         "Joint: X=[-1,0,1]; Y=[0,1]; p=[[0,1/3],[1/3,0],[0,1/3]]; cell=(2,1)",
     modelInstruction: "Select cells in the exact joint table, inspect conditional distributions and compare covariance with independence.",
+    hint: "Check covariance using symmetry, then ask whether knowing X determines Y; zero covariance alone does not settle independence.",
   ),
   CurriculumExample(
     id: "college-stats-joint-zero",
@@ -2346,6 +2369,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "joint probability marginal conditional independence covariance correlation",
     modelInput: "Joint: X=[0,1]; Y=[0,1]; p=[[0,0],[1/4,3/4]]; cell=(1,2)",
     modelInstruction: "Select cells in the exact joint table, inspect conditional distributions and compare covariance with independence.",
+    hint: "Check the probability of the conditioning event X=0 before forming a conditional probability.",
   ),
   CurriculumExample(
     id: "college-stats-joint-counts",
@@ -2358,6 +2382,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "joint probability marginal conditional independence covariance correlation",
     modelInput: "Joint: X=[0,1]; Y=[0,1]; counts=[[12,8],[3,7]]; cell=(2,2)",
     modelInstruction: "Select cells in the exact joint table, inspect conditional distributions and compare covariance with independence.",
+    hint: "Normalize the X=1 row to get the conditional proportion; use the full table’s cell probabilities for covariance.",
   ),
   CurriculumExample(
     id: "college-control-sampling-tau",
