@@ -72,7 +72,7 @@ void main() {
 
   test('every school grade and college has original examples, stable IDs and honest model flags', () {
     final entries = CurriculumExamples.entries;
-    expect(entries.length, 367);
+    expect(entries.length, 379);
     expect(
       entries.every((example) => example.hint?.trim().isNotEmpty ?? false),
       isTrue,
@@ -155,7 +155,15 @@ void main() {
     }
     expect(
       entries.where((e) => e.subject == ExampleSubject.biology),
-      hasLength(18),
+      hasLength(30),
+    );
+    expect(
+      CurriculumExamples.find('mark recapture').first.id,
+      'college-biology-mark-recapture',
+    );
+    expect(
+      CurriculumExamples.find('genetic drift').first.id,
+      'college-biology-genetic-drift',
     );
     final ecology = entries.singleWhere(
       (example) => example.id == 'g10-ecology-energy-transfer',
@@ -1113,7 +1121,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('367 examples · 274 with model links'), findsOneWidget);
+      expect(find.text('379 examples · 274 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
