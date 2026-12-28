@@ -475,6 +475,12 @@ void main() {
       await t.pumpAndSettle();
       await tap(key('start-example-practice'));
       expect(find.text('Question 1 of 5'), findsOneWidget);
+      expect(
+        find.text(
+          'A partial attempt is useful. Reveal the worked answer when you are ready.',
+        ),
+        findsOneWidget,
+      );
       await t.enterText(key('practice-attempt'), 'My steps and answer');
       await tap(key('reveal-practice-solution'));
       expect(find.text('How did your answer compare?'), findsOneWidget);

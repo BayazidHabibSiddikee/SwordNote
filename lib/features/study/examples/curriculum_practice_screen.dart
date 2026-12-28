@@ -122,9 +122,12 @@ class _CurriculumPracticeScreenState extends State<CurriculumPracticeScreen> {
                         minLines: 2,
                         maxLines: 5,
                         maxLength: 1200,
+                        textCapitalization: TextCapitalization.sentences,
                         decoration: const InputDecoration(
                           labelText: 'Your attempt',
                           hintText: 'Write your answer or show your steps',
+                          helperText:
+                              'A partial attempt is useful. Reveal the worked answer when you are ready.',
                           border: OutlineInputBorder(),
                           alignLabelWithHint: true,
                         ),
