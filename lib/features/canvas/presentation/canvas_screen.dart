@@ -1787,25 +1787,21 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
             }
           },
           onAddToStudy: (source, annotation) async {
-            _currentVisualOwner();
-            if (_studyContent.unavailable)
-              throw StateError('Study content unavailable.');
+            if (_currentVisualOwner() != openingOwner ||
+                !await _saveNote(force: true) || !mounted ||
+                _currentVisualOwner() != openingOwner) {
+              throw StateError('Notebook could not be saved or profile changed.');
+            }
             final text = annotation.studyText(source);
-            if (_studyContent.sections.any((s) => s.text == text)) return;
             final name = 'Citation: ${source.draft.title}';
             final title = name.length <= StudyContent.maxTitle
                 ? name
                 : name.substring(0, StudyContent.maxTitle);
-            final updated = StudyContent.create([
-              ..._studyContent.sections,
-              StudySection(title: title, text: text),
-            ], _studyContent.subjects);
-            if (!await _saveNote(force: true) || !mounted)
-              throw StateError('Notebook could not be saved.');
-            await ref
-                .read(canvasRepositoryProvider)
-                .saveStudyContent(_noteId, _currentVisualOwner(), updated);
-            if (mounted) {
+            // A citation is an append, never a replacement of a stale editor.
+            final updated = await ref.read(canvasRepositoryProvider)
+                .appendStudySection(_noteId, openingOwner,
+                  StudySection(title: title, text: text));
+            if (mounted && _activeOwner() == openingOwner) {
               setState(() => _studyContent = updated);
               ref.invalidate(savedNotesProvider);
             }
@@ -1872,7 +1868,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         builder: (_) => StudyContentScreen(
           noteTitle: _title,
           initial: _studyContent,
-          onSave: (content) async {
+          onSave: (content, expected) async {
             if (_currentVisualOwner() != openingOwner ||
                 !await _saveNote(force: true) ||
                 !mounted ||
@@ -1880,10 +1876,18 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
               throw StateError('Notebook could not be saved.');
             }
             final owner = _currentVisualOwner();
-            await ref
-                .read(canvasRepositoryProvider)
-                .saveStudyContent(_noteId, owner, content);
-            if (mounted) {
+            try {
+              await ref.read(canvasRepositoryProvider).saveStudyContent(
+                _noteId, owner, content, expected: expected,
+              );
+            } on StudyContentConflict catch (conflict) {
+              if (mounted && _activeOwner() == openingOwner) {
+                setState(() => _studyContent = conflict.current);
+                ref.invalidate(savedNotesProvider);
+              }
+              rethrow;
+            }
+            if (mounted && _activeOwner() == openingOwner) {
               setState(() => _studyContent = content);
               ref.invalidate(savedNotesProvider);
             }

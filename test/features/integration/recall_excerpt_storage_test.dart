@@ -25,6 +25,7 @@ void main() {
         ],
         ['Physics'],
       ),
+      expected: const StudyContent.empty(),
     );
     await repo.recordCardReview(
       'cards',

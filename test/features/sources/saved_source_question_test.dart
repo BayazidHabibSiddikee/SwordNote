@@ -157,6 +157,63 @@ void main() {
     }
   });
 
+  test('stale typed editor cannot erase a newer saved PDF question', () async {
+    final repo = await openHost();
+    await repo.save(makeNote('note', 'Algebra', 'alice'));
+    await repo.appendStudySection(
+      'note',
+      'alice',
+      const StudySection(title: 'Keep', text: 'Old text'),
+    );
+    final opening = (await repo.getById(
+      'note',
+      ownerId: 'alice',
+    ))!.studyContent;
+    final source = await repo.addReadingSource(
+      'note',
+      'alice',
+      sampleSource().draft,
+    );
+    final excerpt = quote(source, 2);
+    final newer = await repo.appendSourceQuestion(
+      'note',
+      'alice',
+      source,
+      excerpt,
+      reviewed,
+    );
+    final stale = StudyContent.create([
+      const StudySection(title: 'Keep', text: 'My edit'),
+    ], opening.subjects);
+    await expectLater(
+      repo.saveStudyContent('note', 'alice', stale, expected: opening),
+      throwsA(isA<StudyContentConflict>()),
+    );
+    final after = (await repo.getById('note', ownerId: 'alice'))!.studyContent;
+    expect(after.encode(), newer.encode());
+    expect(after.sections.last.question!.quote, excerpt.quote);
+    final resolved = StudyContent.create([
+      stale.sections.first,
+      after.sections.last,
+    ], after.subjects);
+    await expectLater(
+      repo.saveStudyContent('note', 'bob', resolved, expected: after),
+      throwsStateError,
+    );
+    await repo.saveStudyContent('note', 'alice', resolved, expected: after);
+    await repo.saveStudyContent('note', 'alice', resolved, expected: after);
+    expect(
+      (await repo.getById('note', ownerId: 'alice'))!.studyContent.encode(),
+      resolved.encode(),
+    );
+    // A confirmed deletion using a current snapshot is allowed.
+    await repo.saveStudyContent('note', 'alice', stale, expected: resolved);
+    expect(
+      (await repo.getById('note', ownerId: 'alice'))!.studyContent.encode(),
+      stale.encode(),
+    );
+  });
+
   test('versioned record rejects edited citation and missing metadata; ordinary sections remain v1', () {
     final source = sampleSource();
     final question = SavedSourceQuestion.fromSource(
@@ -257,7 +314,7 @@ void main() {
             builder: (context) => StudyContentScreen(
               noteTitle: 'Algebra',
               initial: store,
-              onSave: (content) async {
+              onSave: (content, _) async {
                 editedNotebook = content;
               },
               onVisualize: (_) async {},

@@ -361,6 +361,7 @@ void main() {
         [const StudySection(title: 'Evidence', text: 'Keep this locally')],
         ['Physics'],
       ),
+      expected: const StudyContent.empty(),
     );
     final remote = FakeRemote()
       ..rows.addAll([

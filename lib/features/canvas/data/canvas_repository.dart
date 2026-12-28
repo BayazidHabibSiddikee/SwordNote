@@ -256,9 +256,11 @@ class CanvasRepository {
   Future<void> saveStudyContent(
     String noteId,
     String? ownerId,
-    StudyContent study,
-  ) async {
+    StudyContent study, {
+    required StudyContent expected,
+  }) async {
     final payload = study.encode();
+    final expectedPayload = expected.encode();
     if (StudyContent.decode(payload).unavailable)
       throw const FormatException('Invalid study content.');
     await (await database).transaction((tx) async {
@@ -271,11 +273,18 @@ class CanvasRepository {
         whereArgs: [noteId, scope],
         limit: 1,
       );
-      if (existing.isNotEmpty &&
-          StudyContent.decode(existing.single['payload']).unavailable) {
+      final current = StudyContent.decode(existing.firstOrNull?['payload']);
+      if (current.unavailable) {
         throw StateError(
           'Existing study data is unavailable; it has not been overwritten.',
         );
+      }
+      final currentPayload = current.encode();
+      // Compare within this owner-scoped transaction. An exact repeat of an
+      // already committed write is harmless, even if the response was lost.
+      if (currentPayload == payload) return;
+      if (currentPayload != expectedPayload) {
+        throw StudyContentConflict(current);
       }
       await tx.insert('note_study_content', {
         'note_id': noteId,

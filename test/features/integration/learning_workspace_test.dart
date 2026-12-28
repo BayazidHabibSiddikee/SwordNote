@@ -104,6 +104,7 @@ void main() {
           ],
           ['Physics', 'Math', 'Engineering'],
         ),
+        expected: const StudyContent.empty(),
       );
       final progress = await repo.recordCardReview(
         'physics',
@@ -239,6 +240,7 @@ void main() {
           [const StudySection(title: 'A', text: 'Guest text')],
           ['Physics'],
         ),
+        expected: const StudyContent.empty(),
       );
       await repo.recordCardReview(
         'guest',

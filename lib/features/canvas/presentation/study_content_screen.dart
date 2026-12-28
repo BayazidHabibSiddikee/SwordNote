@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:swordnote/features/canvas/models/study_content.dart';
 
 import '../../study/domain/recall_excerpt.dart';
@@ -20,7 +21,7 @@ class StudyContentScreen extends StatefulWidget {
 
   final String noteTitle;
   final StudyContent initial;
-  final Future<void> Function(StudyContent) onSave;
+  final Future<void> Function(StudyContent, StudyContent expected) onSave;
   final Future<void> Function(String) onVisualize;
   final Future<void> Function(StudyContent)? onExport;
   final Future<void> Function(String, RecallExcerpt)? onRecall;
@@ -29,6 +30,8 @@ class StudyContentScreen extends StatefulWidget {
   @override
   State<StudyContentScreen> createState() => _StudyContentScreenState();
 }
+
+enum _ConflictChoice { copyAndReload, discard }
 
 class _DraftSection {
   _DraftSection(StudySection section)
@@ -71,14 +74,18 @@ class _StudyContentScreenState extends State<StudyContentScreen>
       _leaving = false,
       _exporting = false,
       _recalling = false,
-      _openingQuestion = false;
+      _openingQuestion = false,
+      _reviewingConflict = false;
   String? _error, _tagError;
+  late StudyContent _baseline;
+  StudyContentConflict? _conflict;
   bool get _dirty => _savedRevision != _revision;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _baseline = widget.initial;
     _drafts = widget.initial.sections.map(_DraftSection.new).toList();
     _subjects = List.of(widget.initial.subjects);
   }
@@ -108,16 +115,18 @@ class _StudyContentScreenState extends State<StudyContentScreen>
     if (!mounted || widget.initial.unavailable) return;
     setState(() {
       _revision++;
-      _error = null;
+      if (_conflict == null) _error = null;
     });
     _idle?.cancel();
+    if (_conflict != null) return;
     _idle = Timer(const Duration(milliseconds: 1800), () {
       if (mounted && _dirty) unawaited(_save());
     });
   }
 
   Future<bool> _save() {
-    if (widget.initial.unavailable) return Future.value(false);
+    if (widget.initial.unavailable || _conflict != null)
+      return Future.value(false);
     if (_inFlight != null) return _inFlight!;
     if (!_dirty) return Future.value(true);
     _idle?.cancel();
@@ -139,13 +148,23 @@ class _StudyContentScreenState extends State<StudyContentScreen>
         final snapshot = StudyContent.create([
           for (final s in _drafts) s.snapshot(),
         ], _subjects);
-        await widget.onSave(snapshot);
+        await widget.onSave(snapshot, _baseline);
+        _baseline = snapshot;
         if (!mounted) return true;
         setState(() {
           _savedRevision = revision;
         });
       } while (_dirty);
       return true;
+    } on StudyContentConflict catch (conflict) {
+      _idle?.cancel();
+      if (mounted)
+        setState(() {
+          _conflict = conflict;
+          _error =
+              'Newer study text was saved elsewhere. Your draft is retained.';
+        });
+      return false;
     } on FormatException catch (e) {
       if (mounted) setState(() => _error = e.message);
       return false;
@@ -159,6 +178,135 @@ class _StudyContentScreenState extends State<StudyContentScreen>
     } finally {
       _inFlight = null;
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  String _draftText() => [
+    if (_subjects.isNotEmpty) 'Subjects: ${_subjects.join(', ')}',
+    for (final section in _drafts)
+      '${section.title.text}\n${section.text.text}',
+  ].join('\n\n');
+
+  Future<void> _reviewConflict() async {
+    final conflict = _conflict;
+    if (conflict == null || _saving || _reviewingConflict) return;
+    _reviewingConflict = true;
+    final draftRevision = _revision;
+    final draft = _draftText();
+    final saved = conflict.current;
+    try {
+      final choice = await showDialog<_ConflictChoice>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Review newer saved study text'),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Your draft remains in the editor until you choose to copy it and load the saved version. Nothing is merged automatically.',
+                ),
+                const SizedBox(height: 12),
+                const Text('Saved version at the time of conflict'),
+                SelectableText(
+                  [
+                    if (saved.subjects.isNotEmpty)
+                      'Subjects: ${saved.subjects.join(', ')}',
+                    saved.searchableText,
+                  ].join('\n\n'),
+                ),
+                const SizedBox(height: 12),
+                const Text('Your unsaved draft'),
+                SelectableText(draft),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Keep draft'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, _ConflictChoice.discard),
+              child: const Text('Discard draft…'),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.pop(context, _ConflictChoice.copyAndReload),
+              child: const Text('Copy draft and load saved version'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted ||
+          choice == null ||
+          _conflict != conflict ||
+          _revision != draftRevision)
+        return;
+      if (choice == _ConflictChoice.discard) {
+        final discard = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Discard your unsaved draft?'),
+            content: const Text(
+              'Only the saved version will remain. If you need your draft, keep it or copy it first.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Discard draft'),
+              ),
+            ],
+          ),
+        );
+        if (!mounted || discard != true) return;
+      } else {
+        try {
+          // Do not discard the draft if clipboard transfer fails.
+          await Clipboard.setData(ClipboardData(text: draft));
+        } catch (_) {
+          if (mounted)
+            setState(
+              () => _error = 'Could not copy your draft. It is still here; try reviewing again.',
+            );
+          return;
+        }
+      }
+      if (!mounted || _conflict != conflict) return;
+      if (_revision != draftRevision) {
+        setState(
+          () => _error = 'Your draft changed while copying. Review it again.',
+        );
+        return;
+      }
+      setState(() {
+        _deleted.addAll(_drafts);
+        _drafts
+          ..clear()
+          ..addAll(saved.sections.map(_DraftSection.new));
+        _subjects
+          ..clear()
+          ..addAll(saved.subjects);
+        _baseline = saved;
+        _savedRevision = ++_revision;
+        _conflict = null;
+        _error = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            choice == _ConflictChoice.copyAndReload
+                ? 'Draft copied. Saved version loaded; review and paste edits you want to keep.'
+                : 'Saved version loaded.',
+          ),
+        ),
+      );
+    } finally {
+      _reviewingConflict = false;
     }
   }
 
@@ -338,6 +486,8 @@ class _StudyContentScreenState extends State<StudyContentScreen>
             Text(
               _saving
                   ? 'Saving…'
+                  : _conflict != null
+                  ? 'Review conflict'
                   : _error != null
                   ? 'Save failed'
                   : _dirty
@@ -361,9 +511,21 @@ class _StudyContentScreenState extends State<StudyContentScreen>
               icon: const Icon(Icons.ios_share_outlined),
             ),
           IconButton(
-            tooltip: 'Save study content',
-            onPressed: _saving || !_dirty ? null : () => _save(),
-            icon: const Icon(Icons.save_outlined),
+            tooltip: _conflict == null
+                ? 'Save study content'
+                : 'Review save conflict',
+            onPressed: _saving
+                ? null
+                : _conflict != null
+                ? _reviewConflict
+                : !_dirty
+                ? null
+                : () => _save(),
+            icon: Icon(
+              _conflict == null
+                  ? Icons.save_outlined
+                  : Icons.warning_amber_rounded,
+            ),
           ),
         ],
       ),
@@ -397,8 +559,12 @@ class _StudyContentScreenState extends State<StudyContentScreen>
                       child: ListTile(
                         title: Text(_error!),
                         trailing: TextButton(
-                          onPressed: _saving ? null : () => _save(),
-                          child: const Text('Retry'),
+                          onPressed: _saving
+                              ? null
+                              : _conflict != null
+                              ? _reviewConflict
+                              : () => _save(),
+                          child: Text(_conflict != null ? 'Review' : 'Retry'),
                         ),
                       ),
                     ),

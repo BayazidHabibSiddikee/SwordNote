@@ -20,6 +20,7 @@ void main() {
       'report-note',
       'alice',
       StudyContent.create([oldSection], ['Physics']),
+      expected: const StudyContent.empty(),
     );
     final result = await repo.appendStudySection(
       'report-note',
@@ -57,6 +58,7 @@ void main() {
         'full',
         'alice',
         StudyContent.create(sections, ['Physics']),
+        expected: const StudyContent.empty(),
       );
       await expectLater(
         repo.appendStudySection(

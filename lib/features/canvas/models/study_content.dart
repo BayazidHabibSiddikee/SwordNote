@@ -13,6 +13,14 @@ class StudySection {
   final SavedSourceQuestion? question;
 }
 
+/// A whole-editor save was based on an older local notebook snapshot.
+/// The actual saved version remains intact and can be reviewed explicitly.
+class StudyContentConflict extends StateError {
+  StudyContentConflict(this.current)
+    : super('Study content changed in another editor.');
+  final StudyContent current;
+}
+
 class StudyContent {
   const StudyContent.empty()
     : sections = const [],

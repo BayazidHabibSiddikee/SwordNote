@@ -422,7 +422,7 @@ void main() {
       ],
       ['Physics', 'Math'],
     );
-    await repo.saveStudyContent('learning', 'alice', content);
+    await repo.saveStudyContent('learning', 'alice', content, expected: const StudyContent.empty());
     final export = NotebookTextExport.create(
       noteTitle: 'Study records',
       content: content,

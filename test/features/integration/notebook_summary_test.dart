@@ -73,6 +73,7 @@ void main() {
         [const StudySection(title: 'Lecture', text: 'F = mg')],
         ['Physics'],
       ),
+      expected: const StudyContent.empty(),
     );
     final summaries = await repo.listNotebookSummaries(ownerId: 'alice');
     expect(summaries.map((n) => n.id), ['guest', 'large', 'small']);

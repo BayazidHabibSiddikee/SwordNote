@@ -3134,8 +3134,13 @@ class _FakeCanvasRepository extends CanvasRepository {
     if(savedStudy.containsKey(note.id)) 'study_payload':savedStudy[note.id]!.encode(),
   });
   @override
-  Future<void> saveStudyContent(String noteId,String? ownerId,StudyContent study) async {
+  Future<void> saveStudyContent(String noteId,String? ownerId,StudyContent study, {
+    required StudyContent expected,
+  }) async {
     if(savedNote?.id!=noteId) throw StateError('Missing note');
+    final current = savedStudy[noteId] ?? const StudyContent.empty();
+    if (current.encode() == study.encode()) return;
+    if (current.encode() != expected.encode()) throw StudyContentConflict(current);
     savedStudy[noteId]=study;
   }
   int savedQuestionWrites = 0;
@@ -3152,7 +3157,7 @@ class _FakeCanvasRepository extends CanvasRepository {
     final current = savedStudy[noteId] ?? const StudyContent.empty();
     if (current.sections.any((s) => s.title == section.title && s.text == section.text)) return current;
     final updated = StudyContent.create([...current.sections, section], current.subjects);
-    await saveStudyContent(noteId, ownerId, updated);
+    savedStudy[noteId] = updated;
     return updated;
   }
   @override

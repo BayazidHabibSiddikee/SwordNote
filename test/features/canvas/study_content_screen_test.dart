@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swordnote/features/canvas/models/study_content.dart';
 import 'package:swordnote/features/canvas/presentation/study_content_screen.dart';
@@ -11,6 +12,7 @@ void main() {
     (tester) async {
       final first = Completer<void>();
       final writes = <StudyContent>[];
+      final expected = <StudyContent>[];
       await tester.pumpWidget(
         MaterialApp(
           home: Builder(
@@ -23,8 +25,9 @@ void main() {
                       initial: StudyContent.create([
                         const StudySection(title: 'A', text: 'before'),
                       ], []),
-                      onSave: (content) async {
+                      onSave: (content, baseline) async {
                         writes.add(content);
+                        expected.add(baseline);
                         if (writes.length == 1) await first.future;
                       },
                       onVisualize: (_) async {},
@@ -60,6 +63,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(writes, hasLength(2));
       expect(writes.last.sections.single.text, 'newer edit');
+      expect(expected.first.sections.single.text, 'before');
+      expect(expected.last.sections.single.text, 'first edit');
       expect(find.text('Open study'), findsOneWidget);
     },
   );
@@ -81,7 +86,7 @@ void main() {
             [const StudySection(title: 'Initial', text: 'Old explanation')],
             ['Chemistry'],
           ),
-          onSave: (content) async {
+          onSave: (content, _) async {
             attempts++;
             if (attempts == 1) throw StateError('disk failure');
             saved = content;
@@ -111,6 +116,187 @@ void main() {
   });
 
   testWidgets(
+    'conflict blocks stale retries, preserves draft, and reloads only after explicit copy',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final before = StudyContent.create([
+        const StudySection(title: 'A', text: 'Old'),
+      ], []);
+      final newer = StudyContent.create(
+        [
+          const StudySection(title: 'A', text: 'Old'),
+          const StudySection(title: 'New question', text: 'Newer saved text'),
+        ],
+        ['Physics'],
+      );
+      var current = newer;
+      var attempts = 0;
+      String? clipboard;
+      var failCopy = true;
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          if (failCopy) throw PlatformException(code: 'blocked');
+          clipboard = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StudyContentScreen(
+            noteTitle: 'Algebra',
+            initial: before,
+            onSave: (draft, expected) async {
+              attempts++;
+              if (current.encode() != expected.encode())
+                throw StudyContentConflict(current);
+              current = draft;
+            },
+            onVisualize: (_) async {},
+          ),
+        ),
+      );
+      final field = find.byKey(const ValueKey('study-section-text-0'));
+      await tester.scrollUntilVisible(
+        field,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.enterText(field, 'My unsaved edit');
+      await tester.pump();
+      await tester.tap(find.byTooltip('Save study content'));
+      await tester.pumpAndSettle();
+      expect(attempts, 1);
+      expect(find.text('Review conflict'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(field).controller!.text,
+        'My unsaved edit',
+      );
+      expect(current.encode(), newer.encode());
+      await tester.enterText(field, 'My newer unsaved edit');
+      await tester.pump(const Duration(seconds: 2));
+      expect(attempts, 1);
+      tester.testTextInput.hide();
+      await tester.pumpAndSettle();
+      final button = find.byTooltip('Review save conflict');
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Newer saved text'), findsWidgets);
+      expect(find.textContaining('My newer unsaved edit'), findsWidgets);
+      await tester.tap(find.text('Keep draft'));
+      await tester.pumpAndSettle();
+      expect(attempts, 1);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Copy draft and load saved version'));
+      await tester.pumpAndSettle();
+      final copyError = find.textContaining('Could not copy your draft');
+      await tester.scrollUntilVisible(
+        copyError,
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(copyError);
+      await tester.pumpAndSettle();
+      expect(copyError, findsOneWidget);
+      expect(clipboard, isNull);
+      expect(current.encode(), newer.encode());
+      failCopy = false;
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Copy draft and load saved version'));
+      await tester.pumpAndSettle();
+      expect(clipboard, contains('My newer unsaved edit'));
+      expect(current.encode(), newer.encode());
+      expect(find.text('Review conflict'), findsNothing);
+      await tester.scrollUntilVisible(
+        field,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.widget<TextField>(field).controller!.text, 'Old');
+      await tester.enterText(field, 'My manually restored edit');
+      await tester.pump();
+      await tester.tap(find.byTooltip('Save study content'));
+      await tester.pumpAndSettle();
+      expect(attempts, 2);
+      expect(current.sections.first.text, 'My manually restored edit');
+      expect(current.sections.last.text, 'Newer saved text');
+      expect(current.subjects, ['Physics']);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'discard requires a second confirmation and never writes over saved text',
+    (tester) async {
+      final opening = StudyContent.create([
+        const StudySection(title: 'A', text: 'Old'),
+      ], []);
+      final latest = StudyContent.create([
+        const StudySection(title: 'A', text: 'Newer'),
+      ], []);
+      var calls = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StudyContentScreen(
+            noteTitle: 'Lecture',
+            initial: opening,
+            onSave: (_, __) async {
+              calls++;
+              throw StudyContentConflict(latest);
+            },
+            onVisualize: (_) async {},
+          ),
+        ),
+      );
+      final field = find.byKey(const ValueKey('study-section-text-0'));
+      await tester.scrollUntilVisible(
+        field,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.enterText(field, 'My draft');
+      await tester.pump();
+      await tester.tap(find.byTooltip('Save study content'));
+      await tester.pumpAndSettle();
+      tester.testTextInput.hide();
+      await tester.pumpAndSettle();
+      final review = find.byTooltip('Review save conflict');
+      await tester.tap(review);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard draft…'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(field).controller!.text, 'My draft');
+      expect(calls, 1);
+      await tester.tap(review);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard draft…'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Discard draft'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Review save conflict'), findsNothing);
+      await tester.scrollUntilVisible(
+        field,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.widget<TextField>(field).controller!.text, 'Newer');
+      expect(calls, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'typed sections and subject labels edit independently on tablet',
     (tester) async {
       tester.view.physicalSize = const Size(1024, 800);
@@ -125,7 +311,7 @@ void main() {
             initial: StudyContent.create([
               const StudySection(title: 'A', text: 'F=mg'),
             ], []),
-            onSave: (value) async => saved = value,
+            onSave: (value, _) async => saved = value,
             onVisualize: (_) async {},
           ),
         ),
@@ -176,7 +362,7 @@ void main() {
           initial: StudyContent.create([
             const StudySection(title: 'A', text: 'before'),
           ], []),
-          onSave: (_) async {
+          onSave: (_, __) async {
             if (++writes == 1) throw StateError('disk full');
           },
           onVisualize: (_) async {},
