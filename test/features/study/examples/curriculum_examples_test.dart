@@ -15,7 +15,7 @@ import '../../science_lab/chemical_composition_screen_test.dart' show reveal;
 void main() {
   test('every school grade and college has original examples, stable IDs and honest model flags', () {
     final entries = CurriculumExamples.entries;
-    expect(entries.length, 358);
+    expect(entries.length, 362);
     expect(entries.map((e) => e.id).toSet().length, entries.length);
     expect(entries.map((e) => e.level).toSet(), ExampleLevel.values.toSet());
     expect(ExampleLevel.college.label, 'Undergraduate');
@@ -32,7 +32,7 @@ void main() {
     expect(entries.where((e) => e.hasModel).length, 271);
     expect(
       entries.where((e) => e.subject == ExampleSubject.chemistry),
-      hasLength(42),
+      hasLength(46),
     );
     expect(
       entries.where((e) => e.subject == ExampleSubject.biology),
@@ -203,6 +203,23 @@ void main() {
       );
     },
   );
+  test('school chemistry adds isotope, mole, gas-law and redox practice', () {
+    final workedById = {
+      'g9-chem-isotope-average': '10.25 u',
+      'g10-chem-moles-particles': '1.51 × 10²³ molecules',
+      'g11-chem-boyle-law': '1.00 L',
+      'g12-chem-redox-oxidation-number': 'reduced and gains 5 electrons',
+    };
+    for (final item in workedById.entries) {
+      final example = CurriculumExamples.entries.singleWhere(
+        (entry) => entry.id == item.key,
+      );
+      expect(example.subject, ExampleSubject.chemistry);
+      expect(example.level, isNot(ExampleLevel.college));
+      expect(example.worked, contains(item.value));
+      expect(example.hasModel, isFalse);
+    }
+  });
   test('college STEM examples have scoped worked results', () {
     final expected = {
       'college-collision-momentum': 'Momentum is conserved',
