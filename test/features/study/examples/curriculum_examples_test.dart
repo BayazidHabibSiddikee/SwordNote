@@ -6,6 +6,7 @@ import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
 import 'package:swordnote/features/science_lab/formula_visualization_screen.dart';
 import 'package:swordnote/features/science_lab/ph_study.dart';
 import 'package:swordnote/features/science_lab/rc_charge_study.dart';
+import 'package:swordnote/features/science_lab/spring_oscillator.dart';
 import 'package:swordnote/features/study/examples/curriculum_examples.dart';
 import 'package:swordnote/features/study/examples/curriculum_examples_screen.dart';
 
@@ -14,7 +15,7 @@ import '../../science_lab/chemical_composition_screen_test.dart' show reveal;
 void main() {
   test('every school grade and college has original examples, stable IDs and honest model flags', () {
     final entries = CurriculumExamples.entries;
-    expect(entries.length, 346);
+    expect(entries.length, 354);
     expect(entries.map((e) => e.id).toSet().length, entries.length);
     expect(entries.map((e) => e.level).toSet(), ExampleLevel.values.toSet());
     expect(
@@ -27,22 +28,26 @@ void main() {
         greaterThanOrEqualTo(10),
       );
     }
-    expect(entries.where((e) => e.hasModel).length, 269);
+    expect(entries.where((e) => e.hasModel).length, 270);
     expect(
       entries.where((e) => e.subject == ExampleSubject.chemistry),
       hasLength(38),
     );
     expect(
       entries.where((e) => e.subject == ExampleSubject.biology),
-      hasLength(14),
+      hasLength(16),
     );
     expect(
       entries.where((e) => e.subject == ExampleSubject.physics),
-      hasLength(23),
+      hasLength(25),
     );
     expect(
       entries.where((e) => e.subject == ExampleSubject.engineering),
-      hasLength(8),
+      hasLength(10),
+    );
+    expect(
+      entries.where((e) => e.subject == ExampleSubject.computing),
+      hasLength(12),
     );
     for (final e in entries) {
       expect(e.problem.trim(), isNotEmpty);
@@ -184,14 +189,22 @@ void main() {
       );
     },
   );
-  test('introductory college STEM additions have scoped worked results', () {
+  test('college STEM examples have scoped worked results', () {
     final expected = {
       'college-collision-momentum': 'Momentum is conserved',
       'college-coulomb-force': '1.35 N',
+      'college-phys-shm-period': '1.01 Hz',
+      'college-phys-double-slit': '4.0 mm',
       'college-biology-hardy-weinberg': '0.42',
       'college-biology-logistic-growth': '16 organisms per year',
+      'college-biology-chi-square': '0.18',
+      'college-biology-competitive-inhibition': '6.0 μmol/min',
       'college-engineering-factor-safety': '4.0',
       'college-engineering-rc-time': '0.47 s',
+      'college-engineering-axial-strain': '0.20 mm',
+      'college-engineering-beam-moment': '1.2 kN·m',
+      'college-computing-search-cost': '20 comparisons',
+      'college-computing-cache-latency': '8.0 ns',
     };
     for (final item in expected.entries) {
       final example = CurriculumExamples.entries.singleWhere(
@@ -209,6 +222,18 @@ void main() {
     expect(
       CurriculumExamples.find(rc.problem).map((e) => e.id),
       contains(rc.id),
+    );
+    final spring = CurriculumExamples.entries.singleWhere(
+      (item) => item.id == 'college-phys-shm-period',
+    );
+    expect(spring.subject, ExampleSubject.physics);
+    expect(spring.hasModel, isTrue);
+    final oscillator = SpringOscillator.parse(spring.modelInput!);
+    expect(oscillator.period, closeTo(0.993, 0.001));
+    expect(oscillator.totalEnergy, closeTo(0.1, 1e-12));
+    expect(
+      CurriculumExamples.find(spring.problem).map((e) => e.id),
+      contains(spring.id),
     );
   });
   test('related example retrieval handles exact equation and known arithmetic, topic words, level/subject, unmatched text', () {
@@ -602,7 +627,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('346 examples · 269 with model links'), findsOneWidget);
+      expect(find.text('354 examples · 270 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
