@@ -513,6 +513,15 @@ void main() {
         t.widget<TextField>(key('practice-attempt')).controller!.text,
         'My steps and answer',
       );
+      await t.enterText(key('practice-attempt'), 'Revised answer');
+      await tap(key('reveal-practice-solution'));
+      await tap(key('rate-practice-again'));
+      expect(find.text('Practice complete'), findsOneWidget);
+      await tap(key('retry-marked-practice'));
+      expect(
+        t.widget<TextField>(key('practice-attempt')).controller!.text,
+        'Revised answer',
+      );
       await tap(key('reveal-practice-solution'));
       await tap(key('rate-practice-recalled'));
       expect(find.text('Recalled: 1'), findsOneWidget);
