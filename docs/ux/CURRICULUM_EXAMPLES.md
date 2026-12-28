@@ -41,7 +41,7 @@ is the initial international topic bank rather than exhaustive coverage.
 
 ## Student workflow
 
-From Text to visualize choose **Find textbook-style examples**. Current
+At the top of Text to visualize choose **Find worked examples & practice**. Current
 written input is used as a search query, with no changes to original notebook
 ink or source. Filter by approximate learning level, subject or model link.
 Deterministic English keywords and exact known formula/arithmetic strings

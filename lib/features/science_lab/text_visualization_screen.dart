@@ -1426,6 +1426,13 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                     ? 'Check the text against your ink before visualizing.'
                     : 'Use normal maths notation, such as F=mg or y=sin(xy).',
                   style: const TextStyle(color: AppTheme.muted)),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  key: const ValueKey('open-curriculum-examples'),
+                  onPressed: _browseExamples,
+                  icon: const Icon(Icons.menu_book_outlined),
+                  label: const Text('Find worked examples & practice'),
+                ),
                 if (!_compactInkReview && widget.recognitionAlternatives.isNotEmpty)
                   ExpansionTile(
                     key: const ValueKey('recognition-alternatives'),
@@ -2130,12 +2137,6 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                           label: const Text(
                             'Browse physics practice questions',
                           ),
-                        ),
-                        TextButton.icon(
-                          key: const ValueKey('open-curriculum-examples'),
-                          onPressed: _browseExamples,
-                          icon: const Icon(Icons.menu_book_outlined),
-                          label: const Text('Find textbook-style examples'),
                         ),
                         if (_request == null &&
                             _formula == null && _implicit == null &&
