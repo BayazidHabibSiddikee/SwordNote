@@ -12,7 +12,7 @@ import '../../science_lab/chemical_composition_screen_test.dart' show reveal;
 void main() {
   test('every school grade and college has original examples, stable IDs and honest model flags', () {
     final entries = CurriculumExamples.entries;
-    expect(entries.length, 323);
+    expect(entries.length, 331);
     expect(entries.map((e) => e.id).toSet().length, entries.length);
     expect(entries.map((e) => e.level).toSet(), ExampleLevel.values.toSet());
     expect(
@@ -26,6 +26,10 @@ void main() {
       );
     }
     expect(entries.where((e) => e.hasModel).length, 267);
+    expect(
+      entries.where((e) => e.subject == ExampleSubject.chemistry),
+      hasLength(29),
+    );
     for (final e in entries) {
       expect(e.problem.trim(), isNotEmpty);
       expect(e.worked.trim(), isNotEmpty);
@@ -97,6 +101,41 @@ void main() {
       expect(college.map((e) => e.worked).join('\n'), contains('0.0667 mol/L'));
       expect(college.map((e) => e.worked).join('\n'), contains('+1.10 V'));
       expect(college.map((e) => e.worked).join('\n'), contains('−33.0 kJ/mol'));
+    },
+  );
+  test(
+    'new chemistry examples span school and introductory college topics',
+    () {
+      final additions = {
+        'g8-ionic-formula': 'Al₂O₃',
+        'g10-balance-propane': '3CO₂ + 4H₂O',
+        'g11-calorimetry-water': '5.02 kJ',
+        'g11-percent-yield': '84%',
+        'g12-weak-acid-ka': '2.87',
+        'college-beer-lambert': '0.0050 mol/L',
+        'college-hess-law': '−890.3 kJ/mol',
+        'college-ir-functional-groups': 'carbonyl C=O',
+      };
+      for (final entry in additions.entries) {
+        final example = CurriculumExamples.entries.singleWhere(
+          (item) => item.id == entry.key,
+        );
+        expect(example.subject, ExampleSubject.chemistry);
+        expect(example.hasModel, isFalse);
+        expect(example.worked, contains(entry.value));
+      }
+      expect(
+        CurriculumExamples.find('Beer Lambert concentration').first.id,
+        'college-beer-lambert',
+      );
+      expect(
+        CurriculumExamples.find(
+          'calorimetry water heat',
+          level: ExampleLevel.grade11,
+          subject: ExampleSubject.chemistry,
+        ).map((e) => e.id),
+        contains('g11-calorimetry-water'),
+      );
     },
   );
   test('related example retrieval handles exact equation and known arithmetic, topic words, level/subject, unmatched text', () {
