@@ -1,6 +1,22 @@
 # These rules apply to all analysis of this project.
 include: package:flutter_lints/flutter.yaml
 
+# Promote correctness/lifecycle and dependency hygiene diagnostics to warnings
+# caught by the warning-fatal source gate. Style/deprecation debt stays visible.
+analyzer:
+  errors:
+    use_build_context_synchronously: warning
+    depend_on_referenced_packages: warning
+    unnecessary_import: warning
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
+
 linter:
   rules:
     prefer_const_constructors: true

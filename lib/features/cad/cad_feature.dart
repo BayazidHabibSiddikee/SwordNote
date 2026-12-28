@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
 import '../../features/auth/providers/auth_providers.dart';
 
 import '../../services/api/cad_api_client.dart';
@@ -9,6 +11,7 @@ import '../../services/api/cad_api_client.dart';
 final cadApiClientProvider = Provider<CadApiClient>((ref) {
   final client = ref.watch(supabaseClientProvider);
   return CadApiClient(
+    baseUrl: dotenv.isInitialized ? dotenv.env['SWORDNOTE_CAD_BASE_URL'] : null,
     accessToken: () => client?.auth.currentSession?.accessToken,
   );
 });

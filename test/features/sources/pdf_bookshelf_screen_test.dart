@@ -1,0 +1,89 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:swordnote/features/sources/domain/saved_pdf.dart';
+import 'package:swordnote/features/sources/presentation/pdf_bookshelf_screen.dart';
+
+import 'pdf_reader_screen_test.dart' show FakePdfSession;
+
+void main() {
+  testWidgets('explicit keep, reading position and resume without picker', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(360, 760);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    StoredPdf? stored;
+    var picks = 0, opens = 0;
+    final actions = PdfBookshelfActions(
+      load: () async => [if (stored != null) stored!.metadata],
+      save: (input) async {
+        final metadata = SavedPdf(
+          id: 'pdf',
+          filename: input.filename,
+          digest: input.digest,
+          byteLength: input.bytes.length,
+          pageCount: input.pageCount,
+          lastPage: 1,
+        );
+        stored = StoredPdf(metadata, input.bytes);
+        return metadata;
+      },
+      read: (_) async => stored!,
+      position: (_, page) async {
+        final old = stored!;
+        stored = StoredPdf(
+          SavedPdf(
+            id: old.metadata.id,
+            filename: old.metadata.filename,
+            digest: old.metadata.digest,
+            byteLength: old.metadata.byteLength,
+            pageCount: old.metadata.pageCount,
+            lastPage: page,
+          ),
+          old.bytes,
+        );
+      },
+      remove: (_) async {
+        stored = null;
+      },
+    );
+    await t.pumpWidget(
+      MaterialApp(
+        home: PdfBookshelfScreen(
+          actions: actions,
+          pick: () async {
+            picks++;
+            return FakePdfSession();
+          },
+          openStored: (_) async {
+            opens++;
+            return FakePdfSession();
+          },
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('bookshelf-add')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(stored, isNull);
+    await t.tap(find.text('Save local copy'));
+    await t.pumpAndSettle();
+    expect(find.text('Physical page 1 of 3'), findsOneWidget);
+    await t.tap(find.text('Next'));
+    await t.pumpAndSettle();
+    expect(stored!.metadata.lastPage, 2);
+    await t.pageBack();
+    await t.pumpAndSettle();
+    expect(find.text('lecture.pdf'), findsOneWidget);
+    await t.tap(find.text('lecture.pdf'));
+    await t.pumpAndSettle();
+    expect(find.text('Physical page 2 of 3'), findsOneWidget);
+    expect(picks, 1);
+    expect(opens, 1);
+    await t.pageBack();
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+  });
+}

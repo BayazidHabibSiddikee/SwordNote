@@ -1,0 +1,74 @@
+{
+  "validation_baseline": {
+    "femnist": {
+      "accuracy": 0.7018374615509146,
+      "coverage": 0.45305164319248825,
+      "accepted_exact": 0.9071824191531177,
+      "accepted": 11194,
+      "wrong_accepted": 1039
+    },
+    "bhmsds": {
+      "accuracy": 0.83,
+      "coverage": 0.6381481481481481,
+      "accepted_exact": 0.9640162507254788,
+      "accepted": 1723,
+      "wrong_accepted": 62
+    }
+  },
+  "viable_validation_gates": 3,
+  "selection_rule": "require both validation sets to match baseline accepted precision and coverage, maximize summed coverage; fixed grid",
+  "selected_gate": {
+    "probability": 0.75,
+    "margin": 1.25,
+    "validation": {
+      "femnist": {
+        "accuracy": 0.7186336409260159,
+        "coverage": 0.462360369111219,
+        "accepted_exact": 0.9188550420168067,
+        "accepted": 11424,
+        "wrong_accepted": 927
+      },
+      "bhmsds": {
+        "accuracy": 0.8533333333333334,
+        "coverage": 0.6925925925925925,
+        "accepted_exact": 0.9641711229946524,
+        "accepted": 1870,
+        "wrong_accepted": 67
+      }
+    }
+  },
+  "heldout_test": {
+    "femnist": {
+      "baseline": {
+        "accuracy": 0.7005877303044311,
+        "coverage": 0.45641550551409893,
+        "accepted_exact": 0.9039282355494466,
+        "accepted": 13823,
+        "wrong_accepted": 1328
+      },
+      "candidate": {
+        "accuracy": 0.7189790662352242,
+        "coverage": 0.4693587796341544,
+        "accepted_exact": 0.9178332747098136,
+        "accepted": 14215,
+        "wrong_accepted": 1168
+      }
+    },
+    "bhmsds": {
+      "baseline": {
+        "accuracy": 0.8631481481481481,
+        "coverage": 0.7118518518518518,
+        "accepted_exact": 0.9695629552549427,
+        "accepted": 3844,
+        "wrong_accepted": 117
+      },
+      "candidate": {
+        "accuracy": 0.8746296296296296,
+        "coverage": 0.7553703703703704,
+        "accepted_exact": 0.9617553321892621,
+        "accepted": 4079,
+        "wrong_accepted": 156
+      }
+    }
+  }
+}

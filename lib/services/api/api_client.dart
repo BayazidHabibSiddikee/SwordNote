@@ -1,5 +1,4 @@
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
 
 /// Simple API client for backend services (Future Phase 2).
 /// Currently a placeholder — no network calls are made in the initial build.

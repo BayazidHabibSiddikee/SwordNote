@@ -1,0 +1,4 @@
+# Binomial probability worksheet (stage 41)
+Open a notebook's visual study library and type `Binomial: n=10, p=0.5`, or select the Mathematics catalog example.
+The worksheet computes the theoretical mass function by repeated Bernoulli convolution, including p=0 and p=1. Trials 1–100, probability 0–1; controls select an inclusive interval of possible success counts. The chart rescales to its peak and has a numerical table for each possible count. Expected value, variance and interval probability are computed, not simulated or measured. Values near zero may be displayed in scientific notation; all arithmetic uses floating point. The probability slider changes values in increments of .01; the typed initial probability may be more precise.
+Saved studies preserve original request, adjusted n/p and selected bounds. Reopen, search, backup and report use the validated snapshot. No network, dependency, new database schema, APK or release.

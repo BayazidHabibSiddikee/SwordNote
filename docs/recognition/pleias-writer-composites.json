@@ -1,0 +1,39 @@
+{
+  "unique_heldout_writers": 72,
+  "cases": 72,
+  "auto_exact": 20,
+  "forced_handwriting_exact": 30,
+  "auto_median_ms": 128.0,
+  "by_expression": {
+    "F=mg": {
+      "cases": 12,
+      "auto_exact": 0,
+      "forced_handwriting_exact": 0
+    },
+    "V=IR": {
+      "cases": 12,
+      "auto_exact": 6,
+      "forced_handwriting_exact": 8
+    },
+    "p=mv": {
+      "cases": 12,
+      "auto_exact": 1,
+      "forced_handwriting_exact": 0
+    },
+    "x=2+3": {
+      "cases": 12,
+      "auto_exact": 5,
+      "forced_handwriting_exact": 12
+    },
+    "y=3x+2": {
+      "cases": 12,
+      "auto_exact": 5,
+      "forced_handwriting_exact": 7
+    },
+    "a=F/m": {
+      "cases": 12,
+      "auto_exact": 3,
+      "forced_handwriting_exact": 3
+    }
+  }
+}

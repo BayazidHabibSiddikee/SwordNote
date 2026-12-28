@@ -1,0 +1,342 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:swordnote/features/science_lab/dc_circuit_study.dart';
+import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
+import 'package:swordnote/features/science_lab/formula_visualization_screen.dart';
+import 'package:swordnote/features/study/examples/curriculum_examples.dart';
+import 'package:swordnote/features/study/examples/curriculum_examples_screen.dart';
+
+import '../../science_lab/chemical_composition_screen_test.dart' show reveal;
+
+void main() {
+  test('every school grade and college has original examples, stable IDs and honest model flags', () {
+    final entries = CurriculumExamples.entries;
+    expect(entries.length, 311);
+    expect(entries.map((e) => e.id).toSet().length, entries.length);
+    expect(entries.map((e) => e.level).toSet(), ExampleLevel.values.toSet());
+    expect(
+      entries.map((e) => e.subject).toSet(),
+      ExampleSubject.values.toSet(),
+    );
+    for (final level in ExampleLevel.values) {
+      expect(
+        CurriculumExamples.find('', level: level).length,
+        greaterThanOrEqualTo(10),
+      );
+    }
+    expect(entries.where((e) => e.hasModel).length, 264);
+    for (final e in entries) {
+      expect(e.problem.trim(), isNotEmpty);
+      expect(e.worked.trim(), isNotEmpty);
+      expect(e.title.trim(), isNotEmpty);
+      expect(e.keywords.trim(), isNotEmpty);
+      expect(e.hasModel, e.modelInstruction != null);
+      if (e.hasModel) {
+        expect(e.modelInput!.length, lessThanOrEqualTo(512));
+        expect(e.modelInstruction!.trim(), isNotEmpty);
+      }
+    }
+  });
+  test('electrical study questions open the exact stated circuit values', () {
+    final cases = {
+      'g12-circuits': (8.0, 3.0, 5.0, DcTopology.series),
+      'g12-series-divider': (9.0, 2.0, 4.0, DcTopology.series),
+      'g12-parallel-branches': (12.0, 4.0, 6.0, DcTopology.parallel),
+      'college-circuit-power-balance': (6.0, 3.0, 6.0, DcTopology.parallel),
+    };
+    for (final entry in cases.entries) {
+      final question = CurriculumExamples.entries.singleWhere((e) => e.id == entry.key);
+      final circuit = DcCircuitStudy.parse(question.modelInput!);
+      expect((circuit.voltage, circuit.r1, circuit.r2, circuit.topology), entry.value);
+      expect(CurriculumExamples.find(question.problem).first.id, entry.key);
+    }
+  });
+  test('related example retrieval handles exact equation and known arithmetic, topic words, level/subject, unmatched text', () {
+    expect(CurriculumExamples.find('F = mg').first.id, 'g9-weight');
+    expect(CurriculumExamples.find('8+4').first.id, 'g1-add');
+    expect(
+      CurriculumExamples.find(
+        'A certain mass weighs what under gravity?',
+        level: ExampleLevel.grade9,
+      ).map((e) => e.id),
+      contains('g9-weight'),
+    );
+    expect(
+      CurriculumExamples.find(
+        'temperature difference',
+        subject: ExampleSubject.mathematics,
+      ).map((e) => e.id),
+      contains('g6-integers'),
+    );
+    expect(
+      CurriculumExamples.find(
+        'reactant concentration half life',
+        level: ExampleLevel.college,
+      ).map((e) => e.id),
+      contains('college-kinetics'),
+    );
+    expect(
+      CurriculumExamples.find(
+        'enzyme saturation',
+        modelOnly: true,
+      ).every((e) => e.hasModel),
+      true,
+    );
+    expect(
+      CurriculumExamples.find('alien quantum teleportation xyzzy'),
+      isEmpty,
+    );
+    expect(CurriculumExamples.find('what is the answer'), isEmpty);
+    expect(CurriculumExamples.find('x' * 513), isEmpty);
+    expect(
+      CurriculumExamples.find(' ', level: ExampleLevel.grade1, modelOnly: true),
+      hasLength(5),
+    );
+  });
+  test('exact written prompts and validated fractions do not need a worksheet prefix', () {
+    for (final query in [
+      '1/3 + 1/4',
+      'Fraction: 1/3 + 1/4',
+      'Find 1/3 + 1/4.',
+    ]) {
+      expect(CurriculumExamples.find(query).first.id, 'g5-fractions');
+    }
+    expect(CurriculumExamples.find('3/8 + 2/8').first.id, 'g4-fraction');
+    expect(CurriculumExamples.find('Find 15% of 80.').first.id, 'g5-percent');
+    expect(
+      CurriculumExamples.find('1/3 - 1/4').map((e) => e.id),
+      isNot(contains('g5-fractions')),
+    );
+    expect(CurriculumExamples.find('3 8'), isEmpty);
+    expect(
+      CurriculumExamples.find('1/3 + 1/4', level: ExampleLevel.grade4),
+      isEmpty,
+    );
+    expect(
+      CurriculumExamples.find('1/3 + 1/4', subject: ExampleSubject.physics),
+      isEmpty,
+    );
+    expect(
+      CurriculumExamples.find('1/3 + 1/4', modelOnly: true).first.id,
+      'g5-fractions',
+    );
+    expect(CurriculumExamples.find('15% of 80').first.id, 'g5-percent');
+    expect(CurriculumExamples.find('2.5 × 3.2').first.id, 'g5-decimal');
+    final percent = CurriculumExamples.entries.singleWhere(
+      (e) => e.id == 'g5-percent',
+    );
+    expect(
+      CurriculumExamples.find(
+        'Find 15% of 80.',
+        modelOnly: true,
+      ).map((e) => e.id).contains('g5-percent'),
+      percent.hasModel,
+    );
+  });
+
+  test(
+    'all bank prompts retrieve their exact exercise and respect model filter',
+    () {
+      for (final e in CurriculumExamples.entries) {
+        final matches = CurriculumExamples.find(
+          e.problem,
+          level: e.level,
+          subject: e.subject,
+        );
+        expect(matches.first.id, e.id, reason: e.id);
+        final modelMatches = CurriculumExamples.find(
+          e.problem,
+          level: e.level,
+          subject: e.subject,
+          modelOnly: true,
+        );
+        expect(
+          modelMatches.any((item) => item.id == e.id),
+          e.hasModel,
+          reason: e.id,
+        );
+      }
+    },
+  );
+
+  testWidgets(
+    'actual composer opens matching fraction example and preserves draft on Back',
+    (t) async {
+      const draft = '1/3 + 1/4';
+      t.view.physicalSize = const Size(360, 760);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      await t.pumpWidget(
+        const MaterialApp(home: TextVisualizationScreen(initialText: draft)),
+      );
+      await t.pumpAndSettle();
+      Finder key(String name) => find.byKey(ValueKey(name));
+      Future<void> tap(Finder finder) async {
+        await reveal(t, finder);
+        await t.tap(finder);
+        await t.pumpAndSettle();
+      }
+
+      await tap(key('visualize-submit'));
+      expect(find.text('1/3 + 1/4 = 7/12'), findsOneWidget);
+      await t.pageBack();
+      await t.pumpAndSettle();
+      await tap(key('open-curriculum-examples'));
+      expect(
+        t.widget<TextField>(key('example-search')).controller!.text,
+        draft,
+      );
+      await reveal(t, key('example-count'));
+      expect(find.text('1 examples · 1 with model links'), findsOneWidget);
+      await reveal(t, key('example-g5-fractions'));
+      expect(find.text('Add unlike fractions'), findsOneWidget);
+      await t.pageBack();
+      await t.pumpAndSettle();
+      expect(
+        t.widget<TextField>(key('visualization-input')).controller!.text,
+        draft,
+      );
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets('every model link is accepted by the actual composer', (t) async {
+    for (final e in CurriculumExamples.entries.where((e) => e.hasModel)) {
+      await t.pumpWidget(
+        MaterialApp(
+          home: TextVisualizationScreen(
+            key: ValueKey(e.id),
+            initialText: e.modelInput!,
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      final submit = find.byKey(const ValueKey('visualize-submit'));
+      await reveal(t, submit);
+      expect(
+        t.widget<FilledButton>(submit).onPressed,
+        isNotNull,
+        reason: '${e.id}: ${e.modelInput}',
+      );
+      expect(find.text('Validated input'), findsOneWidget, reason: e.id);
+      expect(t.takeException(), isNull, reason: e.id);
+    }
+  });
+  testWidgets(
+    'compact Grade 1 filter shows worked-only example and hides the answer until requested',
+    (t) async {
+      t.view.physicalSize = const Size(360, 760);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      await t.pumpWidget(const MaterialApp(home: CurriculumExamplesScreen()));
+      await t.pumpAndSettle();
+      Finder key(String s) => find.byKey(ValueKey(s));
+      Future<void> tap(Finder f) async {
+        await reveal(t, f);
+        await t.tap(f);
+        await t.pumpAndSettle();
+      }
+
+      await tap(key('example-level'));
+      await t.tap(find.text('Grade 1').last);
+      await t.pumpAndSettle();
+      expect(find.text('10 examples · 5 with model links'), findsOneWidget);
+      await tap(key('examples-model-only'));
+      expect(find.text('5 examples · 5 with model links'), findsOneWidget);
+      await tap(key('examples-model-only'));
+      await tap(key('example-g1-shapes'));
+      expect(key('example-no-model'), findsOneWidget);
+      expect(key('example-solution'), findsNothing);
+      expect(key('load-example-model'), findsNothing);
+      await tap(key('reveal-example-solution'));
+      expect(find.textContaining('triangle'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'unfamiliar written question suggests related example, explicit draft replacement then opens real model',
+    (t) async {
+      t.view.physicalSize = const Size(360, 760);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      const original = 'What is the weight of a mass under gravity?';
+      await t.pumpWidget(
+        const MaterialApp(home: TextVisualizationScreen(initialText: original)),
+      );
+      await t.pumpAndSettle();
+      Finder key(String k) => find.byKey(ValueKey(k));
+      Future<void> tap(Finder f) async {
+        await reveal(t, f);
+        await t.tap(f);
+        await t.pumpAndSettle();
+      }
+
+      expect(t.widget<FilledButton>(key('visualize-submit')).onPressed, isNull);
+      Future<void> choose() async {
+        await tap(key('open-curriculum-examples'));
+        expect(
+          t.widget<TextField>(key('example-search')).controller!.text,
+          original,
+        );
+        await tap(key('example-g9-weight'));
+        expect(key('example-solution'), findsNothing);
+        await tap(key('reveal-example-solution'));
+        expect(find.textContaining('49 N'), findsOneWidget);
+        await tap(key('load-example-model'));
+        expect(
+          find.text('Replace current visualization input?'),
+          findsOneWidget,
+        );
+      }
+
+      await choose();
+      await t.tap(find.text('Keep input'));
+      await t.pumpAndSettle();
+      expect(
+        t.widget<TextField>(key('visualization-input')).controller!.text,
+        original,
+      );
+      await choose();
+      await t.tap(find.text('Use example'));
+      await t.pumpAndSettle();
+      expect(
+        t.widget<TextField>(key('visualization-input')).controller!.text,
+        'F=mg',
+      );
+      await tap(key('visualize-submit'));
+      expect(find.byType(FormulaVisualizationScreen), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'empty and filters remain accessible at larger text on narrow screen',
+    (t) async {
+      t.view.physicalSize = const Size(360, 760);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      await t.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(1.3)),
+            child: child!,
+          ),
+          home: const CurriculumExamplesScreen(
+            initialQuery: 'xyzzy teleportation',
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      final clear = find.text('Clear filters');
+      await reveal(t, clear);
+      await t.tap(clear);
+      await t.pumpAndSettle();
+      expect(find.text('311 examples · 264 with model links'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    },
+  );
+}

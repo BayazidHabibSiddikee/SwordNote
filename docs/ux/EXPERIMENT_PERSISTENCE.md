@@ -1,0 +1,7 @@
+# Stage 30 — save biology and data experiments
+
+From any notebook open Text to visualize (recognized ink or typed sections), or use the notebook's saved visualization library. Diffusion and paired-data studies can now save an immutable new experiment. Diffusion reopens paused at the exact iteration, concentration inputs and exchange fraction; paired data reopens exact edited input, axis labels and fit preference. Original source text is retained separately from edited values and is not overwritten. The top-level visualization composer remains transient.
+
+Version 1 experiment records use the existing owner-scoped visualization table and 100-item cap; no database migration or sync change. Strict discriminator, key set, source grammar, bounds, canonical diffusion numeric strings and step; data preserves entered text and labels, validates both original and edited pairs, no computed results or code. Larger data records (up to 12,000 encoded characters) are accepted only for the new validated kind in portable archives; previous kinds retain original limits. Old app versions reject unknown records rather than silently dropping them during restore. Current search includes saved experiment sources and edited data labels/pairs. Saved copies are independent and removal does not erase ink.
+
+Local save retry, duplicate in-flight suppression and owner change checks follow existing study flow. No automatic saving, paid API, device claim, APK or release.

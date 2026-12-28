@@ -1,6 +1,9 @@
 import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+
+import '../../core/config/public_service_config.dart';
 
 /// Result of a multi-view -> CadQuery generation call.
 class CadResult {
@@ -52,40 +55,55 @@ class BackendHealth {
 class CadApiClient {
   final Dio _dio;
   final String? Function()? _accessToken;
+  final String? _baseUrl;
 
-  CadApiClient({
-    String baseUrl = 'http://10.0.2.2:18765',
-    Dio? dio,
-    String? Function()? accessToken,
-  }) : _accessToken = accessToken,
-       _dio =
-           dio ??
-           Dio(
-             BaseOptions(
-               baseUrl: baseUrl,
-               connectTimeout: const Duration(seconds: 10),
-               receiveTimeout: const Duration(minutes: 6),
-               sendTimeout: const Duration(minutes: 2),
-             ),
-           );
+  CadApiClient({String? baseUrl, Dio? dio, String? Function()? accessToken})
+    : _accessToken = accessToken,
+      _baseUrl = secureServiceBaseUrl(baseUrl ?? dio?.options.baseUrl),
+      _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 10),
+              receiveTimeout: const Duration(minutes: 6),
+              sendTimeout: const Duration(minutes: 2),
+            ),
+          ) {
+    _dio.options.baseUrl = _baseUrl ?? '';
+  }
 
-  Options _authOptions({ResponseType? responseType}) => Options(
-    responseType: responseType,
-    headers: {
-      if (_accessToken?.call() case final String token when token.isNotEmpty)
-        'Authorization': 'Bearer $token',
-    },
-  );
+  bool get isConfigured => _baseUrl != null;
+  Dio get _configuredDio {
+    if (!isConfigured)
+      throw StateError('CAD service is not configured with an HTTPS endpoint.');
+    return _dio;
+  }
+
+  Options _authOptions({ResponseType? responseType}) {
+    if (!isConfigured)
+      throw StateError('CAD service is not configured with an HTTPS endpoint.');
+    final token = _accessToken?.call();
+    if (token == null || token.isEmpty)
+      throw StateError('Sign in before using cloud CAD.');
+    return Options(
+      followRedirects: false,
+      responseType: responseType,
+      headers: {'Authorization': 'Bearer $token'},
+    );
+  }
 
   /// GET /health — liveness + model status.
   Future<BackendHealth> health() async {
-    final res = await _dio.get('/health');
+    final res = await _configuredDio.get(
+      '/health',
+      options: Options(followRedirects: false),
+    );
     return BackendHealth.fromJson(res.data as Map<String, dynamic>);
   }
 
   /// POST /load — warm the model (idempotent).
   Future<bool> load() async {
-    final res = await _dio.post('/load', options: _authOptions());
+    final res = await _configuredDio.post('/load', options: _authOptions());
     return (res.data['ok'] ?? false) as bool;
   }
 
@@ -101,7 +119,7 @@ class CadApiClient {
     int maxNewTokens = 1024,
     double temperature = 0.2,
   }) async {
-    final res = await _dio.post(
+    final res = await _configuredDio.post(
       '/generate-b64',
       data: {
         'images': images.map(base64Encode).toList(),
@@ -117,7 +135,7 @@ class CadApiClient {
 
   /// POST /execute — restricted CadQuery expression validation.
   Future<bool> execute(String code) async {
-    final res = await _dio.post(
+    final res = await _configuredDio.post(
       '/execute',
       data: {'code': code},
       options: _authOptions(),
@@ -127,7 +145,7 @@ class CadApiClient {
 
   /// POST /export-step — execute generated CadQuery and return STEP bytes.
   Future<Uint8List> exportStep(String code) async {
-    final response = await _dio.post<List<int>>(
+    final response = await _configuredDio.post<List<int>>(
       '/export-step',
       data: {'code': code},
       options: _authOptions(responseType: ResponseType.bytes),

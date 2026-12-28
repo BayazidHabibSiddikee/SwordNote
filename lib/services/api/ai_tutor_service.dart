@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
 
+import '../../core/config/public_service_config.dart';
+
 class AiTutorAnswer {
   const AiTutorAnswer({
     this.text,
@@ -24,7 +26,7 @@ class AiTutorService {
     required String? baseUrl,
     required String? Function() accessToken,
     Dio? dio,
-  }) : _baseUrl = baseUrl?.trim(),
+  }) : _baseUrl = secureServiceBaseUrl(baseUrl),
        _accessToken = accessToken,
        _dio = dio ?? Dio();
 
@@ -49,6 +51,7 @@ class AiTutorService {
         '${baseUrl.replaceFirst(RegExp(r'/+$'), '')}/ai/ask',
         data: {'question': question, 'context': context, 'note_title': title},
         options: Options(
+          followRedirects: false,
           headers: {'Authorization': 'Bearer $token'},
           contentType: Headers.jsonContentType,
           receiveTimeout: const Duration(seconds: 60),
@@ -93,6 +96,7 @@ class AiTutorService {
           'mode': 'flashcards',
         },
         options: Options(
+          followRedirects: false,
           headers: {'Authorization': 'Bearer $token'},
           contentType: Headers.jsonContentType,
           receiveTimeout: const Duration(seconds: 60),

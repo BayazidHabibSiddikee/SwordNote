@@ -1,4 +1,4 @@
-/// Recognizes compound names that are clear enough to send to PubChem.
+/// Detects a possible compound term locally for optional, explicit online lookup.
 class ChemistryFeature {
   static const Map<String, String> _commonCompounds = {
     'aspirin': 'aspirin',

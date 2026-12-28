@@ -7,6 +7,7 @@
 
 ## 🔴 NOW (Active Sprint)
 
+- [ ] **[PLAT-02]** Add shared offline database and platform capability adapters; preserve v11 notebooks/migrations and verify Android, Linux and installed web/PWA persistence, writing, OCR fallback, PDF, graphs, circuit practice, and archive import/export at runtime. Follow `docs/ux/CROSS_PLATFORM_ROADMAP.md`; keep each platform's evidence explicit.
 - [ ] **[AI-02]** Apply migrations 002/003 and verify the OpenAI endpoint in a configured environment, including saved-note retrieval and failed-query refunds with real accounts (server-side reservation/refund implementation and tests are in place).
 
 ---
@@ -50,6 +51,7 @@
 
 ## ✅ DONE
 
+- [x] **[PLAT-01]** Fetched and checked out the requested `ui/155-circuit-exam-practice` baseline, audited platform/dependency boundaries, and wrote the ordered cross-platform evidence roadmap (Dec 27 2026).
 - [x] **[SUB-01]** Added Supabase `app_metadata` based Pro status and server-enforced five-query free monthly budget for canvas AI (Dec 22 2026)
 - [x] **[BILL-01]** Added authenticated Stripe Checkout and customer portal endpoints, raw-body webhook signature checks, event-ordered Pro entitlement updates, and Account screen upgrade/manage/refresh actions (Dec 22 2026)
 - [x] **[SYNC-01]** Added Pro-only manual Supabase sync, per-account local note ownership, paginated cloud reads, conflict resolution by last-write-wins timestamps, and RLS migration policies (Dec 22 2026)
@@ -90,3 +92,6 @@
 - [x] `BrushType` enum definition (Nov 21 2026)
 - [x] README, PRD, Plan, Schema, UI_Spec, TRD docs (Nov 21 2026)
 - [x] llama.cpp JNI bridge scaffolded (`android/app/src/main/cpp/swordnote/`) (Nov 21 2026)
+- [ ] **[PLAT-02]** Capability and file adapters are implemented for current shared paths; PDFium is runtime-verified offline in Chromium. Finish authentication/storage audit and remaining platform runtime workflows before marking adapters complete (Dec 28 2026).
+- [ ] **[PLAT-03]** Verify Android, Linux and installable web/PWA student workflows. Chromium offline verifies graph/explanation, physics, circuit hints/answer/solution, PDF render/text extraction, responsive entry, one retained OCR review alternative, and independent archive restore retaining ink after reload. Linux runtime verifies ink-note and saved-PDF persistence after cold restart, `y=sin(x)` graph/equation/explanation, PDF import/render/text search through the desktop picker, an offline physics hint, and one local OCR run. Linux OCR returned `X=Z+3` first and `X=2+3` as an alternative for drawn `x=2+3`; lowercase exact text was absent, so accuracy remains unproven. Linux archive chooser remains unverified; GTK emitted critical diagnostics after chooser use. Android licenses are accepted and a clean debug APK builds, but this ARM64-only app cannot run on the available x86_64 emulator host; Android runtime remains outstanding. PWA installation and the complete student workflow remain outstanding (Dec 28 2026).
+- [ ] **[PLAT-04]** Verify Windows, macOS and iOS/iPadOS builds and real runtime workflows on appropriate hosts; record unsupported features and security/accessibility/performance/upgrade evidence.

@@ -2,6 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
 
 void main() {
+  test('generated note IDs use a portable unsigned 32-bit suffix', () {
+    final first = CanvasNote.createId();
+    final second = CanvasNote.createId();
+
+    expect(first, matches(RegExp(r'^\d+-[0-9a-f]+$')));
+    expect(second, isNot(first));
+  });
+
   group('CanvasStroke brush persistence', () {
     test('round trips the selected brush type', () {
       const stroke = CanvasStroke(

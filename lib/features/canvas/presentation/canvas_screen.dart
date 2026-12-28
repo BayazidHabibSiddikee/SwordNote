@@ -2,12 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/painting.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -17,17 +16,40 @@ import 'package:swordnote/core/theme/theme.dart';
 import 'package:swordnote/features/ai/data/note_context_retriever.dart';
 import 'package:swordnote/features/auth/providers/auth_providers.dart';
 import 'package:swordnote/features/biology/biology_feature.dart';
+import 'package:swordnote/features/canvas/domain/note_library.dart';
+import 'package:swordnote/features/canvas/domain/ink_region.dart';
+import 'package:swordnote/features/canvas/domain/ink_region_capture.dart';
+import 'package:swordnote/features/canvas/presentation/selected_ink_preview.dart';
 import 'package:swordnote/features/canvas/domain/stroke_spatial_index.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
+import 'package:swordnote/features/canvas/models/study_content.dart';
+import 'package:swordnote/features/canvas/presentation/study_content_screen.dart';
+import 'package:swordnote/features/study/export/notebook_text_export_screen.dart';
+import 'package:swordnote/features/study/presentation/recall_excerpt_screen.dart';
+import 'package:swordnote/features/projects/presentation/connected_notes_screen.dart';
+import 'package:swordnote/features/sources/presentation/reading_sources_screen.dart';
+import 'package:swordnote/features/sources/presentation/pdf_bookshelf_screen.dart';
 import 'package:swordnote/features/chemistry/pubchem_service.dart';
 import 'package:swordnote/features/math/desmos_graph_embed.dart';
 import 'package:swordnote/features/subscription/providers/subscription_providers.dart';
+import 'package:swordnote/features/study/presentation/study_cards_screen.dart';
+import 'package:swordnote/providers/revision_providers.dart';
+import 'package:swordnote/features/science_lab/formula_snapshot.dart';
+import 'package:swordnote/features/science_lab/formula_engine.dart';
+import 'package:swordnote/features/science_lab/formula_visualization_screen.dart';
+import 'smart_visual_card.dart';
+import 'package:swordnote/features/science_lab/vector_snapshot.dart';
+import 'package:swordnote/features/science_lab/chemistry_snapshot.dart';
+import 'package:swordnote/features/science_lab/experiment_snapshot.dart';
+import 'package:swordnote/features/science_lab/text_visualization_screen.dart';
+import 'package:swordnote/features/science_lab/visual_study_library_screen.dart';
 import 'package:swordnote/providers/biology_providers.dart';
 import 'package:swordnote/providers/canvas_providers.dart';
 import 'package:swordnote/providers/chemistry_providers.dart';
 import 'package:swordnote/providers/math_providers.dart';
 import 'package:swordnote/providers/model_providers.dart';
 import 'package:swordnote/services/model/models.dart';
+import 'package:swordnote/services/model/selected_ink_recognition.dart';
 
 // ─── Data types ──────────────────────────────────────────────────────────────
 
@@ -52,6 +74,21 @@ class PenStroke {
   });
 }
 
+/// Display-only adaptation of bright ink on light paper. The saved stroke
+/// retains its original color (including alpha and brush settings).
+Color readableInkOnLightPaper(Color original) {
+  const paper = Color(0xFFF6F8FC);
+  const navy = Color(0xFF1F3552);
+  final paperLuminance = paper.computeLuminance();
+  Color candidate = original.withValues(alpha: 1);
+  for (var i = 0; i <= 20; i++) {
+    final ratio = (paperLuminance + .05) / (candidate.computeLuminance() + .05);
+    if (ratio >= 4.5) return candidate.withValues(alpha: original.a);
+    candidate = Color.lerp(original.withValues(alpha: 1), navy, (i + 1) / 21)!;
+  }
+  return navy.withValues(alpha: original.a);
+}
+
 // ─── Custom painter ──────────────────────────────────────────────────────────
 
 class StrokePainter extends CustomPainter {
@@ -66,9 +103,13 @@ class StrokePainter extends CustomPainter {
   final Map<String, ui.Image> diagramImages;
   final Color backgroundColor;
   final bool drawGrid;
+  final bool adaptInkForLightPaper;
   final Rect? selectionRect;
   final StrokeSpatialIndex<PenStroke>? spatialIndex;
   final int paintRevision;
+  final bool drawBackground;
+  final TransformationController? viewportController;
+  final Size? boardSize;
 
   StrokePainter({
     required this.strokes,
@@ -78,6 +119,7 @@ class StrokePainter extends CustomPainter {
     this.diagramImages = const {},
     this.backgroundColor = AppTheme.canvasBackground,
     this.drawGrid = true,
+    this.adaptInkForLightPaper = false,
     this.selectionRect,
     this.spatialIndex,
     this.paintRevision = 0,
@@ -85,13 +127,35 @@ class StrokePainter extends CustomPainter {
     this.currentStrokeWidth = 2.5,
     this.currentBrushType = BrushType.pen,
     this.currentOpacity = 1,
-  });
+    this.drawBackground = true,
+    this.viewportController,
+    this.boardSize,
+    Listenable? repaint,
+  }) : super(repaint: repaint);
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawColor(backgroundColor, BlendMode.src);
+    final controller = viewportController;
+    if (controller == null) {
+      _paintBoard(canvas, size);
+      return;
+    }
+    // The layer is only as large as the viewport, not the logical board.
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    canvas.transform(controller.value.storage);
+    final board = boardSize!;
+    canvas.clipRect(Offset.zero & board);
+    _paintBoard(canvas, board);
+    canvas.restore();
+  }
+
+  void _paintBoard(Canvas canvas, Size size) {
+    if (drawBackground) canvas.drawColor(backgroundColor, BlendMode.src);
     final gridPaint = Paint()
-      ..color = AppTheme.canvasGrid
+      ..color = adaptInkForLightPaper
+          ? const Color(0xFFC4D1E2)
+          : AppTheme.canvasGrid
       ..style = PaintingStyle.fill;
     const gridSpacing = 32.0;
     final clip = canvas.getLocalClipBounds();
@@ -109,6 +173,7 @@ class StrokePainter extends CustomPainter {
       }
     }
 
+    final contrastCache = <int, Color>{};
     void draw(
       List<Offset> pts,
       List<double> pressures,
@@ -117,6 +182,11 @@ class StrokePainter extends CustomPainter {
       BrushType brushType,
       double opacity,
     ) {
+      if (adaptInkForLightPaper)
+        c = contrastCache.putIfAbsent(
+          c.toARGB32(),
+          () => readableInkOnLightPaper(c),
+        );
       final brushOpacity = switch (brushType) {
         BrushType.pen => 1.0,
         BrushType.pencil => 0.72,
@@ -213,6 +283,10 @@ class StrokePainter extends CustomPainter {
       currentOpacity != old.currentOpacity ||
       backgroundColor != old.backgroundColor ||
       drawGrid != old.drawGrid ||
+      drawBackground != old.drawBackground ||
+      viewportController != old.viewportController ||
+      boardSize != old.boardSize ||
+      adaptInkForLightPaper != old.adaptInkForLightPaper ||
       selectionRect != old.selectionRect ||
       !identical(diagrams, old.diagrams) ||
       !identical(diagramImages, old.diagramImages);
@@ -250,15 +324,17 @@ Widget _staticGraph(List<FlSpot> spots, BuildContext context) => LineChart(
 // ─── Screen ──────────────────────────────────────────────────────────────────
 
 class CanvasScreen extends ConsumerStatefulWidget {
-  const CanvasScreen({super.key, this.noteId});
+  const CanvasScreen({super.key, this.noteId, this.initialVisualPinId});
 
   final String? noteId;
+  final String? initialVisualPinId;
 
   @override
   ConsumerState<CanvasScreen> createState() => _CanvasScreenState();
 }
 
-class _CanvasScreenState extends ConsumerState<CanvasScreen> {
+class _CanvasScreenState extends ConsumerState<CanvasScreen>
+    with WidgetsBindingObserver {
   static const double _boardSize = 100000;
   final TransformationController _transformController =
       TransformationController();
@@ -267,6 +343,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   final List<List<PenStroke>> _redoHistory = [];
   final StrokeSpatialIndex<PenStroke> _strokeIndex = StrokeSpatialIndex();
   int _paintRevision = 0;
+  int _committedPaintRevision = 0;
+  final _activeInkPaint = ValueNotifier<int>(0);
+  late final Listenable _activeLayerRepaint =
+      Listenable.merge([_transformController, _activeInkPaint]);
   final List<CanvasDiagram> _diagrams = [];
   final List<CanvasFlashcard> _flashcards = [];
   final Map<String, ui.Image> _diagramImages = {};
@@ -276,16 +356,35 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   Offset? _lastEraserPosition;
   bool _eraserChanged = false;
   bool _isSelectingCadRegion = false;
+  bool _selectionForRecognition = false;
+  bool _selectedRecognitionBusy = false;
+  bool _selectedModelSetupNeeded = false;
+  bool _selectedModelDownloading = false;
+  bool _selectedRecognitionFailed = false;
+  String? _selectionOwner;
+  int _selectionGeneration = 0;
+  String? _selectedRecognitionError;
   Offset? _cadSelectionStart;
   Rect? _cadSelectionRect;
   Color _currentColor = const Color(0xFF38BDF8);
   double _strokeWidth = 2.5;
   double _opacity = 1;
+  final Set<int> _inkPointerIds = {};
+  bool _discardedInkGesture = false;
   double _pointerPressure = 1;
+  double _tapPressure = 1;
+  int? _tapTimestamp;
   bool _showGrid = true;
+  bool _lightPaper = false;
+  bool _studyTrayExpanded = false;
+  ({String source, FormulaModel model, int revision, String? owner})? _smartVisual;
+
+  bool _styleToolsExpanded = false;
   BrushType _brushType = BrushType.pen;
   ToolMode _mode = ToolMode.pen;
   String? _recognitionResult;
+  String? _recognitionError;
+  List<String> _recognitionAlternatives = const [];
   bool _isAnalyzing = false;
   bool _isMathOcrBusy = false;
   bool _isMoleculeOcrBusy = false;
@@ -296,6 +395,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   String? _plotExpression;
   PubChemCompound? _compound;
   String? _chemistryStatus;
+  String? _detectedCompoundName;
+  bool _isCompoundLookupBusy = false;
+  int _compoundLookupGeneration = 0;
   BiologyTopic? _biologyTopic;
   String? _biologyError;
   Size _viewportSize = Size.zero;
@@ -304,12 +406,18 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   late String _noteId;
   String _title = 'Untitled';
   String? _ownerUserId;
+  MaterialPageRoute<void>? _activeVisualRoute;
+  StudyContent _studyContent = const StudyContent.empty();
   DateTime _createdAt = DateTime.now();
   bool _loaded = false;
   bool _loadFailed = false;
   bool _dirty = false;
   int _editRevision = 0;
   bool _saving = false;
+  bool _leaving = false;
+  Future<bool>? _saveInFlight;
+  Future<void>? _cardAppendInFlight;
+  Timer? _idleSaveTimer;
   bool _isAddingMolecule = false;
   String? _saveError;
   Timer? _saveTimer;
@@ -324,10 +432,55 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     _pointerPressure = (event.pressure * 2).clamp(0.5, 2.0).toDouble();
   }
 
+  void _onInkPointerDown(PointerDownEvent event) {
+    if (_inkPointerIds.isEmpty) _discardedInkGesture = false;
+    _inkPointerIds.add(event.pointer);
+    _updatePointerPressure(event);
+    _tapPressure = _pointerPressure;
+    _tapTimestamp = DateTime.now().millisecondsSinceEpoch;
+  }
+
+  void _onInkPointerUp(PointerUpEvent event) {
+    _inkPointerIds.remove(event.pointer);
+    _pointerPressure = 1;
+  }
+
+  void _onInkPointerCancel(PointerCancelEvent event) {
+    _inkPointerIds.remove(event.pointer);
+    _pointerPressure = 1;
+    // A platform cancellation can call onPanEnd for an accepted drag.
+    // Discard the provisional gesture before the recognizer receives it.
+    // Pan callbacks do not identify individual pointers, so a mixed-pointer
+    // gesture with a cancellation is conservatively discarded as a whole.
+    _discardedInkGesture = true;
+    _tapPressure = 1;
+    _tapTimestamp = null;
+    _discardProvisionalInk();
+  }
+
+  void _discardProvisionalInk() {
+    if (_currentPoints.isEmpty && _cadSelectionStart == null) return;
+    setState(() {
+      _paintRevision++;
+      _currentPoints.clear();
+      _currentPressures.clear();
+      _currentTimestamps.clear();
+      if (_cadSelectionStart != null) {
+        _cadSelectionStart = null;
+        _cadSelectionRect = null;
+        _isSelectingCadRegion = true;
+      _styleToolsExpanded = false;
+      }
+    });
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _saveTimer?.cancel();
+    _idleSaveTimer?.cancel();
     _recognitionTimer?.cancel();
+    _activeInkPaint.dispose();
     _transformController.dispose();
     for (final image in _diagramImages.values) {
       image.dispose();
@@ -335,12 +488,47 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     super.dispose();
   }
 
+  String? _activeOwner() {
+    final auth = ref.read(authUserProvider);
+    if (auth.asData != null) return auth.asData!.value?.id;
+    if (auth.hasError) return null;
+    return ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Keep the authentication stream current while a nested study screen is
+    // visible: Riverpod pauses build-time watches on offstage routes.
+    ref.listenManual(authUserProvider, (_, next) {
+      if (mounted && _smartVisual != null &&
+          (next.asData == null || next.asData?.value?.id != _smartVisual!.owner)) {
+        setState(() => _smartVisual = null);
+      }
+      final visualRoute = _activeVisualRoute;
+      // A private notebook's descendant routes contain its questions,
+      // answers and reports. Blocking writes alone leaves those visible
+      // after switching accounts. Close the entire study stack, including
+      // any dialogs, while leaving the original notebook and ink intact.
+      if (!mounted ||
+          _ownerUserId == null ||
+          next.asData?.value?.id == _ownerUserId ||
+          visualRoute == null) return;
+      final canvasRoute = ModalRoute.of(context);
+      if (canvasRoute == null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted ||
+            _activeVisualRoute != visualRoute ||
+            !visualRoute.isActive ||
+            !canvasRoute.isActive) return;
+        canvasRoute.navigator?.popUntil((route) => route == canvasRoute);
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+    });
     _noteId = widget.noteId ?? CanvasNote.createId();
     if (widget.noteId == null) {
-      _ownerUserId = ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+      _ownerUserId = _activeOwner();
       _loaded = true;
     } else {
       _loadNote();
@@ -352,9 +540,12 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
 
   Future<void> _loadNote() async {
     try {
-      final note = await ref.read(canvasRepositoryProvider).getById(_noteId);
+      final owner = _activeOwner();
+      final note = await ref
+          .read(canvasRepositoryProvider)
+          .getById(_noteId, ownerId: owner);
       if (!mounted) return;
-      if (note == null) {
+      if (note == null || !noteVisibleTo(note, _activeOwner())) {
         setState(() => _loadFailed = true);
         return;
       }
@@ -363,7 +554,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
         _recognitionResult = note.recognizedText.isEmpty
             ? null
             : note.recognizedText;
+        _detectedCompoundName = ref
+            .read(chemistryFeatureProvider)
+            .detectCompoundName(note.recognizedText);
         _ownerUserId = note.ownerUserId;
+        _studyContent = note.studyContent;
         _createdAt = note.createdAt;
         _strokes
           ..clear()
@@ -389,6 +584,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
           _indexStroke(stroke);
         }
         _paintRevision++;
+        _committedPaintRevision++;
         _diagrams
           ..clear()
           ..addAll(note.diagrams);
@@ -408,59 +604,99 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       if (note.recognizedText.isEmpty && note.strokes.isNotEmpty) {
         _scheduleRecognition();
       }
+      final pinId = widget.initialVisualPinId;
+      if (pinId != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted ||
+              ModalRoute.of(context)?.isCurrent != true ||
+              _activeVisualRoute != null ||
+              ref.read(authUserProvider).asData == null ||
+              _activeOwner() != owner ||
+              !noteVisibleTo(note, owner)) return;
+          unawaited(_openVisualStudyLibrary(initialPinId: pinId));
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => _loadFailed = true);
     }
   }
 
-  Future<bool> _saveNote({bool force = false}) async {
-    if (!_loaded || _loadFailed || (!_dirty && !force)) return !_dirty;
-    if (_saving) return false;
-    final savedRevision = _editRevision;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      if (_dirty && _loaded && !_loadFailed) unawaited(_saveNote());
+    }
+  }
+
+  /// A single in-flight drain writes complete snapshots in revision order.
+  /// Recognition is part of the same snapshot, never a separate row write.
+  Future<bool> _saveNote({bool force = false}) {
+    if (!_loaded || _loadFailed) return Future.value(false);
+    final append = _cardAppendInFlight;
+    if (append != null) return append.then((_) => _saveNote(force: force));
+    if (_saveInFlight != null) return _saveInFlight!;
+    if (!_dirty && !force) return Future.value(true);
+    _idleSaveTimer?.cancel();
+    return _saveInFlight = Future<bool>.microtask(_drainSaves);
+  }
+
+  Future<bool> _drainSaves() async {
+    if (!mounted) {
+      _saveInFlight = null;
+      return false;
+    }
     setState(() => _saving = true);
     try {
-      final now = DateTime.now();
-      final note = CanvasNote(
-        id: _noteId,
-        ownerUserId: _ownerUserId,
-        title: _title,
-        strokes: _strokes
-            .map(
-              (stroke) => CanvasStroke(
-                points: List.generate(
-                  stroke.points.length,
-                  (index) => CanvasPoint(
-                    x: stroke.points[index].dx,
-                    y: stroke.points[index].dy,
-                    timestamp: stroke.timestamps[index],
+      final repository = ref.read(canvasRepositoryProvider);
+      do {
+        final savedRevision = _editRevision;
+        final now = DateTime.now();
+        final note = CanvasNote(
+          id: _noteId,
+          ownerUserId: _ownerUserId,
+          title: _title,
+          strokes: _strokes
+              .map(
+                (stroke) => CanvasStroke(
+                  points: List.generate(
+                    stroke.points.length,
+                    (index) => CanvasPoint(
+                      x: stroke.points[index].dx,
+                      y: stroke.points[index].dy,
+                      timestamp: stroke.timestamps[index],
+                    ),
                   ),
+                  pressures: stroke.pressures,
+                  colorValue: stroke.color.value,
+                  width: stroke.strokeWidth,
+                  brushType: stroke.brushType,
+                  opacity: stroke.opacity,
                 ),
-                pressures: stroke.pressures,
-                colorValue: stroke.color.value,
-                width: stroke.strokeWidth,
-                brushType: stroke.brushType,
-                opacity: stroke.opacity,
-              ),
-            )
-            .toList(growable: false),
-        diagrams: List<CanvasDiagram>.of(_diagrams, growable: false),
-        flashcards: List<CanvasFlashcard>.of(_flashcards, growable: false),
-        recognizedText: _recognitionResult ?? '',
-        createdAt: _createdAt,
-        updatedAt: now,
-      );
-      await ref.read(canvasRepositoryProvider).save(note);
-      if (!mounted) return true;
-      setState(() {
-        _dirty = _editRevision != savedRevision;
-        _saveError = null;
-      });
-      ref.invalidate(savedNotesProvider);
+              )
+              .toList(growable: false),
+          diagrams: List<CanvasDiagram>.of(_diagrams, growable: false),
+          flashcards: List<CanvasFlashcard>.of(_flashcards, growable: false),
+          recognizedText: _recognitionResult ?? '',
+          createdAt: _createdAt,
+          updatedAt: now,
+        );
+        await repository.save(note);
+        if (!mounted) return true;
+        setState(() {
+          _dirty = _editRevision != savedRevision;
+          _saveError = null;
+        });
+        ref.invalidate(savedNotesProvider);
+      } while (_dirty);
       return true;
     } catch (error) {
       if (mounted) setState(() => _saveError = 'Save failed: $error');
       return false;
     } finally {
+      _saveInFlight = null;
       if (mounted) setState(() => _saving = false);
     }
   }
@@ -513,6 +749,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       }
       _diagramImages[assetPath] = image;
       _paintRevision++;
+      _committedPaintRevision++;
       setState(() {});
     } catch (error) {
       if (mounted)
@@ -539,6 +776,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
           ),
         );
         _paintRevision++;
+        _committedPaintRevision++;
         _biologyTopic = null;
       });
       _markDirty();
@@ -587,6 +825,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       setState(() {
         _diagrams.add(diagram);
         _paintRevision++;
+        _committedPaintRevision++;
       });
       _markDirty();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -614,6 +853,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _dirty = true;
       _saveError = null;
     });
+    _idleSaveTimer?.cancel();
+    _idleSaveTimer = Timer(const Duration(milliseconds: 1800), () {
+      if (mounted && _dirty) unawaited(_saveNote());
+    });
   }
 
   void _checkpointStrokeHistory() {
@@ -624,6 +867,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
 
   void _restoreStrokeHistory(List<PenStroke> strokes) {
     setState(() {
+      if (_selectionForRecognition) _resetRegionSelectionState();
       _strokes
         ..clear()
         ..addAll(strokes);
@@ -632,19 +876,20 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
         _indexStroke(stroke);
       }
       _paintRevision++;
+      _committedPaintRevision++;
       _analysisRequestId++;
       _isAnalyzing = false;
       _recognitionResult = null;
+      _recognitionError = null;
+      _recognitionAlternatives = const [];
+      _clearCompoundLookup();
       _plotSpots = null;
       _plotExpression = null;
       _mathOcrResult = null;
       _equationSolution = null;
-      _compound = null;
-      _chemistryStatus = null;
       _biologyTopic = null;
       _biologyError = null;
     });
-    unawaited(_clearStoredRecognition());
     _markDirty();
     if (_strokes.isNotEmpty) {
       _scheduleRecognition();
@@ -687,6 +932,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     );
     if (shouldClear != true || !mounted) return;
     setState(() {
+      if (_selectionForRecognition) _resetRegionSelectionState();
       _analysisRequestId++;
       _isAnalyzing = false;
       _strokes.clear();
@@ -694,13 +940,15 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _redoHistory.clear();
       _strokeIndex.clear();
       _paintRevision++;
+      _committedPaintRevision++;
       _recognitionResult = null;
+      _recognitionError = null;
+      _recognitionAlternatives = const [];
+      _clearCompoundLookup();
       _plotSpots = null;
       _plotExpression = null;
       _mathOcrResult = null;
       _equationSolution = null;
-      _compound = null;
-      _chemistryStatus = null;
       _biologyTopic = null;
       _biologyError = null;
       _diagrams.clear();
@@ -737,10 +985,21 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     _markDirty();
   }
 
+  bool get _blockedProvisionalGesture =>
+      _discardedInkGesture &&
+      (_mode == ToolMode.pen ||
+          _isSelectingCadRegion ||
+          _cadSelectionRect != null);
+
   void _onPanStart(DragStartDetails details) {
+    if (_selectedRecognitionBusy || _blockedProvisionalGesture) return;
     if (_isSelectingCadRegion || _cadSelectionRect != null) {
       setState(() {
         _paintRevision++;
+        _selectedRecognitionError = null;
+        _selectedModelSetupNeeded = false;
+        _selectedModelDownloading = false;
+        _selectedRecognitionFailed = false;
         _cadSelectionStart = details.localPosition;
         _cadSelectionRect = Rect.fromPoints(
           details.localPosition,
@@ -750,9 +1009,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       return;
     }
     if (_mode == ToolMode.pan) return;
-    _recognitionTimer?.cancel();
-    _analysisRequestId++;
     if (_mode != ToolMode.pen) {
+      _recognitionTimer?.cancel();
+      _analysisRequestId++;
       setState(() => _isAnalyzing = false);
       if (_mode == ToolMode.eraser) {
         _eraserChanged = false;
@@ -761,28 +1020,50 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       }
       return;
     }
-    setState(() {
-      _isAnalyzing = false;
-      _recognitionResult = null;
-      _plotSpots = null;
-      _plotExpression = null;
-      _mathOcrResult = null;
-      _equationSolution = null;
-      _currentPoints
-        ..clear()
-        ..add(details.localPosition);
-      _currentPressures
-        ..clear()
-        ..add(_pointerPressure);
-      _paintRevision++;
-      _currentTimestamps
-        ..clear()
-        ..add(DateTime.now().millisecondsSinceEpoch);
-    });
-    unawaited(_clearStoredRecognition());
+    _beginPenStroke(
+      details.localPosition,
+      _pointerPressure,
+      DateTime.now().millisecondsSinceEpoch,
+    );
+  }
+
+  // Only a winning tap commits a point. A canceled gesture or a drag never
+  // creates a second stroke, and selection/pan/eraser modes cannot write ink.
+  void _onPenTapUp(TapUpDetails details) {
+    if (!_loaded ||
+        _loadFailed ||
+        _mode != ToolMode.pen ||
+        _discardedInkGesture ||
+        _isSelectingCadRegion ||
+        _cadSelectionRect != null ||
+        _cadSelectionStart != null) {
+      return;
+    }
+    _beginPenStroke(
+      details.localPosition,
+      _tapPressure,
+      _tapTimestamp ?? DateTime.now().millisecondsSinceEpoch,
+    );
+    _commitPenStroke();
+  }
+
+  void _beginPenStroke(Offset position, double pressure, int timestamp) {
+    // Recognition describes committed ink, not a provisional gesture.
+    _currentPoints
+      ..clear()
+      ..add(position);
+    _currentPressures
+      ..clear()
+      ..add(pressure);
+    _paintRevision++;
+    _currentTimestamps
+      ..clear()
+      ..add(timestamp);
+    _activeInkPaint.value++;
   }
 
   void _onPanUpdate(DragUpdateDetails details) {
+    if (_selectedRecognitionBusy) return;
     final selectionStart = _cadSelectionStart;
     if (selectionStart != null) {
       setState(() {
@@ -798,19 +1079,23 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _eraseAlongGesture(details.localPosition);
       return;
     }
-    if (_mode != ToolMode.pen) return;
-    setState(() {
-      _paintRevision++;
-      _currentPoints.add(details.localPosition);
-      _currentPressures.add(_pointerPressure);
-      final nextTimestamp = DateTime.now().millisecondsSinceEpoch;
-      _currentTimestamps.add(
-        math.max(nextTimestamp, _currentTimestamps.last + 1).toInt(),
-      );
-    });
+    if (_mode != ToolMode.pen ||
+        _discardedInkGesture ||
+        _currentPoints.isEmpty) {
+      return;
+    }
+    _paintRevision++;
+    _currentPoints.add(details.localPosition);
+    _currentPressures.add(_pointerPressure);
+    final nextTimestamp = DateTime.now().millisecondsSinceEpoch;
+    _currentTimestamps.add(
+      math.max(nextTimestamp, _currentTimestamps.last + 1).toInt(),
+    );
+    _activeInkPaint.value++;
   }
 
   void _onPanEnd(DragEndDetails details) {
+    if (_selectedRecognitionBusy || _blockedProvisionalGesture) return;
     final selectionStart = _cadSelectionStart;
     if (selectionStart != null) {
       final selection = Rect.fromPoints(selectionStart, details.localPosition);
@@ -829,13 +1114,28 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _finishEraserGesture();
       return;
     }
-    if (_currentPoints.isEmpty) return;
+    _commitPenStroke();
+  }
+
+  void _commitPenStroke() {
+    if (_currentPoints.isEmpty || _discardedInkGesture) return;
+    _recognitionTimer?.cancel();
+    _analysisRequestId++;
     _checkpointStrokeHistory();
     setState(() {
       _paintRevision++;
+      _committedPaintRevision++;
+      _isAnalyzing = false;
       _recognitionResult = null;
+      _recognitionError = null;
+      _recognitionAlternatives = const [];
+      _clearCompoundLookup();
       _plotSpots = null;
       _plotExpression = null;
+      _mathOcrResult = null;
+      _equationSolution = null;
+      _biologyTopic = null;
+      _biologyError = null;
       _strokes.add(
         PenStroke(
           points: List.from(_currentPoints),
@@ -852,7 +1152,6 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       _currentPressures.clear();
       _currentTimestamps.clear();
     });
-    unawaited(_clearStoredRecognition());
     _markDirty();
     _scheduleRecognition();
   }
@@ -887,7 +1186,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       }
       _strokes.removeWhere(removedStrokes.contains);
       _paintRevision++;
+      _committedPaintRevision++;
       _recognitionResult = null;
+      _recognitionError = null;
+      _recognitionAlternatives = const [];
+      _clearCompoundLookup();
       _plotSpots = null;
       _plotExpression = null;
     });
@@ -898,15 +1201,12 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     final didErase = _eraserChanged;
     _eraserChanged = false;
     if (!didErase) return;
-    unawaited(_clearStoredRecognition());
     _markDirty();
     if (_strokes.isNotEmpty) {
       _scheduleRecognition();
       return;
     }
     setState(() {
-      _compound = null;
-      _chemistryStatus = null;
       _biologyTopic = null;
       _biologyError = null;
     });
@@ -944,47 +1244,39 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     setState(() {
       _isAnalyzing = true;
       _recognitionResult = null;
+      _recognitionError = null;
+      _recognitionAlternatives = const [];
+      _clearCompoundLookup();
       _plotSpots = null;
       _plotExpression = null;
       _mathOcrResult = null;
       _equationSolution = null;
-      _compound = null;
-      _chemistryStatus = null;
       _biologyTopic = null;
     });
     final service = ref.read(modelServiceProvider);
-    final allPoints = _strokes.expand((stroke) => stroke.points).toList();
-    final minX = allPoints
-        .map((point) => point.dx)
-        .reduce((a, b) => a < b ? a : b);
-    final maxX = allPoints
-        .map((point) => point.dx)
-        .reduce((a, b) => a > b ? a : b);
-    final minY = allPoints
-        .map((point) => point.dy)
-        .reduce((a, b) => a < b ? a : b);
-    final maxY = allPoints
-        .map((point) => point.dy)
-        .reduce((a, b) => a > b ? a : b);
-    final inkBounds = Rect.fromLTRB(minX, minY, maxX, maxY).inflate(24);
+    final InkRegionCapture capture;
+    try {
+      capture = _notebookInkCapture(_strokes);
+    } on FormatException catch (error) {
+      setState(() {
+        _recognitionError = error.message;
+        _isAnalyzing = false;
+      });
+      return;
+    }
     final result = await service.recognizeContent(
-      _strokes
-          .map(
-            (stroke) => List.generate(
-              stroke.points.length,
-              (index) => InkSample(
-                stroke.points[index].dx - inkBounds.left,
-                stroke.points[index].dy - inkBounds.top,
-                stroke.timestamps[index],
-              ),
-              growable: false,
-            ),
-          )
-          .toList(growable: false),
-      writingWidth: inkBounds.width,
-      writingHeight: inkBounds.height,
+      capture.strokes,
+      writingWidth: capture.writingArea.width,
+      writingHeight: capture.writingArea.height,
     );
     if (!mounted || requestId != _analysisRequestId) return;
+    if (result.error != null || result.text.trim().isEmpty) {
+      setState(() {
+        _recognitionError = result.error ?? 'No handwriting was recognized.';
+        _isAnalyzing = false;
+      });
+      return;
+    }
     final graph = ref.read(subscriptionStatusProvider).isPro
         ? ref.read(mathFeatureProvider).graphRecognizedText(result.text)
         : null;
@@ -996,39 +1288,67 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
         .detectTopic(result.text);
     setState(() {
       _recognitionResult = result.text;
+      _recognitionAlternatives = List.unmodifiable(result.alternatives);
       _plotSpots = graph?.chart.spots
           .map((spot) => FlSpot(spot.x, spot.y))
           .toList(growable: false);
       _plotExpression = graph?.expression;
-      _compound = null;
-      _chemistryStatus = compoundName == null
-          ? null
-          : 'Looking up $compoundName in PubChem…';
+      _detectedCompoundName = compoundName;
       _biologyTopic = biologyTopic;
       _biologyError = null;
+      _isAnalyzing = false;
     });
-    unawaited(_persistRecognizedText(result.text));
+    _markDirty();
+  }
 
-    if (compoundName != null) {
-      try {
-        final compound = await ref
-            .read(pubChemServiceProvider)
-            .lookup(compoundName);
-        if (!mounted || requestId != _analysisRequestId) return;
-        setState(() {
-          _compound = compound;
-          _chemistryStatus = compound == null
-              ? 'No PubChem compound found for $compoundName.'
-              : null;
-        });
-      } catch (error) {
-        if (!mounted || requestId != _analysisRequestId) return;
-        setState(() => _chemistryStatus = error.toString());
-      }
+  // Invalidate enrichment when the recognized ink changes.
+  void _clearCompoundLookup() {
+    _compoundLookupGeneration++;
+    _detectedCompoundName = null;
+    _isCompoundLookupBusy = false;
+    _compound = null;
+    _chemistryStatus = null;
+  }
+
+  // Called only by the explicit online lookup button.
+  Future<void> _lookupDetectedCompound() async {
+    if (!mounted || !_loaded || _loadFailed) return;
+    final name = _detectedCompoundName;
+    final owner = _activeOwner();
+    if ((_ownerUserId != null && owner != _ownerUserId) ||
+        name == null ||
+        _isCompoundLookupBusy ||
+        _isMoleculeOcrBusy) {
+      return;
     }
-
-    if (!mounted || requestId != _analysisRequestId) return;
-    setState(() => _isAnalyzing = false);
+    final generation = ++_compoundLookupGeneration;
+    bool current() =>
+        mounted &&
+        generation == _compoundLookupGeneration &&
+        _detectedCompoundName == name &&
+        _activeOwner() == owner;
+    setState(() {
+      _isCompoundLookupBusy = true;
+      _compound = null;
+      _chemistryStatus = null;
+    });
+    try {
+      final compound = await ref.read(pubChemServiceProvider).lookup(name);
+      if (!current()) return;
+      setState(() {
+        _compound = compound;
+        _chemistryStatus = compound == null
+            ? 'No matching PubChem compound. Check the recognized term.'
+            : null;
+        _isCompoundLookupBusy = false;
+      });
+    } catch (_) {
+      if (!current()) return;
+      setState(() {
+        _chemistryStatus = 'Online lookup failed. Your handwriting and local visualizations are still available.';
+        _isCompoundLookupBusy = false;
+      });
+    }
   }
 
   Future<Uint8List> _captureInkPng({Rect? cropRect}) async {
@@ -1125,17 +1445,29 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
 
   Future<void> _recognizeMoleculeWithMathpix() async {
     if (_isMoleculeOcrBusy || _strokes.isEmpty) return;
+    final owner = _activeOwner();
     setState(() {
       _isMoleculeOcrBusy = true;
-      _compound = null;
+      _clearCompoundLookup();
       _chemistryStatus = 'Recognizing molecule drawing…';
     });
+    final generation = _compoundLookupGeneration;
+    bool current() =>
+        mounted &&
+        generation == _compoundLookupGeneration &&
+        _activeOwner() == owner;
     try {
       final capture = ref.read(mathInkImageCaptureProvider);
       final image = await (capture?.call() ?? _captureInkPng());
-      final smiles = await ref.read(mathpixServiceProvider).recognizeMoleculeImage(image);
-      final compound = await ref.read(pubChemServiceProvider).lookupSmiles(smiles);
-      if (!mounted) return;
+      if (!current()) return;
+      final smiles = await ref
+          .read(mathpixServiceProvider)
+          .recognizeMoleculeImage(image);
+      if (!current()) return;
+      final compound = await ref
+          .read(pubChemServiceProvider)
+          .lookupSmiles(smiles);
+      if (!current()) return;
       setState(() {
         _compound = compound;
         _chemistryStatus = compound == null
@@ -1143,8 +1475,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
             : null;
       });
     } catch (_) {
-      if (!mounted) return;
-      setState(() => _chemistryStatus = 'Molecule recognition failed. Check your connection and backend setup.');
+      if (!current()) return;
+      setState(
+        () => _chemistryStatus = 'Molecule recognition failed. Check your connection and backend setup.',
+      );
     } finally {
       if (mounted) setState(() => _isMoleculeOcrBusy = false);
     }
@@ -1157,7 +1491,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     }
     setState(() => _isSolvingEquation = true);
     try {
-      final solution = await ref.read(mathSolverServiceProvider).solve(equation);
+      final solution = await ref
+          .read(mathSolverServiceProvider)
+          .solve(equation);
       if (!mounted) return;
       setState(() => _equationSolution = solution);
     } catch (error) {
@@ -1165,16 +1501,467 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
       final message = error is DioException
           ? error.response?.data is Map<String, dynamic>
                 ? (error.response!.data as Map<String, dynamic>)['detail']
-                      ?.toString() ??
-                    'The equation could not be solved.'
+                          ?.toString() ??
+                      'The equation could not be solved.'
                 : 'Could not connect to the equation solver.'
           : error.toString();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
     } finally {
       if (mounted) setState(() => _isSolvingEquation = false);
     }
+  }
+
+  String? _currentVisualOwner() {
+    if (!mounted || !_loaded || _loadFailed)
+      throw StateError('Notebook is unavailable.');
+    final owner = _activeOwner();
+    if (_ownerUserId != null && _ownerUserId != owner) {
+      throw StateError('Notebook owner has changed.');
+    }
+    return owner;
+  }
+
+  Future<void> _saveFormulaSnapshot(FormulaSnapshot snapshot) async {
+    final owner = _currentVisualOwner();
+    if (!await _saveNote(force: true) ||
+        !mounted ||
+        _currentVisualOwner() != owner) {
+      throw StateError('Notebook could not be saved or profile changed.');
+    }
+    await ref
+        .read(canvasRepositoryProvider)
+        .saveFormulaPin(_noteId, owner, snapshot);
+  }
+
+  Future<void> _saveVectorSnapshot(VectorSnapshot snapshot) async {
+    final owner = _currentVisualOwner();
+    if (!await _saveNote(force: true) ||
+        !mounted ||
+        _currentVisualOwner() != owner) {
+      throw StateError('Notebook could not be saved or profile changed.');
+    }
+    await ref
+        .read(canvasRepositoryProvider)
+        .saveVectorPin(_noteId, owner, snapshot);
+  }
+
+  Future<void> _saveChemistrySnapshot(ChemistrySnapshot snapshot) async {
+    final owner = _currentVisualOwner();
+    if (!await _saveNote(force: true) ||
+        !mounted ||
+        _currentVisualOwner() != owner) {
+      throw StateError('Notebook could not be saved or profile changed.');
+    }
+    await ref
+        .read(canvasRepositoryProvider)
+        .saveChemistryPin(_noteId, owner, snapshot);
+  }
+
+  Future<void> _saveExperimentSnapshot(ExperimentSnapshot snapshot) async {
+    final owner = _currentVisualOwner();
+    if (!await _saveNote(force: true) ||
+        !mounted ||
+        _currentVisualOwner() != owner) {
+      throw StateError('Notebook could not be saved or profile changed.');
+    }
+    await ref
+        .read(canvasRepositoryProvider)
+        .saveExperimentPin(_noteId, owner, snapshot);
+  }
+
+  Future<void> _pushVisualRoute(MaterialPageRoute<void> route) async {
+    _activeVisualRoute = route;
+    try {
+      await Navigator.of(context).push(route);
+    } finally {
+      if (_activeVisualRoute == route) _activeVisualRoute = null;
+    }
+  }
+
+  Future<void> _openVisualization() async {
+    if (!_loaded || _loadFailed) return;
+    await _openVisualizationText(_recognitionResult ?? '', _recognitionAlternatives);
+  }
+
+  Future<void> _openVisualizationText(
+    String text,
+    List<String> alternatives, {
+    InkRegionCapture? inkReference,
+    Map<int, List<String>> symbolAlternatives = const {},
+  }) async {
+    final owner = _currentVisualOwner();
+    final revision = _committedPaintRevision;
+    void checkOwner() {
+      if (_currentVisualOwner() != owner) {
+        throw StateError('Notebook profile changed. Reopen this visualization.');
+      }
+    }
+    await _pushVisualRoute(
+      MaterialPageRoute<void>(
+        builder: (_) => TextVisualizationScreen(
+          initialText: text,
+          recognitionAlternatives: alternatives,
+          recognitionSymbolAlternatives: symbolAlternatives,
+          onPreviewFormula: inkReference == null ? null : (source, model) {
+            if (!mounted || _activeOwner() != owner ||
+                _committedPaintRevision != revision || _leaving) return;
+            setState(() {
+              _smartVisual = (source: source, model: model,
+                  revision: revision, owner: owner);
+              _studyTrayExpanded = false;
+            });
+          },
+          handwritingReference: inkReference == null
+              ? null
+              : SelectedInkPreview(capture: inkReference),
+          onSaveFormula: (snapshot) {
+            checkOwner();
+            return _saveFormulaSnapshot(snapshot);
+          },
+          onSaveVector: (snapshot) {
+            checkOwner();
+            return _saveVectorSnapshot(snapshot);
+          },
+          onSaveChemistry: (snapshot) {
+            checkOwner();
+            return _saveChemistrySnapshot(snapshot);
+          },
+          onSaveExperiment: (snapshot) {
+            checkOwner();
+            return _saveExperimentSnapshot(snapshot);
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openVisualStudyLibrary({String? initialPinId}) async {
+    if (!_loaded || _loadFailed) return;
+    final libraryOwner = _activeOwner();
+    void checkLibraryOwner() {
+      if (_currentVisualOwner() != libraryOwner) {
+        throw StateError('Notebook profile changed. Reopen saved studies.');
+      }
+    }
+    await _pushVisualRoute(
+      MaterialPageRoute<void>(
+        builder: (_) => VisualStudyLibraryScreen(
+          noteTitle: _title,
+          initialPinId: initialPinId,
+          initialText: _recognitionResult ?? '',
+          load: () async {
+            checkLibraryOwner();
+            final owner = libraryOwner;
+            return ref
+                .read(canvasRepositoryProvider)
+                .listFormulaPins(_noteId, owner);
+          },
+          save: (snapshot) {
+            checkLibraryOwner();
+            return _saveFormulaSnapshot(snapshot);
+          },
+          saveVector: (snapshot) {
+            checkLibraryOwner();
+            return _saveVectorSnapshot(snapshot);
+          },
+          saveChemistry: (snapshot) {
+            checkLibraryOwner();
+            return _saveChemistrySnapshot(snapshot);
+          },
+          saveExperiment: (snapshot) {
+            checkLibraryOwner();
+            return _saveExperimentSnapshot(snapshot);
+          },
+          onAddReport: (section) async {
+            checkLibraryOwner();
+            final owner = libraryOwner;
+            if (!await _saveNote(force: true) ||
+                !mounted ||
+                _currentVisualOwner() != owner) {
+              throw StateError('Notebook could not be saved or profile changed.');
+            }
+            final updated = await ref.read(canvasRepositoryProvider)
+                .appendStudySection(_noteId, owner, section);
+            if (mounted && _activeOwner() == owner) {
+              setState(() => _studyContent = updated);
+              ref.invalidate(savedNotesProvider);
+            }
+          },
+          remove: (id) async {
+            checkLibraryOwner();
+            final owner = libraryOwner;
+            await ref
+                .read(canvasRepositoryProvider)
+                .removeFormulaPin(_noteId, owner, id);
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openReadingSources() async {
+    if (!_loaded || _loadFailed) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ReadingSourcesScreen(
+          noteTitle: _title,
+          bookshelf: PdfBookshelfActions(
+            load: () async {
+              if (!await _saveNote(force: true) || !mounted)
+                throw StateError('Notebook could not be saved.');
+              return ref
+                  .read(canvasRepositoryProvider)
+                  .pdfBookshelf
+                  .list(_noteId, _currentVisualOwner());
+            },
+            save: (draft) async {
+              if (!await _saveNote(force: true) || !mounted)
+                throw StateError('Notebook could not be saved.');
+              return ref
+                  .read(canvasRepositoryProvider)
+                  .pdfBookshelf
+                  .save(_noteId, _currentVisualOwner(), draft);
+            },
+            read: (id) async => ref
+                .read(canvasRepositoryProvider)
+                .pdfBookshelf
+                .read(_noteId, _currentVisualOwner(), id),
+            position: (id, page) async => ref
+                .read(canvasRepositoryProvider)
+                .pdfBookshelf
+                .position(_noteId, _currentVisualOwner(), id, page),
+            remove: (id) async => ref
+                .read(canvasRepositoryProvider)
+                .pdfBookshelf
+                .remove(_noteId, _currentVisualOwner(), id),
+          ),
+          load: () async => ref
+              .read(canvasRepositoryProvider)
+              .listReadingSources(_noteId, _currentVisualOwner()),
+          onAdd: (draft) async {
+            _currentVisualOwner();
+            if (!await _saveNote(force: true) || !mounted)
+              throw StateError('Notebook could not be saved.');
+            return ref
+                .read(canvasRepositoryProvider)
+                .addReadingSource(_noteId, _currentVisualOwner(), draft);
+          },
+          loadAnnotations: (id) async => ref
+              .read(canvasRepositoryProvider)
+              .listSourceAnnotations(_noteId, id, _currentVisualOwner()),
+          onAnnotate: (id, start, end, comment) async => ref
+              .read(canvasRepositoryProvider)
+              .saveSourceAnnotation(
+                _noteId,
+                id,
+                _currentVisualOwner(),
+                start,
+                end,
+                comment,
+              ),
+          onRemoveAnnotation: (id, annotation) async => ref
+              .read(canvasRepositoryProvider)
+              .removeSourceAnnotation(
+                _noteId,
+                id,
+                annotation,
+                _currentVisualOwner(),
+              ),
+          onRemoveSource: (id) async => ref
+              .read(canvasRepositoryProvider)
+              .removeReadingSource(_noteId, id, _currentVisualOwner()),
+          onAddToStudy: (source, annotation) async {
+            _currentVisualOwner();
+            if (_studyContent.unavailable)
+              throw StateError('Study content unavailable.');
+            final text = annotation.studyText(source);
+            if (_studyContent.sections.any((s) => s.text == text)) return;
+            final name = 'Citation: ${source.draft.title}';
+            final title = name.length <= StudyContent.maxTitle
+                ? name
+                : name.substring(0, StudyContent.maxTitle);
+            final updated = StudyContent.create([
+              ..._studyContent.sections,
+              StudySection(title: title, text: text),
+            ], _studyContent.subjects);
+            if (!await _saveNote(force: true) || !mounted)
+              throw StateError('Notebook could not be saved.');
+            await ref
+                .read(canvasRepositoryProvider)
+                .saveStudyContent(_noteId, _currentVisualOwner(), updated);
+            if (mounted) {
+              setState(() => _studyContent = updated);
+              ref.invalidate(savedNotesProvider);
+            }
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openConnections() async {
+    if (!_loaded || _loadFailed) return;
+    if (!await _saveNote(force: true) || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ConnectedNotesScreen(
+          noteId: _noteId,
+          noteTitle: _title,
+          onOpen: (id) async {
+            if (!mounted) return;
+            _currentVisualOwner();
+            await Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => CanvasScreen(noteId: id)),
+            );
+            if (mounted) ref.invalidate(savedNotesProvider);
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<bool> _appendRecallCard(String? owner, CanvasFlashcard card) async {
+    if (_currentVisualOwner() != owner ||
+        !await _saveNote() ||
+        !mounted ||
+        _currentVisualOwner() != owner) {
+      throw StateError('Notebook could not be saved or profile changed.');
+    }
+    // Suspend base-row autosaves until the appended deck is reflected in
+    // memory, so delayed recognition cannot overwrite the new card.
+    final settle = Completer<void>();
+    _cardAppendInFlight = settle.future;
+    try {
+      final result = await ref.read(canvasRepositoryProvider)
+          .appendExcerptCard(_noteId, owner, card);
+      if (mounted) {
+        setState(() => _flashcards
+          ..clear()
+          ..addAll(result.cards));
+        ref.invalidate(savedNotesProvider);
+        ref.invalidate(revisionOverviewProvider);
+      }
+      return result.added;
+    } finally {
+      _cardAppendInFlight = null;
+      settle.complete();
+    }
+  }
+
+  Future<void> _openStudyContent() async {
+    if (!_loaded || _loadFailed) return;
+    final openingOwner = _currentVisualOwner();
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StudyContentScreen(
+          noteTitle: _title,
+          initial: _studyContent,
+          onSave: (content) async {
+            if (_currentVisualOwner() != openingOwner ||
+                !await _saveNote(force: true) ||
+                !mounted ||
+                _currentVisualOwner() != openingOwner) {
+              throw StateError('Notebook could not be saved.');
+            }
+            final owner = _currentVisualOwner();
+            await ref
+                .read(canvasRepositoryProvider)
+                .saveStudyContent(_noteId, owner, content);
+            if (mounted) {
+              setState(() => _studyContent = content);
+              ref.invalidate(savedNotesProvider);
+            }
+          },
+          onRecall: (title, excerpt) async {
+            if (!mounted || _currentVisualOwner() != openingOwner) {
+              throw StateError('Notebook profile changed.');
+            }
+            final auth = ref.read(authUserProvider).asData;
+            if (auth == null || auth.value?.id != openingOwner) {
+              throw StateError('Notebook profile unavailable.');
+            }
+            final status = await Navigator.of(context).push<String>(
+              MaterialPageRoute(builder: (_) => RecallExcerptScreen(
+                excerpt: excerpt,
+                sectionTitle: title,
+                owner: openingOwner,
+                onSave: (card) => _appendRecallCard(openingOwner, card),
+              )),
+            );
+            if (mounted && status != null && _currentVisualOwner() == openingOwner) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(status)));
+            }
+          },
+          onExport: (content) async {
+            if (!mounted || _currentVisualOwner() != openingOwner) {
+              throw StateError('Notebook profile changed.');
+            }
+            final auth = ref.read(authUserProvider).asData;
+            if (auth == null || auth.value?.id != openingOwner) {
+              throw StateError('Notebook profile unavailable.');
+            }
+            await Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => NotebookTextExportScreen(
+                noteTitle: _title,
+                content: content,
+                owner: openingOwner,
+              )),
+            );
+          },
+          onVisualize: (text) async {
+            if (!mounted) return;
+            await Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => TextVisualizationScreen(
+                  initialText: text,
+                  onSaveFormula: _saveFormulaSnapshot,
+                  onSaveVector: _saveVectorSnapshot,
+                  onSaveChemistry: _saveChemistrySnapshot,
+                  onSaveExperiment: _saveExperimentSnapshot,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openStudyCards() async {
+    if (!_loaded || _loadFailed) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => StudyCardsScreen(
+          noteTitle: _title,
+          cards: List.unmodifiable(_flashcards),
+          recognizedText: _recognitionResult ?? '',
+          onReview: (card, rating) async {
+            final owner = _currentVisualOwner();
+            await ref
+                .read(canvasRepositoryProvider)
+                .recordCardReview(
+                  _noteId,
+                  owner,
+                  card,
+                  rating,
+                  ref.read(reviewClockProvider)(),
+                );
+            if (mounted) ref.invalidate(revisionOverviewProvider);
+          },
+          onSave: (cards) async {
+            if (!mounted) return false;
+            setState(() {
+              _flashcards
+                ..clear()
+                ..addAll(cards);
+            });
+            _markDirty();
+            return _saveNote(force: true);
+          },
+        ),
+      ),
+    );
   }
 
   Future<void> _askAiAboutNote() async {
@@ -1269,16 +2056,17 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                         flashcards = [];
                       });
                       try {
-                        final userId = ref
-                            .read(supabaseClientProvider)
-                            ?.auth
-                            .currentUser
-                            ?.id;
+                        final userId = _currentVisualOwner();
                         final savedNotes = userId == null
                             ? const <CanvasNote>[]
                             : await ref
                                   .read(canvasRepositoryProvider)
                                   .listNotesForUser(userId);
+                        if (_currentVisualOwner() != userId) {
+                          throw StateError(
+                            'Profile changed. Reopen the AI study tool.',
+                          );
+                        }
                         final contextText = const NoteContextRetriever().build(
                           question: question.text.trim(),
                           currentNoteId: _noteId,
@@ -1316,16 +2104,17 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                         flashcards = [];
                       });
                       try {
-                        final userId = ref
-                            .read(supabaseClientProvider)
-                            ?.auth
-                            .currentUser
-                            ?.id;
+                        final userId = _currentVisualOwner();
                         final savedNotes = userId == null
                             ? const <CanvasNote>[]
                             : await ref
                                   .read(canvasRepositoryProvider)
                                   .listNotesForUser(userId);
+                        if (_currentVisualOwner() != userId) {
+                          throw StateError(
+                            'Profile changed. Reopen the AI study tool.',
+                          );
+                        }
                         final contextText = const NoteContextRetriever().build(
                           question:
                               'study flashcards $_title ${_recognitionResult ?? ''}',
@@ -1341,7 +2130,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                               title: _title,
                             );
                         if (dialogContext.mounted && mounted) {
-                          final savedCards = result.flashcards
+                          final newCards = result.flashcards
                               .map(
                                 (card) => CanvasFlashcard(
                                   front: card.front,
@@ -1349,6 +2138,18 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                                 ),
                               )
                               .toList(growable: false);
+                          final savedCards = List<CanvasFlashcard>.of(
+                            _flashcards,
+                          );
+                          for (final card in newCards) {
+                            if (!savedCards.any(
+                              (existing) =>
+                                  existing.front == card.front &&
+                                  existing.back == card.back,
+                            )) {
+                              savedCards.add(card);
+                            }
+                          }
                           setState(() {
                             _flashcards
                               ..clear()
@@ -1359,8 +2160,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                           if (!await _saveNote(force: true) &&
                               dialogContext.mounted) {
                             refresh(
-                              () => error =
-                                  'Cards were created, but the note could not be saved.',
+                              () => error = 'Cards were created, but the note could not be saved.',
                             );
                           }
                         }
@@ -1382,23 +2182,21 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     question.dispose();
   }
 
-  Future<void> _persistRecognizedText(String text) async {
-    try {
-      await ref
-          .read(canvasRepositoryProvider)
-          .updateRecognizedText(_noteId, text);
-    } on Object {
-      // A first-time note has no database row until its first save.
-    }
-  }
+  void _sendSketchToCad() => _startRegionSelection(recognition: false);
 
-  Future<void> _clearStoredRecognition() => _persistRecognizedText('');
-
-  void _sendSketchToCad() {
-    if (_strokes.isEmpty) return;
+  void _startRegionSelection({required bool recognition}) {
+    if (_strokes.isEmpty || !_loaded || _loadFailed) return;
     setState(() {
       _paintRevision++;
       _isSelectingCadRegion = true;
+      _selectionForRecognition = recognition;
+      _selectionOwner = _activeOwner();
+      _selectionGeneration++;
+      _selectedRecognitionBusy = false;
+      _selectedRecognitionFailed = false;
+      _selectedRecognitionError = null;
+      _selectedModelSetupNeeded = false;
+      _selectedModelDownloading = false;
       _cadSelectionStart = null;
       _cadSelectionRect = null;
     });
@@ -1407,10 +2205,154 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
   void _cancelCadSelection() {
     setState(() {
       _paintRevision++;
-      _isSelectingCadRegion = false;
-      _cadSelectionStart = null;
-      _cadSelectionRect = null;
+      _resetRegionSelectionState();
     });
+  }
+
+  // Invalidate even failed or pending selection requests when ink is edited.
+  void _resetRegionSelectionState() {
+    _isSelectingCadRegion = false;
+    _selectionForRecognition = false;
+    _selectionOwner = null;
+    _selectionGeneration++;
+    _selectedRecognitionBusy = false;
+    _selectedRecognitionFailed = false;
+    _selectedRecognitionError = null;
+    _selectedModelSetupNeeded = false;
+    _selectedModelDownloading = false;
+    _cadSelectionStart = null;
+    _cadSelectionRect = null;
+  }
+
+  InkRegionCapture? _captureSelectedInk() {
+    final region = _cadSelectionRect;
+    if (!_selectionForRecognition ||
+        region == null ||
+        _selectedRecognitionBusy ||
+        _cadSelectionStart != null) return null;
+    if (_activeOwner() != _selectionOwner) {
+      _cancelCadSelection();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile changed. Select the handwriting again.')),
+      );
+      return null;
+    }
+    final selection = InkRegionSelection.fromStrokes(
+      region,
+      _strokes.map((stroke) => stroke.points),
+    );
+    if (selection.hasCrossingStroke || selection.indices.isEmpty) {
+      setState(() {
+        _selectedRecognitionFailed = false;
+        _selectedRecognitionError = selection.hasCrossingStroke
+            ? 'Enlarge the region to include whole strokes.'
+            : 'Select a region containing handwriting.';
+      });
+      return null;
+    }
+    try {
+      return _notebookInkCapture(selection.indices.map((i) => _strokes[i]));
+    } on FormatException catch (error) {
+      setState(() {
+        _selectedRecognitionFailed = false;
+        _selectedRecognitionError = error.message;
+      });
+      return null;
+    }
+  }
+
+  InkRegionCapture _notebookInkCapture(Iterable<PenStroke> strokes) =>
+      InkRegionCapture.notebook(strokes.map(
+        (stroke) => List.generate(
+          stroke.points.length,
+          (i) => InkSample(stroke.points[i].dx, stroke.points[i].dy, stroke.timestamps[i]),
+          growable: false,
+        ),
+      ));
+
+  Future<void> _typeSelectedRegion() async {
+    final capture = _captureSelectedInk();
+    if (capture == null) return;
+    _cancelCadSelection();
+    await _openVisualizationText('', const [], inkReference: capture);
+  }
+
+  Future<void> _recognizeSelectedRegion({bool setup = false}) async {
+    final capture = _captureSelectedInk();
+    if (capture == null) return;
+    final owner = _currentVisualOwner();
+    final generation = ++_selectionGeneration;
+    final revision = _paintRevision;
+    setState(() {
+      _selectedRecognitionBusy = true;
+      _selectedRecognitionFailed = false;
+      _selectedRecognitionError = null;
+      _selectedModelSetupNeeded = false;
+      _selectedModelDownloading = false;
+    });
+    RecognitionResult result;
+    try {
+      final service = ref.read(modelServiceProvider);
+      if (setup) {
+        setState(() => _selectedModelDownloading = true);
+        final ready = await service.load();
+        if (!mounted || generation != _selectionGeneration) return;
+        if (_activeOwner() != owner || _paintRevision != revision ||
+            ModalRoute.of(context)?.isCurrent != true || _leaving) {
+          _cancelCadSelection();
+          return;
+        }
+        if (!ready) {
+          setState(() {
+            _selectedRecognitionBusy = false;
+            _selectedModelDownloading = false;
+            _selectedRecognitionFailed = true;
+            _selectedModelSetupNeeded = true;
+            _selectedRecognitionError = 'Download failed. Connect to Wi-Fi and try again.';
+          });
+          return;
+        }
+        setState(() => _selectedModelDownloading = false);
+      }
+      result = await recognizeSelectedInk(
+        service,
+        capture.strokes,
+        writingWidth: capture.writingArea.width,
+        writingHeight: capture.writingArea.height,
+        nativeOnly: setup,
+      );
+    } catch (_) {
+      result = const RecognitionResult.failure(
+        'Handwriting recognition failed. Try again.',
+      );
+    }
+    if (!mounted || generation != _selectionGeneration) return;
+    if (_activeOwner() != owner ||
+        _paintRevision != revision ||
+        ModalRoute.of(context)?.isCurrent != true ||
+        _leaving) {
+      _cancelCadSelection();
+      return;
+    }
+    if (result.error != null || result.text.trim().isEmpty) {
+      setState(() {
+        _selectedRecognitionBusy = false;
+        _selectedRecognitionFailed = true;
+        _selectedRecognitionError = result.error ?? 'No handwriting was recognized.';
+        _selectedModelSetupNeeded = result.needsModelSetup || _selectedModelDownloading;
+        _selectedModelDownloading = false;
+      });
+      return;
+    }
+    _cancelCadSelection();
+    // The displayed reference is the exact input to the local recognizer;
+    // the selected transcript never replaces the original note.
+    await _openVisualizationText(
+      result.text,
+      result.alternatives,
+      inkReference: capture,
+      symbolAlternatives: result.symbolAlternatives,
+    );
   }
 
   Future<void> _useSelectedCadRegion() async {
@@ -1513,17 +2455,230 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
     );
   }
 
+  // Saved ink uses logical board coordinates, not screen coordinates. A
+  // notebook opened after panning far away must not look like an empty page.
+  Offset? _lastContentAnchor() {
+    bool valid(Offset point) => point.dx.isFinite && point.dy.isFinite &&
+        point.dx >= 0 && point.dy >= 0 &&
+        point.dx <= _boardSize && point.dy <= _boardSize;
+    for (final stroke in _strokes.reversed) {
+      for (final point in stroke.points.reversed) {
+        if (valid(point)) return point;
+      }
+    }
+    for (final diagram in _diagrams.reversed) {
+      final center = Offset(diagram.x + diagram.width / 2,
+          diagram.y + diagram.height / 2);
+      if (valid(center)) return center;
+    }
+    return null;
+  }
+
+  void _centerCanvasAt(Offset anchor) {
+    if (_viewportSize.isEmpty || !_viewportSize.isFinite) return;
+    _transformController.value = Matrix4.translationValues(
+      _viewportSize.width / 2 - anchor.dx,
+      _viewportSize.height / 2 - anchor.dy,
+      0,
+    );
+  }
+
+  void _findWriting() {
+    if (!_loaded || _loadFailed || _isSelectingCadRegion ||
+        _cadSelectionRect != null || _inkPointerIds.isNotEmpty) return;
+    final anchor = _lastContentAnchor();
+    if (anchor != null) _centerCanvasAt(anchor);
+  }
+
+  Widget _regionToolbar({required bool compact, required double canvasHeight}) {
+    final status = _selectionForRecognition
+        ? (_selectedRecognitionBusy
+            ? (_selectedModelDownloading ? 'Downloading handwriting model on Wi-Fi…' : 'Recognizing selected handwriting locally…')
+            : _cadSelectionRect == null
+                ? 'Draw a rectangle around one handwritten equation.'
+                : 'Selected ink · ready to recognize.')
+        : _cadSelectionRect == null
+            ? 'Draw a rectangle around the sketch area to send to CAD.'
+            : 'Selected area is ready to send to CAD.';
+    final error = _selectedRecognitionError;
+    final cancel = TextButton(onPressed: _cancelCadSelection, child: const Text('Cancel'));
+    final actions = <Widget>[
+      if (_selectionForRecognition && _cadSelectionRect != null)
+        OutlinedButton(
+          key: const ValueKey('type-selected-ink'),
+          onPressed: _selectedRecognitionBusy ||
+                  _cadSelectionStart != null
+              ? null
+              : _typeSelectedRegion,
+          child: const Text('Type instead'),
+        ),
+      if (_selectionForRecognition && _selectedModelSetupNeeded && !_selectedRecognitionBusy)
+        FilledButton(
+          key: const ValueKey('setup-selected-ink'),
+          onPressed: () => _recognizeSelectedRegion(setup: true),
+          child: const Text('Set up handwriting'),
+        ),
+      if (_cadSelectionRect != null && !_selectedModelSetupNeeded)
+        FilledButton(
+          onPressed: _selectedRecognitionBusy ||
+                  _cadSelectionStart != null
+              ? null
+              : _selectionForRecognition
+                  ? _recognizeSelectedRegion
+                  : _useSelectedCadRegion,
+          child: Text(_selectionForRecognition
+              ? (_selectedRecognitionFailed
+                  ? 'Retry recognition'
+                  : 'Recognize selection')
+              : 'Use region'),
+        ),
+    ];
+    final content = compact
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Tooltip(
+                      message: error ?? status,
+                      child: Text(
+                        error ?? status,
+                        key: error == null ? null : const ValueKey('selected-ink-error'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  if (error != null)
+                    IconButton(
+                      tooltip: 'Read recognition error',
+                      icon: const Icon(Icons.info_outline),
+                      onPressed: () => showDialog<void>(
+                        context: context,
+                        builder: (dialogContext) => AlertDialog(
+                          title: const Text('Recognition details'),
+                          scrollable: true,
+                          content: Text(error),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Close')),
+                          ],
+                        ),
+                      ),
+                    ),
+                  cancel,
+                ],
+              ),
+              if (actions.isNotEmpty)
+                SingleChildScrollView(
+                  key: const ValueKey('compact-region-actions'),
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final action in actions)
+                        Padding(padding: const EdgeInsets.only(right: 8), child: action),
+                    ],
+                  ),
+                ),
+            ],
+          )
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(status),
+              if (_selectionForRecognition && _cadSelectionRect != null && !_selectedRecognitionBusy && error == null)
+                const Text('Recognition runs locally. Review the result before visualizing.', style: TextStyle(fontSize: 12)),
+              if (error != null)
+                Text(error, key: const ValueKey('selected-ink-error')),
+              Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                children: [cancel, ...actions],
+              ),
+            ],
+          );
+    return Material(
+      key: const ValueKey('region-toolbar'),
+      color: const Color(0xEE0F172A),
+      child: compact
+          ? ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: canvasHeight * .55),
+              child: SingleChildScrollView(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  child: content,
+                ),
+              ),
+            )
+          : Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: content,
+            ),
+    );
+  }
+
+  Widget _guardedExit(Widget child) => PopScope<Object?>(
+    canPop: !_dirty || _loadFailed,
+    onPopInvokedWithResult: (didPop, result) async {
+      if (didPop || !_dirty || _leaving) return;
+      _leaving = true;
+      try {
+        final saved = await _saveNote(force: true);
+        if (saved && mounted && !_dirty) Navigator.of(context).pop();
+      } finally {
+        _leaving = false;
+      }
+    },
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
+    final viewport = MediaQuery.sizeOf(context);
+    final compactLandscape = viewport.width > viewport.height && viewport.height < 500;
+    final selectingRegion = _isSelectingCadRegion || _cadSelectionRect != null;
+    final showWritingOptions = _styleToolsExpanded &&
+        !(compactLandscape && (_studyTrayExpanded || selectingRegion));
     final canUseCad = ref.watch(subscriptionStatusProvider).isPro;
-    return PopScope<Object?>(
-      canPop: !_dirty || _loadFailed,
-      onPopInvokedWithResult: (didPop, result) async {
-        if (didPop || !_dirty) return;
-        final saved = await _saveNote(force: true);
-        if (saved && mounted) Navigator.of(context).pop();
-      },
-      child: Scaffold(
+    final auth = ref.watch(authUserProvider);
+    if (_ownerUserId != null && auth.asData?.value?.id != _ownerUserId) {
+      return _guardedExit(
+        Scaffold(
+          appBar: AppBar(title: const Text('Notebook unavailable')),
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'This notebook belongs to a different profile. Sign back in to view it.',
+                  ),
+                  if (_dirty) ...[
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Unsaved edits are still held for the original notebook. Save before leaving.',
+                    ),
+                    if (_saveError != null)
+                      const Text(
+                        'Save could not complete. Retry to protect your work.',
+                      ),
+                    FilledButton(
+                      onPressed: _saving ? null : () => _saveNote(force: true),
+                      child: Text(_saving ? 'Saving…' : 'Retry save'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return _guardedExit(
+      Scaffold(
         appBar: AppBar(
           title: GestureDetector(
             onTap: _renameNote,
@@ -1536,6 +2691,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                       (_saving
                           ? 'Saving…'
                           : (_dirty ? 'Unsaved changes' : 'Saved')),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.labelSmall,
                 ),
               ],
@@ -1549,9 +2706,6 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                   ? () => _saveNote(force: true)
                   : null,
             ),
-            _modeBtn(Icons.draw, ToolMode.pen),
-            _modeBtn(Icons.format_clear, ToolMode.eraser),
-            _modeBtn(Icons.open_with, ToolMode.pan),
             const SizedBox(width: 8),
             IconButton(
               icon: _isAnalyzing
@@ -1590,11 +2744,27 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
         body: Column(
           children: [
             _StyleBar(
+              expanded: showWritingOptions,
+              penSelected: _mode == ToolMode.pen,
+              eraserSelected: _mode == ToolMode.eraser,
+              onToggleExpanded: () => setState(() {
+                _styleToolsExpanded = !showWritingOptions;
+                if (compactLandscape && _styleToolsExpanded) {
+                  _studyTrayExpanded = false;
+                }
+              }),
               color: _currentColor,
               width: _strokeWidth,
               brushType: _brushType,
               opacity: _opacity,
               showGrid: _showGrid,
+              lightPaper: _lightPaper,
+              panAction: _modeBtn(Icons.open_with, ToolMode.pan),
+              onFindWriting: _loaded && !_loadFailed &&
+                      !_isSelectingCadRegion && _cadSelectionRect == null &&
+                      (_strokes.isNotEmpty || _diagrams.isNotEmpty)
+                  ? _findWriting : null,
+              onTogglePaper: () => setState(() => _lightPaper = !_lightPaper),
               onToggleGrid: () => setState(() => _showGrid = !_showGrid),
               canUndo: _undoHistory.isNotEmpty && _loaded && !_loadFailed,
               canRedo: _redoHistory.isNotEmpty && _loaded && !_loadFailed,
@@ -1623,19 +2793,76 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   _viewportSize = constraints.biggest;
-                  if (!_canvasCentered) {
+                  if (!_canvasCentered && _loaded && !_loadFailed &&
+                      !_viewportSize.isEmpty && _viewportSize.isFinite) {
                     _canvasCentered = true;
                     WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (!mounted) return;
-                      _transformController.value = Matrix4.translationValues(
-                        (constraints.maxWidth - _boardSize) / 2,
-                        (constraints.maxHeight - _boardSize) / 2,
-                        0,
+                      if (!mounted || _loadFailed ||
+                          _inkPointerIds.isNotEmpty) return;
+                      const center = Offset(_boardSize / 2, _boardSize / 2);
+                      final last = _lastContentAnchor();
+                      final centeredView = Rect.fromCenter(
+                        center: center,
+                        width: _viewportSize.width,
+                        height: _viewportSize.height,
                       );
+                      _centerCanvasAt(last != null && !centeredView.contains(last)
+                          ? last : center);
                     });
                   }
                   return Stack(
                     children: [
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: RepaintBoundary(
+                            key: const ValueKey('committed-ink-layer'),
+                            child: CustomPaint(
+                              painter: StrokePainter(
+                                strokes: _strokes,
+                                currentPoints: const [],
+                                diagrams: _diagrams,
+                                diagramImages: _diagramImages,
+                                spatialIndex: _strokeIndex,
+                                paintRevision: _committedPaintRevision,
+                                viewportController: _transformController,
+                                boardSize: const Size(_boardSize, _boardSize),
+                                repaint: _transformController,
+                                drawGrid: _showGrid,
+                                backgroundColor: _lightPaper
+                                    ? const Color(0xFFF6F8FC)
+                                    : AppTheme.canvasBackground,
+                                adaptInkForLightPaper: _lightPaper,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: RepaintBoundary(
+                            key: const ValueKey('active-ink-layer'),
+                            child: CustomPaint(
+                              painter: StrokePainter(
+                                strokes: const [],
+                                currentPoints: _currentPoints,
+                                currentPressures: _currentPressures,
+                                selectionRect: _cadSelectionRect,
+                                paintRevision: _paintRevision,
+                                viewportController: _transformController,
+                                boardSize: const Size(_boardSize, _boardSize),
+                                repaint: _activeLayerRepaint,
+                                currentColor: _currentColor,
+                                currentStrokeWidth: _strokeWidth,
+                                currentBrushType: _brushType,
+                                currentOpacity: _activeOpacity,
+                                drawGrid: false,
+                                drawBackground: false,
+                                adaptInkForLightPaper: _lightPaper,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                       InteractiveViewer(
                         transformationController: _transformController,
                         constrained: false,
@@ -1649,6 +2876,17 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                         minScale: 0.2,
                         maxScale: 5,
                         child: GestureDetector(
+                          dragStartBehavior: _selectionForRecognition
+                              ? DragStartBehavior.down
+                              : DragStartBehavior.start,
+                          onTapUp:
+                              _loaded &&
+                                  !_loadFailed &&
+                                  _mode == ToolMode.pen &&
+                                  !_isSelectingCadRegion &&
+                                  _cadSelectionRect == null
+                              ? _onPenTapUp
+                              : null,
                           onPanStart: _loaded && !_loadFailed
                               ? _onPanStart
                               : null,
@@ -1656,69 +2894,29 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                               ? _onPanUpdate
                               : null,
                           onPanEnd: _loaded && !_loadFailed ? _onPanEnd : null,
+                          onPanCancel: _discardProvisionalInk,
                           child: Listener(
-                            onPointerDown: _updatePointerPressure,
+                            onPointerDown: _onInkPointerDown,
                             onPointerMove: _updatePointerPressure,
-                            onPointerUp: (_) => _pointerPressure = 1,
-                            onPointerCancel: (_) => _pointerPressure = 1,
-                            child: CustomPaint(
-                              size: const Size(_boardSize, _boardSize),
-                              painter: StrokePainter(
-                                strokes: _strokes,
-                                currentPoints: _currentPoints,
-                                currentPressures: _currentPressures,
-                                diagrams: _diagrams,
-                                diagramImages: _diagramImages,
-                                selectionRect: _cadSelectionRect,
-                                spatialIndex: _strokeIndex,
-                                paintRevision: _paintRevision,
-                                currentColor: _currentColor,
-                                currentStrokeWidth: _strokeWidth,
-                                currentBrushType: _brushType,
-                                currentOpacity: _activeOpacity,
-                                drawGrid: _showGrid,
-                              ),
+                            onPointerUp: _onInkPointerUp,
+                            onPointerCancel: _onInkPointerCancel,
+                            child: const SizedBox(
+                              width: _boardSize,
+                              height: _boardSize,
+                              child: ColoredBox(color: Colors.transparent),
                             ),
                           ),
                         ),
                       ),
                       if (_isSelectingCadRegion || _cadSelectionRect != null)
                         Positioned(
-                          top: 0,
+                          top: _selectionForRecognition ? null : 0,
+                          bottom: _selectionForRecognition ? 0 : null,
                           left: 0,
                           right: 0,
-                          child: Material(
-                            color: const Color(0xEE0F172A),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 6,
-                              ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    _cadSelectionRect == null
-                                        ? 'Draw a rectangle around the sketch area to send to CAD.'
-                                        : 'Selected area is ready to send to CAD.',
-                                  ),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.end,
-                                    children: [
-                                      TextButton(
-                                        onPressed: _cancelCadSelection,
-                                        child: const Text('Cancel'),
-                                      ),
-                                      if (_cadSelectionRect != null)
-                                        FilledButton(
-                                          onPressed: _useSelectedCadRegion,
-                                          child: const Text('Use region'),
-                                        ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
+                          child: _regionToolbar(
+                            compact: compactLandscape,
+                            canvasHeight: constraints.maxHeight,
                           ),
                         ),
                     ],
@@ -1726,60 +2924,280 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
                 },
               ),
             ),
-            if (!_isSelectingCadRegion &&
-                _cadSelectionRect == null &&
-                (_recognitionResult != null ||
-                    _plotSpots != null ||
-                    (canUseCad && _strokes.isNotEmpty)))
+            if (_smartVisual case final preview?
+                when preview.revision == _committedPaintRevision &&
+                    preview.owner == auth.asData?.value?.id &&
+                    auth.asData != null &&
+                    !_isSelectingCadRegion && _cadSelectionRect == null &&
+                    !_studyTrayExpanded &&
+                    !(compactLandscape && showWritingOptions) &&
+                    _loaded && !_loadFailed)
               ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(context).height * 0.36,
+                  maxHeight: MediaQuery.sizeOf(context).height * .38,
                 ),
-                child: SingleChildScrollView(
-                  child: _ResultPanel(
-                    result: _recognitionResult,
-                    expression: _plotExpression,
-                    spots: _plotSpots,
-                    mathOcrResult: _mathOcrResult,
-                    mathOcrBusy: _isMathOcrBusy,
-                    equationSolution: _equationSolution,
-                    solvingEquation: _isSolvingEquation,
-                    canUseMathOcr: canUseCad,
-                    onMathOcr: _recognizeMathWithMathpix,
-                    onSolveEquation: _solveEquation,
-                    onAskAi: _askAiAboutNote,
-                    canGenerateCad: canUseCad && _strokes.isNotEmpty,
-                    onGenerateCad: _sendSketchToCad,
-                  ),
+                child: SmartVisualCard(
+                  key: ObjectKey(preview.model),
+                  source: preview.source,
+                  model: preview.model,
+                  onClose: () => setState(() => _smartVisual = null),
+                  onExplore: (snapshot) {
+                    if (_activeOwner() != preview.owner ||
+                        _committedPaintRevision != preview.revision) return;
+                    _pushVisualRoute(MaterialPageRoute<void>(
+                      builder: (_) => FormulaVisualizationScreen(
+                        model: snapshot.model,
+                        source: snapshot.source,
+                        initialSnapshot: snapshot,
+                        onSave: (value) {
+                          if (_activeOwner() != preview.owner) {
+                            throw StateError('Notebook profile changed.');
+                          }
+                          return _saveFormulaSnapshot(value);
+                        },
+                        onSaveExperiment: (value) {
+                          if (_activeOwner() != preview.owner) {
+                            throw StateError('Notebook profile changed.');
+                          }
+                          return _saveExperimentSnapshot(value);
+                        },
+                      ),
+                    ));
+                  },
                 ),
               ),
             if (!_isSelectingCadRegion &&
                 _cadSelectionRect == null &&
-                (_compound != null || _chemistryStatus != null))
-              _MoleculePanel(
-                compound: _compound,
-                status: _chemistryStatus,
-                canView3d: ref.watch(subscriptionStatusProvider).isPro,
-                isAddingStructure: _isAddingMolecule,
-                onAddStructure: _compound == null
-                    ? null
-                    : () => _insertMoleculeStructure(_compound!),
-              ),
-            if (!_isSelectingCadRegion &&
-                _cadSelectionRect == null &&
-                _biologyTopic != null)
-              _BiologyPanel(
-                topic: _biologyTopic!,
-                onAdd: () => _insertBiologyDiagram(_biologyTopic!),
-              ),
-            if (!_isSelectingCadRegion &&
-                _cadSelectionRect == null &&
-                _biologyError != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
-                  _biologyError!,
-                  style: const TextStyle(color: Colors.orangeAccent),
+                _loaded &&
+                !_loadFailed)
+              Material(
+                color: AppTheme.surfaceVariant,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final compact = constraints.maxWidth < 360 ||
+                            MediaQuery.textScalerOf(context).scale(14) > 20;
+                        final title = _strokes.isNotEmpty
+                            ? FilledButton.icon(
+                                key: const ValueKey('recognize-selected-ink'),
+                                onPressed: () => _startRegionSelection(recognition: true),
+                                icon: const Icon(Icons.select_all, size: 18),
+                                label: const Text('Scan ink'),
+                              )
+                            : Text('Study tools', style: Theme.of(context).textTheme.titleMedium);
+                        void toggle() => setState(() {
+                          _studyTrayExpanded = !_studyTrayExpanded;
+                          if (compactLandscape && _studyTrayExpanded) {
+                            _styleToolsExpanded = false;
+                          }
+                        });
+                        final actions = <Widget>[
+                          IconButton(
+                            tooltip: 'Study cards',
+                            icon: const Icon(Icons.style_outlined),
+                            onPressed: _openStudyCards,
+                          ),
+                          IconButton(
+                            tooltip: 'Saved visualizations',
+                            icon: const Icon(Icons.bookmarks_outlined),
+                            onPressed: _openVisualStudyLibrary,
+                          ),
+                          if ((_recognitionResult ?? '').trim().isNotEmpty)
+                            IconButton(
+                              tooltip: 'Visualize recognized text',
+                              icon: const Icon(Icons.auto_graph),
+                              onPressed: _openVisualization,
+                            ),
+                          if (compact || _strokes.isNotEmpty)
+                            IconButton(
+                              key: const ValueKey('study-tray-toggle'),
+                              tooltip: _studyTrayExpanded
+                                  ? 'Collapse study tools'
+                                  : 'Expand study tools',
+                              icon: Icon(_studyTrayExpanded ? Icons.expand_more : Icons.expand_less),
+                              onPressed: toggle,
+                            )
+                          else
+                            TextButton(
+                              key: const ValueKey('study-tray-toggle'),
+                              onPressed: toggle,
+                              child: Text(_studyTrayExpanded ? 'Collapse' : 'Expand'),
+                            ),
+                        ];
+                        if (compact || _strokes.isNotEmpty) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [title, ...actions],
+                            ),
+                          );
+                        }
+                        return Row(
+                          children: [
+                            const SizedBox(width: 16),
+                            Expanded(child: title),
+                            ...actions,
+                          ],
+                        );
+                      },
+                    ),
+                    if (!_studyTrayExpanded && (_recognitionResult ?? '').trim().isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.text_fields, size: 16, color: AppTheme.muted),
+                            const SizedBox(width: 8),
+                            Expanded(child: Text(
+                              _recognitionResult!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: AppTheme.muted),
+                            )),
+                          ],
+                        ),
+                      ),
+                    if (_studyTrayExpanded)
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: math.min(
+                            260,
+                            MediaQuery.sizeOf(context).height * (compactLandscape ? .23 : .30),
+                          ),
+                        ),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            children: [
+                              ListTile(
+                                key: const ValueKey('open-study-content'),
+                                leading: const Icon(Icons.edit_note),
+                                title: const Text('Typed notes & subjects'),
+                                subtitle: Text(
+                                  _studyContent.unavailable
+                                      ? 'Saved study content unavailable'
+                                      : '${_studyContent.sections.length} sections · ${_studyContent.subjects.length} subjects',
+                                ),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: _openStudyContent,
+                              ),
+                              ListTile(
+                                key: const ValueKey('open-reading-sources'),
+                                leading: const Icon(Icons.menu_book_outlined),
+                                title: const Text('Reading sources'),
+                                subtitle: const Text(
+                                  'Original text and line citations',
+                                ),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: _openReadingSources,
+                              ),
+                              ListTile(
+                                key: const ValueKey('open-connected-notes'),
+                                leading: const Icon(Icons.link),
+                                title: const Text('Connected notes'),
+                                subtitle: const Text(
+                                  'Connect concepts across notebooks',
+                                ),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: _openConnections,
+                              ),
+                              if (_recognitionError != null)
+                                ListTile(
+                                  key: const ValueKey('recognition-error'),
+                                  leading: const Icon(Icons.info_outline),
+                                  title: const Text('Handwriting unavailable'),
+                                  subtitle: Text(_recognitionError!),
+                                  trailing: IconButton(
+                                    tooltip: 'Enter text manually',
+                                    icon: const Icon(Icons.edit_outlined),
+                                    onPressed: _openVisualization,
+                                  ),
+                                ),
+                              if (_recognitionResult != null ||
+                                  _plotSpots != null ||
+                                  (canUseCad && _strokes.isNotEmpty))
+                                _ResultPanel(
+                                  result: _recognitionResult,
+                                  expression: _plotExpression,
+                                  spots: _plotSpots,
+                                  mathOcrResult: _mathOcrResult,
+                                  mathOcrBusy: _isMathOcrBusy,
+                                  equationSolution: _equationSolution,
+                                  solvingEquation: _isSolvingEquation,
+                                  canUseMathOcr: canUseCad,
+                                  onMathOcr: _recognizeMathWithMathpix,
+                                  onSolveEquation: _solveEquation,
+                                  onAskAi: _askAiAboutNote,
+                                  onVisualize: _openVisualization,
+                                  canGenerateCad:
+                                      canUseCad && _strokes.isNotEmpty,
+                                  onGenerateCad: _sendSketchToCad,
+                                ),
+                              if (_detectedCompoundName != null && _compound == null)
+                                Card(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(12),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      children: [
+                                        Text('Detected compound: ${_detectedCompoundName!}'),
+                                        const Text('Online lookup sends only this shown term to PubChem, not the full note or ink.'),
+                                        OutlinedButton.icon(
+                                          key: const ValueKey('pubchem-lookup'),
+                                          onPressed: _isCompoundLookupBusy || _isMoleculeOcrBusy ? null : _lookupDetectedCompound,
+                                          icon: const Icon(Icons.public),
+                                          label: Text(_isCompoundLookupBusy ? 'Looking up…' : 'Look up in PubChem · online'),
+                                        ),
+                                        if (_chemistryStatus != null)
+                                          Text(_chemistryStatus!),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              if (_compound != null || (_chemistryStatus != null && _detectedCompoundName == null))
+                                _MoleculePanel(
+                                  compound: _compound,
+                                  status: _chemistryStatus,
+                                  canView3d: ref
+                                      .watch(subscriptionStatusProvider)
+                                      .isPro,
+                                  isAddingStructure: _isAddingMolecule,
+                                  onAddStructure: _compound == null
+                                      ? null
+                                      : () => _insertMoleculeStructure(
+                                          _compound!,
+                                        ),
+                                ),
+
+                              if (_biologyTopic != null)
+                                _BiologyPanel(
+                                  topic: _biologyTopic!,
+                                  onAdd: () =>
+                                      _insertBiologyDiagram(_biologyTopic!),
+                                ),
+
+                              if (_biologyError != null)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                  ),
+                                  child: Text(
+                                    _biologyError!,
+                                    style: const TextStyle(
+                                      color: Colors.orangeAccent,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             const SizedBox(height: 8),
@@ -1811,11 +3229,18 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen> {
 // ─── Style bar ───────────────────────────────────────────────────────────────
 
 class _StyleBar extends StatelessWidget {
+  final bool expanded;
+  final bool penSelected, eraserSelected;
+  final VoidCallback onToggleExpanded;
   final Color color;
   final double width;
   final BrushType brushType;
   final double opacity;
   final bool showGrid;
+  final bool lightPaper;
+  final Widget panAction;
+  final VoidCallback? onFindWriting;
+  final VoidCallback onTogglePaper;
   final VoidCallback onToggleGrid;
   final bool canUndo;
   final bool canRedo;
@@ -1827,11 +3252,19 @@ class _StyleBar extends StatelessWidget {
   final VoidCallback onRedo;
   final VoidCallback onClear;
   const _StyleBar({
+    required this.expanded,
+    required this.penSelected,
+    required this.eraserSelected,
+    required this.onToggleExpanded,
     required this.color,
     required this.width,
     required this.brushType,
     required this.opacity,
     required this.showGrid,
+    required this.lightPaper,
+    required this.panAction,
+    required this.onFindWriting,
+    required this.onTogglePaper,
     required this.onToggleGrid,
     required this.canUndo,
     required this.canRedo,
@@ -1854,38 +3287,35 @@ class _StyleBar extends StatelessWidget {
       Color(0xFFF87171),
       Colors.white,
     ];
+    void choose(BrushType brush) {
+      if (brush != brushType) unawaited(HapticFeedback.selectionClick());
+      onBrushChanged(brush);
+    }
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                ...BrushType.values.map(
-                  (brush) => Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: _BrushTypeChip(
-                      brushType: brush,
-                      selected: brushType == brush,
-                      onSelected: () {
-                        if (brush != brushType) {
-                          unawaited(HapticFeedback.selectionClick());
-                        }
-                        onBrushChanged(brush);
-                      },
-                    ),
-                  ),
+                IconButton(
+                  key: const ValueKey('quick-pen'),
+                  tooltip: 'Pen',
+                  isSelected: penSelected,
+                  onPressed: () => choose(BrushType.pen),
+                  icon: const Icon(Icons.edit_outlined),
+                  selectedIcon: const Icon(Icons.edit),
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
+                IconButton(
+                  key: const ValueKey('quick-eraser'),
+                  tooltip: 'Eraser',
+                  isSelected: eraserSelected,
+                  onPressed: () => choose(BrushType.eraser),
+                  icon: const Icon(Icons.auto_fix_normal),
+                ),
                 IconButton(
                   icon: const Icon(Icons.undo),
                   tooltip: 'Undo stroke edit',
@@ -1896,64 +3326,86 @@ class _StyleBar extends StatelessWidget {
                   tooltip: 'Redo stroke edit',
                   onPressed: canRedo ? onRedo : null,
                 ),
+                panAction,
                 IconButton(
-                  icon: Icon(showGrid ? Icons.grid_4x4 : Icons.grid_off),
-                  tooltip: showGrid ? 'Hide canvas grid' : 'Show canvas grid',
-                  onPressed: onToggleGrid,
+                  key: const ValueKey('writing-options-toggle'),
+                  tooltip: expanded ? 'Hide writing options' : 'More writing options',
+                  icon: Icon(expanded ? Icons.expand_less : Icons.tune),
+                  onPressed: onToggleExpanded,
                 ),
-                const Text('Color:', style: TextStyle(fontSize: 13)),
-                const SizedBox(width: 8),
-                Wrap(
-                  spacing: 6,
-                  children: colors
-                      .map(
-                        (c) => _Dot(
-                          color: c,
-                          sel: color == c,
-                          onTap: () => onColorChanged(c),
-                        ),
-                      )
-                      .toList(),
-                ),
-                const SizedBox(width: 16),
-                const Text('Width:', style: TextStyle(fontSize: 13)),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 100,
-                  child: Slider(
-                    key: const ValueKey('strokeWidthSlider'),
-                    value: width,
-                    min: 0.5,
-                    max: 30,
-                    divisions: 59,
-                    onChanged: onWidthChanged,
+                if (onFindWriting != null)
+                  IconButton(
+                    key: const ValueKey('find-notebook-writing'),
+                    tooltip: 'Find writing · reset zoom',
+                    onPressed: onFindWriting,
+                    icon: const Icon(Icons.center_focus_strong),
                   ),
-                ),
-                if (brushType == BrushType.watercolor ||
-                    brushType == BrushType.airbrush) ...[
-                  const SizedBox(width: 8),
-                  const Text('Opacity:', style: TextStyle(fontSize: 13)),
-                  const SizedBox(width: 8),
-                  SizedBox(
-                    width: 100,
-                    child: Slider(
-                      key: const ValueKey('brushOpacitySlider'),
-                      value: opacity,
-                      min: 0.1,
-                      max: 1,
-                      divisions: 9,
-                      onChanged: onOpacityChanged,
-                    ),
-                  ),
-                ],
-                const SizedBox(width: 8),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline, size: 20),
-                  onPressed: onClear,
-                ),
               ],
             ),
           ),
+          if (expanded) ...[
+            const Divider(height: 1),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final brush in BrushType.values)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: _BrushTypeChip(
+                        brushType: brush,
+                        selected: brushType == brush,
+                        onSelected: () => choose(brush),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: Icon(showGrid ? Icons.grid_4x4 : Icons.grid_off),
+                    tooltip: showGrid ? 'Hide canvas grid' : 'Show canvas grid',
+                    onPressed: onToggleGrid,
+                  ),
+                  IconButton(
+                    icon: Icon(lightPaper ? Icons.dark_mode_outlined : Icons.light_mode_outlined),
+                    tooltip: lightPaper ? 'Dark paper' : 'Light paper',
+                    onPressed: onTogglePaper,
+                  ),
+                  const Text('Color:', style: TextStyle(fontSize: 13)),
+                  const SizedBox(width: 8),
+                  for (final c in colors)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: _Dot(color: c, sel: color == c, onTap: () => onColorChanged(c)),
+                    ),
+                  const SizedBox(width: 16),
+                  const Text('Width:', style: TextStyle(fontSize: 13)),
+                  SizedBox(
+                    width: 100,
+                    child: Slider(key: const ValueKey('strokeWidthSlider'), value: width,
+                      min: 0.5, max: 30, divisions: 59, onChanged: onWidthChanged),
+                  ),
+                  if (brushType == BrushType.watercolor || brushType == BrushType.airbrush) ...[
+                    const Text('Opacity:', style: TextStyle(fontSize: 13)),
+                    SizedBox(
+                      width: 100,
+                      child: Slider(key: const ValueKey('brushOpacitySlider'), value: opacity,
+                        min: 0.1, max: 1, divisions: 9, onChanged: onOpacityChanged),
+                    ),
+                  ],
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline, size: 20),
+                    tooltip: 'Clear canvas',
+                    onPressed: onClear,
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -2000,21 +3452,42 @@ class _Dot extends StatelessWidget {
   final VoidCallback onTap;
   const _Dot({required this.color, required this.sel, required this.onTap});
   @override
-  Widget build(BuildContext context) => GestureDetector(
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: sel,
+    label: 'Ink color ${switch (color.toARGB32()) {
+      0xFF38BDF8 => 'Sky blue',
+      0xFFA78BFA => 'Purple',
+      0xFF34D399 => 'Green',
+      0xFFFBBF24 => 'Amber',
+      0xFFF87171 => 'Red',
+      0xFFFFFFFF => 'White',
+      _ => 'Custom',
+    }}',
     onTap: onTap,
-    child: Container(
-      width: 28,
-      height: 28,
-      decoration: BoxDecoration(
-        color: color,
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: sel
-              ? Theme.of(context).colorScheme.primary
-              : Colors.transparent,
-          width: 2,
+    excludeSemantics: true,
+    child: InkWell(
+      onTap: onTap,
+      child: SizedBox(
+      width: 48,
+      height: 48,
+      child: Center(
+        child: Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: sel
+                  ? Theme.of(context).colorScheme.primary
+                  : Colors.transparent,
+              width: 2,
+            ),
+          ),
         ),
       ),
+    ),
     ),
   );
 }
@@ -2033,6 +3506,7 @@ class _ResultPanel extends StatelessWidget {
   final VoidCallback onMathOcr;
   final VoidCallback onSolveEquation;
   final VoidCallback onAskAi;
+  final VoidCallback onVisualize;
   final bool canGenerateCad;
   final VoidCallback onGenerateCad;
   const _ResultPanel({
@@ -2047,6 +3521,7 @@ class _ResultPanel extends StatelessWidget {
     this.onMathOcr = _noop,
     this.onSolveEquation = _noop,
     this.onAskAi = _noop,
+    this.onVisualize = _noop,
     this.canGenerateCad = false,
     this.onGenerateCad = _noop,
   });
@@ -2075,6 +3550,14 @@ class _ResultPanel extends StatelessWidget {
               style: const TextStyle(fontSize: 16, fontFamily: 'monospace'),
             ),
             const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: result!.trim().isEmpty ? null : onVisualize,
+                icon: const Icon(Icons.auto_graph),
+                label: const Text('Visualize text'),
+              ),
+            ),
             Align(
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(
@@ -2248,137 +3731,149 @@ class _MoleculePanelState extends ConsumerState<_MoleculePanel> {
       ),
       child: SingleChildScrollView(
         child: Container(
-      width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1E293B),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF334155)),
-      ),
-      child: value == null
-          ? Row(
-              children: [
-                if (widget.status?.startsWith('Looking up') ?? false) ...[
-                  const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                  const SizedBox(width: 12),
-                ] else ...[
-                  const Icon(Icons.science_outlined, color: Color(0xFF34D399)),
-                  const SizedBox(width: 12),
-                ],
-                Expanded(
-                  child: Text(widget.status ?? 'Compound lookup unavailable.'),
-                ),
-              ],
-            )
-          : FutureBuilder<String?>(
-              future: _sdfFuture,
-              builder: (context, snapshot) {
-                final sdf = snapshot.data;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+          width: double.infinity,
+          margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1E293B),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF334155)),
+          ),
+          child: value == null
+              ? Row(
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            value.title,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                        Text(
-                          'PubChem · CID ${value.cid}',
-                          style: const TextStyle(
-                            color: Colors.white54,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
+                    if (widget.status?.startsWith('Looking up') ?? false) ...[
+                      const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      const SizedBox(width: 12),
+                    ] else ...[
+                      const Icon(
+                        Icons.science_outlined,
+                        color: Color(0xFF34D399),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: Text(
+                        widget.status ?? 'Compound lookup unavailable.',
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      height: 150,
-                      width: double.infinity,
-                      child: snapshot.connectionState == ConnectionState.waiting
-                          ? const Center(child: CircularProgressIndicator())
-                          : sdf == null
-                          ? Center(
-                              child: Image.network(
-                                value.structureImage.toString(),
-                                fit: BoxFit.contain,
-                                errorBuilder: (_, __, ___) => const Icon(
-                                  Icons.science_outlined,
-                                  size: 48,
+                  ],
+                )
+              : FutureBuilder<String?>(
+                  future: _sdfFuture,
+                  builder: (context, snapshot) {
+                    final sdf = snapshot.data;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                value.title,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
-                            )
-                          : _Molecule3DView(sdf: sdf),
-                    ),
-                    if (sdf != null)
-                      const Text(
-                        'Drag to rotate · pinch to zoom',
-                        style: TextStyle(color: Colors.white54, fontSize: 11),
-                      ),
-                    if (!widget.canView3d)
-                      const Row(
-                        children: [
-                          Icon(
-                            Icons.lock_outline,
-                            size: 14,
-                            color: Colors.white54,
-                          ),
-                          SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              '3D molecular models are a Pro feature.',
-                              style: TextStyle(
+                            ),
+                            Text(
+                              'PubChem · CID ${value.cid}',
+                              style: const TextStyle(
                                 color: Colors.white54,
                                 fontSize: 11,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                    if (value.molecularFormula.isNotEmpty)
-                      Text('Formula: ${value.molecularFormula}'),
-                    if (value.iupacName.isNotEmpty)
-                      Text(
-                        value.iupacName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12,
+                          ],
                         ),
-                      ),
-                    if (widget.onAddStructure != null)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          onPressed: widget.isAddingStructure
-                              ? null
-                              : widget.onAddStructure,
-                          icon: widget.isAddingStructure
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          height: 150,
+                          width: double.infinity,
+                          child:
+                              snapshot.connectionState ==
+                                  ConnectionState.waiting
+                              ? const Center(child: CircularProgressIndicator())
+                              : sdf == null
+                              ? Center(
+                                  child: Image.network(
+                                    value.structureImage.toString(),
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (_, __, ___) => const Icon(
+                                      Icons.science_outlined,
+                                      size: 48,
+                                    ),
                                   ),
                                 )
-                              : const Icon(Icons.add_to_photos_outlined),
-                          label: const Text('Add 2D structure to canvas'),
+                              : _Molecule3DView(sdf: sdf),
                         ),
-                      ),
-                  ],
-                );
-              },
-            ),
+                        if (sdf != null)
+                          const Text(
+                            'Drag to rotate · pinch to zoom',
+                            style: TextStyle(
+                              color: Colors.white54,
+                              fontSize: 11,
+                            ),
+                          ),
+                        if (!widget.canView3d)
+                          const Row(
+                            children: [
+                              Icon(
+                                Icons.lock_outline,
+                                size: 14,
+                                color: Colors.white54,
+                              ),
+                              SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  '3D molecular models are a Pro feature.',
+                                  style: TextStyle(
+                                    color: Colors.white54,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        if (value.molecularFormula.isNotEmpty)
+                          Text('Formula: ${value.molecularFormula}'),
+                        if (value.iupacName.isNotEmpty)
+                          Text(
+                            value.iupacName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                            ),
+                          ),
+                        if (widget.onAddStructure != null)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton.icon(
+                              onPressed: widget.isAddingStructure
+                                  ? null
+                                  : widget.onAddStructure,
+                              icon: widget.isAddingStructure
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(Icons.add_to_photos_outlined),
+                              label: const Text('Add 2D structure to canvas'),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
         ),
       ),
     );

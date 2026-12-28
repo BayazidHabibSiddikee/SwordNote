@@ -10,6 +10,8 @@ STEM smart notebook for students and educators. Write on an infinite canvas and 
 - **Chemistry and biology** — recognized molecule names look up PubChem structures; 2D diagrams can be saved with a note, Pro users can view 3D conformers, and bundled biology diagrams can be placed on the canvas.
 - **AI study help** — ask questions or generate flashcards from recognized note text and relevant saved notes. Free accounts have five monthly queries; Pro accounts have unlimited access.
 - **CAD generation** — Pro users can send selected canvas regions and additional views to the authenticated FastAPI service for CadQuery generation and STEP export.
+- **Text to visualize (offline)** — type supported physics questions with units or open recognized note text in an editable input. The parser validates actual projectile speeds and angles, pendulum lengths and amplitudes, four molecular geometries, and simple balanced chemical equations; numerical data drives the animation. Unsupported or unbalanced input returns an explicit error, never a guessed visual.
+- **Offline Science Lab** — animate ideal projectile motion, a small-angle pendulum, rotating molecular geometry (H₂O, CO₂, CH₄, NH₃), and balanced water-formation atom rearrangement. Adjust parameters, pause, scrub and reset. The reaction illustration is not a kinetic or mechanistic simulation.
 - **Contextual tools** — graphing, chemistry, biology, AI, and CAD actions appear when the canvas has relevant content.
 
 ## Tech stack
@@ -51,6 +53,9 @@ client-side configuration; never put a Supabase service-role key or other server
 secret in the app. If these values are absent, local notes and canvas tools still
 work and the Account screen explains that sign-in is unavailable.
 
+Before packaging, run the [source release preflight](docs/ux/RELEASE_PREFLIGHT.md).
+It validates the bundled client config and runs the offline source test suite.
+
 For Google sign-in, enable Google in Supabase Auth and add
 `com.swordnote.swordnote://auth-callback` to the Supabase redirect allow list.
 
@@ -84,7 +89,7 @@ flutter run
 
 ### Cloud math recognition (Pro)
 
-Set `SWORDNOTE_API_BASE_URL` to the base URL for the proxy in `backend/mathpix_app.py` (see `backend/README.md`). The app sends the image as `image_base64` with the signed-in Supabase access token. The proxy verifies the user through Supabase Auth and checks server-controlled Pro entitlement before calling Mathpix. Keep Mathpix credentials in backend environment variables, never in the Flutter `.env`.
+Set `SWORDNOTE_API_BASE_URL` to the HTTPS base URL for the proxy in `backend/mathpix_app.py` (see `backend/README.md`). The app sends the image as `image_base64` with the signed-in Supabase access token. The proxy verifies the user through Supabase Auth and checks server-controlled Pro entitlement before calling Mathpix. Keep Mathpix credentials in backend environment variables, never in the Flutter `.env`.
 
 ### Pro billing
 
@@ -95,3 +100,5 @@ service role key as described in `backend/README.md`. Subscription access is
 updated only after signed Stripe subscription events reach `/billing/webhook`;
 the app’s **Refresh plan status** button refreshes the Supabase session after
 returning from Checkout or the portal.
+
+Optional cloud CAD requires an explicitly configured HTTPS `SWORDNOTE_CAD_BASE_URL` (see backend README). Leave both service URLs blank for local-only use. Never place server secrets, privileged Supabase keys, model-provider credentials or billing keys in the Flutter asset.

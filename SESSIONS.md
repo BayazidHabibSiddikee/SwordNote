@@ -371,3 +371,56 @@
 **Done:** Bounded the canvas result and molecule panels to the available screen height and made their contents scrollable. The Pro molecule OCR widget test runs at the standard 390 × 844 phone viewport, including the recognized structure panel.
 
 **Verification:** CI run 51012732834 passed Flutter analysis, all 52 Flutter tests, backend tests, and the Android debug APK build.
+## 2026-12-27 — Start the cross-platform offline-first roadmap
+
+**Done:** Fetched `origin` and based the work on `ui/155-circuit-exam-practice` at `0cbf536ebfc9f97a6a697b4dde70f4d5be38c771`. Audited database, file, PDF, ML Kit, WebView, auth and PWA boundaries and added `docs/ux/CROSS_PLATFORM_ROADMAP.md` with ordered implementation and runtime evidence gates. Queued PLAT-02 for shared offline storage and capability adapters.
+
+**Verification:** Source-level audit and `git diff --check` passed. Runner directories exist for all requested targets; no Android device is attached. Linux and Chromium are available. Windows, macOS and iOS/iPadOS runtime evidence remains unavailable on this host. Flutter SDK initialization is currently fetching tags, so no Flutter command has completed yet.
+
+## 2026-12-27 — Add shared offline database backends
+
+**Done:** Added one database-opening adapter that preserves the existing Android/Apple SQLite path, uses SQLite FFI on Linux/Windows, and uses SQLite WASM with IndexedDB on web. Kept schema version 11 and all upgrade callbacks. Added isolated migration/archive coverage and fixed portable note IDs for JavaScript. Corrected Linux bundle installation to stay in the build directory.
+
+**Verification:** Linux debug app launched and reached its first frame. A real Chromium session created, drew, saved, reloaded and reopened a notebook from IndexedDB. The Linux SQLite test upgraded a v10 database and round-tripped an independent archive. Flutter's full suite passed (1,255 tests); analyzer reported no errors (repository-wide informational lints remain). Android, Apple and Windows runtime checks remain unavailable. PWA installation/offline reload still needs a non-deprecated service worker.
+
+## 2026-12-27 — Add platform capability and file adapters
+
+**Done:** Added shared capability and file access adapters for Android, Apple, desktop, and browser paths. ML Kit digital ink is constructed only on Android/iOS and unsupported platforms receive an explicit local fallback; local math recognition remains available. Updated local text/PDF/archive/diagnostic export paths, redesigned the backup screen responsively, and added a custom PWA app shell cache. Created the Figma phone and desktop backup/restore designs: https://www.figma.com/design/vRkp6UklhYm78aLE2ZMiit
+
+**Verification:** Focused adapter/archive/model/storage tests passed (18 checks). Web and Linux debug builds succeeded. Linux runner launched. Chromium verified offline IndexedDB notes, ink save/reopen, browser archive download and restore preview, and an offline reload screenshot served under the app service worker. Full `flutter test` passed all 1,258 tests. `flutter analyze` reported 1,181 informational lints and no errors or warnings; the command exits nonzero on those infos. Web/Linux debug builds succeeded and the Linux runner launched. Android runtime, PWA install prompt, PDF workflows, full STEM workflows, and Windows/macOS/iOS runtime remain unverified.
+
+## 2026-12-28 — Keep mathematical and multilingual text available offline
+
+**Done:** Bundled SIL OFL Noto Sans, math, Bengali and Tamil fonts as local app assets and made them the app's offline typography/fallback families. Updated the PWA shell cache to v4 to include fonts and the optional configuration asset. The web client config was empty and passed `tools/check_client_config.py`.
+
+**Verification:** Chromium 159 on Linux, with the service worker controlling the page and network disabled, rendered equation→graph→explanation, the physics projectile simulation, circuit exam hint/answer/worked-solution flow, and an imported synthetic PDF preview plus extracted text. The offline app had no console errors or warnings. A manually drawn `x=2+3` math OCR trial returned no candidate; the unit classifier fixture passes, but positive real-browser recognition remains unverified. Responsive web entry was checked at 390×844. Linux debug build and runner reached first frame/app dependencies. Full Flutter tests pass (1,259); analysis reports 1,181 informational lints, zero errors and zero warnings. Android AVD/SDK tooling and a device are unavailable; Windows/macOS/iOS runtime remains unverified.
+
+## 2026-12-28 — Verify the PWA archive workflow offline
+
+**Done:** On the offline Chromium PWA at a 390×844 viewport, opened Backup & restore, generated and downloaded a portable backup, selected that file through the browser chooser, and reached the restore preview. Discarded the preview, leaving the notebook database unchanged.
+
+**Verification:** The downloaded archive parsed with one notebook and schema 1. The service worker served the UI and local storage with network disabled; the browser reported zero console errors and warnings. This verifies offline export and import preview, not an actual independent-copy restore. Android runtime and install-prompt evidence remain outstanding.
+
+## 2026-12-28 — Verify a positive offline math OCR path
+
+**Done:** Repeated the browser math OCR check with the displayed equation's baseline matched. In the offline PWA, the local recognizer returned uppercase `X=2+3` first and retained the exact lowercase `x=2+3` as an explicit review alternative. The earlier raised-baseline sample correctly declined recognition.
+
+**Verification:** HeadlessChrome 159 on Linux, with service worker active and network disabled; top exact match 0/1, any retained exact match 1/1, no-candidate count 0/1, zero console errors/warnings. This proves one retained handwriting candidate only; it does not establish real-writer accuracy or broad equation coverage.
+
+## 2026-12-28 — Verify independent offline archive restore
+
+**Done:** In an isolated source profile, created and drew on a note, exported its schema 1 archive while the service worker controlled the app offline, and imported it with the browser file chooser into a separate clean profile. Confirmed restore as copies, reloaded the destination offline, and reopened the note with its ink stroke intact.
+
+**Verification:** Headless Chromium on Linux; archive preview listed one notebook, the independent destination listed the restored note after reload, and the stroke remained visible on reopen. The clean single-chooser run reported zero console errors. The source profile and generated archive were temporary test data and were removed. This verifies one portable ink-note archive round trip; it does not establish all-record coverage or PWA installation.
+
+## 2026-12-28 — Route CAD image import through the shared file adapter
+
+**Done:** Replaced the CAD screen's `image_picker` dependency with the shared `PlatformFileAdapter` image chooser and explicit empty-file handling. Removed unused `image_picker`, `google_fonts`, and `get_it` dependencies and their now-unused transitive packages.
+
+**Verification:** `flutter pub get`, formatting, all 1,259 Flutter tests, web and Linux debug builds passed. `flutter analyze` reported 1,181 informational lints and zero errors or warnings. Linux runtime created and saved an ink note; after a cold restart the note reopened with its stroke intact. The offline physics practice route showed the first progressive hint. Android SDK licenses were accepted; after cleaning stale generated metadata from an old `/home/sword` checkout path, `flutter build apk --debug` passed. Android runtime is still unverified: the app is ARM64-only and the ARM64 API 36 emulator image cannot run on this x86_64 host; `avdmanager` also reports the system image's missing `devices.xml`. Windows, Apple runtimes, Linux PDF/OCR/archive chooser, and PWA install evidence remain outstanding.
+
+## 2026-12-28 — Verify Linux graph and PDF study workflows
+
+**Done:** On the built Linux desktop runner, entered `y=sin(x)` through the text-to-visualize screen and confirmed the graph, equation, and explanation. Used the native GTK picker to import an isolated generated one-page PDF, rendered its page, and searched `Offline Linux` in extracted text. Saved the PDF into the temporary local bookshelf, closed and relaunched the app with the same isolated data home, then reopened the saved PDF. The previously saved notebook and ink stroke also remained present after restart. Opened the offline kinetic-energy physics example and displayed its progressive hint.
+
+**Verification:** `flutter build linux --debug` succeeded. Runtime was the actual Linux bundle at 1280×720. Local note, ink, and saved PDF copy reopened after cold restart. The PDF page preview displayed `Offline Linux PDF import check`; search returned one matching line on page 1. The native GTK picker emitted two GTK critical diagnostics during the session after chooser interaction, while the selected-file and saved-PDF workflows completed. Also selected a hand-drawn `x=2+3` region and ran built-in local math OCR: `X=Z+3` was first and `X=2+3` was retained as an alternative; lowercase exact `x=2+3` was not retained. This verifies one local OCR invocation and review path, not handwriting accuracy. Linux archive chooser remains unverified. The app and generated PDF live under `/tmp` verification data, separate from existing user notebooks.

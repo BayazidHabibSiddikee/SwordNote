@@ -23,4 +23,20 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.4.10" apply false
 }
 
+// Building with dart pub get alone can leave Flutter's Android plugin
+// metadata absent. Gradle otherwise quietly omits the native plugins and
+// creates an installable APK that fails before the first Dart frame.
+check(file("../.flutter-plugins-dependencies").isFile) {
+    "Missing Flutter Android plugin metadata. Run flutter pub get --enforce-lockfile before building."
+}
+val requiredNativePlugins = listOf(
+    ":jni", ":jni_flutter", ":shared_preferences_android", ":sqflite_android",
+    ":flutter_secure_storage", ":google_mlkit_digital_ink_recognition",
+    ":google_mlkit_commons", ":file_selector_android", ":webview_flutter_android",
+)
+val missingNativePlugins = requiredNativePlugins.filter { findProject(it) == null }
+check(missingNativePlugins.isEmpty()) {
+    "Missing required Android native plugin projects: ${missingNativePlugins.joinToString()}. Run flutter pub get --enforce-lockfile before building."
+}
+
 include(":app")
