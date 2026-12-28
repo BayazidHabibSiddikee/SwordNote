@@ -79,6 +79,7 @@ enum ExampleModelKind {
   limitingReactant,
   moles,
   particleCount,
+  punnettSquare,
 }
 
 /// A direct bank question is not the same as a matching model. The latter

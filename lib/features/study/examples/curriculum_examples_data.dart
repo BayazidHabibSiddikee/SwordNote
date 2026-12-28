@@ -1076,6 +1076,9 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "In a simplified single-gene model, one parent is Aa and the other aa. What fraction of offspring is expected to be Aa?",
     worked: "The first parent can pass A or a, the second always a. Under equal segregation, half are expected to be Aa.",
     keywords: "inheritance allele punnett genetics probability",
+    modelInput: "Punnett: parent1=Aa, parent2=aa",
+    modelInstruction: "Change either parent genotype and count the four equally likely allele pairings.",
+    modelKind: ExampleModelKind.punnettSquare,
     hint: "Write the allele each parent can pass. The aa parent always contributes a; count the two equally likely pairings.",
   ),
   CurriculumExample(

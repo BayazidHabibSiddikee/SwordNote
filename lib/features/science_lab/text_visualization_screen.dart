@@ -20,6 +20,8 @@ import '../biology/hardy_weinberg_study.dart';
 import '../biology/hardy_weinberg_study_screen.dart';
 import '../biology/mark_recapture_study.dart';
 import '../biology/mark_recapture_study_screen.dart';
+import '../biology/punnett_square_study.dart';
+import '../biology/punnett_square_study_screen.dart';
 import '../chemistry/limiting_reactant_study.dart';
 import '../chemistry/limiting_reactant_study_screen.dart';
 import '../chemistry/moles_study.dart';
@@ -219,6 +221,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   LimitingReactantStudy? _limitingReactant;
   MolesStudy? _molesStudy;
   ParticleCountStudy? _particleCountStudy;
+  PunnettSquareStudy? _punnettSquareStudy;
   DataStudy? _data;
   SpringOscillator? _spring;
   RcChargeStudy? _rc;
@@ -336,6 +339,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _limitingReactant = null;
     _molesStudy = null;
     _particleCountStudy = null;
+    _punnettSquareStudy = null;
     _data = null;
     _spring = null;
     _rc = null;
@@ -696,6 +700,15 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       }
       return;
     }
+    if (PunnettSquareStudy.looksLikeRequest(_text.text)) {
+      try {
+        _punnettSquareStudy = PunnettSquareStudy.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
+      return;
+    }
     if (ConcentrationStudy.looksLikeRequest(_text.text)) {
       try {
         _concentration = ConcentrationStudy.parse(_text.text);
@@ -1014,6 +1027,16 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => ParticleCountStudyScreen(initial: particleCountStudy),
+        ),
+      );
+      return;
+    }
+    final punnettSquareStudy = _punnettSquareStudy;
+    if (punnettSquareStudy != null) {
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PunnettSquareStudyScreen(initial: punnettSquareStudy),
         ),
       );
       return;
@@ -1773,6 +1796,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _limitingReactant != null ||
                             _molesStudy != null ||
                             _particleCountStudy != null ||
+                            _punnettSquareStudy != null ||
                             _data != null ||
                             _spring != null ||
                             _dcCircuit != null || _rc != null ||
@@ -1890,6 +1914,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Mass and amount of substance'
                                       : _particleCountStudy != null
                                       ? 'Moles to molecule and atom counts'
+                                      : _punnettSquareStudy != null
+                                      ? 'Single-gene allele inheritance'
                                       : _concentration != null
                                       ? 'Concentration of ${_concentration!.composition.formula}'
                                       : _vector != null
@@ -1969,6 +1995,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Use n = m ÷ M and check that the units leave moles.'
                                       : _particleCountStudy != null
                                       ? 'Multiply the mole amount by Avogadro’s constant, then count atoms per molecule.'
+                                      : _punnettSquareStudy != null
+                                      ? 'Compare the four equally likely allele pairings in a simple single-gene model.'
                                       : _concentration != null
                                       ? 'Local concentration, volume and dilution calculations.'
                                       : _vector != null
@@ -2282,6 +2310,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _limitingReactant != null ||
                                   _molesStudy != null ||
                                   _particleCountStudy != null ||
+                                  _punnettSquareStudy != null ||
                                   _data != null ||
                                   _spring != null ||
                                   _dcCircuit != null || _rc != null ||
@@ -2324,6 +2353,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _limitingReactant == null &&
                             _molesStudy == null &&
                             _particleCountStudy == null &&
+                            _punnettSquareStudy == null &&
                             _data == null &&
                             _spring == null &&
                             _dcCircuit == null && _rc == null &&

@@ -12,6 +12,8 @@ import '../../biology/hardy_weinberg_study.dart';
 import '../../biology/hardy_weinberg_study_screen.dart';
 import '../../biology/mark_recapture_study.dart';
 import '../../biology/mark_recapture_study_screen.dart';
+import '../../biology/punnett_square_study.dart';
+import '../../biology/punnett_square_study_screen.dart';
 import '../../chemistry/limiting_reactant_study.dart';
 import '../../chemistry/limiting_reactant_study_screen.dart';
 import '../../chemistry/moles_study.dart';
@@ -503,6 +505,8 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                       ExampleModelKind.moles => 'Explore mass and moles',
                       ExampleModelKind.particleCount =>
                         'Explore particle counts',
+                      ExampleModelKind.punnettSquare =>
+                        'Explore the inheritance cross',
                       ExampleModelKind.visualizationInput =>
                         'Explore a supported model',
                     },
@@ -574,6 +578,17 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                             MaterialPageRoute<void>(
                               builder: (_) => ParticleCountStudyScreen(
                                 initial: ParticleCountStudy.parse(
+                                  e.modelInput!,
+                                ),
+                              ),
+                            ),
+                          );
+                          break;
+                        case ExampleModelKind.punnettSquare:
+                          Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => PunnettSquareStudyScreen(
+                                initial: PunnettSquareStudy.parse(
                                   e.modelInput!,
                                 ),
                               ),

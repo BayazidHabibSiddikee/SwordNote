@@ -13,6 +13,7 @@ import 'package:swordnote/features/study/examples/curriculum_examples_screen.dar
 import 'package:swordnote/features/study/examples/curriculum_practice_progress.dart';
 import 'package:swordnote/features/study/examples/curriculum_practice_screen.dart';
 import 'package:swordnote/features/biology/mark_recapture_study.dart';
+import 'package:swordnote/features/biology/punnett_square_study.dart';
 import 'package:swordnote/features/chemistry/limiting_reactant_study.dart';
 import 'package:swordnote/features/chemistry/limiting_reactant_study_screen.dart';
 import 'package:swordnote/features/chemistry/moles_study.dart';
@@ -71,6 +72,14 @@ void main() {
     final study = ParticleCountStudy.parse(ParticleCountStudy.example);
     expect(study.molecules, closeTo(1.5055e23, 1e19));
     expect(study.totalAtoms, closeTo(4.5165e23, 1e19));
+  });
+
+  test('Punnett model counts the four equally likely allele pairings', () {
+    final study = PunnettSquareStudy.parse(PunnettSquareStudy.example);
+    expect(study.count('Aa'), 2);
+    expect(study.count('aa'), 2);
+    expect(study.dominantTraitFraction, .5);
+    expect(study.recessiveTraitFraction, .5);
   });
 
   test(
@@ -176,7 +185,7 @@ void main() {
         reason: '${subject.label} undergraduate examples should include a hint',
       );
     }
-    expect(entries.where((e) => e.hasModel).length, 275);
+    expect(entries.where((e) => e.hasModel).length, 276);
     expect(
       entries.where((e) => e.subject == ExampleSubject.chemistry),
       hasLength(49),
@@ -256,6 +265,11 @@ void main() {
       ParticleCountStudy.parse(particles.modelInput!).totalAtoms,
       closeTo(4.5165e23, 1e19),
     );
+    final punnett = entries.singleWhere(
+      (example) => example.id == 'g9-genetics',
+    );
+    expect(punnett.modelKind, ExampleModelKind.punnettSquare);
+    expect(PunnettSquareStudy.parse(punnett.modelInput!).count('Aa'), 2);
     expect(
       entries.where((e) => e.subject == ExampleSubject.physics),
       hasLength(35),
@@ -897,6 +911,24 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('Grade 9 inheritance example opens a Punnett square', (t) async {
+    await t.pumpWidget(
+      const MaterialApp(home: CurriculumExamplesScreen(initialQuery: 'simple inherited allele model')),
+    );
+    await t.pumpAndSettle();
+    final example = find.byKey(const ValueKey('example-g9-genetics'));
+    await reveal(t, example);
+    await t.tap(example);
+    await t.pumpAndSettle();
+    final openModel = find.byKey(const ValueKey('load-example-model'));
+    await reveal(t, openModel);
+    await t.tap(openModel);
+    await t.pumpAndSettle();
+    expect(find.text('AA: 0/4  ·  Aa: 2/4  ·  aa: 2/4'), findsOneWidget);
+    expect(find.textContaining('Dominant trait: 50%'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('practice hint appears before the worked answer', (t) async {
     final example = CurriculumExamples.entries.singleWhere(
       (item) => item.id == 'college-biology-hardy-weinberg',
@@ -1243,7 +1275,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('389 examples · 275 with model links'), findsOneWidget);
+      expect(find.text('389 examples · 276 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
