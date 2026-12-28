@@ -256,6 +256,14 @@ class _ExampleDetail extends StatefulWidget {
 
 class _ExampleDetailState extends State<_ExampleDetail> {
   bool _revealed = false;
+  final _attempt = TextEditingController();
+
+  @override
+  void dispose() {
+    _attempt.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final e = widget.match.example;
@@ -294,6 +302,23 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                   key: const ValueKey('example-problem'),
                 ),
                 const SizedBox(height: 12),
+                TextField(
+                  key: const ValueKey('example-attempt'),
+                  controller: _attempt,
+                  minLines: 2,
+                  maxLines: 5,
+                  maxLength: 1200,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    labelText: 'Your attempt',
+                    hintText: 'Write your answer or show your steps',
+                    helperText:
+                        'Try it first, then compare your work with the solution.',
+                    border: OutlineInputBorder(),
+                    alignLabelWithHint: true,
+                  ),
+                ),
+                const SizedBox(height: 4),
                 OutlinedButton.icon(
                   key: const ValueKey('reveal-example-solution'),
                   onPressed: () => setState(() => _revealed = !_revealed),

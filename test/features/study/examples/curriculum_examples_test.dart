@@ -250,8 +250,21 @@ void main() {
       expect(key('example-no-model'), findsOneWidget);
       expect(key('example-solution'), findsNothing);
       expect(key('load-example-model'), findsNothing);
+      final attempt = key('example-attempt');
+      await t.enterText(attempt, 'Three sides and three corners');
+      await t.pumpAndSettle();
       await tap(key('reveal-example-solution'));
       expect(find.textContaining('triangle'), findsOneWidget);
+      expect(
+        t.widget<TextField>(attempt).controller!.text,
+        'Three sides and three corners',
+      );
+      await tap(key('reveal-example-solution'));
+      expect(key('example-solution'), findsNothing);
+      expect(
+        t.widget<TextField>(attempt).controller!.text,
+        'Three sides and three corners',
+      );
       expect(t.takeException(), isNull);
     },
   );
