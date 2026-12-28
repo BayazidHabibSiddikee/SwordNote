@@ -48,6 +48,27 @@ class PdfStudyText {
   final PdfPageMarkLayout? markLayout;
 }
 
+/// Temporary raster evidence, not a text-backed source or verified quote.
+class PdfQuestionCrop {
+  const PdfQuestionCrop({
+    required this.filename,
+    required this.pdfDigest,
+    required this.page,
+    required this.region,
+    required this.png,
+    required this.size,
+    required this.imageDigest,
+    required this.isUniformWhite,
+  });
+  final String filename, pdfDigest, imageDigest;
+  final int page;
+  final ui.Rect region;
+  final Uint8List png;
+  final ui.Size size;
+  // Strict uniform white only; not a general text/blank detector.
+  final bool isUniformWhite;
+}
+
 abstract class PdfStudySession {
   String get filename;
   String get pdfDigest;
@@ -55,6 +76,7 @@ abstract class PdfStudySession {
   SavedPdfInput copyForBookshelf();
   Future<PdfStudyPage> readPage(int number);
   Future<PdfStudyText> readText(int number);
+  Future<PdfQuestionCrop> readQuestionCrop(int number, ui.Rect normalized);
   Future<void> close();
 }
 
@@ -178,7 +200,7 @@ class _PdfiumStudySession implements PdfStudySession {
           number,
           null,
           PdfTextStatus.noText,
-          'No extractable page text. This page may be blank or scanned; OCR is not available.',
+          'No extractable page text. This page may be blank or scanned. Mark a rendered region to review it manually.',
         );
       }
       final source = StudySourceDraft.fromPdfPage(
@@ -305,6 +327,104 @@ class _PdfiumStudySession implements PdfStudySession {
         markLayout: preview == null ? null : text.markLayout,
         previewSize: previewSize,
       );
+    } finally {
+      _end();
+    }
+  }
+
+  @override
+  Future<PdfQuestionCrop> readQuestionCrop(
+    int number,
+    ui.Rect normalized,
+  ) async {
+    _begin(number);
+    try {
+      if (!normalized.isFinite ||
+          normalized.left < 0 ||
+          normalized.top < 0 ||
+          normalized.right > 1 ||
+          normalized.bottom > 1 ||
+          normalized.width < .01 ||
+          normalized.height < .01) {
+        throw const FormatException(
+          'Mark a larger region inside the PDF page.',
+        );
+      }
+      final page = _document.pages[number - 1];
+      if (!page.width.isFinite ||
+          !page.height.isFinite ||
+          page.width <= 0 ||
+          page.height <= 0) {
+        throw const FormatException('Invalid PDF page dimensions.');
+      }
+      // Render only the region at up to 300 dpi, not the low-res preview.
+      // Cap both the virtual render and the actual bitmap.
+      final scale = math.min(
+        300 / 72,
+        math.min(
+          4096 / math.max(page.width, page.height),
+          1598 /
+              math.max(
+                page.width * normalized.width,
+                page.height * normalized.height,
+              ),
+        ),
+      );
+      final fw = (page.width * scale).round();
+      final fh = (page.height * scale).round();
+      final x = (fw * normalized.left).floor();
+      final y = (fh * normalized.top).floor();
+      final w = (fw * normalized.right).ceil() - x;
+      final h = (fh * normalized.bottom).ceil() - y;
+      if (w < 16 || h < 16 || w > 1600 || h > 1600) {
+        throw const FormatException('Mark a readable region inside the page.');
+      }
+      final image = await page.renderForDisplay(
+        x: x,
+        y: y,
+        width: w,
+        height: h,
+        fullWidth: fw.toDouble(),
+        fullHeight: fh.toDouble(),
+        annotationRenderingMode: PdfAnnotationRenderingMode.none,
+      );
+      if (image == null)
+        throw StateError('Could not render the marked region.');
+      try {
+        if (image.width != w || image.height != h) {
+          throw StateError('Unexpected crop dimensions.');
+        }
+        // White-only regions must never go to an OCR engine. Some models
+        // hallucinate a character even on a completely white crop.
+        final rgba = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        if (rgba == null || rgba.lengthInBytes != w * h * 4) {
+          throw StateError('Could not inspect the marked region.');
+        }
+        final pixels = rgba.buffer.asUint8List(
+          rgba.offsetInBytes,
+          rgba.lengthInBytes,
+        );
+        final isUniformWhite = pixels.every((channel) => channel == 255);
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        if (data == null || data.lengthInBytes > 12 * 1024 * 1024) {
+          throw StateError('Could not prepare the marked region.');
+        }
+        final bytes = Uint8List.fromList(
+          data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+        );
+        return PdfQuestionCrop(
+          filename: filename,
+          pdfDigest: pdfDigest,
+          page: number,
+          region: ui.Rect.fromLTRB(x / fw, y / fh, (x + w) / fw, (y + h) / fh),
+          png: bytes,
+          size: ui.Size(w.toDouble(), h.toDouble()),
+          imageDigest: sha256.convert(bytes).toString(),
+          isUniformWhite: isUniformWhite,
+        );
+      } finally {
+        image.dispose();
+      }
     } finally {
       _end();
     }

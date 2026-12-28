@@ -5,6 +5,7 @@ import '../data/pdf_source_importer.dart';
 import '../data/pdf_text_search.dart';
 import 'pdf_search_screen.dart';
 import 'source_question.dart';
+import 'pdf_raster_question_screen.dart';
 import '../domain/study_source.dart';
 
 /// Temporary page workspace. Only the explicitly selected extracted page
@@ -140,6 +141,22 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
       (page!.markLayout?.matches(source) ?? false) &&
       (page.previewSize?.isFinite ?? false) &&
       !page.previewSize!.isEmpty;
+
+  bool _canMarkRaster(PdfStudyPage? page, StudySourceDraft? source) =>
+      page?.preview != null &&
+      (page?.previewSize?.isFinite ?? false) &&
+      !page!.previewSize!.isEmpty &&
+      !_canMark(page, source);
+
+  Future<void> _openRaster(PdfStudyPage page) async {
+    if (_busy || _page != page) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) =>
+            PdfRasterQuestionScreen(session: widget.session, page: page),
+      ),
+    );
+  }
 
   void _toggleMarkMode() => setState(() {
     _markMode = !_markMode;
@@ -319,6 +336,12 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
         appBar: AppBar(
           title: const Text('Read PDF page'),
           actions: [
+            if (!_busy && _canMarkRaster(page, source))
+              IconButton(
+                tooltip: 'Mark image question',
+                onPressed: () => _openRaster(page!),
+                icon: const Icon(Icons.crop),
+              ),
             if (!_busy && _canMark(page, source))
               IconButton(
                 tooltip: _markMode ? 'Finish page marking' : 'Mark on PDF page',
@@ -447,6 +470,13 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                     )
                   else
                     Text(page.previewIssue ?? 'Preview unavailable.'),
+                  if (_canMarkRaster(page, source))
+                    OutlinedButton.icon(
+                      key: const ValueKey('pdf-mark-raster-question'),
+                      onPressed: _busy ? null : () => _openRaster(page),
+                      icon: const Icon(Icons.crop),
+                      label: const Text('Mark image question'),
+                    ),
                   if (page.preview != null &&
                       source != null &&
                       !_canMark(page, source))

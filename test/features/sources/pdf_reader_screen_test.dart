@@ -29,6 +29,10 @@ class FakePdfSession implements PdfStudySession {
   }
 
   @override
+  Future<PdfQuestionCrop> readQuestionCrop(int number, Rect normalized) async =>
+      throw UnsupportedError('Not used by this fixture');
+
+  @override
   Future<PdfStudyText> readText(int number) async {
     final page = await readPage(number);
     return PdfStudyText(

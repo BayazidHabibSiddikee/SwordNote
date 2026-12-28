@@ -1,0 +1,47 @@
+[
+  {
+    "crop": "linear",
+    "sha256": "852d06de9d475aeeceffa03e8ca3b22eb8dfe94e6cfc19a35bdb822e714496f7",
+    "expected": "Solve 2x+3=x+7",
+    "pleias": {
+      "text": "Solve 2x+3=x+7",
+      "exact": true,
+      "seconds": 2.212
+    },
+    "tesseract": {
+      "text": "Solve 2x+3=x+7",
+      "exact": true,
+      "seconds": 2.26
+    }
+  },
+  {
+    "crop": "second",
+    "sha256": "b4289edea8503f7afb0e2760abadeebb362fd7e010a9b78a955e8a1920ac01bf",
+    "expected": "Solve x+1=9",
+    "pleias": {
+      "text": "Solve x+1=9",
+      "exact": true,
+      "seconds": 3.595
+    },
+    "tesseract": {
+      "text": "Solve x+1=9",
+      "exact": true,
+      "seconds": 1.202
+    }
+  },
+  {
+    "crop": "blank",
+    "sha256": "3fc2265f1c5dbfac0de95ae4f567b8052f383f02d1f628ebd83a44dcfe8a81cd",
+    "expected": "",
+    "pleias": {
+      "text": "1",
+      "exact": false,
+      "seconds": 0.595
+    },
+    "tesseract": {
+      "text": "",
+      "exact": true,
+      "seconds": 1.645
+    }
+  }
+]

@@ -1,0 +1,98 @@
+[
+  {
+    "id": "linear_clean",
+    "text": "$$\\text{Solve}\\,2\\mathrm{x}+3=\\text{x}+7.$$",
+    "score": 0.8228244357987454,
+    "seconds": 0.128
+  },
+  {
+    "id": "linear_degraded",
+    "text": "$$\\text{Solve }2x+3=\\text{x}+7.$$",
+    "score": 0.8621216626728282,
+    "seconds": 0.036
+  },
+  {
+    "id": "square_clean",
+    "text": "$$\\mathrm{x}^{2}=4$$",
+    "score": 0.8090622169630868,
+    "seconds": 0.017
+  },
+  {
+    "id": "square_degraded",
+    "text": "$$\\text{x}^{2}=4$$",
+    "score": 0.8847195591245379,
+    "seconds": 0.017
+  },
+  {
+    "id": "decimal_clean",
+    "text": "$$0.25x=0.5x-1$$",
+    "score": 0.905163723230362,
+    "seconds": 0.041
+  },
+  {
+    "id": "decimal_degraded",
+    "text": "$$0.25\\text{x}=0.5\\text{x}-1$$",
+    "score": 0.9391956031322479,
+    "seconds": 0.03
+  },
+  {
+    "id": "negative_clean",
+    "text": "$$3x-8=-2$$",
+    "score": 0.9333395212888718,
+    "seconds": 0.023
+  },
+  {
+    "id": "negative_degraded",
+    "text": "$$3x-8=-2$$",
+    "score": 0.9626881703734398,
+    "seconds": 0.02
+  },
+  {
+    "id": "fraction_clean",
+    "text": "$$x/2=(x+1)/3$$",
+    "score": 0.968451327085495,
+    "seconds": 0.025
+  },
+  {
+    "id": "fraction_degraded",
+    "text": "$$x/2=(x+1)/3$$",
+    "score": 0.9597252070903778,
+    "seconds": 0.045
+  },
+  {
+    "id": "stacked_clean",
+    "text": "$$\\frac{x+1}{3}=5$$",
+    "score": 0.9038116857409477,
+    "seconds": 0.015
+  },
+  {
+    "id": "stacked_degraded",
+    "text": "$$\\frac{x+1}{3}=5$$",
+    "score": 0.8894978364308676,
+    "seconds": 0.014
+  },
+  {
+    "id": "bangla_clean",
+    "text": "$$\\zeta<\\sqrt{|\\Theta|}\\gg\\sqrt{|\\Theta|}>|\\Theta|>|\\Theta|\\leq G|\\cos\\omega\\leq|\\leq|\\leq|\\leq|\\leq|>2$$",
+    "score": 0.40978125799447296,
+    "seconds": 0.13
+  },
+  {
+    "id": "bangla_degraded",
+    "text": "$$\\zeta=\\frac{\\sqrt{n}}{\\sqrt{3}}\\leq\\sqrt{38}\\times387>7\\times\\text{PIS}|>2|\\%$$ (3)",
+    "score": 0.369332522386685,
+    "seconds": 0.091
+  },
+  {
+    "id": "bangla_linear_clean",
+    "text": "$$\\sin(s-s)=\\sin s+\\sin s+2x+3=11$$",
+    "score": 0.6471578793393241,
+    "seconds": 0.052
+  },
+  {
+    "id": "bangla_linear_degraded",
+    "text": "$$\\sin(s-s/z)\\sin(s-s/z):2x+3=11$$",
+    "score": 0.6332359810105779,
+    "seconds": 0.054
+  }
+]
