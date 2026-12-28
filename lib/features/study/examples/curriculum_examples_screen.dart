@@ -370,6 +370,7 @@ class _ExampleDetail extends StatefulWidget {
 
 class _ExampleDetailState extends State<_ExampleDetail> {
   bool _revealed = false;
+  bool _hintRevealed = false;
   final _attempt = TextEditingController();
 
   @override
@@ -426,12 +427,34 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                   decoration: const InputDecoration(
                     labelText: 'Your attempt',
                     hintText: 'Write your answer or show your steps',
-                    helperText: 'Try it first, then compare your work with the solution.',
+                    helperText: 'Try it first, request a hint if useful, then compare with the solution.',
                     border: OutlineInputBorder(),
                     alignLabelWithHint: true,
                   ),
                 ),
                 const SizedBox(height: 4),
+                if (e.hint != null) ...[
+                  OutlinedButton.icon(
+                    key: const ValueKey('reveal-example-hint'),
+                    onPressed: () => setState(
+                      () => _hintRevealed = !_hintRevealed,
+                    ),
+                    icon: const Icon(Icons.lightbulb_outline),
+                    label: Text(
+                      _hintRevealed ? 'Hide hint' : 'Show a hint',
+                    ),
+                  ),
+                  if (_hintRevealed)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: SelectableText(
+                          e.hint!,
+                          key: const ValueKey('example-hint'),
+                        ),
+                      ),
+                    ),
+                ],
                 OutlinedButton.icon(
                   key: const ValueKey('reveal-example-solution'),
                   onPressed: () => setState(() => _revealed = !_revealed),

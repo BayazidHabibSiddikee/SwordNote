@@ -29,7 +29,7 @@ class _CurriculumPracticeScreenState extends State<CurriculumPracticeScreen> {
       widget.progress ??
       CurriculumPracticeProgress(SharedPreferences.getInstance);
   int _index = 0, _recalled = 0, _needReview = 0;
-  bool _revealed = false, _savingRating = false;
+  bool _revealed = false, _hintRevealed = false, _savingRating = false;
 
   @override
   void initState() {
@@ -70,6 +70,7 @@ class _CurriculumPracticeScreenState extends State<CurriculumPracticeScreen> {
       }
       _index++;
       _revealed = false;
+      _hintRevealed = false;
       _attempt.text = _index < widget.questions.length
           ? _attempts[widget.questions[_index].id] ?? ''
           : '';
@@ -175,11 +176,32 @@ class _CurriculumPracticeScreenState extends State<CurriculumPracticeScreen> {
                           labelText: 'Your attempt',
                           hintText: 'Write your answer or show your steps',
                           helperText:
-                              'A partial attempt is useful. Reveal the worked answer when you are ready.',
+                              'A partial attempt is useful. Show a hint if you get stuck, then compare with the worked answer.',
                           border: OutlineInputBorder(),
                           alignLabelWithHint: true,
                         ),
                       ),
+                      if (question.hint != null)
+                        OutlinedButton.icon(
+                          key: const ValueKey('reveal-practice-hint'),
+                          onPressed: () => setState(
+                            () => _hintRevealed = !_hintRevealed,
+                          ),
+                          icon: const Icon(Icons.lightbulb_outline),
+                          label: Text(
+                            _hintRevealed ? 'Hide hint' : 'Show a hint',
+                          ),
+                        ),
+                      if (_hintRevealed && question.hint != null)
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Text(
+                              question.hint!,
+                              key: const ValueKey('practice-hint'),
+                            ),
+                          ),
+                        ),
                       OutlinedButton.icon(
                         key: const ValueKey('reveal-practice-solution'),
                         onPressed: () => setState(() => _revealed = !_revealed),
@@ -194,7 +216,10 @@ class _CurriculumPracticeScreenState extends State<CurriculumPracticeScreen> {
                         Card(
                           child: Padding(
                             padding: const EdgeInsets.all(12),
-                            child: Text(question.worked),
+                            child: Text(
+                              question.worked,
+                              key: const ValueKey('practice-solution'),
+                            ),
                           ),
                         ),
                         const Text('How did your answer compare?'),

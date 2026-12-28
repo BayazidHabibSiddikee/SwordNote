@@ -59,12 +59,14 @@ class CurriculumExample {
     required this.keywords,
     this.modelInput,
     this.modelInstruction,
+    this.hint,
     this.modelKind = ExampleModelKind.visualizationInput,
   });
   final String id, title, problem, worked, keywords;
   final ExampleLevel level;
   final ExampleSubject subject;
   final String? modelInput, modelInstruction;
+  final String? hint;
   final ExampleModelKind modelKind;
   bool get hasModel => modelInput != null;
 }

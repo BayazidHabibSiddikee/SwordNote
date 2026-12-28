@@ -12,6 +12,7 @@ import 'package:swordnote/features/science_lab/spring_oscillator.dart';
 import 'package:swordnote/features/study/examples/curriculum_examples.dart';
 import 'package:swordnote/features/study/examples/curriculum_examples_screen.dart';
 import 'package:swordnote/features/study/examples/curriculum_practice_progress.dart';
+import 'package:swordnote/features/study/examples/curriculum_practice_screen.dart';
 
 import '../../science_lab/chemical_composition_screen_test.dart' show reveal;
 
@@ -556,12 +557,41 @@ void main() {
     await t.tap(example);
     await t.pumpAndSettle();
     expect(find.text('Explore the energy estimate'), findsOneWidget);
+    expect(find.byKey(const ValueKey('example-hint')), findsNothing);
+    final hintButton = find.byKey(const ValueKey('reveal-example-hint'));
+    await reveal(t, hintButton);
+    await t.tap(hintButton);
+    await t.pumpAndSettle();
+    expect(find.textContaining('Convert 10% to 0.10'), findsOneWidget);
+    await t.tap(hintButton);
+    await t.pumpAndSettle();
     final openModel = find.byKey(const ValueKey('load-example-model'));
     await reveal(t, openModel);
     await t.tap(openModel);
     await t.pumpAndSettle();
     expect(find.text('Food chain energy'), findsOneWidget);
     expect(find.text('800 kJ estimated for the next level'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('practice hint appears before the worked answer', (t) async {
+    final example = CurriculumExamples.entries.singleWhere(
+      (item) => item.id == 'college-biology-hardy-weinberg',
+    );
+    await t.pumpWidget(
+      MaterialApp(home: CurriculumPracticeScreen(questions: [example])),
+    );
+    await t.pumpAndSettle();
+    final hintButton = find.byKey(const ValueKey('reveal-practice-hint'));
+    await reveal(t, hintButton);
+    expect(find.byKey(const ValueKey('practice-hint')), findsNothing);
+    await t.tap(hintButton);
+    await t.pumpAndSettle();
+    expect(find.textContaining('Find q from p + q = 1'), findsOneWidget);
+    expect(find.byKey(const ValueKey('practice-solution')), findsNothing);
+    await t.tap(find.byKey(const ValueKey('reveal-practice-solution')));
+    await t.pumpAndSettle();
+    expect(find.text(example.worked), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
