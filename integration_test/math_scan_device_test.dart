@@ -14,6 +14,8 @@ import 'dart:typed_data';
 import 'package:swordnote/features/sources/data/offline_math_scan.dart';
 import 'package:swordnote/features/sources/domain/scan_formula_draft.dart';
 
+import '../test/features/sources/pdf_fixture.dart' show rasterImagePdf;
+
 const _printedEquation =
     'iVBORw0KGgoAAAANSUhEUgAAA4QAAACMCAIAAACrl/CcAAAKq0lEQVR4nO3dbWiVdR/A8f8xFxkrthQtKiOsDC1RZGW0SgILyyih'
     'tEBSOw1Xra1sjlCjBTYi05xj2gOMDC2bSBqGFpSEEvnUTHwjPgytIKP5lGa63LlfHO5zj5mad+789/D5vPpf17m8zu/gmy/Xzrmu'
@@ -370,5 +372,65 @@ void main() {
       'solve x^2=4',
     );
     expect(find.byType(FormulaSolveScreen), findsNothing);
+  });
+
+  testWidgets('real PDFium crop runs offline OCR into explicit review', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final session = await tester.runAsync(
+      () => openStudyPdfBytes(
+        filename: 'printed-equation.pdf',
+        bytes: rasterImagePdf(base64Decode(_printedEquation)),
+      ),
+    );
+    final opened = session!;
+    addTearDown(opened.close);
+    final page = await tester.runAsync(() => opened.readPage(1));
+    final rendered = page!;
+    expect(rendered.source, isNull);
+    expect(rendered.markLayout, isNull);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: PdfRasterQuestionScreen(session: opened, page: rendered),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final surface = find.byKey(const ValueKey('pdf-raster-mark-surface'));
+    final bounds = tester.getRect(surface);
+    await tester.dragFrom(
+      bounds.topLeft + Offset(bounds.width * .02, bounds.height * .10),
+      Offset(bounds.width * .96, bounds.height * .17),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('pdf-recognize-equation')));
+    for (
+      var i = 0;
+      i < 300 && find.byType(TextVisualizationScreen).evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.byType(TextVisualizationScreen), findsOneWidget);
+    expect(find.byKey(const ValueKey('pdf-question-crop')), findsOneWidget);
+    final raw = tester
+        .widget<SelectableText>(find.byKey(const ValueKey('pdf-ocr-raw')))
+        .data;
+    expect(raw, isNotEmpty);
+    final review = find.byKey(const ValueKey('visualization-input'));
+    expect(review, findsOneWidget);
+    expect(tester.widget<TextField>(review).readOnly, isFalse);
+    expect(find.byType(FormulaSolveScreen), findsNothing);
+    await tester.enterText(review, 'solve x^2=4');
+    expect(tester.widget<TextField>(review).controller!.text, 'solve x^2=4');
+    expect(find.byType(FormulaSolveScreen), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }

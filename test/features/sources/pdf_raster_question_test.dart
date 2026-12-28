@@ -16,6 +16,32 @@ import 'pdf_reader_screen_test.dart' show reveal;
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('image-only PDF crop preserves printed quadratic glyphs', () async {
+    final source = await File('test/fixtures/pleias_math/printed_quadratic.png')
+        .readAsBytes();
+    final session = await openStudyPdfBytes(
+      filename: 'printed-equation.pdf',
+      bytes: rasterImagePdf(source),
+      initialize: pdfrxInitialize,
+    );
+    addTearDown(session.close);
+    final crop = await session.readQuestionCrop(
+      1,
+      const Rect.fromLTRB(.02, .07, .98, .22),
+    );
+    final decoded = img.decodePng(crop.png)!;
+    expect(decoded.width, greaterThan(800));
+    expect(decoded.height, greaterThan(120));
+    expect(decoded.any((p) => p.r < 100 && p.g < 100 && p.b < 100), isTrue);
+    final export = Platform.environment['SWORDNOTE_EXPORT_SCAN_CROPS'];
+    if (export != null && export.isNotEmpty) {
+      final directory = Directory(export);
+      await directory.create(recursive: true);
+      await File('${directory.path}/printed-equation-pdfium-crop.png')
+          .writeAsBytes(crop.png);
+    }
+  });
+
   for (final raw in [r'$$x=4$$', r'$$\chi=A$$']) {
     testWidgets(
       'recognized scan remains editable and shows original crop: $raw',
