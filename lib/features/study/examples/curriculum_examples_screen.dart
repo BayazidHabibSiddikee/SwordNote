@@ -28,7 +28,6 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
   ExampleLevel? _level;
   ExampleSubject? _subject;
   bool _modelOnly = false;
-  bool _hintOnly = false;
   @override
   void initState() {
     super.initState();
@@ -61,7 +60,6 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
     _level = null;
     _subject = null;
     _modelOnly = false;
-    _hintOnly = false;
   });
   Widget _filter<T>({
     required String label,
@@ -159,15 +157,12 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final searchedMatches = CurriculumExamples.search(
+    final matches = CurriculumExamples.search(
       _query.text,
       level: _level,
       subject: _subject,
       modelOnly: _modelOnly,
     );
-    final matches = _hintOnly
-        ? searchedMatches.where((m) => m.example.hint != null).toList()
-        : searchedMatches;
     final practiceCount = min(matches.length, 5);
     return Scaffold(
       appBar: AppBar(title: const Text('Textbook-style examples')),
@@ -191,6 +186,9 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                       ),
                       const Text(
                         'Original examples from Grade 1 through undergraduate study. Levels are approximate international learning stages, not a school-specific syllabus.',
+                      ),
+                      const Text(
+                        'Every example has an optional hint before its worked solution.',
                       ),
                       const SizedBox(height: 8),
                       TextField(
@@ -256,14 +254,6 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                         onChanged: (v) =>
                             _change(() => _modelOnly = v ?? false),
                       ),
-                      CheckboxListTile(
-                        key: const ValueKey('examples-hint-only'),
-                        title: const Text('Only examples with hints'),
-                        contentPadding: EdgeInsets.zero,
-                        value: _hintOnly,
-                        onChanged: (v) =>
-                            _change(() => _hintOnly = v ?? false),
-                      ),
                       const Text(
                         'A matching question is the same bank question; a matching model may use different example values. Related practice is a suggestion, not an answer to your writing.',
                       ),
@@ -271,7 +261,7 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                       Semantics(
                         liveRegion: true,
                         child: Text(
-                          '${matches.length} ${matches.length == 1 ? 'example' : 'examples'} · ${matches.where((m) => m.example.hint != null).length} with hints · ${matches.where((m) => m.example.hasModel).length} with model links',
+                          '${matches.length} ${matches.length == 1 ? 'example' : 'examples'} · ${matches.where((m) => m.example.hasModel).length} with model links',
                           key: const ValueKey('example-count'),
                         ),
                       ),
@@ -359,25 +349,6 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                               : 'Worked example only',
                           style: Theme.of(context).textTheme.labelMedium,
                         ),
-                        if (e.hint != null)
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.lightbulb_outline,
-                                size: 16,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                'Hint available',
-                                style: Theme.of(context).textTheme.labelMedium
-                                    ?.copyWith(
-                                      color: Theme.of(context).colorScheme.primary,
-                                    ),
-                              ),
-                            ],
-                          ),
                       ],
                     ),
                     trailing: const Icon(Icons.chevron_right),

@@ -73,6 +73,11 @@ void main() {
   test('every school grade and college has original examples, stable IDs and honest model flags', () {
     final entries = CurriculumExamples.entries;
     expect(entries.length, 367);
+    expect(
+      entries.every((example) => example.hint?.trim().isNotEmpty ?? false),
+      isTrue,
+      reason: 'Every example should have an optional hint before its solution',
+    );
     expect(entries.map((e) => e.id).toSet().length, entries.length);
     expect(entries.map((e) => e.level).toSet(), ExampleLevel.values.toSet());
     expect(ExampleLevel.college.label, 'Undergraduate');
@@ -711,7 +716,10 @@ void main() {
     final example =
         find.byKey(const ValueKey('example-g10-ecology-energy-transfer'));
     await reveal(t, example);
-    expect(find.text('Hint available'), findsOneWidget);
+    expect(
+      find.text('Every example has an optional hint before its worked solution.'),
+      findsOneWidget,
+    );
     await t.tap(example);
     await t.pumpAndSettle();
     expect(find.text('Explore the energy estimate'), findsOneWidget);
@@ -810,17 +818,13 @@ void main() {
       await tap(key('example-level'));
       await t.tap(find.text('Grade 1').last);
       await t.pumpAndSettle();
-      expect(find.text('10 examples · 1 with hints · 5 with model links'), findsOneWidget);
-      await tap(key('examples-hint-only'));
-      expect(find.text('1 example · 1 with hints · 1 with model links'), findsOneWidget);
-      expect(key('example-g1-add'), findsOneWidget);
-      expect(key('example-g1-count'), findsNothing);
-      await tap(key('examples-hint-only'));
+      expect(find.text('10 examples · 5 with model links'), findsOneWidget);
       await tap(key('examples-model-only'));
-      expect(find.text('10 examples · 1 with hints · 5 with model links'), findsOneWidget);
+      expect(find.text('5 examples · 5 with model links'), findsOneWidget);
       await tap(key('examples-model-only'));
       await tap(key('example-g1-shapes'));
       expect(key('example-no-model'), findsOneWidget);
+      expect(key('reveal-example-hint'), findsOneWidget);
       expect(key('example-solution'), findsNothing);
       expect(key('load-example-model'), findsNothing);
       final attempt = key('example-attempt');
