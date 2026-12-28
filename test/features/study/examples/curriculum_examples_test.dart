@@ -677,7 +677,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('358 examples · 271 with model links'), findsOneWidget);
+      expect(find.text('362 examples · 271 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
