@@ -53,11 +53,14 @@ void main() {
       await tap(key('start-example-practice'));
       expect(find.text('Choose a learning level'), findsOneWidget);
       expect(find.text('Each practice round stays at one level.'), findsOneWidget);
-      await t.tap(key('practice-level-grade10'));
+      final undergraduate = key('practice-level-college');
+      await t.ensureVisible(undergraduate);
+      await t.pumpAndSettle();
+      await t.tap(undergraduate);
       await t.pumpAndSettle();
       expect(find.text('Question 1 of 5'), findsOneWidget);
       for (var question = 0; question < 5; question++) {
-        expect(find.textContaining('Grade 10 ·'), findsOneWidget);
+        expect(find.textContaining('Undergraduate ·'), findsOneWidget);
         await tap(key('reveal-practice-solution'));
         await tap(key('rate-practice-recalled'));
       }
