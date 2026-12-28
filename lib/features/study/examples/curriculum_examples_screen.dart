@@ -8,6 +8,8 @@ import 'curriculum_practice_screen.dart';
 import 'curriculum_practice_progress.dart';
 import '../../biology/energy_transfer_study.dart';
 import '../../biology/energy_transfer_study_screen.dart';
+import '../../biology/hardy_weinberg_study.dart';
+import '../../biology/hardy_weinberg_study_screen.dart';
 
 class CurriculumExamplesScreen extends StatefulWidget {
   const CurriculumExamplesScreen({super.key, this.initialQuery = ''});
@@ -455,9 +457,14 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                 const SizedBox(height: 12),
                 if (e.hasModel) ...[
                   Text(
-                    e.modelKind == ExampleModelKind.energyTransfer
-                        ? 'Explore the energy estimate'
-                        : 'Explore a supported model',
+                    switch (e.modelKind) {
+                      ExampleModelKind.energyTransfer =>
+                        'Explore the energy estimate',
+                      ExampleModelKind.hardyWeinberg =>
+                        'Explore genotype frequencies',
+                      ExampleModelKind.visualizationInput =>
+                        'Explore a supported model',
+                    },
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   Text(e.modelInstruction!),
@@ -466,20 +473,40 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                   const SizedBox(height: 8),
                   FilledButton.icon(
                     key: const ValueKey('load-example-model'),
-                    onPressed: e.modelKind == ExampleModelKind.energyTransfer
-                        ? () => Navigator.of(context).push<void>(
+                    onPressed: () {
+                      switch (e.modelKind) {
+                        case ExampleModelKind.energyTransfer:
+                          Navigator.of(context).push<void>(
                             MaterialPageRoute<void>(
                               builder: (_) => EnergyTransferStudyScreen(
-                                initial: EnergyTransferStudy.parse(e.modelInput!),
+                                initial: EnergyTransferStudy.parse(
+                                  e.modelInput!,
+                                ),
                               ),
                             ),
-                          )
-                        : () => Navigator.pop(context, e.modelInput),
+                          );
+                          break;
+                        case ExampleModelKind.hardyWeinberg:
+                          Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => HardyWeinbergStudyScreen(
+                                initial: HardyWeinbergStudy.parse(
+                                  e.modelInput!,
+                                ),
+                              ),
+                            ),
+                          );
+                          break;
+                        case ExampleModelKind.visualizationInput:
+                          Navigator.pop(context, e.modelInput);
+                          break;
+                      }
+                    },
                     icon: const Icon(Icons.science_outlined),
                     label: Text(
-                      e.modelKind == ExampleModelKind.energyTransfer
-                          ? 'Open interactive model'
-                          : 'Load model input',
+                      e.modelKind == ExampleModelKind.visualizationInput
+                          ? 'Load model input'
+                          : 'Open interactive model',
                     ),
                   ),
                   if (e.modelKind == ExampleModelKind.visualizationInput)

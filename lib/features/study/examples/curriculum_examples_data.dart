@@ -3770,6 +3770,9 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "In an idealized population, allele frequencies are p = 0.70 and q = 0.30. Under Hardy–Weinberg assumptions, find the expected frequencies of the two homozygotes and the heterozygote.",
     worked: "The expected genotype frequencies are p², 2pq and q². Thus AA = 0.70² = 0.49, Aa = 2(0.70)(0.30) = 0.42 and aa = 0.30² = 0.09. They sum to 1. These are model expectations under the assumptions, not evidence that a real population is in equilibrium.",
     keywords: "biology genetics hardy weinberg allele genotype homozygote heterozygote population",
+    modelInput: "Hardy-Weinberg: p=0.70",
+    modelInstruction: "Adjust p to see p², 2pq and q². These are model expectations under stated assumptions, not measurements of a real population.",
+    modelKind: ExampleModelKind.hardyWeinberg,
   ),
   CurriculumExample(
     id: "college-biology-logistic-growth",

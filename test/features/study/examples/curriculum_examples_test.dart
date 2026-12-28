@@ -85,7 +85,7 @@ void main() {
         greaterThanOrEqualTo(10),
       );
     }
-    expect(entries.where((e) => e.hasModel).length, 273);
+    expect(entries.where((e) => e.hasModel).length, 274);
     expect(
       entries.where((e) => e.subject == ExampleSubject.chemistry),
       hasLength(49),
@@ -99,6 +99,10 @@ void main() {
     );
     expect(ecology.hasModel, isTrue);
     expect(ecology.modelKind, ExampleModelKind.energyTransfer);
+    final genetics = entries.singleWhere(
+      (example) => example.id == 'college-biology-hardy-weinberg',
+    );
+    expect(genetics.modelKind, ExampleModelKind.hardyWeinberg);
     expect(
       entries.where((e) => e.subject == ExampleSubject.physics),
       hasLength(25),
@@ -580,6 +584,25 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('Hardy–Weinberg input opens from the visualization composer', (t) async {
+    await t.pumpWidget(
+      const MaterialApp(
+        home: TextVisualizationScreen(
+          initialText: 'Hardy-Weinberg: p=0.70',
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    final visualize = find.byKey(const ValueKey('visualize-submit'));
+    await reveal(t, visualize);
+    expect(t.widget<FilledButton>(visualize).onPressed, isNotNull);
+    await t.tap(visualize);
+    await t.pumpAndSettle();
+    expect(find.text('Hardy–Weinberg genetics'), findsOneWidget);
+    expect(find.text('Aa (2pq): 42.0%'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets(
     'compact Grade 1 filter shows worked-only example and hides the answer until requested',
     (t) async {
@@ -893,7 +916,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('367 examples · 273 with model links'), findsOneWidget);
+      expect(find.text('367 examples · 274 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );
