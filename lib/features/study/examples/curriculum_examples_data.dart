@@ -30,6 +30,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "In 2H₂ + O₂ → 2H₂O, how many hydrogen and oxygen atoms appear on each side?",
     worked: "The reactants have 4 hydrogen atoms and 2 oxygen atoms. The products also have 4 hydrogen atoms and 2 oxygen atoms.",
     keywords: "balanced reaction conservation hydrogen oxygen atoms",
+    hint: "For each element, multiply any subscript by the coefficient in front of the whole formula, then compare the two sides.",
   ),
   CurriculumExample(
     id: "g10-empirical-formula",
@@ -39,6 +40,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A compound is 40.0% carbon, 6.7% hydrogen and 53.3% oxygen by mass. Find its simplest whole-number formula. Assume a 100 g sample and use C=12, H=1 and O=16 g/mol.",
     worked: "In 100 g there are 40/12≈3.33 mol C, 6.7/1=6.7 mol H and 53.3/16≈3.33 mol O. Divide by the smallest amount: C:H:O≈1:2:1, so the empirical formula is CH₂O. This does not determine the molecular formula without molar-mass information.",
     keywords: "empirical formula percent composition molar ratio carbon hydrogen oxygen",
+    hint: "Treat the sample as 100 g, convert each element’s mass to moles, then divide every mole amount by the smallest.",
   ),
   CurriculumExample(
     id: "g12-probability-independent",
@@ -57,6 +59,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "How many moles are in 36 g of water using 18 g/mol as an approximate molar mass?",
     worked: "Amount in moles equals mass divided by molar mass. 36 ÷ 18 = 2 mol, using the stated rounded molar mass.",
     keywords: "moles molar mass water grams chemistry",
+    hint: "Use n = m ÷ M and check that grams cancel, leaving the amount in moles.",
   ),
   CurriculumExample(
     id: "college-derivative-tangent",
@@ -567,6 +570,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Sand is mixed with water. How might the sand be separated?",
     worked: "Sand is insoluble in water. Filtration through a suitable filter can separate the solid sand from the liquid.",
     keywords: "mixture filtration insoluble separation",
+    hint: "Ask whether the solid dissolves. A barrier that lets water pass but traps sand separates these two materials.",
   ),
   CurriculumExample(
     id: "g5-states",
@@ -683,6 +687,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "compound element molecule H2O water",
     modelInput: "Show the molecular geometry of H2O",
     modelInstruction: "Explore the supported water geometry; it is a schematic, not a measured molecule.",
+    hint: "Check whether the sample is one pure substance with a fixed composition or a physical combination of substances.",
   ),
   CurriculumExample(
     id: "g6-code",
@@ -789,6 +794,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "chemical formula atom count CO2",
     modelInput: "Composition of CO2",
     modelInstruction: "Inspect the formula-unit atom count.",
+    hint: "In CO₂, the small number applies only to the oxygen symbol immediately before it.",
   ),
   CurriculumExample(
     id: "g7-map",
@@ -874,6 +880,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "balanced chemical equation conservation hydrogen oxygen",
     modelInput: "2H2 + O2 -> 2H2O",
     modelInstruction: "Inspect the balance animation; it represents atom counts, not actual reaction dynamics.",
+    hint: "Count H and O separately, remembering that each leading coefficient multiplies every atom in its formula.",
   ),
   CurriculumExample(
     id: "g8-diffusion",
@@ -963,6 +970,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "molar mass water H2O atomic weights",
     modelInput: "Molar mass of H2O",
     modelInstruction: "Inspect the referenced molar mass; the worked question uses rounded reference inputs.",
+    hint: "Add the contribution from two hydrogen atoms to the contribution from one oxygen atom.",
   ),
   CurriculumExample(
     id: "g9-chem-balance",
@@ -976,6 +984,7 @@ const _curriculumExamples = <CurriculumExample>[
     modelInput: "2H2 + O2 -> 2H2O",
     modelInstruction:
         "Use the balanced-atom illustration, not a lab reaction procedure.",
+    hint: "Count each element on both sides and change whole-number coefficients; keep the formula subscripts fixed.",
   ),
   CurriculumExample(
     id: "g9-quadratic",
@@ -1095,6 +1104,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "molarity concentration c n V solution",
     modelInput: "c=n/V",
     modelInstruction: "Enter n = 0.5 mol and V = 2 L.",
+    hint: "Use concentration = amount ÷ solution volume, with volume expressed in litres.",
   ),
   CurriculumExample(
     id: "g10-cells",
@@ -1180,6 +1190,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "moles amount molar mass",
     modelInput: "n=m/M",
     modelInstruction: "Set m = 36 g and M = 18 g/mol.",
+    hint: "Use n = m/M, then check that the mass units cancel.",
   ),
   CurriculumExample(
     id: "g11-binomial",
@@ -1314,6 +1325,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "reaction kinetics first order half life rate constant",
     modelInput: "Kinetics: order=1, A0=1 mol/L, k=0.2 1/s, time=20 s",
     modelInstruction: "Inspect the mathematical first-order half-life; no specific chemical reaction is modeled.",
+    hint: "For a first-order process use t½ = ln(2)/k; the reciprocal unit of k gives the time unit.",
   ),
   CurriculumExample(
     id: "g12-ph",
@@ -1325,6 +1337,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "strong acid pH hydrogen concentration logarithm",
     modelInput: "pH: strong acid, c=0.01 mol/L, dilution=1",
     modelInstruction: "Compare the ideal water-aware result with the rounded pH ≈ 2 estimate.",
+    hint: "For a fully dissociated monoprotic acid, first identify [H⁺], then apply pH = −log₁₀[H⁺].",
   ),
   CurriculumExample(
     id: "g12-enzyme",
@@ -3424,6 +3437,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "second order chemical kinetics half life",
     modelInput: "Kinetics: order=2, A0=1 mol/L, k=0.2 L/mol/s, time=20 s",
     modelInstruction: "Inspect the half-life and analytical curve.",
+    hint: "For this second-order model, use 1/[A]t = 1/[A]₀ + kt and set [A]t to half of [A]₀.",
   ),
   CurriculumExample(
     id: "college-chem-buffer-ph",
@@ -3443,6 +3457,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "At equilibrium, 0.050 mol/L of an initial 0.200 mol/L N₂O₄ sample has dissociated in N₂O₄ ⇌ 2NO₂ at constant volume. Find Kc.",
     worked: "The equilibrium concentrations are [N₂O₄]=0.200−0.050=0.150 mol/L and [NO₂]=2×0.050=0.100 mol/L. Kc=[NO₂]²/[N₂O₄]=(0.100)²/0.150≈0.0667 mol/L for this reaction as written.",
     keywords: "chemical equilibrium ICE table Kc concentration dissociation nitrogen dioxide",
+    hint: "Build an ICE table: the stated dissociation gives the change in NO₂ and N₂O₄ before you form the equilibrium ratio.",
   ),
   CurriculumExample(
     id: "college-chem-cell-potential",
@@ -3452,6 +3467,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A standard zinc–copper cell has E°red(Cu²⁺/Cu)=+0.34 V and E°red(Zn²⁺/Zn)=−0.76 V. Find E°cell and identify the cathode.",
     worked: "Copper has the higher reduction potential, so Cu²⁺ is reduced at the cathode. E°cell=E°cathode−E°anode=+0.34−(−0.76)=+1.10 V under standard conditions.",
     keywords: "electrochemistry galvanic cell standard reduction potential cathode anode voltage",
+    hint: "Reduction happens at the cathode. Subtract the anode reduction potential from the cathode reduction potential.",
   ),
   CurriculumExample(
     id: "college-chem-gibbs-energy",
@@ -3461,6 +3477,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A reaction has ΔH°=−92.2 kJ/mol and ΔS°=−198.7 J/(mol·K). Estimate ΔG° at 298 K and convert entropy units before calculating.",
     worked: "Convert ΔS° to −0.1987 kJ/(mol·K). Then ΔG°=ΔH°−TΔS°=−92.2−298(−0.1987)≈−33.0 kJ/mol. The negative standard-state value indicates a favorable forward direction under standard conditions; actual ΔG depends on composition.",
     keywords: "chemical thermodynamics gibbs free energy enthalpy entropy temperature spontaneity",
+    hint: "Use ΔG° = ΔH° − TΔS°, first converting entropy from joules to kilojoules per mole per kelvin.",
   ),
   CurriculumExample(
     id: "college-limiting-reactant",
@@ -3472,6 +3489,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "limiting reactant stoichiometry theoretical yield mole ratio hydrogen oxygen water",
     modelInput: "2H2 + O2 -> 2H2O",
     modelInstruction: "Open the atom-balance model, choose Explore mole ratios, then enter H₂ = 5 mol and O₂ = 2 mol.",
+    hint: "Compare each available amount with the reaction’s required mole ratio; use the limiting amount to calculate product.",
   ),
   CurriculumExample(
     id: "college-solute",
@@ -3483,6 +3501,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "dilution concentration conserved solute chemistry",
     modelInput: "Dilution of NaCl",
     modelInstruction: "Set amount=1 mol, initial volume=1 L, final=4 L.",
+    hint: "Dilution keeps the solute amount fixed, so use C₁V₁ = C₂V₂.",
   ),
   CurriculumExample(
     id: "college-biology",
@@ -3636,6 +3655,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Aluminium forms Al³⁺ ions and oxygen forms O²⁻ ions. What smallest whole-number ratio makes a neutral compound?",
     worked: "Two Al³⁺ ions give a total charge of +6. Three O²⁻ ions give −6. The charges cancel in a 2:3 ratio, so the formula is Al₂O₃.",
     keywords: "ions ionic formula charge neutrality aluminium aluminum oxygen subscripts",
+    hint: "Find the smallest ion counts whose total positive and negative charges cancel to zero.",
   ),
   CurriculumExample(
     id: "g10-balance-propane",
@@ -3645,6 +3665,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Balance C₃H₈ + O₂ → CO₂ + H₂O using the smallest whole-number coefficients.",
     worked: "Balance carbon first: 3CO₂. Balance hydrogen: 4H₂O. The products then contain 10 oxygen atoms, so use 5O₂. The balanced equation is C₃H₈ + 5O₂ → 3CO₂ + 4H₂O.",
     keywords: "balance combustion equation propane oxygen carbon dioxide water coefficients atoms",
+    hint: "Balance carbon first, hydrogen next and oxygen last; clear any fractional coefficient with a common multiplier.",
   ),
   CurriculumExample(
     id: "g11-calorimetry-water",
@@ -3655,6 +3676,7 @@ const _curriculumExamples = <CurriculumExample>[
     worked: "The temperature change is 12.0 °C. q = (100.0 g)(4.18 J/(g·°C))(12.0 °C) = 5016 J, or 5.02 kJ to three significant figures. The positive sign means the water absorbs heat.",
     keywords:
         "calorimetry heat specific capacity q mc delta temperature joules",
+    hint: "Find ΔT = Tfinal − Tinitial first, then multiply mass, specific heat and temperature change; keep the result in joules.",
   ),
   CurriculumExample(
     id: "g11-percent-yield",
@@ -3664,6 +3686,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A reaction has a theoretical yield of 10.0 g. The isolated product has a mass of 8.4 g. Find the percentage yield.",
     worked: "Percentage yield = (actual yield ÷ theoretical yield) × 100%. So (8.4 g ÷ 10.0 g) × 100% = 84%. Yield below 100% can reflect incomplete reaction, side reactions or product loss during isolation.",
     keywords: "percentage percent yield actual theoretical product stoichiometry reaction",
+    hint: "Use percentage yield = actual yield ÷ theoretical yield × 100%; the two mass units should match and cancel.",
   ),
   CurriculumExample(
     id: "g12-weak-acid-ka",
@@ -3674,6 +3697,7 @@ const _curriculumExamples = <CurriculumExample>[
     worked: "For HA ⇌ H⁺ + A⁻, let x = [H⁺]. If x is small compared with 0.10, Ka ≈ x²/0.10. Thus x ≈ √(1.8 × 10⁻⁶) = 1.34 × 10⁻³ mol/L and pH ≈ 2.87. Since x/0.10 ≈ 1.34%, the small-dissociation approximation is reasonable here.",
     keywords:
         "weak acid equilibrium Ka pH approximation dissociation concentration",
+    hint: "Set up an ICE table for HA ⇌ H⁺ + A⁻, then substitute equilibrium concentrations into Ka.",
   ),
   CurriculumExample(
     id: "college-beer-lambert",
@@ -3683,6 +3707,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A dilute solution has absorbance A = 0.60 in a 1.00 cm cuvette. If its molar absorptivity is ε = 120 L/(mol·cm), use A = εlc to estimate concentration.",
     worked: "Rearrange Beer–Lambert's law: c = A/(εl). Then c = 0.60/[120 L/(mol·cm) × 1.00 cm] = 0.0050 mol/L. This estimate assumes the dilute-solution linear relation and the stated wavelength and path length.",
     keywords: "beer lambert absorbance molar absorptivity path length concentration spectrophotometry",
+    hint: "Use A = εlc and keep path length, concentration and absorptivity units consistent.",
   ),
   CurriculumExample(
     id: "college-hess-law",
@@ -3693,6 +3718,7 @@ const _curriculumExamples = <CurriculumExample>[
     worked: "ΔH°rxn = ΣνΔHf°(products) − ΣνΔHf°(reactants). Products: −393.5 + 2(−285.8) = −965.1 kJ/mol. Reactants: −74.8 + 2(0) = −74.8 kJ/mol. Therefore ΔH°rxn = −890.3 kJ/mol for the reaction as written.",
     keywords:
         "hess law enthalpy formation heat combustion methane thermochemistry",
+    hint: "Sum formation enthalpies for products and subtract the reactant sum, multiplying each value by its equation coefficient.",
   ),
   CurriculumExample(
     id: "college-ir-functional-groups",
@@ -3702,6 +3728,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "An infrared spectrum has a strong absorption near 1715 cm⁻¹ and a broad absorption around 3200–3600 cm⁻¹. Which bond groups are consistent with these features, and why is that not enough to identify a molecule?",
     worked: "A strong feature near 1715 cm⁻¹ is consistent with a carbonyl C=O stretch; a broad feature around 3200–3600 cm⁻¹ can be consistent with O–H stretching. These ranges are clues, not a unique identification: nearby functional groups, hydrogen bonding and other spectrum peaks must also be considered.",
     keywords: "organic chemistry infrared spectroscopy IR carbonyl hydroxyl functional group wavenumber",
+    hint: "Compare the strongest characteristic absorption regions with the provided functional-group clues; one peak alone is rarely conclusive.",
   ),
   CurriculumExample(
     id: "college-chem-titration",
@@ -3711,6 +3738,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "What volume of 0.100 mol/L NaOH reaches the equivalence point for 25.0 mL of 0.100 mol/L HCl? Treat both as strong, monoprotic electrolytes.",
     worked: "At equivalence, n(HCl)=n(NaOH). The acid contains (0.0250 L)(0.100 mol/L)=2.50×10⁻³ mol, so V(NaOH)=n/c=(2.50×10⁻³ mol)/(0.100 mol/L)=0.0250 L=25.0 mL. For this strong acid–strong base pair, the ideal equivalence solution is near pH 7 at 25 °C.",
     keywords: "chemistry acid base titration equivalence point strong acid strong base concentration volume stoichiometry",
+    hint: "At equivalence, use the balanced reaction’s mole ratio between titrant and analyte, then relate moles to volume.",
   ),
   CurriculumExample(
     id: "college-chem-ksp",
@@ -3720,6 +3748,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "At a stated temperature, AgCl dissolves in pure water to give a molar solubility of 1.34×10⁻⁵ mol/L. Estimate Ksp, assuming no other dissolved ions or complexes.",
     worked: "AgCl(s) ⇌ Ag⁺ + Cl⁻ gives [Ag⁺]=[Cl⁻]=s in pure water. Therefore Ksp=[Ag⁺][Cl⁻]=s²=(1.34×10⁻⁵)²=1.80×10⁻¹⁰. The equal-ion shortcut depends on the 1:1 dissolution stoichiometry and the stated pure-water assumption.",
     keywords: "chemistry solubility equilibrium Ksp silver chloride molar solubility concentration",
+    hint: "Write the dissolution equation and build Ksp from equilibrium ion concentrations raised to their stoichiometric powers.",
   ),
   CurriculumExample(
     id: "college-chem-nernst",
@@ -3729,6 +3758,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "For Zn(s)+Cu²⁺(aq)→Zn²⁺(aq)+Cu(s), E°cell=1.10 V. At 25 °C, [Zn²⁺]=1.00 mol/L and [Cu²⁺]=0.0100 mol/L. Estimate E with the Nernst equation using concentrations as ideal activities.",
     worked: "The reaction quotient is Q=[Zn²⁺]/[Cu²⁺]=100 because solid activities are 1. At 25 °C, E=E°−(0.05916 V/2)log₁₀Q=1.10−(0.05916/2)(2)=1.04084 V, or about 1.04 V. The voltage falls below E° because products are favored relative to the standard-state ratio.",
     keywords: "chemistry electrochemistry Nernst equation nonstandard cell potential reaction quotient concentration zinc copper",
+    hint: "Use E = E° − (RT/nF)ln Q and include the reaction quotient for the stated cell reaction.",
   ),
   CurriculumExample(
     id: "college-chem-arrhenius",
@@ -3738,6 +3768,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A reaction's rate constant rises from 1.50×10⁻³ s⁻¹ at 300 K to 6.00×10⁻³ s⁻¹ at 320 K. Use the two-point Arrhenius equation and R=8.314 J/(mol·K) to estimate activation energy.",
     worked: "Use ln(k₂/k₁)=(Ea/R)(1/T₁−1/T₂). Here ln(4)=1.386 and 1/300−1/320=2.083×10⁻⁴ K⁻¹. Thus Ea=R ln(4)/(1/300−1/320)≈5.53×10⁴ J/mol=55.3 kJ/mol. This assumes the same Arrhenius mechanism and a temperature-independent activation energy across the interval.",
     keywords: "chemistry kinetics Arrhenius activation energy rate constant temperature logarithm",
+    hint: "Use ln(k₂/k₁) = −Ea/R(1/T₂ − 1/T₁), with both temperatures in kelvin.",
   ),
   CurriculumExample(
     id: "college-chem-electrolysis",
@@ -3747,6 +3778,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A current transfers 1.93×10⁴ C through a Cu²⁺ solution. Using F=96485 C/mol e⁻ and assuming 100% current efficiency, find the mass of copper deposited. Use M(Cu)=63.55 g/mol.",
     worked: "The charge corresponds to n(e⁻)=Q/F=(1.93×10⁴)/(96485)=0.200 mol e⁻. Cu²⁺+2e⁻→Cu, so n(Cu)=0.100 mol. The deposited mass is (0.100 mol)(63.55 g/mol)=6.36 g to three significant figures. Side reactions or less than 100% current efficiency would reduce the actual mass.",
     keywords: "chemistry electrolysis Faraday law charge current efficiency copper electrons mole stoichiometry",
+    hint: "Convert the passed charge to moles of electrons with Faraday’s constant, then use the Cu²⁺ + 2e⁻ → Cu mole ratio.",
   ),
   CurriculumExample(
     id: "college-chem-first-order",
@@ -3756,6 +3788,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A first-order reaction has k=0.0231 min⁻¹. Estimate its half-life and explain whether the half-life depends on the initial concentration in this model.",
     worked: "For first-order decay, t½=ln(2)/k=0.693/(0.0231 min⁻¹)=30.0 min. In the ideal first-order model the half-life is independent of the starting concentration; changing k or the reaction conditions changes it.",
     keywords: "chemistry kinetics first order half life rate constant exponential decay",
+    hint: "Use t½ = ln(2)/k; first-order half-life does not depend on the starting concentration in this model.",
   ),
   CurriculumExample(
     id: "college-chem-freezing-point",
@@ -3765,6 +3798,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Estimate the freezing point of a 0.200 mol/kg glucose solution in water. Use Kf=1.86 °C·kg/mol and assume an ideal dilute solution with glucose staying as molecules.",
     worked: "For freezing-point depression, ΔTf=iKfm. Glucose is a nonelectrolyte here, so i≈1. Then ΔTf=(1)(1.86)(0.200)=0.372 °C. The estimated solution freezing point is 0.000−0.372=−0.372 °C under the stated dilute-solution assumption.",
     keywords: "chemistry colligative properties freezing point depression glucose molality van't hoff factor",
+    hint: "Use ΔTf = iKf m. Glucose stays as molecules here, so the stated ideal model sets i to one.",
   ),
   CurriculumExample(
     id: "college-chem-organic-yield",
@@ -3774,6 +3808,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Ethanol reacts 1:1 with acetic acid to form ethyl acetate and water. Mix 10.0 g ethanol (46.07 g/mol) with 20.0 g acetic acid (60.05 g/mol). If 15.3 g ethyl acetate (88.11 g/mol) is isolated, find the limiting reactant and percentage yield.",
     worked: "Ethanol amount=10.0/46.07=0.217 mol; acetic acid amount=20.0/60.05=0.333 mol. With a 1:1 mole ratio, ethanol is limiting, so the theoretical ethyl acetate mass is (0.217 mol)(88.11 g/mol)=19.1 g. Percentage yield=(15.3/19.1)×100%=80.1% to three significant figures. This stoichiometric estimate does not predict equilibrium conversion or work-up losses.",
     keywords: "chemistry organic esterification limiting reagent theoretical yield actual yield percentage yield mole ratio",
+    hint: "Convert both reactants to moles, compare their 1:1 amounts, then compute theoretical ester mass before percentage yield.",
   ),
   CurriculumExample(
     id: "college-collision-momentum",
@@ -3845,6 +3880,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "calcium hydroxide formula mass composition molar mass percentage percent atoms Ca OH",
     modelInput: "Composition of Ca(OH)2",
     modelInstruction: "Open the composition visualizer and compare the atom counts, mass contributions and percentages. Atomic weights use the app's stated reference.",
+    hint: "Read the parentheses first: the subscript 2 multiplies both O and H in the hydroxide group.",
   ),
   CurriculumExample(
     id: "college-phys-shm-period",
@@ -3929,6 +3965,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A piece of wax melts and later its vapour burns in air. Which is a physical change and which is a chemical change? Are atoms created in either step?",
     worked: "Melting is a physical change: the wax changes state but remains the same substance. Burning is a chemical change: wax reacts with oxygen and forms new substances. In both steps atoms are rearranged, not created. Real flames can also make soot and other products when combustion is incomplete.",
     keywords: "chemistry grade 6 physical change chemical reaction atoms melting combustion wax",
+    hint: "Melting changes physical state; burning changes chemical identity. Track the same atoms through both processes.",
   ),
   CurriculumExample(
     id: "g7-chem-separate-mixture",
@@ -3938,6 +3975,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A beaker contains sand mixed into salt water. Describe simple steps to separate the sand and recover the dissolved salt.",
     worked: "Filter the mixture first: the insoluble sand stays on the filter while salt water passes through. Then gently evaporate some water so salt crystals form; allow the concentrated solution to cool if you want crystals. Filtration alone cannot remove dissolved salt.",
     keywords: "chemistry grade 7 mixtures filtration evaporation crystallization soluble insoluble separation",
+    hint: "Filter out the insoluble sand first, then remove water from the filtrate to recover dissolved salt.",
   ),
   CurriculumExample(
     id: "g8-chem-formula-mass",
@@ -3949,6 +3987,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "chemistry grade 8 formula mass calcium carbonate atom count subscript relative atomic mass",
     modelInput: "Composition of CaCO3",
     modelInstruction: "Open the composition visualizer to check one Ca, one C and three O atoms, then compare the app's standard-weight molar mass with the rounded classroom calculation.",
+    hint: "Multiply each atomic mass by its count in CaCO₃, then add the contributions.",
   ),
   CurriculumExample(
     id: "g9-chem-ph-ratio",
@@ -3958,6 +3997,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Solution A has pH 2 and solution B has pH 5. Under the ideal dilute-solution model, how do their hydrogen-ion concentrations compare?",
     worked: "pH = −log₁₀[H⁺], so [H⁺]A=10⁻² mol/L and [H⁺]B=10⁻⁵ mol/L. Their ratio is 10⁻²/10⁻⁵=10³=1000. Solution A has 1000 times the hydrogen-ion concentration of solution B; pH steps are logarithmic, not linear.",
     keywords: "chemistry grade 9 pH acids logarithmic hydrogen ion concentration ratio",
+    hint: "Each one-unit decrease in pH corresponds to a tenfold increase in hydrogen-ion concentration under this model.",
   ),
   CurriculumExample(
     id: "g9-chem-isotope-average",
@@ -3967,6 +4007,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "An element has two isotopes: 75% of atoms have mass 10 u and 25% have mass 11 u. Find the weighted average atomic mass.",
     worked: "Multiply each isotope mass by its fractional abundance and add: (0.75 × 10 u) + (0.25 × 11 u) = 10.25 u. The average lies between the two isotope masses and is closer to 10 u because that isotope is more common.",
     keywords: "chemistry grade 9 isotopes abundance weighted average atomic mass",
+    hint: "Multiply each isotope mass by its fractional abundance, then add the weighted contributions.",
   ),
   CurriculumExample(
     id: "g10-chem-moles-particles",
@@ -3988,6 +4029,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A gas occupies 1.50 L at 100 kPa. At constant temperature and amount of gas, what volume will it occupy at 150 kPa?",
     worked: "At constant temperature, Boyle's law gives P₁V₁ = P₂V₂. So V₂ = P₁V₁/P₂ = (100 kPa × 1.50 L)/(150 kPa) = 1.00 L. The volume decreases as pressure increases under these stated conditions.",
     keywords: "chemistry grade 11 gas laws Boyle pressure volume constant temperature",
+    hint: "At constant temperature and amount, use P₁V₁ = P₂V₂ and isolate the new volume.",
   ),
   CurriculumExample(
     id: "g12-chem-redox-oxidation-number",
@@ -3997,6 +4039,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "In acidic solution, manganese in MnO₄⁻ becomes Mn²⁺. Find manganese's oxidation number before and after, then say whether manganese is oxidized or reduced.",
     worked: "Oxygen is usually −2 here, so x + 4(−2) = −1 gives manganese x = +7 in MnO₄⁻. In Mn²⁺ its oxidation number is +2. The number decreases from +7 to +2, so manganese is reduced and gains 5 electrons per manganese atom.",
     keywords: "chemistry grade 12 redox oxidation number permanganate manganese reduction electrons",
+    hint: "Let manganese’s oxidation number be x and use oxygen’s usual −2 value together with the ion’s total charge.",
   ),
   CurriculumExample(
     id: "college-chem-tlc-rf",
@@ -4006,6 +4049,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "On a thin-layer chromatography plate, a compound spot travels 5.2 cm from the baseline while the solvent front travels 8.0 cm. Calculate Rf and explain one limit of this result.",
     worked: "Rf = distance traveled by spot ÷ distance traveled by solvent front = 5.2/8.0 = 0.65. Rf is dimensionless. It can help compare samples only when the stationary phase, solvent and conditions match; one Rf value does not identify a compound by itself.",
     keywords: "undergraduate chemistry organic laboratory thin layer chromatography TLC retention factor Rf solvent front",
+    hint: "Divide the compound spot’s travel distance by the solvent front’s travel distance; both start at the baseline.",
   ),
   CurriculumExample(
     id: "college-chem-nmr-integration",
@@ -4015,6 +4059,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A simplified proton NMR spectrum has two non-overlapping signals with integrations 3.0 and 2.0. What relative proton count do they suggest, and why is that not enough to identify the molecule?",
     worked: "The integration ratio is 3.0:2.0 = 3:2, so the signals represent proton environments in that relative count if the observed signals integrate reliably. Chemical shifts, splitting, the molecular formula and possible exchangeable protons are also needed; integration alone does not give a unique structure.",
     keywords: "undergraduate chemistry organic proton NMR integration proton environments spectroscopy structure",
+    hint: "Reduce the two integration values to a whole-number ratio; integration gives relative proton counts, not a unique structure.",
   ),
   CurriculumExample(
     id: "college-chem-sn2-inversion",
@@ -4024,6 +4069,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A nucleophile replaces a leaving group at a tetrahedral chiral carbon by an ideal SN2 mechanism. What happens to the three-dimensional arrangement, and must the R/S label always switch?",
     worked: "Backside attack in an SN2 step inverts the arrangement at the reacting carbon. The R/S label does not have to switch in every named case, because replacing a group can also change CIP priority order. Describe the geometric inversion separately from assigning the new descriptor.",
     keywords: "undergraduate chemistry organic reaction mechanism SN2 backside attack stereochemistry chirality CIP R S inversion",
+    hint: "An ideal SN2 attack comes from the side opposite the leaving group; distinguish geometric inversion from the priority-based R/S name.",
   ),
   CurriculumExample(
     id: "college-biology-cfu-count",
