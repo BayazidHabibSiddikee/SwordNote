@@ -284,6 +284,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A robot must move forward twice and then turn left. Write the ordered instructions.",
     worked: "Forward, forward, turn left. Changing the order can change the final position.",
     keywords: "algorithm sequence robot instructions",
+    hint: "Write one action per step and keep the two forward moves before the turn.",
   ),
   CurriculumExample(
     id: "g3-multiply",
@@ -706,6 +707,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A counter starts at 0. A loop adds 2 four times. What is its final value?",
     worked: "Its sequence is 2, 4, 6, 8. The final counter is 8.",
     keywords: "programming loop iteration trace",
+    hint: "Count how many times the addition runs, then add the same amount once for each iteration.",
   ),
   CurriculumExample(
     id: "g6-map",
@@ -938,6 +940,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Convert binary 1011 to decimal.",
     worked: "Place values are 8, 4, 2, 1. 1×8 + 0×4 + 1×2 + 1×1 = 11.",
     keywords: "binary base two digital bits",
+    hint: "Match the four binary digits to place values 8, 4, 2 and 1, then add only the active places.",
   ),
   CurriculumExample(
     id: "g9-weight",
@@ -1044,6 +1047,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "An algorithm prints Pass when score ≥ 50. What does it print at score 50?",
     worked: "Pass. The condition includes equality, so the boundary value 50 satisfies it.",
     keywords: "boolean conditional if else threshold",
+    hint: "Check whether the comparison includes equality at the boundary value.",
   ),
   CurriculumExample(
     id: "g9-economics",
@@ -1276,6 +1280,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A list contains n items and is searched sequentially until the target is found. What is the worst-case time complexity?",
     worked: "The algorithm may inspect all n items, so worst-case time is O(n) assuming constant work per inspection.",
     keywords: "algorithm complexity linear search big o",
+    hint: "Consider the case where the target is last or absent, so the search may inspect every item.",
   ),
   CurriculumExample(
     id: "g11-econ",
@@ -1397,6 +1402,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "resistor series resistance circuits",
     modelInput: "Circuit: series, V=8 V, R1=3 ohm, R2=5 ohm",
     modelInstruction: "Check 8 Ω equivalent resistance. The 8 V supply is an illustrative value, not part of the question.",
+    hint: "In a series path the same current passes through each resistor, so their voltage drops add and their resistances add.",
   ),
   CurriculumExample(
     id: "g12-series-divider",
@@ -1408,6 +1414,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "electrical series voltage divider current Kirchhoff",
     modelInput: "Circuit: series, V=9 V, R1=2 ohm, R2=4 ohm",
     modelInstruction: "Check both voltage drops, then change the supply and see how the current changes.",
+    hint: "First add the series resistances, use total voltage to find current, then find each drop with V = IR.",
   ),
   CurriculumExample(
     id: "g12-parallel-branches",
@@ -1419,6 +1426,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "electrical parallel branch resistance current Kirchhoff",
     modelInput: "Circuit: parallel, V=12 V, R1=4 ohm, R2=6 ohm",
     modelInstruction: "Compare the branch currents and total current; then switch to series.",
+    hint: "Each branch has the supply voltage; find each branch current and add them for total current.",
   ),
   CurriculumExample(
     id: "college-circuit-power-balance",
@@ -1430,6 +1438,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "electrical power balance parallel resistor Joule Kirchhoff",
     modelInput: "Circuit: parallel, V=6 V, R1=3 ohm, R2=6 ohm",
     modelInstruction: "Check branch power and total power; vary the supply voltage and compare with P=V²/R.",
+    hint: "Use the same branch voltage in P = V²/R, then check total resistor power against source voltage times total current.",
   ),
   CurriculumExample(
     id: "g12-computing",
@@ -1439,6 +1448,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "Evaluate A AND NOT B when A is true and B is false.",
     worked: "NOT B is true, so true AND true is true.",
     keywords: "boolean logic gate truth table computing",
+    hint: "Evaluate NOT first, then combine its result with A using AND.",
   ),
   CurriculumExample(
     id: "college-thermal",
@@ -3609,6 +3619,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "electrical energy power time engineering",
     modelInput: "Convert: 0.2 kWh to J",
     modelInstruction: "Convert the calculated energy to joules; the multiplication is worked above.",
+    hint: "Use energy = power × time and convert watt-hours to joules if needed.",
   ),
   CurriculumExample(
     id: "college-computing",
@@ -3630,6 +3641,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "machine learning regression precision large offset centered gradient descent",
     modelInput: "Data: (999999996,999999990),(999999997,999999992),(999999998,999999994),(999999999,999999996)",
     modelInstruction: "Open Learn ML, retain three training rows, and adjust rate and steps; compare the reference and learned predictions.",
+    hint: "Center large input and response offsets before computing the gradient; keep the held-out pair out of the update and compare against the training-only least-squares line.",
   ),
   CurriculumExample(
     id: "college-ml-regression",
@@ -3641,6 +3653,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "machine learning supervised linear regression gradient descent train test split mean squared error prediction",
     modelInput: "Data: (0,1),(1,3),(2,5),(3,7)",
     modelInstruction: "Open Learn ML: train a regression model. Keep the first three training rows and learning rate 0.1; train one step, then compare both losses.",
+    hint: "Use only the three training pairs to compute the centered and scaled batch gradient; convert the updated parameters back to original units before evaluating the held-out pair.",
   ),
   CurriculumExample(
     id: "college-astronomy",
@@ -3888,6 +3901,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A member with cross-sectional area 300 mm² carries an axial tensile load of 18 kN. If the stated yield strength is 240 MPa, find the average stress and yield-based factor of safety. Assume uniform uniaxial stress.",
     worked: "Average stress = F/A = 18,000 N/300 mm² = 60 N/mm² = 60 MPa. The yield-based factor of safety is 240/60 = 4.0. This simple check excludes stress concentrations, fatigue, buckling and other failure modes.",
     keywords: "engineering mechanics tensile stress strength factor safety yield load area",
+    hint: "Convert the load to newtons and note that 1 N/mm² equals 1 MPa; divide yield strength by the calculated stress.",
   ),
   CurriculumExample(
     id: "college-engineering-rc-time",
@@ -3899,6 +3913,7 @@ const _curriculumExamples = <CurriculumExample>[
     keywords: "engineering electrical RC resistor capacitor time constant exponential charging voltage",
     modelInput: "RC: V=5 V, R=4700 ohm, C=100 uF",
     modelInstruction: "Open the RC worksheet and inspect the 0.47 s time constant and capacitor voltage. This is an ideal series circuit.",
+    hint: "Calculate τ = RC with farads and ohms, then use the charging fraction 1 − e^(−t/τ) at t = τ.",
   ),
   CurriculumExample(
     id: "g10-calcium-hydroxide-composition",
@@ -3962,6 +3977,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A 2.0 m steel bar with area 100 mm² carries a 2.0 kN axial tensile load. Using E=200 GPa, estimate average stress and extension. Assume uniform linear-elastic uniaxial loading.",
     worked: "Stress σ=F/A=2000 N/100 mm²=20 N/mm²=20 MPa. Since E=200,000 MPa, strain ε=σ/E=20/200,000=1.0×10⁻⁴. Extension is εL=(1.0×10⁻⁴)(2.0 m)=0.00020 m=0.20 mm. This estimate omits joints, stress concentrations and other failure modes.",
     keywords: "engineering mechanics materials axial stress strain Young modulus elastic extension tensile load area",
+    hint: "Find stress F/A, divide by Young’s modulus for strain, then multiply strain by the original length.",
   ),
   CurriculumExample(
     id: "college-engineering-beam-moment",
@@ -3971,6 +3987,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A simply supported 4.0 m beam carries a 1.2 kN point load at its center. Find each support reaction and the maximum bending moment, assuming a static ideal beam.",
     worked: "By symmetry, each support reaction is 1.2/2=0.60 kN. The maximum moment is at midspan: Mmax=PL/4=(1.2 kN)(4.0 m)/4=1.2 kN·m. This is a beam-equilibrium result, not a check of whether a real beam is strong enough.",
     keywords: "engineering statics simply supported beam center point load reactions bending moment",
+    hint: "Use symmetry for the support reactions; the center point load gives the largest moment at midspan.",
   ),
   CurriculumExample(
     id: "college-computing-search-cost",
@@ -3980,6 +3997,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A sorted array contains 1,000,000 items. Give the worst-case comparison counts for linear search and binary search, then explain the main requirement for binary search.",
     worked: "A linear search can inspect all 1,000,000 items in the worst case. Binary search halves the remaining range each step, so it needs at most about ⌈log₂(1,000,000+1)⌉=20 comparisons. Binary search requires the data to be sorted and efficiently indexable; it does not make an unsorted list searchable in the same way.",
     keywords: "computing algorithms complexity linear search binary search sorted array logarithm comparisons",
+    hint: "Count the full scan for linear search, then ask how many halvings reduce a million-item range to one; binary search needs sorted, indexable data.",
   ),
   CurriculumExample(
     id: "college-computing-cache-latency",
@@ -3989,6 +4007,7 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "A cache has a 93% hit rate, a 1.0 ns hit time and a 100 ns miss penalty after lookup. Estimate average access time with AMAT=hit time+miss rate×miss penalty.",
     worked: "The miss rate is 1−0.93=0.07. AMAT=1.0 ns+(0.07)(100 ns)=8.0 ns. This simple estimate assumes the stated miss penalty is additional to the hit lookup and ignores overlapping accesses and other system effects.",
     keywords: "computing architecture cache hit rate miss rate average memory access time latency",
+    hint: "Find miss rate as one minus hit rate, then add miss rate times the extra miss penalty to the hit time.",
   ),
   CurriculumExample(
     id: "g6-chem-changes",
