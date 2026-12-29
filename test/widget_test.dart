@@ -1073,7 +1073,7 @@ void main() {
     expect(find.text('Math Solver'), findsNothing);
     await tester.tap(find.text('Practice examples'));
     await tester.pumpAndSettle();
-    expect(find.text('Textbook-style examples'), findsOneWidget);
+    expect(find.text('Practice examples'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     final moreStudyTools = find.byKey(

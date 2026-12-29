@@ -197,7 +197,7 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
     );
     final practiceCount = min(matches.length, 5);
     return Scaffold(
-      appBar: AppBar(title: const Text('Textbook-style examples')),
+      appBar: AppBar(title: const Text('Practice examples')),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
