@@ -4477,6 +4477,9 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "An exposed DNA template strand is 3′-TAC-5′. What complementary mRNA codon is made, written in the 5′ to 3′ direction?",
     worked: "RNA pairs with the template using A–U, T–A, C–G and G–C. The complementary mRNA codon is 5′-AUG-3′.",
     keywords: "biology molecular genetics transcription DNA template RNA codon antiparallel",
+    modelInput: "Transcription: template=3-TAC-5",
+    modelInstruction: "Edit the DNA template and check the complementary mRNA bases and strand direction.",
+    modelKind: ExampleModelKind.transcription,
     hint: "Build the complementary RNA bases opposite the template, remembering that RNA uses U instead of T and runs antiparallel.",
   ),
   CurriculumExample(

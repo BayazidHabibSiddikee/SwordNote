@@ -14,6 +14,7 @@ import 'package:swordnote/features/study/examples/curriculum_practice_progress.d
 import 'package:swordnote/features/study/examples/curriculum_practice_screen.dart';
 import 'package:swordnote/features/biology/mark_recapture_study.dart';
 import 'package:swordnote/features/biology/punnett_square_study.dart';
+import 'package:swordnote/features/biology/transcription_study.dart';
 import 'package:swordnote/features/chemistry/titration_study.dart';
 import 'package:swordnote/features/chemistry/limiting_reactant_study.dart';
 import 'package:swordnote/features/chemistry/limiting_reactant_study_screen.dart';
@@ -87,6 +88,16 @@ void main() {
     final study = TitrationStudy.parse(TitrationStudy.example);
     expect(study.acidMoles, closeTo(.0025, 1e-12));
     expect(study.baseVolumeAtEquivalenceMl, closeTo(25, 1e-12));
+  });
+
+  test('transcription pairs RNA bases antiparallel to the DNA template', () {
+    final study = TranscriptionStudy.parse(TranscriptionStudy.example);
+    expect(study.template, 'TAC');
+    expect(study.mrna, 'AUG');
+    expect(
+      () => TranscriptionStudy(template: 'TAX'),
+      throwsFormatException,
+    );
   });
 
   test(
@@ -192,7 +203,7 @@ void main() {
         reason: '${subject.label} undergraduate examples should include a hint',
       );
     }
-    expect(entries.where((e) => e.hasModel).length, 278);
+    expect(entries.where((e) => e.hasModel).length, 279);
     expect(
       entries.where((e) => e.subject == ExampleSubject.chemistry),
       hasLength(49),
@@ -293,6 +304,11 @@ void main() {
       TitrationStudy.parse(titration.modelInput!).baseVolumeAtEquivalenceMl,
       closeTo(25, 1e-12),
     );
+    final transcription = entries.singleWhere(
+      (example) => example.id == 'g12-biology-transcription',
+    );
+    expect(transcription.modelKind, ExampleModelKind.transcription);
+    expect(TranscriptionStudy.parse(transcription.modelInput!).mrna, 'AUG');
     expect(
       entries.where((e) => e.subject == ExampleSubject.physics),
       hasLength(35),
@@ -969,6 +985,24 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('Grade 12 transcription example opens editable RNA pairing', (t) async {
+    await t.pumpWidget(
+      const MaterialApp(home: CurriculumExamplesScreen(initialQuery: 'transcribe a short DNA template')),
+    );
+    await t.pumpAndSettle();
+    final example = find.byKey(const ValueKey('example-g12-biology-transcription'));
+    await reveal(t, example);
+    await t.tap(example);
+    await t.pumpAndSettle();
+    final openModel = find.byKey(const ValueKey('load-example-model'));
+    await reveal(t, openModel);
+    await t.tap(openModel);
+    await t.pumpAndSettle();
+    expect(find.text('3′-TAC-5′'), findsOneWidget);
+    expect(find.text('5′-AUG-3′'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('practice hint appears before the worked answer', (t) async {
     final example = CurriculumExamples.entries.singleWhere(
       (item) => item.id == 'college-biology-hardy-weinberg',
@@ -1315,7 +1349,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('389 examples · 278 with model links'), findsOneWidget);
+      expect(find.text('389 examples · 279 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );

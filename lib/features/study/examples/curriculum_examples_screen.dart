@@ -14,6 +14,8 @@ import '../../biology/mark_recapture_study.dart';
 import '../../biology/mark_recapture_study_screen.dart';
 import '../../biology/punnett_square_study.dart';
 import '../../biology/punnett_square_study_screen.dart';
+import '../../biology/transcription_study.dart';
+import '../../biology/transcription_study_screen.dart';
 import '../../chemistry/limiting_reactant_study.dart';
 import '../../chemistry/limiting_reactant_study_screen.dart';
 import '../../chemistry/moles_study.dart';
@@ -511,6 +513,8 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                         'Explore the inheritance cross',
                       ExampleModelKind.titration =>
                         'Explore the titration equivalence point',
+                      ExampleModelKind.transcription =>
+                        'Explore DNA transcription',
                       ExampleModelKind.visualizationInput =>
                         'Explore a supported model',
                     },
@@ -604,6 +608,17 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                             MaterialPageRoute<void>(
                               builder: (_) => TitrationStudyScreen(
                                 initial: TitrationStudy.parse(e.modelInput!),
+                              ),
+                            ),
+                          );
+                          break;
+                        case ExampleModelKind.transcription:
+                          Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => TranscriptionStudyScreen(
+                                initial: TranscriptionStudy.parse(
+                                  e.modelInput!,
+                                ),
                               ),
                             ),
                           );

@@ -81,6 +81,7 @@ enum ExampleModelKind {
   particleCount,
   punnettSquare,
   titration,
+  transcription,
 }
 
 /// A direct bank question is not the same as a matching model. The latter
