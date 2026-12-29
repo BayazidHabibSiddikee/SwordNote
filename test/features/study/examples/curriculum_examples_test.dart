@@ -16,6 +16,7 @@ import 'package:swordnote/features/biology/mark_recapture_study.dart';
 import 'package:swordnote/features/biology/punnett_square_study.dart';
 import 'package:swordnote/features/biology/transcription_study.dart';
 import 'package:swordnote/features/biology/mitosis_study.dart';
+import 'package:swordnote/features/biology/selection_study.dart';
 import 'package:swordnote/features/chemistry/titration_study.dart';
 import 'package:swordnote/features/chemistry/limiting_reactant_study.dart';
 import 'package:swordnote/features/chemistry/limiting_reactant_study_screen.dart';
@@ -105,6 +106,13 @@ void main() {
     final study = MitosisStudy.parse(MitosisStudy.example);
     expect(study.daughterCellCount, 2);
     expect(study.chromosomesPerDaughter, 12);
+  });
+
+  test('natural-selection model changes an inherited frequency by generation', () {
+    final study = SelectionStudy.parse(SelectionStudy.example);
+    expect(study.frequencies.first, .2);
+    expect(study.frequencies[1], closeTo(.272727, .000001));
+    expect(study.frequencies.last, greaterThan(.2));
   });
 
   test(
@@ -210,7 +218,7 @@ void main() {
         reason: '${subject.label} undergraduate examples should include a hint',
       );
     }
-    expect(entries.where((e) => e.hasModel).length, 280);
+    expect(entries.where((e) => e.hasModel).length, 281);
     expect(
       entries.where((e) => e.subject == ExampleSubject.chemistry),
       hasLength(49),
@@ -323,6 +331,14 @@ void main() {
     expect(
       MitosisStudy.parse(mitosis.modelInput!).chromosomesPerDaughter,
       12,
+    );
+    final selection = entries.singleWhere(
+      (example) => example.id == 'g9-biology-natural-selection',
+    );
+    expect(selection.modelKind, ExampleModelKind.selection);
+    expect(
+      SelectionStudy.parse(selection.modelInput!).frequencies.last,
+      greaterThan(.2),
     );
     expect(
       entries.where((e) => e.subject == ExampleSubject.physics),
@@ -1038,6 +1054,24 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('Grade 9 natural-selection example opens frequency model', (t) async {
+    await t.pumpWidget(
+      const MaterialApp(home: CurriculumExamplesScreen(initialQuery: 'population changes by natural selection')),
+    );
+    await t.pumpAndSettle();
+    final example = find.byKey(const ValueKey('example-g9-biology-natural-selection'));
+    await reveal(t, example);
+    await t.tap(example);
+    await t.pumpAndSettle();
+    final openModel = find.byKey(const ValueKey('load-example-model'));
+    await reveal(t, openModel);
+    await t.tap(openModel);
+    await t.pumpAndSettle();
+    expect(find.text('Generation 0: 20.0%'), findsOneWidget);
+    expect(find.text('Generation 5: 65.5%'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('practice hint appears before the worked answer', (t) async {
     final example = CurriculumExamples.entries.singleWhere(
       (item) => item.id == 'college-biology-hardy-weinberg',
@@ -1384,7 +1418,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('389 examples · 280 with model links'), findsOneWidget);
+      expect(find.text('389 examples · 281 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );

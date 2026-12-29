@@ -26,6 +26,8 @@ import '../biology/transcription_study.dart';
 import '../biology/transcription_study_screen.dart';
 import '../biology/mitosis_study.dart';
 import '../biology/mitosis_study_screen.dart';
+import '../biology/selection_study.dart';
+import '../biology/selection_study_screen.dart';
 import '../chemistry/titration_study.dart';
 import '../chemistry/titration_study_screen.dart';
 import '../chemistry/limiting_reactant_study.dart';
@@ -231,6 +233,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
   TitrationStudy? _titrationStudy;
   TranscriptionStudy? _transcriptionStudy;
   MitosisStudy? _mitosisStudy;
+  SelectionStudy? _selectionStudy;
   DataStudy? _data;
   SpringOscillator? _spring;
   RcChargeStudy? _rc;
@@ -352,6 +355,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     _titrationStudy = null;
     _transcriptionStudy = null;
     _mitosisStudy = null;
+    _selectionStudy = null;
     _data = null;
     _spring = null;
     _rc = null;
@@ -748,6 +752,15 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       }
       return;
     }
+    if (SelectionStudy.looksLikeRequest(_text.text)) {
+      try {
+        _selectionStudy = SelectionStudy.parse(_text.text);
+        _error = null;
+      } on FormatException catch (error) {
+        _error = error.message;
+      }
+      return;
+    }
     if (ConcentrationStudy.looksLikeRequest(_text.text)) {
       try {
         _concentration = ConcentrationStudy.parse(_text.text);
@@ -1108,6 +1121,16 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
       Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => MitosisStudyScreen(initial: mitosisStudy),
+        ),
+      );
+      return;
+    }
+    final selectionStudy = _selectionStudy;
+    if (selectionStudy != null) {
+      FocusScope.of(context).unfocus();
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => SelectionStudyScreen(initial: selectionStudy),
         ),
       );
       return;
@@ -1871,6 +1894,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _titrationStudy != null ||
                             _transcriptionStudy != null ||
                             _mitosisStudy != null ||
+                            _selectionStudy != null ||
                             _data != null ||
                             _spring != null ||
                             _dcCircuit != null || _rc != null ||
@@ -1996,6 +2020,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'DNA template to mRNA transcription'
                                       : _mitosisStudy != null
                                       ? 'Mitosis daughter-cell chromosome count'
+                                      : _selectionStudy != null
+                                      ? 'Inherited variation across generations'
                                       : _concentration != null
                                       ? 'Concentration of ${_concentration!.composition.formula}'
                                       : _vector != null
@@ -2083,6 +2109,8 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                       ? 'Pair complementary bases and preserve the 5′ to 3′ mRNA direction.'
                                       : _mitosisStudy != null
                                       ? 'Follow one parent cell through simplified chromosome distribution to two daughter cells.'
+                                      : _selectionStudy != null
+                                      ? 'Explore deterministic frequency changes when relative reproductive success differs.'
                                       : _concentration != null
                                       ? 'Local concentration, volume and dilution calculations.'
                                       : _vector != null
@@ -2400,6 +2428,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                   _titrationStudy != null ||
                                   _transcriptionStudy != null ||
                                   _mitosisStudy != null ||
+                                  _selectionStudy != null ||
                                   _data != null ||
                                   _spring != null ||
                                   _dcCircuit != null || _rc != null ||
@@ -2446,6 +2475,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             _titrationStudy == null &&
                             _transcriptionStudy == null &&
                             _mitosisStudy == null &&
+                            _selectionStudy == null &&
                             _data == null &&
                             _spring == null &&
                             _dcCircuit == null && _rc == null &&

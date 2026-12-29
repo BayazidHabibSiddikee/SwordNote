@@ -4447,6 +4447,9 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "In a bird population, an inherited beak variation helps some birds reach food during a drought. If those birds leave more offspring, what may happen to the variation over generations?",
     worked: "If the variation is inherited and its carriers leave more offspring, the variation may become more common in the population over generations. Individual birds do not change their beaks because they need to.",
     keywords: "biology evolution natural selection inherited variation population adaptation",
+    modelInput: "Selection: frequency=0.2, carrierSuccess=1.5, otherSuccess=1, generations=5",
+    modelInstruction: "Adjust starting frequency and relative reproductive success to track the variation across generations.",
+    modelKind: ExampleModelKind.selection,
     hint: "Track which inherited variation is passed to more offspring, then think about its frequency in later generations.",
   ),
   CurriculumExample(

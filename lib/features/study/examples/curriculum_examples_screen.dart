@@ -18,6 +18,8 @@ import '../../biology/transcription_study.dart';
 import '../../biology/transcription_study_screen.dart';
 import '../../biology/mitosis_study.dart';
 import '../../biology/mitosis_study_screen.dart';
+import '../../biology/selection_study.dart';
+import '../../biology/selection_study_screen.dart';
 import '../../chemistry/limiting_reactant_study.dart';
 import '../../chemistry/limiting_reactant_study_screen.dart';
 import '../../chemistry/moles_study.dart';
@@ -518,6 +520,8 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                       ExampleModelKind.transcription =>
                         'Explore DNA transcription',
                       ExampleModelKind.mitosis => 'Explore chromosome copies',
+                      ExampleModelKind.selection =>
+                        'Explore variation across generations',
                       ExampleModelKind.visualizationInput =>
                         'Explore a supported model',
                     },
@@ -631,6 +635,15 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                             MaterialPageRoute<void>(
                               builder: (_) => MitosisStudyScreen(
                                 initial: MitosisStudy.parse(e.modelInput!),
+                              ),
+                            ),
+                          );
+                          break;
+                        case ExampleModelKind.selection:
+                          Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => SelectionStudyScreen(
+                                initial: SelectionStudy.parse(e.modelInput!),
                               ),
                             ),
                           );
