@@ -86,6 +86,30 @@ void main() {
     expect(study.recessiveTraitFraction, .5);
   });
 
+  test('Punnett command accepts mixed case without folding allele case', () {
+    for (final command in ['Punnett', 'punnett', 'PUNNETT', 'pUnNeTt']) {
+      for (final first in PunnettSquareStudy.genotypes) {
+        for (final second in PunnettSquareStudy.genotypes) {
+          final request = '$command: parent1=$first, parent2=$second';
+          expect(PunnettSquareStudy.looksLikeRequest(request), isTrue);
+          final study = PunnettSquareStudy.parse(request);
+          expect((study.parent1, study.parent2), (first, second));
+        }
+      }
+    }
+    for (final invalid in ['aA', 'AB', 'A', 'AAA']) {
+      expect(
+        () => PunnettSquareStudy.parse('Punnett: parent1=$invalid, parent2=aa'),
+        throwsFormatException,
+      );
+    }
+    final upperLower = PunnettSquareStudy.parse(
+      'PUNNETT: parent1=AA, parent2=aa',
+    );
+    expect(upperLower.count('Aa'), 4);
+    expect(upperLower.count('aa'), 0);
+  });
+
   test('titration model calculates the 1:1 equivalence volume', () {
     final study = TitrationStudy.parse(TitrationStudy.example);
     expect(study.acidMoles, closeTo(.0025, 1e-12));
@@ -575,7 +599,21 @@ void main() {
         college.every((e) => e.subject == ExampleSubject.chemistry),
         isTrue,
       );
-      expect(college.every((e) => !e.hasModel), isTrue);
+      // The newly linked titration calculator is intentional; the other
+      // worked examples remain unlinked until they have matching models.
+      expect(
+        college.where((e) => e.hasModel).map((e) => e.id).toSet(),
+        {'college-chem-titration'},
+      );
+      final titration = college.singleWhere(
+        (e) => e.id == 'college-chem-titration',
+      );
+      expect(titration.modelKind, ExampleModelKind.titration);
+      final model = TitrationStudy.parse(titration.modelInput!);
+      expect(model.acidVolumeMl, 25.0);
+      expect(model.acidConcentration, 0.1);
+      expect(model.baseConcentration, 0.1);
+      expect(model.baseVolumeAtEquivalenceMl, closeTo(25, 1e-12));
       expect(college.map((e) => e.worked).join('\n'), contains('4.46'));
       expect(college.map((e) => e.worked).join('\n'), contains('0.0667 mol/L'));
       expect(college.map((e) => e.worked).join('\n'), contains('+1.10 V'));
@@ -1020,7 +1058,9 @@ void main() {
     await reveal(t, openModel);
     await t.tap(openModel);
     await t.pumpAndSettle();
-    expect(find.textContaining('25.00 mL'), findsOneWidget);
+    final result = find.byKey(const ValueKey('titration-equivalence-volume'));
+    expect(result, findsOneWidget);
+    expect(t.widget<Text>(result).data, endsWith('= 25.00 mL'));
     expect(t.takeException(), isNull);
   });
 
@@ -1393,8 +1433,16 @@ void main() {
       await tap(key('open-curriculum-examples'));
       await tap(key('example-g10-chem-moles-particles'));
       await tap(key('load-example-model'));
-      expect(find.text('1.51e+23 molecules'), findsOneWidget);
-      expect(find.text('4.52e+23 atoms'), findsOneWidget);
+      expect(
+        find.text('0.25 × 6.022 × 10²³ = 1.51e+23 molecules'),
+        findsOneWidget,
+      );
+      final result = key('particle-count-total-atoms');
+      expect(result, findsOneWidget);
+      expect(
+        t.widget<Text>(result).data,
+        '1.51e+23 × 3 = 4.52e+23 atoms',
+      );
       expect(t.takeException(), isNull);
     },
   );

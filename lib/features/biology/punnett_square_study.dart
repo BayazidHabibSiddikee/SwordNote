@@ -39,10 +39,15 @@ class PunnettSquareStudy {
   static bool looksLikeRequest(String input) => _prefix.hasMatch(input);
 
   static PunnettSquareStudy parse(String input) {
-    final match = RegExp(
-      r'^\s*punnett\s*:\s*parent1\s*=\s*(AA|Aa|aa)\s*,\s*parent2\s*=\s*(AA|Aa|aa)\s*$',
-    ).firstMatch(input);
-    if (input.length > 128 || match == null) {
+    // Match only the command keyword case-insensitively. Genotype case is
+    // meaningful: folding the whole request would turn AA, Aa and aa alike.
+    final prefix = input.length <= 128 ? _prefix.firstMatch(input) : null;
+    final match = prefix == null
+        ? null
+        : RegExp(
+            r'^\s*:\s*parent1\s*=\s*(AA|Aa|aa)\s*,\s*parent2\s*=\s*(AA|Aa|aa)\s*$',
+          ).firstMatch(input.substring(prefix.end));
+    if (match == null) {
       throw const FormatException(
         'Use: Punnett: parent1=Aa, parent2=aa.',
       );
