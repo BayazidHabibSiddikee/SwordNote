@@ -226,6 +226,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           );
                   },
                 ),
+                const SizedBox(height: 10),
+                Card(
+                  child: ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: AppTheme.elevated,
+                      foregroundColor: AppTheme.accentText,
+                      child: Icon(Icons.school_outlined),
+                    ),
+                    title: const Text('Practice examples'),
+                    subtitle: const Text(
+                      'School to undergraduate · hints and worked solutions',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _route('/examples'),
+                  ),
+                ),
                 const SizedBox(height: 16),
                 Row(
                   children: [

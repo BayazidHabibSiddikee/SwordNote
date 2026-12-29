@@ -1065,7 +1065,17 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('New Note'), findsOneWidget);
+    expect(find.text('Practice examples'), findsOneWidget);
+    expect(
+      find.text('School to undergraduate · hints and worked solutions'),
+      findsOneWidget,
+    );
     expect(find.text('Math Solver'), findsNothing);
+    await tester.tap(find.text('Practice examples'));
+    await tester.pumpAndSettle();
+    expect(find.text('Textbook-style examples'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('home-more-study-tools')));
     await tester.pumpAndSettle();
     expect(find.text('Math Solver'), findsOneWidget);

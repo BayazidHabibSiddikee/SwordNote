@@ -12,6 +12,7 @@ import 'features/canvas/presentation/canvas_screen.dart';
 import 'features/canvas/presentation/notes_screen.dart';
 import 'features/auth/presentation/account_screen.dart';
 import 'features/onboarding/presentation/onboarding_screen.dart';
+import 'features/study/examples/curriculum_examples_screen.dart';
 
 class SwordNoteApp extends ConsumerWidget {
   const SwordNoteApp({super.key});
@@ -30,6 +31,7 @@ class SwordNoteApp extends ConsumerWidget {
         '/': (_) => const OnboardingGate(),
         '/canvas': (_) => const CanvasScreen(),
         '/science-lab': (_) => const ScienceLabScreen(),
+        '/examples': (_) => const CurriculumExamplesScreen(),
         '/visualize': (context) {
           final text = ModalRoute.of(context)?.settings.arguments;
           return TextVisualizationScreen(
