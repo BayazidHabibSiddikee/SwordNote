@@ -15,6 +15,7 @@ import 'package:swordnote/features/study/examples/curriculum_practice_screen.dar
 import 'package:swordnote/features/biology/mark_recapture_study.dart';
 import 'package:swordnote/features/biology/punnett_square_study.dart';
 import 'package:swordnote/features/biology/transcription_study.dart';
+import 'package:swordnote/features/biology/mitosis_study.dart';
 import 'package:swordnote/features/chemistry/titration_study.dart';
 import 'package:swordnote/features/chemistry/limiting_reactant_study.dart';
 import 'package:swordnote/features/chemistry/limiting_reactant_study_screen.dart';
@@ -98,6 +99,12 @@ void main() {
       () => TranscriptionStudy(template: 'TAX'),
       throwsFormatException,
     );
+  });
+
+  test('mitosis model preserves chromosome count in two daughter cells', () {
+    final study = MitosisStudy.parse(MitosisStudy.example);
+    expect(study.daughterCellCount, 2);
+    expect(study.chromosomesPerDaughter, 12);
   });
 
   test(
@@ -203,7 +210,7 @@ void main() {
         reason: '${subject.label} undergraduate examples should include a hint',
       );
     }
-    expect(entries.where((e) => e.hasModel).length, 279);
+    expect(entries.where((e) => e.hasModel).length, 280);
     expect(
       entries.where((e) => e.subject == ExampleSubject.chemistry),
       hasLength(49),
@@ -309,6 +316,14 @@ void main() {
     );
     expect(transcription.modelKind, ExampleModelKind.transcription);
     expect(TranscriptionStudy.parse(transcription.modelInput!).mrna, 'AUG');
+    final mitosis = entries.singleWhere(
+      (example) => example.id == 'g8-biology-mitosis',
+    );
+    expect(mitosis.modelKind, ExampleModelKind.mitosis);
+    expect(
+      MitosisStudy.parse(mitosis.modelInput!).chromosomesPerDaughter,
+      12,
+    );
     expect(
       entries.where((e) => e.subject == ExampleSubject.physics),
       hasLength(35),
@@ -1003,6 +1018,26 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('Grade 8 mitosis example opens a cell-count visual', (t) async {
+    await t.pumpWidget(
+      const MaterialApp(home: CurriculumExamplesScreen(initialQuery: 'daughter cells after mitosis')),
+    );
+    await t.pumpAndSettle();
+    final example = find.byKey(const ValueKey('example-g8-biology-mitosis'));
+    await reveal(t, example);
+    await t.tap(example);
+    await t.pumpAndSettle();
+    final openModel = find.byKey(const ValueKey('load-example-model'));
+    await reveal(t, openModel);
+    await t.tap(openModel);
+    await t.pumpAndSettle();
+    expect(
+      find.text('1 parent cell → 2 daughter cells; each has 12 chromosomes.'),
+      findsOneWidget,
+    );
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('practice hint appears before the worked answer', (t) async {
     final example = CurriculumExamples.entries.singleWhere(
       (item) => item.id == 'college-biology-hardy-weinberg',
@@ -1349,7 +1384,7 @@ void main() {
       await reveal(t, clear);
       await t.tap(clear);
       await t.pumpAndSettle();
-      expect(find.text('389 examples · 279 with model links'), findsOneWidget);
+      expect(find.text('389 examples · 280 with model links'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );

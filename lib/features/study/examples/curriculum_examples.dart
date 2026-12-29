@@ -82,6 +82,7 @@ enum ExampleModelKind {
   punnettSquare,
   titration,
   transcription,
+  mitosis,
 }
 
 /// A direct bank question is not the same as a matching model. The latter

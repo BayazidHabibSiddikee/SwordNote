@@ -4434,6 +4434,9 @@ const _curriculumExamples = <CurriculumExample>[
     problem: "One body cell with 12 chromosomes completes mitosis and cell division. In the simple model, how many daughter cells form and how many chromosomes does each receive?",
     worked: "Mitosis followed by cell division produces two daughter cells. In the stated model, each receives 12 chromosomes, matching the parent cell’s chromosome number.",
     keywords: "biology cell division mitosis chromosomes daughter cells growth",
+    modelInput: "Mitosis: chromosomes=12",
+    modelInstruction: "Change the parent chromosome count and compare it with both daughter cells.",
+    modelKind: ExampleModelKind.mitosis,
     hint: "Mitosis separates copied chromosomes so each of the two new cells gets a matching set.",
   ),
   CurriculumExample(

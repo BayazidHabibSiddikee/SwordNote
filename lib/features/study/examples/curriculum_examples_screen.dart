@@ -16,6 +16,8 @@ import '../../biology/punnett_square_study.dart';
 import '../../biology/punnett_square_study_screen.dart';
 import '../../biology/transcription_study.dart';
 import '../../biology/transcription_study_screen.dart';
+import '../../biology/mitosis_study.dart';
+import '../../biology/mitosis_study_screen.dart';
 import '../../chemistry/limiting_reactant_study.dart';
 import '../../chemistry/limiting_reactant_study_screen.dart';
 import '../../chemistry/moles_study.dart';
@@ -515,6 +517,7 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                         'Explore the titration equivalence point',
                       ExampleModelKind.transcription =>
                         'Explore DNA transcription',
+                      ExampleModelKind.mitosis => 'Explore chromosome copies',
                       ExampleModelKind.visualizationInput =>
                         'Explore a supported model',
                     },
@@ -619,6 +622,15 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                                 initial: TranscriptionStudy.parse(
                                   e.modelInput!,
                                 ),
+                              ),
+                            ),
+                          );
+                          break;
+                        case ExampleModelKind.mitosis:
+                          Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => MitosisStudyScreen(
+                                initial: MitosisStudy.parse(e.modelInput!),
                               ),
                             ),
                           );
