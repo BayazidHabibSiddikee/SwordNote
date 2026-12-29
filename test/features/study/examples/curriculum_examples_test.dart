@@ -113,6 +113,14 @@ void main() {
     expect(study.frequencies.first, .2);
     expect(study.frequencies[1], closeTo(.272727, .000001));
     expect(study.frequencies.last, greaterThan(.2));
+
+    final neutral = SelectionStudy(
+      startingFrequency: .4,
+      carrierSuccess: 1,
+      otherSuccess: 1,
+      generations: 8,
+    );
+    expect(neutral.frequencies.last, closeTo(.4, 1e-12));
   });
 
   test(
