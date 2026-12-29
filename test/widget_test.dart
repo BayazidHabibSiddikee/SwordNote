@@ -1076,7 +1076,11 @@ void main() {
     expect(find.text('Textbook-style examples'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('home-more-study-tools')));
+    final moreStudyTools = find.byKey(
+      const ValueKey('home-more-study-tools'),
+    );
+    await tester.ensureVisible(moreStudyTools);
+    await tester.tap(moreStudyTools);
     await tester.pumpAndSettle();
     expect(find.text('Math Solver'), findsOneWidget);
     expect(find.text('Chemistry'), findsOneWidget);
