@@ -79,6 +79,20 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
     _subject = null;
     _modelOnly = false;
   });
+
+  int _availableCount({
+    ExampleLevel? level,
+    ExampleSubject? subject,
+    bool modelOnly = false,
+  }) => CurriculumExamples.entries
+      .where(
+        (example) =>
+            (level == null || example.level == level) &&
+            (subject == null || example.subject == subject) &&
+            (!modelOnly || example.hasModel),
+      )
+      .length;
+
   Widget _filter<T>({
     required String label,
     required String key,
@@ -233,7 +247,14 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                             label: 'Learning level',
                             value: _level,
                             choices: ExampleLevel.values,
-                            format: (v) => v.label,
+                            format: (v) {
+                              final count = _availableCount(
+                                level: v,
+                                subject: _subject,
+                                modelOnly: _modelOnly,
+                              );
+                              return '${v.label} ($count)';
+                            },
                             choose: (v) => _change(() => _level = v),
                           );
                           final subject = _filter<ExampleSubject>(
@@ -241,7 +262,14 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                             label: 'Subject',
                             value: _subject,
                             choices: ExampleSubject.values,
-                            format: (v) => v.label,
+                            format: (v) {
+                              final count = _availableCount(
+                                level: _level,
+                                subject: v,
+                                modelOnly: _modelOnly,
+                              );
+                              return '${v.label} ($count)';
+                            },
                             choose: (v) => _change(() => _subject = v),
                           );
                           return c.maxWidth >= 500
@@ -261,6 +289,12 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                                   ],
                                 );
                         },
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.only(top: 4),
+                        child: Text(
+                          'Counts show available examples for these filters. Search can narrow the results.',
+                        ),
                       ),
                       CheckboxListTile(
                         key: const ValueKey('examples-model-only'),

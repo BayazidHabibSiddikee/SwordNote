@@ -1155,8 +1155,13 @@ void main() {
         await t.pumpAndSettle();
       }
 
+      await tap(key('example-subject'));
+      expect(find.text('Chemistry (49)'), findsOneWidget);
+      await t.tap(find.text('All').last);
+      await t.pumpAndSettle();
       await tap(key('example-level'));
-      await t.tap(find.text('Grade 1').last);
+      expect(find.text('Grade 1 (10)'), findsOneWidget);
+      await t.tap(find.text('Grade 1 (10)').last);
       await t.pumpAndSettle();
       expect(find.text('10 examples · 5 with model links'), findsOneWidget);
       await tap(key('examples-model-only'));
@@ -1202,7 +1207,7 @@ void main() {
       }
 
       await tap(key('example-level'));
-      await t.tap(find.text('Grade 1').last);
+      await t.tap(find.text('Grade 1 (10)').last);
       await t.pumpAndSettle();
       await tap(key('start-example-practice'));
       expect(find.text('Question 1 of 5'), findsOneWidget);
