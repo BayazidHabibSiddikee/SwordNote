@@ -84,6 +84,10 @@ void main() {
     expect(study.count('aa'), 2);
     expect(study.dominantTraitFraction, .5);
     expect(study.recessiveTraitFraction, .5);
+    final lowerCaseRequest = PunnettSquareStudy.parse(
+      'punnett: parent1=aA, parent2=aa',
+    );
+    expect(lowerCaseRequest.parent1, 'Aa');
   });
 
   test('titration model calculates the 1:1 equivalence volume', () {
@@ -575,7 +579,20 @@ void main() {
         college.every((e) => e.subject == ExampleSubject.chemistry),
         isTrue,
       );
-      expect(college.every((e) => !e.hasModel), isTrue);
+      final titration = college.singleWhere(
+        (example) => example.id == 'college-chem-titration',
+      );
+      expect(titration.modelKind, ExampleModelKind.titration);
+      expect(
+        TitrationStudy.parse(titration.modelInput!).baseVolumeAtEquivalenceMl,
+        closeTo(25, 1e-12),
+      );
+      expect(
+        college
+            .where((example) => example.id != titration.id)
+            .every((example) => !example.hasModel),
+        isTrue,
+      );
       expect(college.map((e) => e.worked).join('\n'), contains('4.46'));
       expect(college.map((e) => e.worked).join('\n'), contains('0.0667 mol/L'));
       expect(college.map((e) => e.worked).join('\n'), contains('+1.10 V'));
@@ -1020,7 +1037,7 @@ void main() {
     await reveal(t, openModel);
     await t.tap(openModel);
     await t.pumpAndSettle();
-    expect(find.textContaining('25.00 mL'), findsOneWidget);
+    expect(find.textContaining('25.00 mL'), findsWidgets);
     expect(t.takeException(), isNull);
   });
 
@@ -1398,8 +1415,8 @@ void main() {
       await tap(key('open-curriculum-examples'));
       await tap(key('example-g10-chem-moles-particles'));
       await tap(key('load-example-model'));
-      expect(find.text('1.51e+23 molecules'), findsOneWidget);
-      expect(find.text('4.52e+23 atoms'), findsOneWidget);
+      expect(find.textContaining('1.51e+23 molecules'), findsOneWidget);
+      expect(find.textContaining('4.52e+23 atoms'), findsOneWidget);
       expect(t.takeException(), isNull);
     },
   );

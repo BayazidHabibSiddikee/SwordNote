@@ -38,15 +38,22 @@ class PunnettSquareStudy {
 
   static bool looksLikeRequest(String input) => _prefix.hasMatch(input);
 
+  static String _canonicalGenotype(String genotype) =>
+      (genotype.split('')..sort()).join();
+
   static PunnettSquareStudy parse(String input) {
     final match = RegExp(
       r'^\s*punnett\s*:\s*parent1\s*=\s*(AA|Aa|aa)\s*,\s*parent2\s*=\s*(AA|Aa|aa)\s*$',
+      caseSensitive: false,
     ).firstMatch(input);
     if (input.length > 128 || match == null) {
       throw const FormatException(
         'Use: Punnett: parent1=Aa, parent2=aa.',
       );
     }
-    return PunnettSquareStudy(parent1: match[1]!, parent2: match[2]!);
+    return PunnettSquareStudy(
+      parent1: _canonicalGenotype(match[1]!),
+      parent2: _canonicalGenotype(match[2]!),
+    );
   }
 }
