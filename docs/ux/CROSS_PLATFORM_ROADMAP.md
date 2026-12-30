@@ -88,7 +88,10 @@ switches the offline candidate and PWA cache list to the new assets. The
 exporter's maximum absolute PyTorch/ONNX parity difference is `7.87e-6`.
 These results still cover only the random RealMath image split; the v2 app
 assets need actual canvas and per-platform runtime checks before making broader
-recognition claims. The larger Stage 197 TPU training job remains queued.
+recognition claims. A Flutter 3.50.4 Linux release bundle contained the v2
+encoder, decoder and vocabulary, and the app reached its first-frame callback;
+that launch did not exercise selected-ink inference. The larger Stage 197 TPU
+training job remains queued.
 
 Stage 181 screened the public UniMERNet tiny checkpoint on a 256-item prefix
 of that seeded test split. It measured 34.38% exact match, 99.08% character

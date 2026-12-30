@@ -36,6 +36,10 @@ It does not prove writer-independent or live-canvas accuracy. The app keeps
 the model output as an editable suggestion. Actual target runtime checks for
 the v2 assets remain outstanding.
 
+On Linux, Flutter 3.50.4 built a release bundle containing all three v2 model
+assets, and the bundled app launched through its first-frame callback. The
+model's selected-ink inference was not exercised during that launch.
+
 ## Attribution
 
 Dataset: RealMath - Transcription Subset, by Valmir Macario and Nics04,
