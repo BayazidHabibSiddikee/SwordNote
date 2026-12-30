@@ -81,6 +81,13 @@ separate Android/iOS timestamped-stroke recognizer; the ONNX path handles
 selected-region rendered ink and is available in principle on all bundled
 ONNX targets, subject to each platform's runtime verification.
 
+Stage 181 screened the public UniMERNet tiny checkpoint on a 256-item prefix
+of that seeded test split. It measured 34.38% exact match, 99.08% character
+error and 0.68 seconds per image on Kaggle CPU. This is a small screening run;
+its character error is not directly comparable with Stage 170–172 token error,
+and it does not demonstrate better canvas recognition. The model is not
+integrated. See [the Stage 181 evaluation](../recognition/unimernet-stage181-evaluation.json).
+
 Stage 173 moves timestamped-stroke recognition behind `DigitalInkAdapter`.
 Android/iOS select the ML Kit adapter; web and desktop select an unavailable
 adapter with the existing explicit fallback. The one-time Wi-Fi model setup,

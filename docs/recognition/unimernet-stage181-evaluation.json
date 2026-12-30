@@ -1,0 +1,20 @@
+{
+  "stage": 181,
+  "kaggle_kernel": "bayazidhs/swordnote-unimernet-screen-stage181",
+  "kaggle_kernel_version": 8,
+  "model": "wanderkid/unimernet_tiny",
+  "model_revision": "3f09ac4b1cd583be47ea20a7d7daef839473028a",
+  "model_sha256": "6f7608624e2d7549c7f0f05fcfbe073ae521328cf70f1d46374d96f9881d7371",
+  "runtime_commit": "5a2c80d96b1d2dba447ff18d873e5fb73ba03c35",
+  "dataset": "valmirmacario/realmath-transcription-subset",
+  "dataset_license": "CC BY 4.0; attribution required",
+  "split": "first 256 of the Stage 170 seeded 1,026-item test split",
+  "writer_disjoint": false,
+  "evaluated_pairs": 256,
+  "device": "Kaggle CPU",
+  "exact_match": 0.34375,
+  "character_error_rate": 0.9908382959230417,
+  "mean_inference_seconds": 0.68132644507422,
+  "elapsed_seconds": 393.814559148,
+  "caveat": "Screening subset only. Character error is not directly comparable to the Stage 170–172 token error rate. The random expression split has no writer IDs and is not a canvas-stroke accuracy result. Do not integrate or advertise as reliable handwriting OCR."
+}

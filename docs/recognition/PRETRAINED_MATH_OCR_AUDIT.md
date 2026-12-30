@@ -22,6 +22,13 @@
   the time, while top-one exact match did not improve over width 3 and token
   error rate worsened. This is candidate coverage on the dataset split, not
   measured canvas handwriting accuracy.
+- Stage 181 screened the public UniMERNet tiny checkpoint on the first 256
+  examples of the same seeded test split. Kaggle version 8 completed 256/256
+  examples on CPU with 34.38% exact match, 99.08% character error and 0.68
+  seconds mean inference time per image. Exact match is near the Stage 170–172
+  results, but character error is not directly comparable to their token error
+  metric. This small screen does not support integrating UniMERNet as a better
+  recognizer. See [the Stage 181 metrics](unimernet-stage181-evaluation.json).
 
 ## Candidate examined
 
