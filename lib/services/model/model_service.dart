@@ -361,7 +361,11 @@ class ModelService {
               lineContext = '$lineContext${result.first.trim()} ';
             }
             if (recognizedLines.length == lines.length) {
-              nativeCandidates = [recognizedLines.join('\n'), ...wholeRegion];
+              nativeCandidates = [
+                if (wholeRegion.isNotEmpty) wholeRegion.first,
+                recognizedLines.join('\n'),
+                ...wholeRegion.skip(1),
+              ];
             }
           }
         }
@@ -395,7 +399,11 @@ class ModelService {
           recognizedLines.add(result.first.trim());
         }
         if (recognizedLines.length == lines.length) {
-          imageCandidates = [recognizedLines.join('\n'), ...wholeRegion];
+          imageCandidates = [
+            if (wholeRegion.isNotEmpty) wholeRegion.first,
+            recognizedLines.join('\n'),
+            ...wholeRegion.skip(1),
+          ];
         }
       }
     } catch (error) {
@@ -411,8 +419,8 @@ class ModelService {
     return RecognitionResult.fromCandidates([
       ...nativeCandidates,
       ?textOcr,
-      ?localLineCandidate,
       if (local.error == null) local.text,
+      ?localLineCandidate,
       ...imageCandidates,
       if (local.error == null) ...local.alternatives,
     ], source: source);

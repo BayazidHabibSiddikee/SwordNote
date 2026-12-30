@@ -719,6 +719,12 @@ check was run. It is on `ui/259-explain-google-ocr-limits`.
 Stage 260 applies the shared line grouping to explicit selected-region math
 OCR. Digital Ink, the local symbol recognizer, and the bundled formula model
 can return joined per-line hypotheses while retaining their whole-selection
-results as alternatives. One-line math behavior is unchanged. This has not
-been measured on handwriting samples or runtime-checked. It is on
+results for review. One-line math behavior is unchanged. This has not been
+measured on handwriting samples or runtime-checked. It is on
 `ui/260-line-aware-math-ocr`.
+
+Stage 261 keeps the leading whole-selection math hypothesis ahead of a joined
+per-line candidate. This preserves the default for two-dimensional notation
+such as fractions while retaining row-wise alternatives for multi-line work.
+No candidate-order or layout sample was checked. It is on
+`ui/261-rank-whole-math-first`.
