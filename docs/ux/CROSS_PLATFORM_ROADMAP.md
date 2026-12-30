@@ -81,6 +81,12 @@ separate Android/iOS timestamped-stroke recognizer; the ONNX path handles
 selected-region rendered ink and is available in principle on all bundled
 ONNX targets, subject to each platform's runtime verification.
 
+After the Stage 172 changes, `flutter build web --release` succeeded. The
+release bundle contains both ONNX models, the vocabulary, and the vendored
+ONNX Runtime Web files. Chromium 157 loaded the release entry point and
+requested the model assets from a local HTTP server. This checks packaging and
+startup; this pass did not run OCR from the canvas or verify offline reload.
+
 The dependencies requiring adapter review are declared in `pubspec.yaml`:
 `sqflite`, `path_provider`, `shared_preferences`, `flutter_secure_storage`,
 `file_selector`, `android_file_picker`, `file_picker_darwin`, `pdfrx`,
