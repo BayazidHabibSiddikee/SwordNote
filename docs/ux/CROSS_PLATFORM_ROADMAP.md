@@ -678,3 +678,9 @@ Stage 252 makes scanned PDF OCR text editable before it is saved as a notebook
 source or sent to visualization. Corrections remain labeled as OCR-derived and
 retain the original PDF page and file digest provenance. No OCR sample or
 runtime check was run. It is on `ui/252-edit-pdf-ocr-candidate`.
+
+Stage 253 extends Git ignore rules for Kaggle credentials, Android signing
+properties, and common private signing-key formats. The tracked path listing
+contained no such credential or key files; no credential file contents were
+opened. The change has not been checked against a production client artifact.
+It is on `ui/253-ignore-training-and-signing-secrets`.
