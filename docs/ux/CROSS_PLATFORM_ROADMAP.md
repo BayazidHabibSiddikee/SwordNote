@@ -405,6 +405,10 @@ no longer lists that path. A rebuilt ARM64 Android debug APK passed the local
 JNI/plugin artifact gate and has no `assets/flutter_assets/.env`. No public
 build defines were supplied, and no APK was published. These checks show the
 local ignored `.env` file is excluded from generated client bundles; any future
-`--dart-define` still ships in the client and must not be a secret. The PWA
-offline workflow was not repeated after the cache version change. This change
-is on `ui/199-google-image-text-recognition`.
+`--dart-define` still ships in the client and must not be a secret. Chromium
+157.0.8103.78 loaded the rebuilt release from a local HTTP server, reported the
+v9 service worker as the page controller with only the `swordnote-static-v9`
+cache, then reloaded with network emulation offline and rendered the onboarding
+screen. This verifies offline cold startup after the cache change, not notebook
+persistence or the full student workflow. This change is on
+`ui/199-google-image-text-recognition`.
