@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import '../../core/platform/digital_ink_adapter.dart';
 import '../../core/platform/platform_capabilities.dart';
@@ -32,6 +33,19 @@ class ModelService {
 
   static bool get supportsNativeHandwriting =>
       PlatformCapabilities.current().nativeDigitalInk;
+
+  bool get supportsPageImageOcr => !_closed && _textImageOcr.available;
+
+  /// Return an editable OCR hypothesis for a rendered PDF page image.
+  /// This does not create a saved text source or claim handwriting accuracy.
+  Future<String?> recognizePageImage(Uint8List encodedImage) async {
+    if (!supportsPageImageOcr || _textImageOcr is! PageImageOcrAdapter) {
+      return null;
+    }
+    return (_textImageOcr as PageImageOcrAdapter).recognizePageImage(
+      encodedImage,
+    );
+  }
 
   static String _validatedLanguage(String code) {
     if (code != 'en' && code != 'bn') {

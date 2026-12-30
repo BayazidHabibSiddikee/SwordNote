@@ -1825,6 +1825,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
 
   Future<void> _openReadingSources() async {
     if (!_loaded || _loadFailed) return;
+    final modelService = ref.read(modelServiceProvider);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ReadingSourcesScreen(
@@ -1834,6 +1835,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
             text,
             const [],
           ),
+          onRecognizePdfPage: modelService.supportsPageImageOcr
+              ? modelService.recognizePageImage
+              : null,
           bookshelf: PdfBookshelfActions(
             load: () async {
               if (!await _saveNote(force: true) || !mounted)

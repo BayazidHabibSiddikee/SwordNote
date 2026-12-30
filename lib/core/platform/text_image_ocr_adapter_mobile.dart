@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/foundation.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 
@@ -15,7 +18,8 @@ TextImageOcrAdapter createTextImageOcrAdapter() =>
 /// Google ML Kit image text recognition over the same rendered canvas ink.
 /// ML Kit does not promise mathematical layout recovery, so callers treat this
 /// as an editable text hypothesis alongside Digital Ink and the formula model.
-class MlKitTextImageOcrAdapter implements TextImageOcrAdapter {
+class MlKitTextImageOcrAdapter
+    implements TextImageOcrAdapter, PageImageOcrAdapter {
   MlKitTextImageOcrAdapter({TextRecognizer? recognizer})
     : _recognizer = recognizer ?? TextRecognizer();
 
@@ -52,6 +56,39 @@ class MlKitTextImageOcrAdapter implements TextImageOcrAdapter {
     final result = await _recognizer.processImage(input);
     final text = result.text.trim();
     return text.isEmpty ? null : text;
+  }
+
+  @override
+  Future<String?> recognizePageImage(Uint8List encodedImage) async {
+    if (encodedImage.isEmpty) return null;
+    final codec = await ui.instantiateImageCodec(
+      encodedImage,
+      targetWidth: 1536,
+    );
+    try {
+      final frame = await codec.getNextFrame();
+      final image = frame.image;
+      try {
+        final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        if (data == null) return null;
+        final bitmap = data.buffer.asUint8List(
+          data.offsetInBytes,
+          data.lengthInBytes,
+        );
+        final input = InputImage.fromBitmap(
+          bitmap: bitmap,
+          width: image.width,
+          height: image.height,
+        );
+        final result = await _recognizer.processImage(input);
+        final text = result.text.trim();
+        return text.isEmpty ? null : text;
+      } finally {
+        image.dispose();
+      }
+    } finally {
+      codec.dispose();
+    }
   }
 
   @override

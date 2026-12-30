@@ -22,6 +22,7 @@ class ReadingSourcesScreen extends StatefulWidget {
     this.importPdf = pickLocalStudyPdf,
     this.onAddPdfPageVisual,
     this.onVisualizePdfText,
+    this.onRecognizePdfPage,
     this.bookshelf,
   });
   final String noteTitle;
@@ -37,6 +38,7 @@ class ReadingSourcesScreen extends StatefulWidget {
   final Future<void> Function(String title, Uint8List pngBytes)?
   onAddPdfPageVisual;
   final Future<void> Function(String text)? onVisualizePdfText;
+  final Future<String?> Function(Uint8List pngBytes)? onRecognizePdfPage;
   final PdfBookshelfActions? bookshelf;
   @override
   State<ReadingSourcesScreen> createState() => _ReadingSourcesScreenState();
@@ -87,6 +89,7 @@ class _ReadingSourcesScreenState extends State<ReadingSourcesScreen> {
                 session: session,
                 onAddVisual: widget.onAddPdfPageVisual,
                 onVisualizeText: widget.onVisualizePdfText,
+                onRecognizePageImage: widget.onRecognizePdfPage,
               ),
             ),
           );

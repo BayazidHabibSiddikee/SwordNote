@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../services/model/models.dart';
 import 'text_image_ocr_adapter_stub.dart'
     if (dart.library.io) 'text_image_ocr_adapter_mobile.dart'
@@ -15,6 +17,12 @@ abstract interface class TextImageOcrAdapter {
   });
 
   Future<void> close();
+}
+
+/// Image OCR support for a rendered PDF or other encoded page image.
+/// Implementations keep image processing local and return unverified text.
+abstract interface class PageImageOcrAdapter {
+  Future<String?> recognizePageImage(Uint8List encodedImage);
 }
 
 class TextImageOcrAdapterFactory {

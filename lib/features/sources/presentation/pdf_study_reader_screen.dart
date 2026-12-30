@@ -16,11 +16,13 @@ class PdfStudyReaderScreen extends StatefulWidget {
     this.onPageRead,
     this.onAddVisual,
     this.onVisualizeText,
+    this.onRecognizePageImage,
   });
   final int initialPage;
   final Future<void> Function(int)? onPageRead;
   final Future<void> Function(String title, Uint8List pngBytes)? onAddVisual;
   final Future<void> Function(String text)? onVisualizeText;
+  final Future<String?> Function(Uint8List pngBytes)? onRecognizePageImage;
   final PdfStudySession session;
   @override
   State<PdfStudyReaderScreen> createState() => _PdfStudyReaderScreenState();
@@ -33,7 +35,10 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
   int _requested = 1;
   bool _busy = true;
   bool _addingVisual = false;
+  bool _pageOcrBusy = false;
   String? _error;
+  String? _pageOcrText;
+  String? _pageOcrError;
   @override
   void initState() {
     super.initState();
@@ -55,6 +60,8 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
       _page = null;
       _hit = null;
       _error = null;
+      _pageOcrText = null;
+      _pageOcrError = null;
       _jump.text = '$number';
     });
     try {
@@ -160,6 +167,33 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
       }
     } finally {
       if (mounted) setState(() => _addingVisual = false);
+    }
+  }
+
+  Future<void> _recognizePageImage(PdfStudyPage page) async {
+    final recognize = widget.onRecognizePageImage;
+    final preview = page.preview;
+    if (_pageOcrBusy || recognize == null || preview == null) return;
+    setState(() {
+      _pageOcrBusy = true;
+      _pageOcrText = null;
+      _pageOcrError = null;
+    });
+    try {
+      final candidate = await recognize(preview);
+      if (!mounted) return;
+      setState(() {
+        _pageOcrText = candidate;
+        if (candidate == null || candidate.trim().isEmpty) {
+          _pageOcrError = 'No usable text was found on this page.';
+        }
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _pageOcrError = 'On-device page OCR failed. Try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _pageOcrBusy = false);
     }
   }
 
@@ -315,9 +349,80 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                     'Text order and line breaks come from the PDF engine. Compare with the rendered page before citing.',
                   ),
                   const SizedBox(height: 8),
-                  if (source == null)
-                    Text(page.textIssue ?? 'No extractable page text.')
-                  else ...[
+                  if (source == null) ...[
+                    Text(page.textIssue ?? 'No extractable page text.'),
+                    if (page.preview != null &&
+                        widget.onRecognizePageImage != null) ...[
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        key: const ValueKey('pdf-run-on-device-ocr'),
+                        onPressed: _busy || _pageOcrBusy
+                            ? null
+                            : () => _recognizePageImage(page),
+                        icon: _pageOcrBusy
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.document_scanner_outlined),
+                        label: Text(
+                          _pageOcrBusy
+                              ? 'Reading page on device…'
+                              : 'Try on-device text OCR',
+                        ),
+                      ),
+                      const Text(
+                        'This creates an editable candidate from the page image. Review it against the PDF; handwriting and math accuracy are not guaranteed.',
+                      ),
+                    ] else if (page.preview != null)
+                      const Text(
+                        'On-device image OCR is unavailable on this platform.',
+                      ),
+                    if (_pageOcrError != null)
+                      Text(
+                        _pageOcrError!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    if (_pageOcrText != null) ...[
+                      const SizedBox(height: 8),
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'On-device OCR candidate',
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                              const SizedBox(height: 6),
+                              SelectableText(
+                                _pageOcrText!,
+                                key: const ValueKey('pdf-page-ocr-candidate'),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyLarge
+                                    ?.copyWith(height: 1.5),
+                              ),
+                              if (widget.onVisualizeText != null)
+                                OutlinedButton.icon(
+                                  onPressed: () => widget.onVisualizeText!(
+                                    _pageOcrText!,
+                                  ),
+                                  icon: const Icon(Icons.auto_graph),
+                                  label: const Text('Visualize OCR candidate'),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ] else ...[
                     SelectableText(
                       source.body,
                       key: const ValueKey('pdf-page-text'),
