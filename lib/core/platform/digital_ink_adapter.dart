@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:google_mlkit_digital_ink_recognition/google_mlkit_digital_ink_recognition.dart';
 
 import 'platform_capabilities.dart';
@@ -89,15 +91,38 @@ class MlKitDigitalInkAdapter implements DigitalInkAdapter {
     required String preContext,
   }) async {
     final ink = Ink();
+    int? firstTimestamp;
+    for (final stroke in strokes) {
+      for (final sample in stroke) {
+        if (firstTimestamp == null || sample.timestamp < firstTimestamp) {
+          firstTimestamp = sample.timestamp;
+        }
+      }
+    }
+    var lastRelativeTimestamp = -1;
     ink.strokes = strokes
         .where((stroke) => stroke.isNotEmpty)
         .map((samples) {
           final stroke = Stroke();
           stroke.points = samples
-              .map(
-                (sample) =>
-                    StrokePoint(x: sample.x, y: sample.y, t: sample.timestamp),
-              )
+              .map((sample) {
+                // Canvas points persist Unix timestamps for note history.
+                // ML Kit ink expects elapsed time within this recognition
+                // input, so rebase without changing the intervals.
+                final relativeTimestamp = firstTimestamp == null
+                    ? 0
+                    : sample.timestamp - firstTimestamp;
+                final timestamp = math.max(
+                  relativeTimestamp,
+                  lastRelativeTimestamp + 1,
+                ).toInt();
+                lastRelativeTimestamp = timestamp;
+                return StrokePoint(
+                  x: sample.x,
+                  y: sample.y,
+                  t: timestamp,
+                );
+              })
               .toList(growable: false);
           return stroke;
         })

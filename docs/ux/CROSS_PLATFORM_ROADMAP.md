@@ -591,3 +591,8 @@ Stage 236 caps shared worked-result sections at 680 px and centers them within
 wider study screens, keeping explanation lines at a readable length. Narrow
 layouts use their available width. No responsive or visual check was run. It
 is on `ui/236-readable-result-column`.
+
+Stage 238 rebases saved wall-clock canvas point times into elapsed ML Kit ink
+times while preserving point intervals and monotonic order. Notebook data is
+unchanged. This source change has not been built or validated with OCR samples;
+it is on `ui/238-normalize-digital-ink-time`.
