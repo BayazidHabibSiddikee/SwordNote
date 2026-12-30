@@ -387,3 +387,11 @@ and Kotlin compatibility warnings that need a separate dependency audit. The
 Kaggle Stage 197 TPU kernel is still queued, so no new checkpoint is claimed.
 This stage is on
 `ui/199-google-image-text-recognition`.
+
+Stage 200 reduces shared study-visual frames to 210 px on wider layouts and
+160 px on compact layouts, down from 250 px and 190 px. Formula, vector,
+comparison and science-lab diagrams that use this shared frame retain their
+aspect ratio and remain centered, leaving more room for the worked text around
+them. This is a source-level layout change; no visual acceptance check has been
+run in this stage. It is on the sequential source branch
+`ui/199-google-image-text-recognition`.
