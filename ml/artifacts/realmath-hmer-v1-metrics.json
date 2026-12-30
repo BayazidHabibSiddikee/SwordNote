@@ -1,0 +1,94 @@
+{
+  "dataset": "RealMath - Transcription Subset (Kaggle valmirmacario/realmath-transcription-subset)",
+  "dataset_license": "CC BY 4.0; attribution required",
+  "dataset_pairs": 10265,
+  "train_pairs": 8213,
+  "validation_pairs": 1026,
+  "test_pairs": 1026,
+  "writer_disjoint": false,
+  "best_checkpoint_epoch": 10,
+  "best_validation_loss": 0.9001234029278611,
+  "test_exact_match": 0.3313840155945419,
+  "test_token_error_rate": 0.484230304657093,
+  "vocabulary_size": 39,
+  "device": "cpu",
+  "elapsed_seconds": 2286.2114362716675,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 1.7609702506417895,
+      "validation_loss": 1.3757774179632014
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.3061476240826024,
+      "validation_loss": 1.208343227704366
+    },
+    {
+      "epoch": 3,
+      "train_loss": 1.1920701541325462,
+      "validation_loss": 1.1414766889629941
+    },
+    {
+      "epoch": 4,
+      "train_loss": 1.108660321755168,
+      "validation_loss": 1.0827956506700227
+    },
+    {
+      "epoch": 5,
+      "train_loss": 1.0400256936652188,
+      "validation_loss": 1.0422003522063747
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.973041755911905,
+      "validation_loss": 0.9887895096432079
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.9236052940791682,
+      "validation_loss": 0.9492619796232744
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.8799871980912026,
+      "validation_loss": 0.9498531023661295
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.8364998591549202,
+      "validation_loss": 0.9555064927447926
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.7954896577137454,
+      "validation_loss": 0.9001234029278611
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.7623402580676839,
+      "validation_loss": 0.9208997072595538
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.7277710754351857,
+      "validation_loss": 0.908790488134731
+    },
+    {
+      "epoch": 13,
+      "train_loss": 0.6936563655792043,
+      "validation_loss": 0.9302964643998579
+    },
+    {
+      "epoch": 14,
+      "train_loss": 0.6656001169625887,
+      "validation_loss": 0.9255657159920895
+    },
+    {
+      "epoch": 15,
+      "train_loss": 0.640460396787072,
+      "validation_loss": 0.9397167735027544
+    }
+  ],
+  "caveat": "Random expression split only; dataset contains no writer identifiers. Results do not prove cross-writer, canvas-stroke, or arbitrary-formula accuracy."
+}

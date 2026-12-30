@@ -1,0 +1,16 @@
+{
+  "id": "bayazidhs/swordnote-realmath-ocr-stage170",
+  "title": "swordnote-realmath-ocr-stage170",
+  "code_file": "realmath_ocr_train.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "false",
+  "enable_tpu": "false",
+  "enable_internet": "false",
+  "machine_shape": "",
+  "dataset_sources": ["valmirmacario/realmath-transcription-subset"],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
