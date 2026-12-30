@@ -314,9 +314,13 @@ Linux release build succeeded. A copy of the bundle launched from `/tmp`, and
 In a fresh XDG profile, the native release entry point showed the Linux
 handwriting fallback; a locally saved notebook and synthetic pen stroke
 survived navigation, app termination, relaunch, and reopening. This verifies
-Linux release startup and local ink persistence in an isolated profile; it does
-not verify Linux OCR accuracy, PDF/file-picker flows in this release build, or
-other operating systems. The Stage 196 branch is
+Linux release startup and local ink persistence in an isolated profile. In the
+relocated app, selected-ink Basic maths recognition returned `1` with `7` and
+`6` alternatives for a deliberately rough synthetic stroke sample. This
+confirms that the UI returns local suggestions, but the sample was misread and
+does not measure OCR accuracy. Native stroke recognition showed its Android/iOS
+unavailable fallback as expected. PDF/file-picker flows in this release build
+and other operating systems were not checked here. The Stage 196 branch is
 `ui/196-linux-release-cold-persistence`.
 
 After the Stage 172 changes, `flutter build web --release` succeeded. The
