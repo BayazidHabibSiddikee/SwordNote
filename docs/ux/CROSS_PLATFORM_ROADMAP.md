@@ -484,3 +484,8 @@ action. Students can compare the recognized text and alternatives with the
 original handwriting before using a visualization. Ink remains unchanged. This
 source change has no widget or runtime verification. It is on
 `ui/212-review-whole-note-ink`.
+
+Stage 215 bounds line-wise Digital Ink work to 12 rows per request. Notes with
+more detected rows keep the whole-region recognition path, avoiding an
+unbounded sequence of native model calls. This source guard has not been
+performance or runtime measured. It is on `ui/214-bound-linewise-recognition-work`.
