@@ -2991,6 +2991,17 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                   ),
                                   if (_selectionForRecognition && _cadSelectionRect != null && !_selectedRecognitionBusy && _selectedRecognitionError == null)
                                     const Text('Choose Basic maths for simple symbols, Expanded OCR for Latin letters, or text recognition. Review any uncertain result.', style: TextStyle(fontSize: 12)),
+                                  if (_selectionForRecognition &&
+                                      _cadSelectionRect != null &&
+                                      supportsImageTextOcr)
+                                    const Padding(
+                                      padding: EdgeInsets.only(top: 2),
+                                      child: Text(
+                                        'For handwriting, Recognize selection uses pen strokes with Google Digital Ink when set up. Image OCR may misread handwriting or math.',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(fontSize: 12),
+                                      ),
+                                    ),
                                   if (_selectedRecognitionError != null)
                                     Text(_selectedRecognitionError!, key: const ValueKey('selected-ink-error')),
                                   Wrap(

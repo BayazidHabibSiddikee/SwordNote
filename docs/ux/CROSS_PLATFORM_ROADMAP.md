@@ -709,3 +709,9 @@ Stage 258 renames the selected-region action to **Google image OCR**, matching
 the separate image-based recognizer used by that button. The wording separates
 it from stroke-aware Google Digital Ink and the math OCR choices. No runtime or
 recognition-quality check was run. It is on `ui/258-clarify-google-image-ocr`.
+
+Stage 259 adds a short explanation beside selected-region recognition choices:
+image OCR reads pixels and may misread handwriting or math, while the Google
+Digital Ink path uses captured pen strokes after model setup. It clarifies the
+capability boundary without promising accuracy. No runtime or accessibility
+check was run. It is on `ui/259-explain-google-ocr-limits`.
