@@ -789,3 +789,14 @@ empty default; schema 1 and 2 archives normalize to that default. Cloud sync
 continues to exclude this local provenance field so existing conflict digests
 and remote schemas stay unchanged. No migration, archive or runtime checks
 were run. It is on `ui/271-persist-recognition-source`.
+
+Stage 272 refreshes the current-state compatibility table for SQLite v12 and
+archive schema 3, distinguishes historical schema 2 runtime evidence, and
+records the unverified v11→v12 migration and schema 3 archive round trip. It is
+on `ui/272-refresh-platform-migration-ledger`.
+
+Stage 273 reduces remaining large fixed STEM figures, including the unit-circle
+diagram, regression plots, pole plots and matrix/control diagrams. Their plot
+heights now range from 150 to 170 logical pixels in these screens, leaving more
+room for surrounding explanations on book-like reading pages. No layout or
+runtime checks were run. It is on `ui/273-compact-remaining-study-figures`.

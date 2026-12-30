@@ -278,7 +278,7 @@ class _MatrixStudyScreenState extends State<MatrixStudyScreen> {
                 label:
                     'Linear transformation by matrix A. Gray shows the original unit square, blue the transformed square and basis vectors.${s.operation == MatrixOperation.vector ? ' Orange shows input x and green shows transformed Ax.' : ''}',
                 child: SizedBox(
-                  height: 180,
+                  height: 160,
                   child: CustomPaint(
                     key: const ValueKey('matrix-transform-figure'),
                     painter: _TransformPainter(s, c),

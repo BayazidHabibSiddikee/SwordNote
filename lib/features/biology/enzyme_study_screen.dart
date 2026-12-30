@@ -256,7 +256,7 @@ class _EnzymeStudyScreenState extends State<EnzymeStudyScreen> {
                       label:
                           'Calculated saturation curve; current rate ${_n(state.rate)} mM/s, ${_n(100 * state.fractionOfMax)} percent of limiting rate.',
                       child: SizedBox(
-                        height: 190,
+                        height: 160,
                         child: CustomPaint(
                           key: const ValueKey('enzyme-plot'),
                           painter: EnzymePlot(study, colors),

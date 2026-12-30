@@ -221,7 +221,7 @@ class _DataStudyScreenState extends State<DataStudyScreen> {
                     label:
                         'Scatter plot with ${study.points.length} observed pairs. ${_showFit && fit != null ? "Least-squares line shown within observed x range." : "No fitted line shown."}',
                     child: SizedBox(
-                      height: 230,
+                      height: 160,
                       child: CustomPaint(
                         key: const ValueKey('data-scatter'),
                         painter: _Scatter(

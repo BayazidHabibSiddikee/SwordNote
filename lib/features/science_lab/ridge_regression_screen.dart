@@ -162,7 +162,7 @@ class _RidgeState extends State<RidgeRegressionScreen> {
             Semantics(
               label: 'Ridge candidate error curves; training circles, validation squares',
               child: SizedBox(
-                height: 225,
+                height: 160,
                 child: CustomPaint(painter: _RidgePainter(s, c, false)),
               ),
             ),

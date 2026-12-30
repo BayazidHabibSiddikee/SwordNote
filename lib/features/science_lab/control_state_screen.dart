@@ -232,7 +232,7 @@ class _ControlStateScreenState extends State<ControlStateScreen> {
                   : 'Pole plane: stability requires magnitudes below one.',
             ),
             SizedBox(
-              height: 205,
+              height: 150,
               child: CustomPaint(
                 key: const ValueKey('state-pole-figure'),
                 painter: _PolePainter(s, c),
@@ -288,7 +288,7 @@ class _ControlStateScreenState extends State<ControlStateScreen> {
                 label:
                     'Phase plane with state x1 ${_number(tr.states[_sample][0])}, x2 ${_number(tr.states[_sample][1])} at the selected sample. Gray lines are available real eigendirections.',
                 child: SizedBox(
-                  height: 180,
+                  height: 160,
                   child: CustomPaint(
                     key: const ValueKey('state-phase-figure'),
                     painter: _ResponsePainter(s, c, _sample, true),

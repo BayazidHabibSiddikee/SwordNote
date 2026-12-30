@@ -263,7 +263,7 @@ class _LessonState extends State<LinearRegressionLessonScreen> {
                   Semantics(
                     label: 'Training and held-out observations with centered model predictions',
                     child: SizedBox(
-                      height: 220,
+                      height: 160,
                       child: CustomPaint(
                         key: const ValueKey('ml-prediction-plot'),
                         painter: _PredictionPlot(model, colors, model.steps),

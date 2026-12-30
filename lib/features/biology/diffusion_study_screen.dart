@@ -180,7 +180,7 @@ class _DiffusionStudyScreenState extends State<DiffusionStudyScreen> {
                   label:
                       'Concentration graph with both compartments from step 0 to 20. Current step $_step: left ${_n(state.left)}, right ${_n(state.right)} mmol/L.',
                   child: SizedBox(
-                    height: 180,
+                    height: 150,
                     child: CustomPaint(
                       painter: _DiffusionPlot(
                         _study,

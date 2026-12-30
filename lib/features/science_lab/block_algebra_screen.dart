@@ -159,7 +159,7 @@ class _BlockAlgebraScreenState extends State<BlockAlgebraScreen> {
           Semantics(
             label: '${_mode.label} topology: ${_mode.formula}',
             child: SizedBox(
-              height: 185,
+              height: 150,
               child: CustomPaint(
                 key: const ValueKey('block-diagram'),
                 painter: _BlockPainter(_mode, c),

@@ -269,7 +269,7 @@ class _MatrixEliminationScreenState extends State<MatrixEliminationScreen> {
                 label:
                     'Approximate two-dimensional solution geometry for the displayed linear system. Exact equations and rank results are listed above.',
                 child: SizedBox(
-                  height: 180,
+                  height: 160,
                   child: CustomPaint(
                     key: const ValueKey('elimination-geometry'),
                     painter: _SystemPainter(s, colors),

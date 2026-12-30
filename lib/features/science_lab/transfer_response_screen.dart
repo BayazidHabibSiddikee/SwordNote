@@ -286,7 +286,7 @@ class _TransferResponseScreenState extends State<TransferResponseScreen> {
                 'This is a zero-state limit only, not necessarily the total output limit.',
               ),
             SizedBox(
-              height: 205,
+              height: 150,
               child: CustomPaint(
                 key: const ValueKey('transfer-pole-figure'),
                 painter: _PoleZeroPainter(s, c),

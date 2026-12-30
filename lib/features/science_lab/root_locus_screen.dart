@@ -152,7 +152,7 @@ class _RootLocusState extends State<RootLocusScreen> {
               label:
                   'Complex plane pole trajectories: real axis horizontal, imaginary axis vertical. Selected root counts left ${s.analysis.left}, axis ${s.analysis.axis}, right ${s.analysis.right}.',
               child: SizedBox(
-                height: 180,
+                height: 160,
                 child: CustomPaint(painter: _LocusPainter(s, colors)),
               ),
             ),

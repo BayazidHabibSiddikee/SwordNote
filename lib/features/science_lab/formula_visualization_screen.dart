@@ -272,7 +272,7 @@ class _FormulaVisualizationScreenState
                               _values[_axis]!,
                             ),
                             onProbe: (value) => _slide(axis, value),
-                            height: 180,
+                            height: 160,
                             paintKey: const ValueKey('formula-graph-plot'),
                           ),
                         ),

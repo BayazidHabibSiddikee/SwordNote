@@ -207,7 +207,7 @@ class DataDiagnosticsScreen extends StatelessWidget {
                     label:
                         'Residual plot of ${d.rows.length} observed X positions, maximum absolute residual ${_n(d.maxAbsoluteResidual)}.',
                     child: SizedBox(
-                      height: 200,
+                      height: 150,
                       child: CustomPaint(
                         key: const ValueKey('diagnostics-residual-plot'),
                         painter: ResidualPlot(d, Theme.of(context).colorScheme),

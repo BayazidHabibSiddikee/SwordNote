@@ -123,7 +123,7 @@ class _UnitCircleState extends State<UnitCircleScreen> {
               label:
                   'Unit disk: ${s.counts.inside} interior roots, ${s.counts.boundary} circle roots, ${s.counts.outside} exterior roots.',
               child: SizedBox(
-                height: 255,
+                height: 170,
                 child: CustomPaint(painter: _UnitCirclePainter(s, colors)),
               ),
             ),
