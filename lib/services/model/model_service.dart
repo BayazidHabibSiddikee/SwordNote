@@ -307,23 +307,63 @@ class ModelService {
         'Select a valid handwriting region.',
       );
     }
-    // Preserve Google Digital Ink's stroke-aware ranking first, then add
-    // image-based Google OCR as an independent editable hypothesis. The local
-    // symbol and formula models remain fallbacks and never replace source ink.
+    // Keep one-line recognition unchanged. For clear multi-line selections,
+    // recognize each row with the line-oriented models and retain the original
+    // whole-selection hypotheses as alternatives for student review.
+    final lines = InkRegionCapture.splitIntoLines(
+      strokes,
+      writingHeight: writingHeight,
+    );
+    final splitLines = lines.length > 1 &&
+        lines.length <= _maxDigitalInkLinesPerRequest;
     final local = await compute(_recognizeMathSymbols, (
       strokes: strokes,
       expanded: expanded,
     ));
+    String? localLineCandidate;
+    if (splitLines) {
+      final recognizedLines = <String>[];
+      for (final line in lines) {
+        final result = await compute(_recognizeMathSymbols, (
+          strokes: line.strokes,
+          expanded: expanded,
+        ));
+        if (result.error != null || result.text.trim().isEmpty) break;
+        recognizedLines.add(result.text.trim());
+      }
+      if (recognizedLines.length == lines.length) {
+        localLineCandidate = recognizedLines.join('\n');
+      }
+    }
     List<String> nativeCandidates = const [];
     if (_digitalInk.available) {
       try {
         if (await isModelReady()) {
-          nativeCandidates = await _digitalInk.recognize(
+          final wholeRegion = await _digitalInk.recognize(
             strokes,
             writingWidth: writingWidth,
             writingHeight: writingHeight,
             preContext: '',
           );
+          nativeCandidates = wholeRegion;
+          if (splitLines) {
+            final recognizedLines = <String>[];
+            var lineContext = '';
+            for (final line in lines) {
+              final result = await _digitalInk.recognize(
+                line.strokes,
+                writingWidth: line.writingArea.width,
+                writingHeight: line.writingArea.height,
+                preContext: _lastRecognitionContext(lineContext),
+              );
+              if (result.isEmpty || result.first.trim().isEmpty) break;
+              recognizedLines.add(result.first.trim());
+              lineContext = '$lineContext${result.first.trim()} ';
+            }
+            if (recognizedLines.length == lines.length) {
+              nativeCandidates = [recognizedLines.join('\n'), ...wholeRegion];
+            }
+          }
         }
       } catch (error) {
         debugPrint('Digital Ink math recognition failed: $error');
@@ -343,19 +383,35 @@ class ModelService {
     }
     List<String> imageCandidates = const [];
     try {
-      imageCandidates = await _formulaOcr.recognize(strokes) ?? const [];
+      final wholeRegion = await _formulaOcr.recognize(strokes) ?? const [];
+      imageCandidates = wholeRegion;
+      if (splitLines) {
+        final recognizedLines = <String>[];
+        for (final line in lines) {
+          final result = await _formulaOcr.recognize(line.strokes);
+          if (result == null || result.isEmpty || result.first.trim().isEmpty) {
+            break;
+          }
+          recognizedLines.add(result.first.trim());
+        }
+        if (recognizedLines.length == lines.length) {
+          imageCandidates = [recognizedLines.join('\n'), ...wholeRegion];
+        }
+      }
     } catch (error) {
       debugPrint('Experimental formula OCR unavailable: $error');
     }
     final source = _firstMathCandidateSource(
       nativeCandidates: nativeCandidates,
       textOcr: textOcr,
+      localLineCandidate: localLineCandidate,
       local: local,
       imageCandidates: imageCandidates,
     );
     return RecognitionResult.fromCandidates([
       ...nativeCandidates,
       ?textOcr,
+      ?localLineCandidate,
       if (local.error == null) local.text,
       ...imageCandidates,
       if (local.error == null) ...local.alternatives,
@@ -365,6 +421,7 @@ class ModelService {
   String? _firstMathCandidateSource({
     required List<String> nativeCandidates,
     required String? textOcr,
+    required String? localLineCandidate,
     required RecognitionResult local,
     required List<String> imageCandidates,
   }) {
@@ -373,6 +430,9 @@ class ModelService {
     }
     if (textOcr?.trim().isNotEmpty == true) {
       return 'Google ML Kit Text Recognition';
+    }
+    if (localLineCandidate?.trim().isNotEmpty == true) {
+      return 'Local symbol OCR';
     }
     if (local.error == null && local.text.trim().isNotEmpty) {
       return 'Local symbol OCR';

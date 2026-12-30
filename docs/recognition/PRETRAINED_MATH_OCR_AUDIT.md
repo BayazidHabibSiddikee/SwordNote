@@ -68,13 +68,14 @@ need a separate line detector. It is therefore not a drop-in replacement for
 Digital Ink and is not added to SwordNote's offline bundle.
 
 Google documents Digital Ink as the offline handwriting path for timestamped
-strokes on Android/iOS. Its writing-area guidance assumes a single line; the
-current whole-note path supplies one bounding area for all strokes, so
-multi-line Digital Ink behavior remains a limitation to address. ML Kit Text
-Recognition is the image-text path; its public feature description covers
-script and document text recognition without establishing handwriting or math
-accuracy. Keep both outputs as editable candidates and preserve the original
-ink.
+strokes on Android/iOS. Its writing-area guidance assumes a single line. The
+canvas now heuristically splits clearly separated rows for general handwriting
+and selected math recognition, while retaining whole-region candidates. This
+line grouping has not been runtime checked or measured for accuracy. ML Kit
+Text Recognition is a separate image-text path; its public feature description
+covers script and document text recognition without establishing handwriting
+or math accuracy. Keep all outputs as editable candidates and preserve the
+original ink.
 
 Sources: [Microsoft TrOCR model card](https://huggingface.co/microsoft/trocr-base-handwritten),
 [INT8 ONNX conversion](https://huggingface.co/oguzhandurmaz/trocr-small-handwritten-onnx-int8),
