@@ -489,3 +489,11 @@ Stage 215 bounds line-wise Digital Ink work to 12 rows per request. Notes with
 more detected rows keep the whole-region recognition path, avoiding an
 unbounded sequence of native model calls. This source guard has not been
 performance or runtime measured. It is on `ui/214-bound-linewise-recognition-work`.
+
+Stage 216 records the client-configuration source audit: the tracked app
+environment template is blank for optional services, the backend template uses
+placeholders, and `.env` files are ignored. Startup accepts only HTTPS service
+URLs and a Supabase publishable or `anon` key; otherwise the account client
+stays null. This is source/config evidence only, not a scan of built client
+artifacts or proof against externally supplied build defines. It is on
+`ui/216-client-config-source-audit`.
