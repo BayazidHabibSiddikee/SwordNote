@@ -10,6 +10,7 @@ import '../../science_lab/formula_snapshot.dart';
 import '../../science_lab/vector_snapshot.dart';
 import '../../science_lab/chemistry_snapshot.dart';
 import '../../science_lab/experiment_snapshot.dart';
+import '../../sources/domain/saved_pdf.dart';
 import '../../sources/domain/study_source.dart';
 import '../../study/domain/revision_planner.dart';
 
@@ -21,8 +22,8 @@ class StudyArchive {
   StudyArchive._(this._encoded, this.counts, this.byteLength);
 
   static const format = 'swordnote-study-archive';
-  static const version = 1;
-  static const maxBytes = 16 * 1024 * 1024;
+  static const version = 2;
+  static const maxBytes = 80 * 1024 * 1024;
   static const maxRows = 20000;
   static const maxNotes = 500;
   static const columns = <String, List<String>>{
@@ -61,7 +62,29 @@ class StudyArchive {
     'study_projects': ['id', 'title'],
     'study_project_notes': ['project_id', 'note_id'],
     'study_note_links': ['id', 'source_id', 'target_id', 'relation'],
+    'note_pdf_documents': [
+      'id',
+      'note_id',
+      'filename',
+      'digest',
+      'byte_length',
+      'page_count',
+      'last_page',
+      'bytes_base64',
+      'updated_at',
+    ],
   };
+  static const legacyV1Tables = <String>[
+    'canvas_notes',
+    'note_formula_pins',
+    'note_study_content',
+    'note_card_reviews',
+    'note_reading_sources',
+    'note_source_annotations',
+    'study_projects',
+    'study_project_notes',
+    'study_note_links',
+  ];
 
   final String _encoded;
   final Map<String, int> counts;
@@ -132,14 +155,14 @@ class StudyArchive {
         for (final column in columns[table]!) {
           final value = row[column];
           if (value is String) {
-            if (value.length > maxBytes) _invalid('Archive exceeds 16 MiB.');
+            if (value.length > maxBytes) _invalid('Archive exceeds 80 MiB.');
             cellBytes += utf8.encode(value).length;
           } else if (value is int) {
             cellBytes += 24;
           } else {
             _invalid('Missing or invalid study record field.');
           }
-          if (cellBytes > maxBytes) _invalid('Archive exceeds 16 MiB.');
+          if (cellBytes > maxBytes) _invalid('Archive exceeds 80 MiB.');
           projected[column] = value;
         }
         data[table]!.add(projected);
@@ -170,7 +193,7 @@ class StudyArchive {
 
   static StudyArchive parse(List<int> bytes) {
     if (bytes.isEmpty || bytes.length > maxBytes) {
-      _invalid('Archive is empty or exceeds 16 MiB.');
+      _invalid('Archive is empty or exceeds 80 MiB.');
     }
     try {
       final encoded = utf8.decode(bytes, allowMalformed: false);
@@ -179,26 +202,32 @@ class StudyArchive {
         'version',
         'tables',
       ]);
+      final archiveVersion = root['version'];
       if (root['format'] != format ||
-          root['version'] != version ||
-          root['version'] is! int) {
+          (archiveVersion != 1 && archiveVersion != version) ||
+          archiveVersion is! int) {
         _invalid('Unsupported study archive version.');
       }
-      final raw = _object(root['tables'], columns.keys.toList());
+      final tableNames = archiveVersion == 1
+          ? legacyV1Tables
+          : columns.keys.toList();
+      final raw = _object(root['tables'], tableNames);
       final rows = <String, List<ArchiveRow>>{};
       var total = 0;
       for (final table in columns.keys) {
-        final list = _list(
-          raw[table],
-          table == 'canvas_notes' ? maxNotes : maxRows,
-        );
+        final list = archiveVersion == 1 && !raw.containsKey(table)
+            ? const <dynamic>[]
+            : _list(raw[table], table == 'canvas_notes' ? maxNotes : maxRows);
         total += list.length;
         if (total > maxRows) _invalid('Too many study records.');
         rows[table] = [for (final row in list) _object(row, columns[table]!)];
       }
       _validate(rows);
+      final canonical = archiveVersion == 1
+          ? jsonEncode({'format': format, 'version': version, 'tables': rows})
+          : encoded;
       return StudyArchive._(
-        encoded,
+        canonical,
         Map.unmodifiable({
           for (final entry in rows.entries) entry.key: entry.value.length,
         }),
@@ -353,6 +382,48 @@ class StudyArchive {
         _invalid();
       unique('link', [source, target, r['relation']]);
     }
+    final pdfBytesByNote = <String, int>{};
+    var pdfBytesTotal = 0;
+    for (final r in rows['note_pdf_documents']!) {
+      unique('pdf', [_id(r['id'])]);
+      final noteId = note(r['note_id']);
+      limit('pdf', noteId, 4);
+      _time(r['updated_at']);
+      final filename = _string(r['filename'], 160, nonempty: true);
+      final digest = _string(r['digest'], 64, nonempty: true);
+      final byteLength = _integer(r['byte_length'], 5, savedPdfMaxBytes);
+      final pageCount = _integer(r['page_count'], 1, savedPdfMaxPages);
+      final lastPage = _integer(r['last_page'], 1, pageCount);
+      final encoded = _string(r['bytes_base64'], savedPdfMaxBytes * 4 ~/ 3 + 8);
+      final bytes = base64Decode(encoded);
+      if (bytes.length != byteLength ||
+          !RegExp(r'^[0-9a-f]{64}$').hasMatch(digest)) {
+        _invalid('Portable PDF bytes or metadata are invalid.');
+      }
+      unique('pdf-content', [noteId, digest]);
+      final input = SavedPdfInput(
+        filename: filename,
+        pageCount: pageCount,
+        bytes: bytes,
+      );
+      if (input.digest != digest) _invalid('Portable PDF checksum mismatch.');
+      pdfBytesByNote[noteId] = (pdfBytesByNote[noteId] ?? 0) + byteLength;
+      pdfBytesTotal += byteLength;
+      if (pdfBytesByNote[noteId]! > 32 * 1024 * 1024) {
+        _invalid('Portable PDFs exceed the per-notebook storage limit.');
+      }
+      SavedPdf.fromRow({
+        'id': r['id'],
+        'filename': filename,
+        'digest': digest,
+        'byte_length': byteLength,
+        'page_count': pageCount,
+        'last_page': lastPage,
+      });
+    }
+    if (pdfBytesTotal > 128 * 1024 * 1024) {
+      _invalid('Portable PDFs exceed the local storage limit.');
+    }
   }
 
   static void _validateNote(ArchiveRow row) {
@@ -477,7 +548,7 @@ class StudyArchive {
     final rows = <String, List<ArchiveRow>>{
       for (final table in columns.keys)
         table: [
-          for (final r in raw[table] as List)
+          for (final r in raw[table] as List? ?? const <dynamic>[])
             Map<String, Object?>.from(r as Map),
         ],
     };
@@ -494,6 +565,7 @@ class StudyArchive {
       'note_source_annotations',
       'study_projects',
       'study_note_links',
+      'note_pdf_documents',
     ]) {
       maps[table] = {};
       for (final row in rows[table]!) {

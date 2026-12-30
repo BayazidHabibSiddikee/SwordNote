@@ -1,8 +1,12 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
+import 'dart:typed_data';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../../sources/domain/saved_pdf.dart';
+import '../../sources/data/pdf_bookshelf_repository.dart';
 import '../domain/study_archive.dart';
 
 /// Uses the existing notebook database and one transaction for a consistent
@@ -107,6 +111,38 @@ class StudyArchiveRepository {
         }
         snapshot[entry.key] = await tx.rawQuery(entry.value, args);
       }
+      final pdfRows = await tx.rawQuery(
+        '''
+        SELECT d.id,d.note_id,d.filename,d.digest,d.byte_length,d.page_count,
+               d.last_page,d.updated_at
+        FROM note_pdf_documents d JOIN canvas_notes n ON n.id=d.note_id
+        WHERE d.owner_scope=? AND $noteAccess
+        ORDER BY d.id
+      ''',
+        [scope, ownerId],
+      );
+      totalRows += pdfRows.length;
+      var projectedPdfBytes = 0;
+      for (final row in pdfRows) {
+        final length = row['byte_length'] as int;
+        projectedPdfBytes += ((length + 2) ~/ 3) * 4;
+      }
+      if (totalRows > StudyArchive.maxRows ||
+          totalBytes + projectedPdfBytes + pdfRows.length * 512 >
+              StudyArchive.maxBytes) {
+        throw const FormatException(
+          'Saved collection exceeds the archive size limit. No records were omitted.',
+        );
+      }
+      snapshot['note_pdf_documents'] = [];
+      for (final row in pdfRows) {
+        final metadata = SavedPdf.fromRow(row);
+        final bytes = await _readPdf(tx, metadata);
+        snapshot['note_pdf_documents']!.add({
+          ...row,
+          'bytes_base64': base64Encode(bytes),
+        });
+      }
       return StudyArchive.capture(snapshot);
     });
     await validate(archive);
@@ -120,8 +156,56 @@ class StudyArchiveRepository {
     final rows = archive.restoreRows(ownerId);
     await _verifyImages(rows['canvas_notes']!);
     await (await database).transaction((tx) async {
+      final incomingPdfBytes = rows['note_pdf_documents']!.fold<int>(
+        0,
+        (total, row) => total + (row['byte_length'] as int),
+      );
+      final existingPdfBytes =
+          (await tx.rawQuery(
+                'SELECT COALESCE(SUM(byte_length),0) AS total FROM note_pdf_documents',
+              )).single['total']
+              as int;
+      if (existingPdfBytes + incomingPdfBytes >
+          PdfBookshelfRepository.maxTotalBytes) {
+        throw StateError(
+          'PDF bookshelf storage limit reached. Remove a saved copy first.',
+        );
+      }
       for (final table in StudyArchive.columns.keys) {
         for (final row in rows[table]!) {
+          if (table == 'note_pdf_documents') {
+            final bytes = base64Decode(row['bytes_base64'] as String);
+            final document = <String, Object?>{
+              for (final entry in row.entries)
+                if (entry.key != 'bytes_base64') entry.key: entry.value,
+              'owner_scope': ownerId == null ? 'guest' : 'account:$ownerId',
+            };
+            await tx.insert(
+              'note_pdf_documents',
+              document,
+              conflictAlgorithm: ConflictAlgorithm.abort,
+            );
+            for (
+              var offset = 0, part = 0;
+              offset < bytes.length;
+              offset += PdfBookshelfRepository.chunkBytes, part++
+            ) {
+              await tx.insert('note_pdf_chunks', {
+                'document_id': row['id'],
+                'part': part,
+                'encoded': base64Encode(
+                  bytes.sublist(
+                    offset,
+                    math.min(
+                      offset + PdfBookshelfRepository.chunkBytes,
+                      bytes.length,
+                    ),
+                  ),
+                ),
+              });
+            }
+            continue;
+          }
           // Abort, not replace or ignore, including in the unlikely event of
           // a generated key collision. Any insert failure rolls back all.
           await tx.insert(
@@ -132,6 +216,42 @@ class StudyArchiveRepository {
         }
       }
     });
+  }
+
+  static Future<Uint8List> _readPdf(Transaction tx, SavedPdf metadata) async {
+    final count =
+        (metadata.byteLength + PdfBookshelfRepository.chunkBytes - 1) ~/
+        PdfBookshelfRepository.chunkBytes;
+    final rows = await tx.query(
+      'note_pdf_chunks',
+      where: 'document_id=?',
+      whereArgs: [metadata.id],
+      orderBy: 'part',
+    );
+    if (rows.length != count) {
+      throw const FormatException('Saved PDF chunk count mismatch.');
+    }
+    final out = BytesBuilder(copy: false);
+    for (var part = 0; part < count; part++) {
+      final row = rows[part];
+      if (row['part'] != part) {
+        throw const FormatException('Saved PDF chunk is missing.');
+      }
+      final expected = math.min(
+        PdfBookshelfRepository.chunkBytes,
+        metadata.byteLength - out.length,
+      );
+      final encoded = row['encoded'] as String;
+      if (encoded.length != ((expected + 2) ~/ 3) * 4) {
+        throw const FormatException('Saved PDF chunk size mismatch.');
+      }
+      final decoded = base64Decode(encoded);
+      if (decoded.length != expected) {
+        throw const FormatException('Invalid saved PDF chunk.');
+      }
+      out.add(decoded);
+    }
+    return StoredPdf(metadata, out.takeBytes()).bytes;
   }
 
   static Future<void> _verifyImages(List<ArchiveRow> notes) async {

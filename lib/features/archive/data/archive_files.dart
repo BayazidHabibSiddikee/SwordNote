@@ -31,12 +31,12 @@ class ArchiveFiles {
     }
     final length = await file.length();
     if (length <= 0 || length > StudyArchive.maxBytes) {
-      throw const FormatException('Archive is empty or exceeds 16 MiB.');
+      throw const FormatException('Archive is empty or exceeds 80 MiB.');
     }
     final out = BytesBuilder(copy: false);
     await for (final piece in file.openRead()) {
       if (out.length + piece.length > StudyArchive.maxBytes) {
-        throw const FormatException('Archive exceeds 16 MiB.');
+        throw const FormatException('Archive exceeds 80 MiB.');
       }
       out.add(piece);
     }

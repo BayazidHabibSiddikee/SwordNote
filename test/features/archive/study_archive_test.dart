@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swordnote/features/archive/domain/study_archive.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
@@ -231,40 +232,36 @@ void main() {
       expect(StudyArchive.capture(restored).counts, archive.counts);
     },
   );
-  test(
-    'reject corruption, foreign records, unsupported versions and dangling links',
-    () {
-      final changes = <void Function(Map<String, dynamic>)>[
-        (a) => a['version'] = 2,
-        (a) => a['credentials'] = 'secret',
-        (a) => a['tables']['unexpected'] = [],
-        (a) => row(a, 'canvas_notes')['owner_user_id'] = 'injected',
-        (a) => row(a, 'canvas_notes', 1)['id'] = 'n1',
-        (a) => row(a, 'note_source_annotations')['quote'] = 'fabricated',
-        (a) => row(a, 'note_reading_sources')['body'] = 'tampered',
-        (a) => row(a, 'note_source_annotations')['source_id'] = 'missing',
-        (a) => row(a, 'note_formula_pins')['payload'] = '{}',
-        (a) => row(a, 'note_study_content')['payload'] = '{}',
-        (a) => row(a, 'note_card_reviews')['payload'] = '{}',
-        (a) => row(a, 'study_project_notes')['note_id'] = 'not-visible',
-        (a) => row(a, 'study_note_links')['target_id'] = 'n1',
-        (a) => row(a, 'study_note_links')['relation'] = 'execute',
-        (a) => row(a, 'canvas_notes')['strokes_json'] =
-            '[{"points":[],"colorValue":-1,"width":1}]',
-        (a) => row(a, 'canvas_notes')['elements_json'] =
-            '[{"title":"X","assetPath":"/secret","x":0,"y":0,"width":1,"height":1}]',
-      ];
-      for (final change in changes) {
-        final data = rawArchive();
-        change(data);
-        expect(
-          () => StudyArchive.parse(utf8.encode(jsonEncode(data))),
-          throwsFormatException,
-          reason: jsonEncode(data).substring(0, 64),
-        );
-      }
-    },
-  );
+  test('reject corruption, foreign records, unsupported versions and dangling links', () {
+    final changes = <void Function(Map<String, dynamic>)>[
+      (a) => a['version'] = 3,
+      (a) => a['credentials'] = 'secret',
+      (a) => a['tables']['unexpected'] = [],
+      (a) => row(a, 'canvas_notes')['owner_user_id'] = 'injected',
+      (a) => row(a, 'canvas_notes', 1)['id'] = 'n1',
+      (a) => row(a, 'note_source_annotations')['quote'] = 'fabricated',
+      (a) => row(a, 'note_reading_sources')['body'] = 'tampered',
+      (a) => row(a, 'note_source_annotations')['source_id'] = 'missing',
+      (a) => row(a, 'note_formula_pins')['payload'] = '{}',
+      (a) => row(a, 'note_study_content')['payload'] = '{}',
+      (a) => row(a, 'note_card_reviews')['payload'] = '{}',
+      (a) => row(a, 'study_project_notes')['note_id'] = 'not-visible',
+      (a) => row(a, 'study_note_links')['target_id'] = 'n1',
+      (a) => row(a, 'study_note_links')['relation'] = 'execute',
+      (a) => row(a, 'canvas_notes')['strokes_json'] =
+          '[{"points":[],"colorValue":-1,"width":1}]',
+      (a) => row(a, 'canvas_notes')['elements_json'] = '[{"title":"X","assetPath":"/secret","x":0,"y":0,"width":1,"height":1}]',
+    ];
+    for (final change in changes) {
+      final data = rawArchive();
+      change(data);
+      expect(
+        () => StudyArchive.parse(utf8.encode(jsonEncode(data))),
+        throwsFormatException,
+        reason: jsonEncode(data).substring(0, 64),
+      );
+    }
+  });
   test('reject oversize or invalid bytes and ID generator collisions', () {
     expect(
       () => StudyArchive.parse(List.filled(StudyArchive.maxBytes + 1, 0)),
@@ -281,5 +278,15 @@ void main() {
     final a = StudyArchive.capture({});
     expect(a.counts.values, everyElement(0));
     expect(a.restoreRows(null).values, everyElement(isEmpty));
+  });
+
+  test('version 1 archives remain importable without PDF records', () {
+    final legacy = rawArchive();
+    legacy['version'] = 1;
+    (legacy['tables'] as Map).remove('note_pdf_documents');
+    final restored = StudyArchive.parse(utf8.encode(jsonEncode(legacy)));
+    expect(restored.counts['canvas_notes'], 2);
+    expect(restored.counts['note_pdf_documents'], 0);
+    expect(restored.restoreRows(null)['note_pdf_documents'], isEmpty);
   });
 }

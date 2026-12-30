@@ -57,9 +57,27 @@ void main() {
       throwsFormatException,
     );
     final archive = await repo.archive.capture('alice');
+    await repo.host.executeCommand(
+      "CREATE TRIGGER reject_pdf_chunk BEFORE INSERT ON note_pdf_chunks BEGIN SELECT RAISE(ABORT,'test PDF disk failure'); END",
+    );
+    await expectLater(repo.archive.restore(archive, 'bob'), throwsStateError);
+    expect(await repo.listNotesForUser('bob'), isEmpty);
+    expect(
+      (await repo.host.rawQuery(
+        "SELECT COUNT(*) AS n FROM note_pdf_documents WHERE owner_scope='account:bob'",
+      )).single['n'],
+      0,
+    );
+    await repo.host.executeCommand('DROP TRIGGER reject_pdf_chunk');
     await repo.archive.restore(archive, 'bob');
     final copied = (await repo.listNotesForUser('bob')).single;
-    expect(await shelf.list(copied.id, 'bob'), isEmpty);
+    final copiedPdfs = await shelf.list(copied.id, 'bob');
+    expect(copiedPdfs, hasLength(1));
+    expect(copiedPdfs.single.lastPage, 2);
+    expect(
+      (await shelf.read(copied.id, 'bob', copiedPdfs.single.id)).bytes,
+      realStudyPdf(),
+    );
     expect(
       (await repo.listReadingSources(copied.id, 'bob')).single.draft.origin,
       source.draft.origin,

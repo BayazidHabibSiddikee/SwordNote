@@ -103,7 +103,7 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
       _status(
         mode == _Mode.exporting
             ? 'Cannot prepare this backup. It may exceed the size limit or contain an unsupported saved record. No documents changed.'
-            : 'Cannot read this archive. Choose a valid SwordNote JSON backup within 16 MiB. Nothing was imported.',
+            : 'Cannot read this archive. Choose a valid SwordNote JSON backup within 80 MiB. Nothing was imported.',
         error: true,
       );
     } finally {
@@ -143,7 +143,7 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
         ),
         content: Text(
           mode == _Mode.exporting
-              ? 'This plain JSON file contains your saved handwriting, notes, study sources and progress. Saved PDF copies and reading positions are excluded. It is not encrypted. Choose a location you trust.'
+              ? 'This plain JSON file contains your saved handwriting, notes, study sources, PDF copies, reading positions and progress. It is not encrypted. Choose a location you trust.'
               : 'All records will be copied into the active profile with new identities. Existing notes will not be replaced. A signed-in account may sync copied base notes later.',
         ),
         actions: [
@@ -216,6 +216,7 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
     'study_projects': 'Projects',
     'study_project_notes': 'Project memberships',
     'study_note_links': 'Notebook connections',
+    'note_pdf_documents': 'Saved PDF copies',
   };
 
   @override
@@ -292,7 +293,7 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
                                     ),
                                     const SizedBox(height: 8),
                                     const Text(
-                                      'Export saved notes, ink, formulas, review history and project links.',
+                                      'Export saved notes, ink, formulas, PDFs, reading positions, review history and project links.',
                                     ),
                                     const SizedBox(height: 12),
                                     FilledButton.icon(
@@ -302,7 +303,7 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
                                       icon: const Icon(Icons.download_outlined),
                                       label: const Text('Prepare backup'),
                                     ),
-                                    const Text('Portable JSON · up to 16 MiB'),
+                                    const Text('Portable JSON · up to 80 MiB'),
                                     if (!files.canSave)
                                       const Text(
                                         'Saving files is not available on this platform.',
