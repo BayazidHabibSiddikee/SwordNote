@@ -645,3 +645,10 @@ the existing stacked flow. The content width expands to use tablet and desktop
 space without widening individual prose lines across the full window. No
 responsive screenshot or reader runtime check was run. It is on
 `ui/246-responsive-pdf-reader`.
+
+Stage 247 lets students save a reviewed on-device OCR result from a scanned
+PDF page as a notebook source. The source retains the PDF filename, physical
+page, and PDF digest, and labels its text as OCR so later reading annotations
+do not present it as embedded PDF text. Saving still goes through the existing
+source confirmation step. This source change has not been runtime checked. It
+is on `ui/247-save-pdf-ocr-source`.

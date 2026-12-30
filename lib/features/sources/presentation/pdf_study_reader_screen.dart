@@ -211,6 +211,23 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
     }
   }
 
+  void _saveOcrTextSource(PdfStudyPage page) {
+    final text = _pageOcrText;
+    if (text == null || text.trim().isEmpty || _busy) return;
+    try {
+      final source = StudySourceDraft.fromPdfImageOcr(
+        filename: widget.session.filename,
+        page: page.number,
+        pageCount: widget.session.pageCount,
+        pdfDigest: widget.session.pdfDigest,
+        recognizedText: text,
+      );
+      Navigator.of(context).pop<StudySourceDraft>(source);
+    } on FormatException catch (error) {
+      setState(() => _pageOcrError = error.message);
+    }
+  }
+
   Widget _buildPagePreviewPane(BuildContext context, PdfStudyPage page) =>
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -315,6 +332,15 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                             .textTheme
                             .bodyLarge
                             ?.copyWith(height: 1.5),
+                      ),
+                      OutlinedButton.icon(
+                        key: const ValueKey('pdf-save-ocr-source'),
+                        onPressed: _busy ? null : () => _saveOcrTextSource(page),
+                        icon: const Icon(Icons.bookmark_add_outlined),
+                        label: const Text('Add OCR text to notebook'),
+                      ),
+                      const Text(
+                        'Review before saving. You can add line annotations to the saved OCR text in Reading Sources.',
                       ),
                       if (widget.onVisualizeText != null)
                         OutlinedButton.icon(

@@ -8,6 +8,7 @@ class StudySourceDraft {
   bool get isPdfPage =>
       RegExp(r'^PDF page [0-9]+ of [0-9]+; PDF SHA-256: [0-9a-f]{64}; ')
           .hasMatch(origin);
+  bool get isPdfImageOcr => isPdfPage && origin.contains('; OCR: ');
   static const maxText = 120000,
       maxLines = 5000,
       maxLine = 12000,
@@ -82,6 +83,42 @@ class StudySourceDraft {
       title: '$safeName · page $page',
       origin: '$prefix$safeName',
       body: extractedText,
+    );
+  }
+
+  /// A reviewed page-image OCR candidate with the same immutable PDF
+  /// provenance as extracted page text. OCR remains explicitly labeled.
+  static StudySourceDraft fromPdfImageOcr({
+    required String filename,
+    required int page,
+    required int pageCount,
+    required String pdfDigest,
+    required String recognizedText,
+  }) {
+    if (page < 1 ||
+        pageCount < page ||
+        pageCount > 300 ||
+        !RegExp(r'^[0-9a-f]{64}$').hasMatch(pdfDigest)) {
+      throw const FormatException('Invalid PDF page provenance.');
+    }
+    final name = filename.split(RegExp(r'[/\\]')).last;
+    if (!RegExp(r'\.pdf$', caseSensitive: false).hasMatch(name) ||
+        RegExp(r'[\x00-\x1f\x7f]').hasMatch(name)) {
+      throw const FormatException('Select a valid PDF filename.');
+    }
+    final prefix = 'PDF page $page of $pageCount; PDF SHA-256: $pdfDigest; ';
+    const ocrPrefix = 'OCR: ';
+    final available = 160 - prefix.length - ocrPrefix.length;
+    if (available < 2) {
+      throw const FormatException('PDF page provenance is too long.');
+    }
+    final safeName = name.length > available
+        ? '${name.substring(0, available - 1)}…'
+        : name;
+    return StudySourceDraft.create(
+      title: '$safeName · page $page OCR',
+      origin: '$prefix$ocrPrefix$safeName',
+      body: recognizedText,
     );
   }
 
@@ -228,6 +265,11 @@ class SourceAnnotation {
         source.quote(start, end) != quote) {
       throw const FormatException('Annotation does not match source.');
     }
-    return 'Source: ${source.draft.title}\nOrigin: ${source.draft.origin}\n$anchor${source.draft.isPdfPage ? ' (extracted PDF text)' : ''} · Source ID: $sourceId\nSHA-256: $digest\n\nExact excerpt:\n$quote\n\nMy annotation:\n$comment';
+    final provenance = source.draft.isPdfImageOcr
+        ? ' (OCR text)'
+        : source.draft.isPdfPage
+        ? ' (extracted PDF text)'
+        : '';
+    return 'Source: ${source.draft.title}\nOrigin: ${source.draft.origin}\n$anchor$provenance · Source ID: $sourceId\nSHA-256: $digest\n\nExact excerpt:\n$quote\n\nMy annotation:\n$comment';
   }
 }
