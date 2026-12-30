@@ -844,3 +844,10 @@ CPU run is set to 20 epochs with early stopping. Kaggle reports the run as
 `RUNNING`, but no checkpoint or metrics are available yet. The reproducible
 source and private metadata are in `ml/kaggle/stage197_cpu/`. No app checks or
 builds were run. It is on `ui/280-kaggle-cpu-hmer-training`.
+
+Stage 281 makes the canvas recognition selection explain its per-platform
+capability. Android/iOS retain handwriting recognition and the optional Google
+image OCR action. Web and desktop keep local maths OCR and typed input while
+the unavailable handwriting-to-text action and its misleading generic button
+are hidden. No app checks were run. It is on
+`ui/281-platform-aware-canvas-ocr`.

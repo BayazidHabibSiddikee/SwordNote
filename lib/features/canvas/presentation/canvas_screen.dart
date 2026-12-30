@@ -13,6 +13,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'package:swordnote/core/theme/theme.dart';
+import 'package:swordnote/core/platform/platform_capabilities.dart';
 import 'package:swordnote/features/ai/data/note_context_retriever.dart';
 import 'package:swordnote/features/auth/providers/auth_providers.dart';
 import 'package:swordnote/features/biology/biology_feature.dart';
@@ -2743,6 +2744,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   @override
   Widget build(BuildContext context) {
     final canUseCad = ref.watch(subscriptionStatusProvider).isPro;
+    final supportsNativeHandwriting =
+        PlatformCapabilities.current().nativeDigitalInk;
     final supportsImageTextOcr =
         ref.watch(modelServiceProvider).supportsImageTextOcr;
     final cloudAuthConfigured = ref.watch(authServiceProvider).isConfigured;
@@ -3047,16 +3050,25 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                             ? (_selectedModelDownloading ? 'Downloading handwriting model on Wi-Fi…' : 'Recognizing selected handwriting locally…')
                                             : _cadSelectionRect == null
                                                 ? 'Draw a rectangle around one handwritten equation.'
-                                                : 'Selected ink · choose maths or text recognition.')
+                                                : supportsNativeHandwriting
+                                                ? 'Selected ink · choose maths or handwriting recognition.'
+                                                : 'Selected ink · use local maths OCR or type the text.')
                                         : _cadSelectionRect == null
                                             ? 'Draw a rectangle around the sketch area to send to CAD.'
                                             : 'Selected area is ready to send to CAD.',
                                   ),
                                   if (_selectionForRecognition && _cadSelectionRect != null && !_selectedRecognitionBusy && _selectedRecognitionError == null)
-                                    const Text('Choose Basic maths for simple symbols, Expanded OCR for Latin letters, or text recognition. Review any uncertain result.', style: TextStyle(fontSize: 12)),
+                                    Text(
+                                      supportsNativeHandwriting
+                                          ? 'Choose Basic maths for simple symbols, Expanded OCR for Latin letters, or handwriting recognition. Review uncertain results.'
+                                          : 'Handwriting-to-text is unavailable here. Basic and Expanded maths OCR run locally; you can also type instead.',
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
                                   if (_selectionForRecognition &&
                                       _cadSelectionRect != null &&
-                                      supportsImageTextOcr)
+                                      supportsImageTextOcr &&
+                                      supportsNativeHandwriting)
                                     const Padding(
                                       padding: EdgeInsets.only(top: 2),
                                       child: Text(
@@ -3130,7 +3142,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                           onPressed: () => _recognizeSelectedRegion(setup: true),
                                           child: const Text('Set up handwriting'),
                                         ),
-                                      if (_cadSelectionRect != null && !_selectedModelSetupNeeded)
+                                      if (_cadSelectionRect != null &&
+                                          !_selectedModelSetupNeeded &&
+                                          (!_selectionForRecognition ||
+                                              supportsNativeHandwriting ||
+                                              supportsImageTextOcr))
                                         FilledButton(
                                           onPressed: _selectedRecognitionBusy ||
                                                   _cadSelectionStart != null
