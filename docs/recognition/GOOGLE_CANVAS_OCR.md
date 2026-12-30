@@ -1,18 +1,17 @@
 # Google canvas recognition
 
-SwordNote sends the original timestamped pen strokes to Google ML Kit Digital
-Ink on Android and iOS. This is the primary handwriting path because it keeps
-stroke order and timing. The free language model must be downloaded once;
-recognition then runs on device. A missing model never causes an automatic
-network download during notebook analysis. The canvas keeps any available image
-OCR candidate and offers an explicit setup action; after setup it reruns
-recognition with timestamped strokes.
+For English writing on Android/iOS, the normal canvas result now leads with
+Google ML Kit Text Recognition over a render of the ink. Google's stroke-aware
+ML Kit Digital Ink results are kept as editable alternatives. Both run on
+device. Digital Ink's free language model must be downloaded once; a missing
+model never causes an automatic network download during notebook analysis.
+Settings provides the explicit setup action.
 
 For English recognition, the canvas also renders the submitted ink region and
 sends that image to Google ML Kit Text Recognition on Android and iOS. Its text
-is an additional editable hypothesis, useful for reading ordinary Latin text.
-Until Digital Ink is set up, the canvas labels this as an image OCR candidate
-and offers the one-time stroke-model download.
+is an editable hypothesis intended to read ordinary Latin text. It is the
+leading candidate when available; whole-selection and linewise readings remain
+separate, and Digital Ink stays available for comparison.
 The image renderer uses each capture's writing-area dimensions. For ink with
 clearly separated writing rows, SwordNote splits the canvas into padded lines
 and recognizes each line independently before joining the text with newlines.

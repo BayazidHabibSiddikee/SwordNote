@@ -800,3 +800,9 @@ diagram, regression plots, pole plots and matrix/control diagrams. Their plot
 heights now range from 150 to 170 logical pixels in these screens, leaving more
 room for surrounding explanations on book-like reading pages. No layout or
 runtime checks were run. It is on `ui/273-compact-remaining-study-figures`.
+
+Stage 274 makes Google ML Kit Text Recognition the leading English canvas
+candidate on Android/iOS, with Digital Ink retained as an editable comparison
+candidate. Whole-selection and linewise image readings remain distinct. Other
+languages and platforms retain their existing explicit capability paths. No
+accuracy or runtime checks were run. It is on `ui/274-image-ocr-first`.
