@@ -380,6 +380,10 @@ resource bundle is included in Runner with the linker flags required by the
 Flutter plugin. Android/iOS native OCR runtime behavior is not verified here.
 Flutter 3.50.4 Linux and web release builds completed after the change; these
 are build evidence only, not full Linux notebook acceptance or PWA install and
-offline workflow evidence. The Kaggle Stage 197 TPU kernel is still queued, so
-no new checkpoint is claimed. This stage is on
+offline workflow evidence. `flutter build apk --debug` also succeeded with the
+ML Kit text plugin included; this was a local build, not a runtime check or
+published APK. The Android build emitted upcoming Gradle, Android Gradle Plugin
+and Kotlin compatibility warnings that need a separate dependency audit. The
+Kaggle Stage 197 TPU kernel is still queued, so no new checkpoint is claimed.
+This stage is on
 `ui/199-google-image-text-recognition`.
