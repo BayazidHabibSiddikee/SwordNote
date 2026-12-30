@@ -34,6 +34,7 @@ class PdfStudyReaderScreen extends StatefulWidget {
 
 class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
   late final TextEditingController _jump;
+  late final TextEditingController _pageOcrEditor;
   PdfStudyPage? _page;
   PdfSearchHit? _hit;
   int _requested = 1;
@@ -49,12 +50,14 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
   void initState() {
     super.initState();
     _jump = TextEditingController(text: '${widget.initialPage}');
+    _pageOcrEditor = TextEditingController();
     _read(widget.initialPage);
   }
 
   @override
   void dispose() {
     _jump.dispose();
+    _pageOcrEditor.dispose();
     super.dispose();
   }
 
@@ -70,6 +73,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
       _hit = null;
       _error = null;
       _pageOcrText = null;
+      _pageOcrEditor.clear();
       _pageOcrError = null;
       _jump.text = '$number';
     });
@@ -184,6 +188,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
     setState(() {
       _pageOcrBusy = true;
       _pageOcrText = null;
+      _pageOcrEditor.clear();
       _pageOcrError = null;
     });
     try {
@@ -195,6 +200,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
       }
       setState(() {
         _pageOcrText = candidate;
+        _pageOcrEditor.text = candidate ?? '';
         if (candidate == null || candidate.trim().isEmpty) {
           _pageOcrError = 'No usable text was found on this page.';
         }
@@ -326,17 +332,30 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                       const SizedBox(height: 6),
-                      SelectableText(
-                        _pageOcrText!,
+                      TextField(
                         key: const ValueKey('pdf-page-ocr-candidate'),
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodyLarge
-                            ?.copyWith(height: 1.5),
+                        controller: _pageOcrEditor,
+                        minLines: 5,
+                        maxLines: 14,
+                        keyboardType: TextInputType.multiline,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(
+                          labelText: 'Review and correct OCR text',
+                          alignLabelWithHint: true,
+                          border: OutlineInputBorder(),
+                        ),
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          height: 1.5,
+                        ),
+                        onChanged: (value) => setState(() {
+                          _pageOcrText = value;
+                        }),
                       ),
                       OutlinedButton.icon(
                         key: const ValueKey('pdf-save-ocr-source'),
-                        onPressed: _busy ? null : () => _saveOcrTextSource(page),
+                        onPressed: _busy || _pageOcrText!.trim().isEmpty
+                            ? null
+                            : () => _saveOcrTextSource(page),
                         icon: const Icon(Icons.bookmark_add_outlined),
                         label: const Text('Add OCR text to notebook'),
                       ),
@@ -345,8 +364,10 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                       ),
                       if (widget.onVisualizeText != null)
                         OutlinedButton.icon(
-                          onPressed: () =>
-                              widget.onVisualizeText!(_pageOcrText!),
+                          onPressed: _pageOcrText!.trim().isEmpty
+                              ? null
+                              : () =>
+                                    widget.onVisualizeText!(_pageOcrText!),
                           icon: const Icon(Icons.auto_graph),
                           label: const Text('Visualize OCR candidate'),
                         ),

@@ -673,3 +673,8 @@ Stage 251 documents the separate canvas Google OCR action, selected-region
 recognition, scanned PDF OCR saving, and the boundary between image-text,
 stroke, and math recognition in the README. No runtime or accuracy claims were
 added. It is on `ui/251-document-direct-ocr-workflows`.
+
+Stage 252 makes scanned PDF OCR text editable before it is saved as a notebook
+source or sent to visualization. Corrections remain labeled as OCR-derived and
+retain the original PDF page and file digest provenance. No OCR sample or
+runtime check was run. It is on `ui/252-edit-pdf-ocr-candidate`.
