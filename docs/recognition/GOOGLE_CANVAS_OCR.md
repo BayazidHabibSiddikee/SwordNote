@@ -20,6 +20,14 @@ original timestamped strokes.
 The adapter does not run for Bangla recognition because this configuration uses
 ML Kit's Latin recognizer. It is not an equation parser and does not guarantee
 handwritten or two-dimensional math recognition.
+
+When the general canvas path contains clearly separated rows, SwordNote also
+groups the strokes by vertical position and asks Digital Ink to recognize each
+row with its own writing area. It passes recent recognized text as pre-context
+for the next row, then keeps the original whole-region result as another
+candidate. This grouping is heuristic; the line-wise path has not been runtime
+verified and does not establish better accuracy. Explicit math-region
+recognition keeps its existing whole-selection behavior.
 The bundled RealMath image model and bounded symbol classifier remain other
 review candidates. Original strokes stay in the notebook.
 

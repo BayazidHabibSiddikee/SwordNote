@@ -453,3 +453,11 @@ proportions, so a long single line is not flattened into a page-shaped image.
 The timestamped stroke path and the RealMath model's separate image format are
 unchanged. This source change has not been built or runtime verified; no OCR
 accuracy claim is made. It is on `ui/203-google-ocr-writing-proportions`.
+
+Stage 207 adds a line-wise Google Digital Ink candidate for the general canvas
+path. It groups clearly separated rows, sends each row with a one-line writing
+area, and uses the previous row's recognized text as context. The original
+whole-region result remains available as an alternative, and explicit math
+region recognition is unchanged. The grouping is heuristic; this code has not
+been built or runtime verified and makes no accuracy claim. It is on
+`ui/206-linewise-digital-ink-candidates`.
