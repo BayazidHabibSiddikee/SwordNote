@@ -1830,6 +1830,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         builder: (_) => ReadingSourcesScreen(
           noteTitle: _title,
           onAddPdfPageVisual: _insertPdfPageVisual,
+          onVisualizePdfText: (text) => _openVisualizationText(
+            text,
+            const [],
+          ),
           bookshelf: PdfBookshelfActions(
             load: () async {
               if (!await _saveNote(force: true) || !mounted)

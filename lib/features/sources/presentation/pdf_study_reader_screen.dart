@@ -15,10 +15,12 @@ class PdfStudyReaderScreen extends StatefulWidget {
     this.initialPage = 1,
     this.onPageRead,
     this.onAddVisual,
+    this.onVisualizeText,
   });
   final int initialPage;
   final Future<void> Function(int)? onPageRead;
   final Future<void> Function(String title, Uint8List pngBytes)? onAddVisual;
+  final Future<void> Function(String text)? onVisualizeText;
   final PdfStudySession session;
   @override
   State<PdfStudyReaderScreen> createState() => _PdfStudyReaderScreenState();
@@ -331,6 +333,20 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                     const Text(
                       'Add this page to the notebook, then select exact lines and write study comments in Reading Sources. The original PDF stays only if you also save it to the bookshelf.',
                     ),
+                    if (widget.onVisualizeText != null) ...[
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        key: const ValueKey('pdf-visualize-page-text'),
+                        onPressed: _busy
+                            ? null
+                            : () => widget.onVisualizeText!(source.body),
+                        icon: const Icon(Icons.auto_graph),
+                        label: const Text('Visualize extracted page text'),
+                      ),
+                      const Text(
+                        'Review the page text and choose a supported equation or relationship to visualize.',
+                      ),
+                    ],
                   ],
                 ],
                 const SizedBox(height: 16),
