@@ -615,3 +615,9 @@ Stage 242 documents the handwriting capability boundary: native ML Kit Digital
 Ink setup and offline use, the separate Latin image-text candidate, and the
 web/desktop general-handwriting fallback. No runtime claim was added. It is on
 `ui/242-document-handwriting-capabilities`.
+
+Stage 243 labels the source of the leading selected-region math OCR candidate
+in the canvas, distinguishing Google recognizers, local symbol OCR and the
+bundled RealMath model. Candidate text and source ink remain unchanged. This
+source-only change was not tested with recognition samples. It is on
+`ui/243-label-math-ocr-source`.

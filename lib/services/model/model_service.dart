@@ -295,13 +295,40 @@ class ModelService {
     } catch (error) {
       debugPrint('Experimental formula OCR unavailable: $error');
     }
+    final source = _firstMathCandidateSource(
+      nativeCandidates: nativeCandidates,
+      textOcr: textOcr,
+      local: local,
+      imageCandidates: imageCandidates,
+    );
     return RecognitionResult.fromCandidates([
       ...nativeCandidates,
       ?textOcr,
       if (local.error == null) local.text,
       ...imageCandidates,
       if (local.error == null) ...local.alternatives,
-    ]);
+    ], source: source);
+  }
+
+  String? _firstMathCandidateSource({
+    required List<String> nativeCandidates,
+    required String? textOcr,
+    required RecognitionResult local,
+    required List<String> imageCandidates,
+  }) {
+    if (nativeCandidates.any((candidate) => candidate.trim().isNotEmpty)) {
+      return 'Google ML Kit Digital Ink';
+    }
+    if (textOcr?.trim().isNotEmpty == true) {
+      return 'Google ML Kit Text Recognition';
+    }
+    if (local.error == null && local.text.trim().isNotEmpty) {
+      return 'Local symbol OCR';
+    }
+    if (imageCandidates.any((candidate) => candidate.trim().isNotEmpty)) {
+      return 'Bundled RealMath model';
+    }
+    return null;
   }
 
   Future<void> unload() async {

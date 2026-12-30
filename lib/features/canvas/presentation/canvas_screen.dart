@@ -394,6 +394,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   bool _isMathOcrBusy = false;
   bool _isMoleculeOcrBusy = false;
   String? _mathOcrResult;
+  String? _mathOcrSource;
   bool _isSolvingEquation = false;
   String? _equationSolution;
   List<FlSpot>? _plotSpots;
@@ -1556,6 +1557,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       final graph = ref.read(mathFeatureProvider).graphRecognizedText(result.text);
       setState(() {
         _mathOcrResult = result.text;
+        _mathOcrSource = result.source;
         _mathOcrAlternatives = List.unmodifiable(result.alternatives);
         _equationSolution = null;
         _plotSpots = graph?.chart.spots
@@ -3276,6 +3278,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                   expression: _plotExpression,
                                   spots: _plotSpots,
                                   mathOcrResult: _mathOcrResult,
+                                  mathOcrSource: _mathOcrSource,
                                   mathOcrBusy: _isMathOcrBusy,
                                   equationSolution: _equationSolution,
                                   solvingEquation: _isSolvingEquation,
@@ -3646,6 +3649,7 @@ class _ResultPanel extends StatelessWidget {
   final String? expression;
   final List<FlSpot>? spots;
   final String? mathOcrResult;
+  final String? mathOcrSource;
   final bool mathOcrBusy;
   final String? equationSolution;
   final bool solvingEquation;
@@ -3665,6 +3669,7 @@ class _ResultPanel extends StatelessWidget {
     this.expression,
     this.spots,
     this.mathOcrResult,
+    this.mathOcrSource,
     this.mathOcrBusy = false,
     this.equationSolution,
     this.solvingEquation = false,
@@ -3788,6 +3793,13 @@ class _ResultPanel extends StatelessWidget {
                 'Offline math OCR candidate:',
                 style: TextStyle(fontSize: 12, color: Colors.grey),
               ),
+              if (mathOcrSource != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  mathOcrSource!,
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+              ],
               SelectableText(
                 mathOcrResult!,
                 style: const TextStyle(fontFamily: 'monospace'),
