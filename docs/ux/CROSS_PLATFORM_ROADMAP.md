@@ -777,3 +777,8 @@ text. The current review shows the recognizer source, while the saved note
 continues to store its existing recognized-text field. The ink remains
 unchanged. No persistence runtime check was run. It is on
 `ui/269-save-reviewed-ocr-text`.
+
+Stage 270 updates the handwriting-recognition guide to distinguish temporary
+alternative selection from the explicit action that saves a reviewed
+transcript into the notebook. It records that the original ink is preserved.
+It is on `ui/270-document-reviewed-text-save`.
