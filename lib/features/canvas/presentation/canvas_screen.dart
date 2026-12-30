@@ -387,6 +387,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   String? _recognitionSource;
   String? _recognitionError;
   List<String> _recognitionAlternatives = const [];
+  List<String?> _recognitionAlternativeSources = const [];
   List<String> _mathOcrAlternatives = const [];
   bool _recognitionNeedsModelSetup = false;
   bool _recognitionModelSetupBusy = false;
@@ -951,6 +952,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _recognitionSource = null;
       _recognitionError = null;
       _recognitionAlternatives = const [];
+      _recognitionAlternativeSources = const [];
       _recognitionNeedsModelSetup = false;
       _clearCompoundLookup();
       _plotSpots = null;
@@ -1042,6 +1044,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _recognitionResult = null;
       _recognitionError = null;
       _recognitionAlternatives = const [];
+      _recognitionAlternativeSources = const [];
       _recognitionNeedsModelSetup = false;
       _clearCompoundLookup();
       _plotSpots = null;
@@ -1228,6 +1231,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _recognitionResult = null;
       _recognitionError = null;
       _recognitionAlternatives = const [];
+      _recognitionAlternativeSources = const [];
       _clearCompoundLookup();
       _plotSpots = null;
       _plotExpression = null;
@@ -1289,6 +1293,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _recognitionResult = null;
       _recognitionError = null;
       _recognitionAlternatives = const [];
+      _recognitionAlternativeSources = const [];
       _clearCompoundLookup();
       _plotSpots = null;
       _plotExpression = null;
@@ -1346,6 +1351,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _recognitionSource = null;
       _recognitionError = null;
       _recognitionAlternatives = const [];
+      _recognitionAlternativeSources = const [];
       _recognitionNeedsModelSetup = false;
       _clearCompoundLookup();
       _plotSpots = null;
@@ -1400,6 +1406,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _recognitionResult = result.text;
       _recognitionSource = result.source;
       _recognitionAlternatives = List.unmodifiable(result.alternatives);
+      _recognitionAlternativeSources = List.unmodifiable(
+        result.alternativeSources,
+      );
       _recognitionNeedsModelSetup = result.needsModelSetup;
       if (result.needsModelSetup) _studyTrayExpanded = true;
       _plotSpots = graph?.chart.spots
@@ -1740,6 +1749,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _recognitionResult ?? '',
       _recognitionAlternatives,
       recognitionSource: _recognitionSource,
+      recognitionAlternativeSources: _recognitionAlternativeSources,
       inkReference: inkReference,
     );
   }

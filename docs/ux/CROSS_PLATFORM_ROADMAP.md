@@ -765,3 +765,7 @@ Stage 267 carries the recognizer source alongside each canvas alternative and
 labels the alternatives in the review screen, so students can distinguish
 Google image OCR from Google Digital Ink before accepting or editing text. No
 app checks were run. It is on `ui/267-label-recognition-sources`.
+
+Stage 268 carries those source labels through the normal canvas result state
+and into its visualization review, in addition to selected-region review. No
+app checks were run. It is on `ui/268-canvas-source-label-flow`.
