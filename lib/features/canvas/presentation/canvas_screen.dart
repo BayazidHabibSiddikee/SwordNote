@@ -1531,7 +1531,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
 
   Future<void> _recognizeMathOffline() async {
     if (_isMathOcrBusy || _strokes.isEmpty) return;
-    setState(() => _isMathOcrBusy = true);
+    setState(() {
+      _isMathOcrBusy = true;
+      _studyTrayExpanded = true;
+    });
     try {
       final capture = _notebookInkCapture(_strokes);
       final result = await ref.read(modelServiceProvider).recognizeMathSymbols(
@@ -3069,6 +3072,23 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                           () => _studyTrayExpanded = !_studyTrayExpanded,
                         );
                         final actions = <Widget>[
+                          if (_strokes.isNotEmpty)
+                            IconButton(
+                              key: const ValueKey('recognize-equation-offline'),
+                              tooltip: 'Recognize equation offline',
+                              icon: _isMathOcrBusy
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(Icons.calculate_outlined),
+                              onPressed: _isMathOcrBusy
+                                  ? null
+                                  : _recognizeMathOffline,
+                            ),
                           IconButton(
                             tooltip: 'Study cards',
                             icon: const Icon(Icons.style_outlined),

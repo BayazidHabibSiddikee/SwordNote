@@ -548,5 +548,6 @@ Stage 230 replaces the canvas equation OCR action's Mathpix backend request
 with the bundled local math recognizers. It is available for any notebook with
 ink, regardless of Pro status or network configuration; equation solving
 remains a separate Pro action. The recognized equation and alternatives can be
-opened in the editable visualization review. No build, offline runtime, or
+opened in the editable visualization review. A one-tap canvas toolbar action
+opens the result panel when recognition starts. No build, offline runtime, or
 OCR-quality check was run. It is on `ui/230-offline-equation-ocr-action`.
