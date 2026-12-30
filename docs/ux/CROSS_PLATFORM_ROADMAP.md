@@ -579,3 +579,8 @@ Stage 235 tightens the shared study-figure caps from 180/150 px to 160/132 px
 for wide/compact layouts, leaving more room for worked explanations and text.
 No visual or responsive check was run. It is on
 `ui/235-more-compact-study-figures`.
+
+Stage 236 caps shared worked-result sections at 680 px and centers them within
+wider study screens, keeping explanation lines at a readable length. Narrow
+layouts use their available width. No responsive or visual check was run. It
+is on `ui/236-readable-result-column`.
