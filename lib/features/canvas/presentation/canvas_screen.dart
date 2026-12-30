@@ -3026,7 +3026,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                             Icons.document_scanner_outlined,
                                             size: 18,
                                           ),
-                                          label: const Text('Google OCR'),
+                                          label: const Text('Google image OCR'),
                                         ),
                                       if (_selectionForRecognition && _cadSelectionRect != null)
                                         PopupMenuButton<bool>(

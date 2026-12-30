@@ -704,3 +704,8 @@ page-shaped OCR input. The same shared capture helper continues to feed
 Digital Ink. This has not been built or checked against real handwriting and
 does not establish improved accuracy. It is on
 `ui/256-line-aware-google-ocr`.
+
+Stage 258 renames the selected-region action to **Google image OCR**, matching
+the separate image-based recognizer used by that button. The wording separates
+it from stroke-aware Google Digital Ink and the math OCR choices. No runtime or
+recognition-quality check was run. It is on `ui/258-clarify-google-image-ocr`.
