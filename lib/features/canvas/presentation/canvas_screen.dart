@@ -28,6 +28,7 @@ import 'package:swordnote/features/study/export/notebook_text_export_screen.dart
 import 'package:swordnote/features/study/presentation/recall_excerpt_screen.dart';
 import 'package:swordnote/features/projects/presentation/connected_notes_screen.dart';
 import 'package:swordnote/features/sources/presentation/reading_sources_screen.dart';
+import 'package:swordnote/features/sources/domain/pdf_page_visual_size.dart';
 import 'package:swordnote/features/sources/presentation/pdf_bookshelf_screen.dart';
 import 'package:swordnote/features/chemistry/pubchem_service.dart';
 import 'package:swordnote/features/math/desmos_graph_embed.dart';
@@ -859,14 +860,13 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       if (!aspectRatio.isFinite || aspectRatio <= 0) {
         throw const FormatException('The PDF page image is invalid.');
       }
-      const maxVisualWidth = 560.0;
-      const maxVisualHeight = 760.0;
-      var visualWidth = maxVisualWidth;
-      var visualHeight = visualWidth / aspectRatio;
-      if (visualHeight > maxVisualHeight) {
-        visualHeight = maxVisualHeight;
-        visualWidth = visualHeight * aspectRatio;
-      }
+      final fittedSize = PdfPageVisualSize.fit(
+        imageWidth: image.width.toDouble(),
+        imageHeight: image.height.toDouble(),
+        viewport: _viewportSize,
+      );
+      final visualWidth = fittedSize.width;
+      final visualHeight = fittedSize.height;
       final sceneCenter = _transformController.toScene(
         Offset(_viewportSize.width / 2, _viewportSize.height / 2),
       );
