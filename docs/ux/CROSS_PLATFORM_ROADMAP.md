@@ -86,6 +86,9 @@ release bundle contains both ONNX models, the vocabulary, and the vendored
 ONNX Runtime Web files. Chromium 157 loaded the release entry point and
 requested the model assets from a local HTTP server. This checks packaging and
 startup; this pass did not run OCR from the canvas or verify offline reload.
+The complete Flutter test suite then passed with 1,273 tests on this branch.
+These are automated regressions and do not certify native ML Kit behavior or
+target-device workflows.
 
 The dependencies requiring adapter review are declared in `pubspec.yaml`:
 `sqflite`, `path_provider`, `shared_preferences`, `flutter_secure_storage`,
