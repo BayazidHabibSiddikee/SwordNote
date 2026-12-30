@@ -189,16 +189,16 @@ class ModelService {
       );
       if (result.error == null) native = result;
     }
-    String? imageCandidate;
+    List<String> imageCandidates = const [];
     try {
-      imageCandidate = await _formulaOcr.recognize(strokes);
+      imageCandidates = await _formulaOcr.recognize(strokes) ?? const [];
     } catch (error) {
       debugPrint('Experimental formula OCR unavailable: $error');
     }
     return RecognitionResult.fromCandidates([
       if (local.error == null) local.text,
       ?native?.text,
-      ?imageCandidate,
+      ...imageCandidates,
       if (local.error == null) ...local.alternatives,
       ...?native?.alternatives,
     ]);

@@ -7,12 +7,12 @@ import 'package:swordnote/services/model/realmath_formula_ocr.dart';
 class _CandidateRecognizer implements FormulaImageCandidateRecognizer {
   _CandidateRecognizer(this.candidate);
 
-  final String? candidate;
+  final List<String>? candidate;
   bool called = false;
   bool closed = false;
 
   @override
-  Future<String?> recognize(List<List<InkSample>> strokes) async {
+  Future<List<String>?> recognize(List<List<InkSample>> strokes) async {
     called = true;
     return candidate;
   }
@@ -60,7 +60,7 @@ void main() {
       final previousPlatform = debugDefaultTargetPlatformOverride;
       debugDefaultTargetPlatformOverride = TargetPlatform.linux;
       addTearDown(() => debugDefaultTargetPlatformOverride = previousPlatform);
-      final model = _CandidateRecognizer('12 + 3 = 15');
+      final model = _CandidateRecognizer(['12 + 3 = 15']);
       final service = ModelService(formulaOcr: model);
 
       final result = await service.recognizeMathSymbols(
@@ -77,6 +77,26 @@ void main() {
       expect(model.closed, isTrue);
     },
   );
+
+  test('keeps three ranked editable formula hypotheses', () async {
+    final previousPlatform = debugDefaultTargetPlatformOverride;
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = previousPlatform);
+    final model = _CandidateRecognizer(['x = 2 + 3', 'x = 2 - 3', 'x = 2 + 5']);
+    final service = ModelService(formulaOcr: model);
+
+    final result = await service.recognizeMathSymbols(
+      [
+        [const InkSample(1, 1, 1), const InkSample(20, 1, 2)],
+      ],
+      writingWidth: 100,
+      writingHeight: 60,
+    );
+
+    expect(result.text, 'x = 2 + 3');
+    expect(result.alternatives, ['x = 2 - 3', 'x = 2 + 5']);
+    await service.unload();
+  });
 
   test(
     'keeps the local failure when the image recognizer is unavailable',

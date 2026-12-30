@@ -8,7 +8,7 @@ import 'package:swordnote/services/model/realmath_formula_ocr.dart';
 
 class _NoFormulaOcr implements FormulaImageCandidateRecognizer {
   @override
-  Future<String?> recognize(List<List<InkSample>> strokes) async => null;
+  Future<List<String>?> recognize(List<List<InkSample>> strokes) async => null;
 
   @override
   Future<void> close() async {}

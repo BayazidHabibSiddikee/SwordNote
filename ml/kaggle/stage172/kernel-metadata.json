@@ -1,0 +1,16 @@
+{
+  "id": "bayazidhs/swordnote-realmath-beam-stage172",
+  "title": "swordnote-realmath-beam-stage172",
+  "code_file": "realmath_beam_eval.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "false",
+  "enable_tpu": "false",
+  "enable_internet": "false",
+  "machine_shape": "",
+  "dataset_sources": ["valmirmacario/realmath-transcription-subset"],
+  "competition_sources": [],
+  "kernel_sources": ["bayazidhs/swordnote-realmath-ocr-stage170"],
+  "model_sources": []
+}

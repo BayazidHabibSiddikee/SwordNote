@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -8,7 +9,7 @@ import 'package:flutter_onnxruntime/flutter_onnxruntime.dart';
 import 'models.dart';
 
 abstract interface class FormulaImageCandidateRecognizer {
-  Future<String?> recognize(List<List<InkSample>> strokes);
+  Future<List<String>?> recognize(List<List<InkSample>> strokes);
 
   Future<void> close();
 }
@@ -106,6 +107,8 @@ class RealMathFormulaOcr implements FormulaImageCandidateRecognizer {
 
   static const _assetRoot = 'assets/models/realmath-hmer-v1';
   static const _maxGeneratedTokens = 120;
+  static const _beamWidth = 3;
+  static const _lengthPenaltyAlpha = 0.6;
   final OnnxRuntime _runtime;
   final FormulaInkRasterizer _rasterizer = const FormulaInkRasterizer();
   Future<void>? _loading;
@@ -151,7 +154,7 @@ class RealMathFormulaOcr implements FormulaImageCandidateRecognizer {
   }
 
   @override
-  Future<String?> recognize(List<List<InkSample>> strokes) async {
+  Future<List<String>?> recognize(List<List<InkSample>> strokes) async {
     final image = await _rasterizer.rasterize(strokes);
     if (image == null) return null;
     await _ensureLoaded();
@@ -178,58 +181,122 @@ class RealMathFormulaOcr implements FormulaImageCandidateRecognizer {
       }
       throw StateError('Formula encoder returned no memory tensor.');
     }
-    final generated = <int>[ids['<bos>']!];
+    var beams = <_FormulaBeam>[
+      _FormulaBeam(tokens: [ids['<bos>']!], score: 0, generated: 0),
+    ];
     try {
       for (var step = 0; step < _maxGeneratedTokens; step++) {
-        final tokenTensor = await OrtValue.fromList(
-          Int32List.fromList(generated),
-          [1, generated.length],
-        );
-        late final Map<String, OrtValue> decoderOutputs;
-        try {
-          decoderOutputs = await decoder.run({
-            'memory': memory,
-            'tokens': tokenTensor,
-          });
-        } finally {
-          await tokenTensor.dispose();
-        }
-        final logitsValue = decoderOutputs['logits'];
-        if (logitsValue == null) {
+        final next = <_FormulaBeam>[];
+        for (final beam in beams) {
+          if (beam.finished) {
+            next.add(beam);
+            continue;
+          }
+
+          final tokenTensor = await OrtValue.fromList(
+            Int32List.fromList(beam.tokens),
+            [1, beam.tokens.length],
+          );
+          late final Map<String, OrtValue> decoderOutputs;
+          try {
+            decoderOutputs = await decoder.run({
+              'memory': memory,
+              'tokens': tokenTensor,
+            });
+          } finally {
+            await tokenTensor.dispose();
+          }
+          final logitsValue = decoderOutputs['logits'];
+          if (logitsValue == null) {
+            for (final value in decoderOutputs.values) {
+              await value.dispose();
+            }
+            throw StateError('Formula decoder returned no logits tensor.');
+          }
+          final logits = await logitsValue.asFlattenedList();
+          final logitsShape = logitsValue.shape;
           for (final value in decoderOutputs.values) {
             await value.dispose();
           }
-          throw StateError('Formula decoder returned no logits tensor.');
-        }
-        final logits = await logitsValue.asFlattenedList();
-        for (final value in decoderOutputs.values) {
-          await value.dispose();
-        }
-        final offset = (generated.length - 1) * vocabulary.length;
-        if (logits.length < offset + vocabulary.length) {
-          throw StateError(
-            'Formula decoder returned an unexpected output shape.',
-          );
-        }
-        var best = 0;
-        for (var i = 1; i < vocabulary.length; i++) {
-          if ((logits[offset + i] as num) > (logits[offset + best] as num)) {
-            best = i;
+          if (logitsShape.length != 3 ||
+              logitsShape[0] != 1 ||
+              logitsShape[2] != vocabulary.length) {
+            throw StateError(
+              'Formula decoder returned an unexpected output shape.',
+            );
+          }
+          final offset = (logitsShape[1] - 1) * vocabulary.length;
+          if (logits.length < offset + vocabulary.length) {
+            throw StateError(
+              'Formula decoder returned an unexpected output shape.',
+            );
+          }
+          var maximum = double.negativeInfinity;
+          for (var i = 0; i < vocabulary.length; i++) {
+            final value = (logits[offset + i] as num).toDouble();
+            if (!value.isFinite) continue;
+            if (value > maximum) maximum = value;
+          }
+          if (!maximum.isFinite) {
+            throw StateError('Formula decoder returned nonfinite logits.');
+          }
+          var expSum = 0.0;
+          for (var i = 0; i < vocabulary.length; i++) {
+            final value = (logits[offset + i] as num).toDouble();
+            if (value.isFinite) expSum += math.exp(value - maximum);
+          }
+          final logNormalizer = maximum + math.log(expSum);
+          final tokenOrder = List<int>.generate(vocabulary.length, (i) => i)
+            ..sort((a, b) {
+              final aValue = (logits[offset + a] as num).toDouble();
+              final bValue = (logits[offset + b] as num).toDouble();
+              return bValue.compareTo(aValue);
+            });
+          var added = 0;
+          for (final token in tokenOrder) {
+            if (token == ids['<pad>'] ||
+                token == ids['<bos>'] ||
+                token == ids['<unk>']) {
+              continue;
+            }
+            final logit = (logits[offset + token] as num).toDouble();
+            if (!logit.isFinite) continue;
+            next.add(
+              _FormulaBeam(
+                tokens: [...beam.tokens, token],
+                score: beam.score + logit - logNormalizer,
+                generated: beam.generated + 1,
+                finished: token == ids['<eos>'],
+              ),
+            );
+            added++;
+            if (added == _beamWidth) break;
           }
         }
-        if (best == ids['<eos>']) break;
-        if (best == ids['<pad>'] ||
-            best == ids['<bos>'] ||
-            best == ids['<unk>']) {
-          return null;
-        }
-        generated.add(best);
+
+        next.sort((a, b) => b.rank.compareTo(a.rank));
+        final unique = <String>{};
+        beams = [
+          for (final candidate in next)
+            if (unique.add(candidate.tokens.join(','))) candidate,
+        ].take(_beamWidth).toList(growable: false);
+        if (beams.isEmpty || beams.every((beam) => beam.finished)) break;
       }
     } finally {
       await memory.dispose();
     }
-    final text = generated.skip(1).map((id) => vocabulary[id]).join(' ').trim();
-    return text.isEmpty ? null : text;
+    final candidates = <String>[];
+    final seen = <String>{};
+    for (final beam in beams) {
+      final text = beam.tokens
+          .skip(1)
+          .takeWhile((id) => id != ids['<eos>'])
+          .map((id) => vocabulary[id])
+          .join(' ')
+          .trim();
+      if (text.isNotEmpty && seen.add(text)) candidates.add(text);
+    }
+    return candidates.isEmpty ? null : candidates;
   }
 
   @override
@@ -241,4 +308,22 @@ class RealMathFormulaOcr implements FormulaImageCandidateRecognizer {
     if (encoder != null) await encoder.close();
     if (decoder != null) await decoder.close();
   }
+}
+
+class _FormulaBeam {
+  const _FormulaBeam({
+    required this.tokens,
+    required this.score,
+    required this.generated,
+    this.finished = false,
+  });
+
+  final List<int> tokens;
+  final double score;
+  final int generated;
+  final bool finished;
+
+  double get rank =>
+      score /
+      math.pow((5 + generated) / 6, RealMathFormulaOcr._lengthPenaltyAlpha);
 }
