@@ -47,7 +47,7 @@ student workflow runs on a platform.
 
 ## Baseline and evidence ledger
 
-The shared storage factory, file import/export adapter and platform capability model now exist. Digital Ink is constructed only on Android/iOS; local math OCR is independent. Archive, source import, text export and diagnostics use the shared file adapter. Authentication remains behind the existing optional, nullable Supabase configuration rather than a new injectable auth adapter, and PDF engine coverage still needs host verification.
+The shared storage factory, file import/export adapter and platform capability model now exist. Digital Ink is constructed only on Android/iOS; local math OCR is independent. Archive, source import, text export and diagnostics use the shared file adapter. Authentication now has an injectable adapter whose default remains unconfigured when Supabase is absent. PDF runtime evidence exists on Android and Linux; the Stage 178 dispatch layer still needs a fresh host run.
 
 Stage 168 adds an explicit PDF reader action that inserts the current rendered page into the open notebook as an embedded diagram image. It reuses the canvas ink tools and the existing notebook/archive visual serialization. The insertion is limited to 3 MiB of PNG data to remain within the archive's 4 MiB base64 image bound. Widget evidence covers passing the reader preview to the insertion action; actual canvas persistence and cross-platform archive round trips still need runtime verification.
 
@@ -150,6 +150,14 @@ passed, and Linux debug plus Android ARM64 debug builds succeeded. Native PDF
 runtime was previously exercised on Android and Linux, but the new dispatch
 layer has not been re-run on either device entry point. This stage is on the
 sequential branch `ui/178-pdf-rendering-adapter`.
+
+Stage 179 introduces `AuthenticationAdapter` as the UI-facing contract and
+provides the existing optional Supabase service through that contract. With no
+Supabase client configured, the provider stays offline and sign-out reports an
+explicit `AuthNotConfiguredException`. Focused auth and subscription tests and
+host builds are recorded with the branch commit. No configured account
+provider or authenticated runtime was available for verification. This stage
+is on the sequential branch `ui/179-authentication-adapter`.
 
 After the Stage 172 changes, `flutter build web --release` succeeded. The
 release bundle contains both ONNX models, the vocabulary, and the vendored

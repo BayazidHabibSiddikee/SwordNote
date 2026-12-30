@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../domain/authentication_adapter.dart';
+
 class AuthNotConfiguredException implements Exception {
   const AuthNotConfiguredException();
 
@@ -9,15 +11,17 @@ class AuthNotConfiguredException implements Exception {
   String toString() => 'Supabase account access is not configured.';
 }
 
-class AuthService {
+class AuthService implements AuthenticationAdapter {
   const AuthService(this._client);
 
   static const redirectUrl = 'com.swordnote.swordnote://auth-callback';
 
   final SupabaseClient? _client;
 
+  @override
   bool get isConfigured => _client != null;
 
+  @override
   Stream<User?> get userChanges async* {
     final client = _client;
     if (client == null) {
@@ -30,6 +34,7 @@ class AuthService {
     );
   }
 
+  @override
   Future<bool> createAccount({
     required String email,
     required String password,
@@ -43,6 +48,7 @@ class AuthService {
     return response.session != null;
   }
 
+  @override
   Future<void> signIn({required String email, required String password}) async {
     await _requireClient().auth.signInWithPassword(
       email: email,
@@ -50,6 +56,7 @@ class AuthService {
     );
   }
 
+  @override
   Future<void> signInWithGoogle() async {
     await _requireClient().auth.signInWithOAuth(
       OAuthProvider.google,
@@ -57,8 +64,10 @@ class AuthService {
     );
   }
 
+  @override
   Future<void> signOut() => _requireClient().auth.signOut();
 
+  @override
   Future<void> refreshSession() async {
     await _requireClient().auth.refreshSession();
   }
