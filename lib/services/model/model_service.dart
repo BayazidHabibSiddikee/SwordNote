@@ -277,14 +277,18 @@ class ModelService {
         debugPrint('ML Kit image text OCR failed: $error');
       }
     }
-    // Prefer Digital Ink because it recognizes the user's actual timestamped
-    // strokes. Image text recognition is a useful independent fallback, but
-    // is primarily intended for printed text and can misread handwriting.
-    final candidates = RecognitionResult.fromCandidates([
-      ?digitalInkText,
-      ...digitalInkAlternatives,
-      ...imageTextCandidates,
-    ],
+    // Keep Digital Ink first because it consumes the user's timestamped
+    // strokes, while reserving two review slots for Google's independent
+    // whole-selection and linewise image-text readings.
+    final orderedCandidates = <String?>[?digitalInkText];
+    if (imageTextCandidates.isNotEmpty) {
+      orderedCandidates.addAll(digitalInkAlternatives.take(2));
+      orderedCandidates.addAll(imageTextCandidates);
+      orderedCandidates.addAll(digitalInkAlternatives.skip(2));
+    } else {
+      orderedCandidates.addAll(digitalInkAlternatives);
+    }
+    final candidates = RecognitionResult.fromCandidates(orderedCandidates,
       needsModelSetup: needsModelSetup,
       source: digitalInkText != null
           ? 'Google ML Kit Digital Ink'

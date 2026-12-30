@@ -754,3 +754,9 @@ recognition flow as well as the explicit OCR action. They remain distinct,
 editable candidates alongside Digital Ink when its model is available. No
 build, runtime or handwriting-quality check was run. It is on
 `ui/265-google-ocr-main-canvas-flow`.
+
+Stage 266 reserves review slots for Google's whole-selection and linewise
+image-text readings in the five-candidate canvas result, so a full Digital Ink
+hypothesis list cannot hide both OCR readings. Digital Ink remains the leading
+candidate. No app checks were run. It is on
+`ui/266-reserve-google-ocr-candidates`.
