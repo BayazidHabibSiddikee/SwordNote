@@ -28,8 +28,8 @@ download.
 ## Evidence and limits
 
 - Code path: `ModelService.recognizeContent` combines Digital Ink output and
-  image text OCR as editable candidates; math recognition retains local symbol
-  and formula hypotheses too.
+  image text OCR as editable candidates; math recognition puts those Google
+  candidates ahead of local symbol and formula hypotheses.
 - Android and iOS native runtime behavior has not been verified on this host.
 - ML Kit Text Recognition is optimized for image text and its handwritten
   equation quality is not established here. Do not describe it as reliable math

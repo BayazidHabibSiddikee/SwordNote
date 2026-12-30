@@ -177,17 +177,23 @@ class ModelService {
       strokes: strokes,
       expanded: expanded,
     ));
-    RecognitionResult? native;
+    List<String> nativeCandidates = const [];
     if (_digitalInk.available) {
-      final result = await recognizeContent(
-        strokes,
-        writingWidth: writingWidth,
-        writingHeight: writingHeight,
-      );
-      if (result.error == null) native = result;
+      try {
+        if (await isModelReady()) {
+          nativeCandidates = await _digitalInk.recognize(
+            strokes,
+            writingWidth: writingWidth,
+            writingHeight: writingHeight,
+            preContext: '',
+          );
+        }
+      } catch (error) {
+        debugPrint('Digital Ink math recognition failed: $error');
+      }
     }
     String? textOcr;
-    if (!_digitalInk.available && _textImageOcr.available) {
+    if (_textImageOcr.available) {
       try {
         textOcr = await _textImageOcr.recognize(strokes);
       } catch (error) {
@@ -201,12 +207,11 @@ class ModelService {
       debugPrint('Experimental formula OCR unavailable: $error');
     }
     return RecognitionResult.fromCandidates([
-      ?native?.text,
+      ...nativeCandidates,
       ?textOcr,
       if (local.error == null) local.text,
       ...imageCandidates,
       if (local.error == null) ...local.alternatives,
-      ...?native?.alternatives,
     ]);
   }
 

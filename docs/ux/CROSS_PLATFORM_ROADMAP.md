@@ -375,7 +375,8 @@ or warnings (the command exits nonzero on informational lints). On Dec 28, Headl
 Stage 199 adds Google ML Kit Text Recognition over a high-resolution render of
 selected canvas strokes on Android/iOS, alongside the stroke-aware Digital Ink
 result. Digital Ink stays first in the handwriting candidate ranking; image
-text OCR and the local math models remain editable hypotheses. The iOS Latin
+text OCR follows before local math hypotheses, and every result remains an
+editable candidate. The iOS Latin
 resource bundle is included in Runner with the linker flags required by the
 Flutter plugin. Android/iOS native OCR runtime behavior is not verified here.
 Flutter 3.50.4 Linux and web release builds completed after the change; these
