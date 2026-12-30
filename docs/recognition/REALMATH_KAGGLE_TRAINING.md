@@ -82,4 +82,17 @@ No cloud credentials, third-party paid APIs, or client secrets are used.
 
 Stage 192's reproducible source is in `ml/kaggle/stage192/`; its private Kaggle
 kernel completed on CPU and wrote the v2 checkpoint, metrics and history to its
-output. Stage 197 is a separate higher-capacity TPU run and is still queued.
+output.
+
+Stage 197's TPU request hit the account's single active TPU-session limit. The
+replacement CPU run is currently active as the private Kaggle kernel
+[`pretakumarbinda/swordnote-realmath-hmer-stage197-pb`](https://www.kaggle.com/code/pretakumarbinda/swordnote-realmath-hmer-stage197-pb).
+It uses the same 256-dimensional higher-capacity model and fixed Stage 170
+split for 20 epochs with early stopping. The app has no new checkpoint until
+that run completes and the exported model is integrated.
+
+The exact CPU source and private kernel metadata are in
+[`ml/kaggle/stage197_cpu/`](../../ml/kaggle/stage197_cpu/). The API key remains
+outside the repository. This CPU fallback was submitted because the second
+account's TPU session was occupied; it does not change the data license or
+the limits of the random expression split.

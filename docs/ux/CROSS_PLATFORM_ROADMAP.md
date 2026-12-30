@@ -834,6 +834,13 @@ handwriting recognition when its model is ready. Image Text Recognition remains
 available as a separate explicit action and as a fallback/comparison candidate;
 this follows the APIs' intended inputs (strokes for handwriting, images for
 document text). No app checks or handwriting-accuracy measurements were run.
-The Stage 197 higher-capacity RealMath training kernel is still queued on Kaggle,
-so no new checkpoint is available yet. It is on
-`ui/279-handwriting-first-candidates`.
+The original Stage 197 TPU kernel was queued before the user supplied a second
+Kaggle account. It is on `ui/279-handwriting-first-candidates`.
+
+Stage 280 starts the higher-capacity RealMath handwriting model on Kaggle CPU
+under the supplied account after that account's single TPU session was occupied.
+The fixed random expression split and 256-dimensional model are unchanged; the
+CPU run is set to 20 epochs with early stopping. Kaggle reports the run as
+`RUNNING`, but no checkpoint or metrics are available yet. The reproducible
+source and private metadata are in `ml/kaggle/stage197_cpu/`. No app checks or
+builds were run. It is on `ui/280-kaggle-cpu-hmer-training`.

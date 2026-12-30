@@ -1,0 +1,18 @@
+{
+  "id": "pretakumarbinda/swordnote-realmath-hmer-stage197-pb",
+  "title": "swordnote-realmath-hmer-stage197-pb",
+  "code_file": "realmath_hmer_capacity_train.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "false",
+  "enable_tpu": "false",
+  "enable_internet": "false",
+  "machine_shape": "",
+  "dataset_sources": [
+    "valmirmacario/realmath-transcription-subset"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
