@@ -1181,10 +1181,14 @@ class CanvasRepository {
     String noteId,
     String text, {
     String? ownerId,
+    String source = 'Student-corrected transcription',
   }) async {
     await (await database).update(
       'canvas_notes',
-      {'recognized_text': text},
+      {
+        'recognized_text': text,
+        'recognized_text_source': source,
+      },
       where: 'id = ? AND (owner_user_id IS NULL OR owner_user_id = ?)',
       whereArgs: [noteId, ownerId],
     );

@@ -817,3 +817,9 @@ Stage 276 labels the scanned-page OCR action and editable candidate as Google
 ML Kit Text Recognition in the PDF reader. Unsupported platforms keep the
 existing explicit unavailable message. No app checks were run. It is on
 `ui/276-label-google-pdf-ocr`.
+
+Stage 277 updates the repository's direct recognized-text write to update the
+source label in the same row operation, defaulting generic edits to
+student-corrected transcription. This prevents a stale OCR source from
+remaining beside replaced text. No data or runtime checks were run. It is on
+`ui/277-update-recognition-source-with-text`.
