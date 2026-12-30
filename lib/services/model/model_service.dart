@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:google_mlkit_digital_ink_recognition/google_mlkit_digital_ink_recognition.dart';
 
+import '../../core/platform/digital_ink_adapter.dart';
 import '../../core/platform/platform_capabilities.dart';
 import 'math_symbol_ocr.dart';
 import 'models.dart';
@@ -14,19 +14,18 @@ class ModelService {
   ModelService({
     String languageCode = 'en',
     FormulaImageCandidateRecognizer? formulaOcr,
+    DigitalInkAdapter? digitalInk,
   }) : _languageCode = _validatedLanguage(languageCode),
-       _formulaOcr = formulaOcr ?? RealMathFormulaOcr() {
-    if (supportsNativeHandwriting) {
-      _modelManager = DigitalInkRecognizerModelManager();
-      _recognizer = DigitalInkRecognizer(languageCode: _languageCode);
-    }
-  }
+       _formulaOcr = formulaOcr ?? RealMathFormulaOcr(),
+       _digitalInk =
+           digitalInk ??
+           DigitalInkAdapterFactory.create(
+             languageCode: _validatedLanguage(languageCode),
+             capabilities: PlatformCapabilities.current(),
+           );
 
   static bool get supportsNativeHandwriting =>
       PlatformCapabilities.current().nativeDigitalInk;
-
-  DigitalInkRecognizerModelManager? _modelManager;
-  DigitalInkRecognizer? _recognizer;
 
   static String _validatedLanguage(String code) {
     if (code != 'en' && code != 'bn') {
@@ -37,6 +36,7 @@ class ModelService {
 
   final String _languageCode;
   final FormulaImageCandidateRecognizer _formulaOcr;
+  final DigitalInkAdapter _digitalInk;
 
   bool _closed = false;
   String? _errorMessage;
@@ -45,12 +45,12 @@ class ModelService {
 
   Future<bool> isModelReady() async {
     if (_closed) return false;
-    if (!supportsNativeHandwriting) {
+    if (!_digitalInk.available) {
       _errorMessage = PlatformCapabilities.current().handwritingFallback;
       return false;
     }
     try {
-      return await _modelManager!.isModelDownloaded(_languageCode);
+      return await _digitalInk.isModelReady();
     } catch (error) {
       _errorMessage = 'Could not check handwriting model: $error';
       return false;
@@ -63,17 +63,14 @@ class ModelService {
       _errorMessage = 'Handwriting recognizer is closed.';
       return false;
     }
-    if (!supportsNativeHandwriting) {
+    if (!_digitalInk.available) {
       _errorMessage = PlatformCapabilities.current().handwritingFallback;
       return false;
     }
     _errorMessage = null;
     try {
-      if (await _modelManager!.isModelDownloaded(_languageCode)) return true;
-      final downloaded = await _modelManager!.downloadModel(
-        _languageCode,
-        isWifiRequired: true,
-      );
+      if (await _digitalInk.isModelReady()) return true;
+      final downloaded = await _digitalInk.prepareModel();
       if (!downloaded) {
         _errorMessage =
             'Could not download the $_languageCode handwriting model.';
@@ -101,7 +98,7 @@ class ModelService {
         'Write something before analyzing.',
       );
     }
-    if (!supportsNativeHandwriting) {
+    if (!_digitalInk.available) {
       return RecognitionResult.failure(
         PlatformCapabilities.current().handwritingFallback,
       );
@@ -117,31 +114,13 @@ class ModelService {
         );
       }
 
-      final ink = Ink();
-      ink.strokes = strokes
-          .where((stroke) => stroke.isNotEmpty)
-          .map((samples) {
-            final stroke = Stroke();
-            stroke.points = samples
-                .map(
-                  (sample) => StrokePoint(
-                    x: sample.x,
-                    y: sample.y,
-                    t: sample.timestamp,
-                  ),
-                )
-                .toList(growable: false);
-            return stroke;
-          })
-          .toList(growable: false);
-
-      final context = DigitalInkRecognitionContext(
-        preContext: preContext,
-        writingArea: WritingArea(width: writingWidth, height: writingHeight),
-      );
-      final candidates = await _recognizer!.recognize(ink, context: context);
       return RecognitionResult.fromCandidates(
-        candidates.map((candidate) => candidate.text),
+        await _digitalInk.recognize(
+          strokes,
+          writingWidth: writingWidth,
+          writingHeight: writingHeight,
+          preContext: preContext,
+        ),
       );
     } catch (error, stackTrace) {
       debugPrint('Digital Ink recognition failed: $error\n$stackTrace');
@@ -181,7 +160,7 @@ class ModelService {
       expanded: expanded,
     ));
     RecognitionResult? native;
-    if (supportsNativeHandwriting) {
+    if (_digitalInk.available) {
       final result = await recognizeContent(
         strokes,
         writingWidth: writingWidth,
@@ -207,7 +186,7 @@ class ModelService {
   Future<void> unload() async {
     if (_closed) return;
     _closed = true;
-    await _recognizer?.close();
+    await _digitalInk.close();
     await _formulaOcr.close();
   }
 }

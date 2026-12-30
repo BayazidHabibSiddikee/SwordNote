@@ -81,6 +81,16 @@ separate Android/iOS timestamped-stroke recognizer; the ONNX path handles
 selected-region rendered ink and is available in principle on all bundled
 ONNX targets, subject to each platform's runtime verification.
 
+Stage 173 moves timestamped-stroke recognition behind `DigitalInkAdapter`.
+Android/iOS select the ML Kit adapter; web and desktop select an unavailable
+adapter with the existing explicit fallback. The one-time Wi-Fi model setup,
+local recognition, writing-area context, timestamps, and ranked candidates are
+preserved. The focused platform and OCR tests passed (18 tests), and
+`flutter build linux --debug` succeeded. These checks validate interface
+selection and Linux compilation; they do not verify native Android or iOS ML
+Kit execution. This work is on the sequential branch
+`ui/173-handwriting-capability-adapter`.
+
 After the Stage 172 changes, `flutter build web --release` succeeded. The
 release bundle contains both ONNX models, the vocabulary, and the vendored
 ONNX Runtime Web files. Chromium 157 loaded the release entry point and
