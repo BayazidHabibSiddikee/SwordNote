@@ -14,7 +14,7 @@ student workflow runs on a platform.
 | Notebook database | `CanvasRepository` opens `swordnote.db` through `sqflite`, schema version 11. Upgrade callbacks 2–11 are additive and existing repository APIs depend on sqflite `Database`/`Transaction`. | Linux, Windows and browser need a compatible database factory. Put database location/opening behind one adapter while retaining the v11 schema and executing the same upgrade chain. Verify old-database upgrades and archive round trips before changing storage. |
 | Portable archive | `StudyArchive` validates a bounded JSON archive and `StudyArchiveRepository` copies notes and related study rows transactionally. `ArchiveFiles` uses the shared file adapter; browser file selection/download behavior is implemented. | Prove actual import/export never overwrites and preserves ink, studies, images and relationships through host file pickers on Android, Linux and web. |
 | File import/export | `PlatformFileAdapter` centralizes `file_selector`, `android_file_picker` and `file_picker_darwin`; archive, source import, text export and diagnostics use it. | Keep unsupported operations explicit; test cancellation and large-file bounds on each target and verify OS-specific save flows at runtime. |
-| PDF | `PdfRenderingAdapterFactory` selects the local `pdfrx` adapter when the platform capability is available and an explicit unavailable adapter otherwise. The reader can add a rendered page image as a notebook visual, then the existing canvas ink tools can mark it. The image is embedded in the notebook and portable archive; the complete original PDF still needs a bookshelf copy. | Verify rendering, text extraction, page-image insertion, ink overlay, and archive round trip on each target. Keep local PDF import optional and explain that a page image is not a full-document backup. |
+| PDF | `PdfRenderingAdapterFactory` selects the local `pdfrx` adapter when the platform capability is available and an explicit unavailable adapter otherwise. Imported full PDFs can be stored in a per-notebook bookshelf. Rendered page images and canvas ink are stored in notebook diagrams. | Verify rendering, text extraction, page-image insertion, ink overlay, and archive round trip on each target. Portable archives currently omit bookshelf PDF bytes and reading position; keep that distinction clear so students do not mistake a page image for a full-document backup. |
 | Handwriting and OCR | `DigitalInkAdapter` selects ML Kit for Android/iOS and a truthful unavailable implementation elsewhere. The repository also contains local math recognition code and ML Kit feature/diagnostic screens. | Verify native model download and recognition on Android/iOS. Keep local math recognition independent and available where its pure-Dart path works. Do not present ML Kit as available on web or desktop. |
 | Graph and STEM study | `math_expressions` and `fl_chart` are local dependencies; the visual preview and circuit practice live in the source tree. | Keep equation entry, graph evaluation and authored offline examples local. Verify graph → equation → explanation on compact and wide layouts and persist/reopen actual work. |
 | Web content | `webview_flutter` is used for the optional Desmos view, with an existing local `fl_chart` fallback. | Treat the embedded web view as optional. Local graphing must remain functional if a host has no supported web view or no network. |
@@ -158,6 +158,14 @@ explicit `AuthNotConfiguredException`. Focused auth and subscription tests and
 host builds are recorded with the branch commit. No configured account
 provider or authenticated runtime was available for verification. This stage
 is on the sequential branch `ui/179-authentication-adapter`.
+
+Stage 180 adds an integration check that saves an embedded PDF-page image and
+handwritten strokes to the local notebook database, reopens them, then restores
+an independent archive copy with both the image bytes and marks intact. This
+checks notebook and portable archive serialization; it does not exercise a
+native PDF renderer or OS file picker. Full bookshelf PDF bytes and reading
+position remain outside the portable archive format. This stage is on the
+sequential branch `ui/180-pdf-visual-archive-evidence`.
 
 After the Stage 172 changes, `flutter build web --release` succeeded. The
 release bundle contains both ONNX models, the vocabulary, and the vendored
