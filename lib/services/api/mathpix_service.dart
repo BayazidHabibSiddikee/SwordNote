@@ -43,6 +43,11 @@ class MathpixService {
   final String? Function() _accessToken;
   final Dio _dio;
 
+  bool get isConfigured {
+    final proxyBaseUrl = _proxyBaseUrl;
+    return proxyBaseUrl != null && proxyBaseUrl.isNotEmpty;
+  }
+
   Future<String> recognizeImage(Uint8List image) async {
     if (!_isPro()) throw const MathpixProRequiredException();
     final baseUrl = _proxyBaseUrl;

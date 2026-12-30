@@ -2651,6 +2651,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   @override
   Widget build(BuildContext context) {
     final canUseCad = ref.watch(subscriptionStatusProvider).isPro;
+    final canUseCloudMoleculeOcr =
+        canUseCad && ref.watch(mathpixServiceProvider).isConfigured;
     final auth = ref.watch(authUserProvider);
     if (_ownerUserId != null && auth.asData?.value?.id != _ownerUserId) {
       return _guardedExit(
@@ -2727,7 +2729,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
               tooltip: 'Recognize handwriting',
               onPressed: _isAnalyzing ? null : _analyze,
             ),
-            if (canUseCad && _strokes.isNotEmpty)
+            if (canUseCloudMoleculeOcr && _strokes.isNotEmpty)
               IconButton(
                 tooltip: 'Recognize molecule drawing with Pro',
                 onPressed: _isMoleculeOcrBusy

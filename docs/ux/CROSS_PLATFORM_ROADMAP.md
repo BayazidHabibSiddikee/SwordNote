@@ -558,3 +558,8 @@ over the preserved page image with the existing ink and visual tools. This
 handoff now waits for the notebook save and stays in the reader if saving
 fails. This source change has no navigation or persistence runtime check. It
 is on `ui/231-pdf-annotate-handoff`.
+
+Stage 232 makes the optional Pro molecule image-recognition action visible
+only when the authenticated Mathpix proxy has a valid HTTPS base URL. Core
+equation OCR remains on-device. No cloud request or UI runtime check was run.
+It is on `ui/232-hide-unconfigured-cloud-ocr`.
