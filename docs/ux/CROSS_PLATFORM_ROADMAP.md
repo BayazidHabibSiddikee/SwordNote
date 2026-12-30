@@ -606,3 +606,7 @@ Stage 240 presents general handwriting results in the app's readable body text
 style and makes them selectable; math OCR and equation output remain
 monospaced. No visual, accessibility or runtime verification was run. It is
 on `ui/240-readable-handwriting-result`.
+
+Stage 241 declares a relative PWA app identity and scope, preserving the
+install boundary when SwordNote is hosted below a domain path. Install and
+standalone launch were not rechecked. It is on `ui/241-explicit-pwa-scope`.
