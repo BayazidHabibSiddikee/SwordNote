@@ -68,6 +68,19 @@ logits of shape `[1, 1, 39]`. The smoke tensor was blank, so this proves offline
 runtime execution only, not handwriting accuracy or canvas-to-model accuracy.
 The PWA install flow and full notebook workflow were not re-run in this stage.
 
+Stage 172 adds width-3 ONNX beam decoding and exposes up to three ranked image
+hypotheses to the existing editable candidate review flow. Kaggle version 2
+evaluated the same 1,026-item random test split as Stage 170. Width 3 measured
+34.89% exact match and 49.72% token error rate. Width 5 top-k recall was
+46.98% for top three and 52.05% for top five, while top-one exact match stayed
+at 34.89% and token error rate rose to 50.62%. See
+[`realmath-beam-stage172-evaluation.json`](../recognition/realmath-beam-stage172-evaluation.json).
+The split has no writer IDs and does not validate real canvas strokes, so these
+metrics do not establish general handwriting accuracy. ML Kit remains a
+separate Android/iOS timestamped-stroke recognizer; the ONNX path handles
+selected-region rendered ink and is available in principle on all bundled
+ONNX targets, subject to each platform's runtime verification.
+
 The dependencies requiring adapter review are declared in `pubspec.yaml`:
 `sqflite`, `path_provider`, `shared_preferences`, `flutter_secure_storage`,
 `file_selector`, `android_file_picker`, `file_picker_darwin`, `pdfrx`,

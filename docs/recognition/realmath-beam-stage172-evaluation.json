@@ -1,0 +1,31 @@
+{
+  "stage": 172,
+  "kaggle_kernel": "bayazidhs/swordnote-realmath-beam-stage172",
+  "kaggle_kernel_version": 2,
+  "model_source": "bayazidhs/swordnote-realmath-ocr-stage170",
+  "dataset": "valmirmacario/realmath-transcription-subset",
+  "split": "same seed 1702026 random expression split; no writer IDs",
+  "test_pairs": 1026,
+  "beam_alpha": 0.6,
+  "max_steps": 120,
+  "metrics": {
+    "beam_width_1": {
+      "exact_match": 0.32943469785575047,
+      "token_error_rate": 0.49241712521809156
+    },
+    "beam_width_3": {
+      "exact_match": 0.3489278752436647,
+      "token_error_rate": 0.49724869145081196
+    },
+    "beam_width_5": {
+      "exact_match": 0.3489278752436647,
+      "token_error_rate": 0.5062407730505972
+    }
+  },
+  "beam5_alternatives": {
+    "top3_exact_recall": 0.4697855750487329,
+    "top5_exact_recall": 0.52046783625731,
+    "mean_unique_hypotheses": 5.0
+  },
+  "caveat": "This measures only the existing RealMath test split; it is not writer-disjoint or a canvas-stroke benchmark."
+}

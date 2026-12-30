@@ -12,6 +12,16 @@
 - Stage 169 lets an already-installed ML Kit model contribute additional
   review candidates to selected-region math OCR. The local classifier still
   runs first and no model download is triggered by math recognition.
+- Stages 170–172 bundle a small RealMath-derived ONNX image recognizer and
+  retain ranked beam-search hypotheses as editable alternatives. Its Kaggle
+  evaluation is recorded in
+  [the Stage 172 metrics](realmath-beam-stage172-evaluation.json). On 1,026
+  random expression samples without writer IDs, beam width 3 reached 34.89%
+  exact match and 49.72% token error rate. With width 5, the correct expression
+  appeared in the top three 46.98% of the time and in the top five 52.05% of
+  the time, while top-one exact match did not improve over width 3 and token
+  error rate worsened. This is candidate coverage on the dataset split, not
+  measured canvas handwriting accuracy.
 
 ## Candidate examined
 
