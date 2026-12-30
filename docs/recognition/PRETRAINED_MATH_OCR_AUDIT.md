@@ -56,6 +56,31 @@
 
 ## Candidate examined
 
+## Handwritten prose candidate: Microsoft TrOCR
+
+Microsoft's `trocr-base-handwritten` is MIT-licensed and fine-tuned on IAM,
+but its model card describes single-line image OCR and lists 0.3 billion
+parameters. A separate small-model INT8 decoder ONNX conversion is still
+about 178 MB and is intended for English lines with handwriting similar to
+IAM. It does
+not recognize two-dimensional math layout, and a full-page notebook would
+need a separate line detector. It is therefore not a drop-in replacement for
+Digital Ink and is not added to SwordNote's offline bundle.
+
+Google documents Digital Ink as the offline handwriting path for timestamped
+strokes on Android/iOS. Its writing-area guidance assumes a single line; the
+current whole-note path supplies one bounding area for all strokes, so
+multi-line Digital Ink behavior remains a limitation to address. ML Kit Text
+Recognition is the image-text path; its public feature description covers
+script and document text recognition without establishing handwriting or math
+accuracy. Keep both outputs as editable candidates and preserve the original
+ink.
+
+Sources: [Microsoft TrOCR model card](https://huggingface.co/microsoft/trocr-base-handwritten),
+[INT8 ONNX conversion](https://huggingface.co/oguzhandurmaz/trocr-small-handwritten-onnx-int8),
+[Google Digital Ink](https://developers.google.com/ml-kit/vision/digital-ink-recognition),
+[Google Text Recognition v2](https://developers.google.com/ml-kit/vision/text-recognition/v2).
+
 [Pleias-OCR](https://huggingface.co/PleIAs/Pleias-OCR) declares an MIT model
 license and publishes an ONNX math-line decoder plus separate Latin handwriting
 recognition modules. Its published math decoder is applied by the page pipeline
