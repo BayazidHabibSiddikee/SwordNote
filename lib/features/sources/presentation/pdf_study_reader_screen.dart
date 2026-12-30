@@ -266,6 +266,8 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                             Text('Search match · extracted line ${_hit!.line}'),
                             SelectableText(
                               source.body.split('\n')[_hit!.line - 1],
+                              style: Theme.of(context).textTheme.bodyLarge
+                                  ?.copyWith(height: 1.5),
                             ),
                             const Text(
                               'Use this page as source to save and cite this line.',
@@ -317,6 +319,9 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                     SelectableText(
                       source.body,
                       key: const ValueKey('pdf-page-text'),
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        height: 1.55,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Text(
