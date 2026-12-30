@@ -34,6 +34,11 @@ class AiTutorService {
   final String? Function() _accessToken;
   final Dio _dio;
 
+  bool get isConfigured {
+    final baseUrl = _baseUrl;
+    return baseUrl != null && baseUrl.isNotEmpty;
+  }
+
   Future<AiTutorAnswer> ask({
     required String question,
     required String context,

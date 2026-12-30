@@ -20,6 +20,7 @@ import 'package:swordnote/features/canvas/domain/note_library.dart';
 import 'package:swordnote/features/canvas/domain/ink_region.dart';
 import 'package:swordnote/features/canvas/domain/ink_region_capture.dart';
 import 'package:swordnote/features/canvas/presentation/selected_ink_preview.dart';
+import 'package:swordnote/features/cad/cad_feature.dart';
 import 'package:swordnote/features/canvas/domain/stroke_spatial_index.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
 import 'package:swordnote/features/canvas/models/study_content.dart';
@@ -2651,9 +2652,24 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   @override
   Widget build(BuildContext context) {
     final canUseCad = ref.watch(subscriptionStatusProvider).isPro;
-    final canUseCloudMoleculeOcr =
-        canUseCad && ref.watch(mathpixServiceProvider).isConfigured;
+    final cloudAuthConfigured = ref.watch(authServiceProvider).isConfigured;
     final auth = ref.watch(authUserProvider);
+    final cloudSessionReady =
+        cloudAuthConfigured && auth.asData?.value != null;
+    final canAskCloudAi =
+        cloudSessionReady && ref.watch(aiTutorServiceProvider).isConfigured;
+    final canSolveEquation =
+        canUseCad &&
+        cloudSessionReady &&
+        ref.watch(mathSolverServiceProvider).isConfigured;
+    final canGenerateCloudCad =
+        canUseCad &&
+        cloudSessionReady &&
+        ref.watch(cadApiClientProvider).isConfigured;
+    final canUseCloudMoleculeOcr =
+        canUseCad &&
+        cloudSessionReady &&
+        ref.watch(mathpixServiceProvider).isConfigured;
     if (_ownerUserId != null && auth.asData?.value?.id != _ownerUserId) {
       return _guardedExit(
         Scaffold(
@@ -3264,14 +3280,15 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                   equationSolution: _equationSolution,
                                   solvingEquation: _isSolvingEquation,
                                   canUseMathOcr: _strokes.isNotEmpty,
-                                  canSolveEquation: canUseCad,
+                                  canAskAi: canAskCloudAi,
+                                  canSolveEquation: canSolveEquation,
                                   onMathOcr: _recognizeMathOffline,
                                   onVisualizeMathOcr: _openMathOcrVisualization,
                                   onSolveEquation: _solveEquation,
                                   onAskAi: _askAiAboutNote,
                                   onVisualize: _openVisualization,
                                   canGenerateCad:
-                                      canUseCad && _strokes.isNotEmpty,
+                                      canGenerateCloudCad && _strokes.isNotEmpty,
                                   onGenerateCad: _sendSketchToCad,
                                 ),
                               if (_detectedCompoundName != null && _compound == null)
@@ -3633,6 +3650,7 @@ class _ResultPanel extends StatelessWidget {
   final String? equationSolution;
   final bool solvingEquation;
   final bool canUseMathOcr;
+  final bool canAskAi;
   final bool canSolveEquation;
   final VoidCallback onMathOcr;
   final VoidCallback onVisualizeMathOcr;
@@ -3651,6 +3669,7 @@ class _ResultPanel extends StatelessWidget {
     this.equationSolution,
     this.solvingEquation = false,
     this.canUseMathOcr = false,
+    this.canAskAi = false,
     this.canSolveEquation = false,
     this.onMathOcr = _noop,
     this.onVisualizeMathOcr = _noop,
@@ -3700,14 +3719,15 @@ class _ResultPanel extends StatelessWidget {
                 label: const Text('Visualize text'),
               ),
             ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                onPressed: onAskAi,
-                icon: const Icon(Icons.auto_awesome),
-                label: const Text('Ask AI about this note'),
+            if (canAskAi)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: onAskAi,
+                  icon: const Icon(Icons.auto_awesome),
+                  label: const Text('Ask AI about this note'),
+                ),
               ),
-            ),
           ],
           if (canGenerateCad) ...[
             Align(

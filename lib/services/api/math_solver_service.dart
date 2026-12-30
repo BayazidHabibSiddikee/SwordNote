@@ -18,6 +18,11 @@ class MathSolverService {
   final String? Function() _accessToken;
   final Dio _dio;
 
+  bool get isConfigured {
+    final baseUrl = _baseUrl;
+    return baseUrl != null && baseUrl.isNotEmpty;
+  }
+
   Future<String> solve(String equation) async {
     if (!_isPro()) throw StateError('Equation solving requires Pro.');
     final baseUrl = _baseUrl;

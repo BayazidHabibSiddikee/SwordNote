@@ -563,3 +563,9 @@ Stage 232 makes the optional Pro molecule image-recognition action visible
 only when the authenticated Mathpix proxy has a valid HTTPS base URL. Core
 equation OCR remains on-device. No cloud request or UI runtime check was run.
 It is on `ui/232-hide-unconfigured-cloud-ocr`.
+
+Stage 233 hides canvas AI help, Pro equation solving, CAD and molecule OCR
+actions unless their HTTPS service endpoint is configured and the user has an
+authenticated session. Local math OCR remains visible and usable without
+either. This source change has no UI or network verification. It is on
+`ui/233-hide-unconfigured-cloud-actions`.
