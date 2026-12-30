@@ -967,6 +967,34 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     _restoreStrokeHistory(_redoHistory.removeLast());
   }
 
+  bool get _isTextInputFocused =>
+      FocusManager.instance.primaryFocus?.context
+          ?.findAncestorWidgetOfExactType<EditableText>() !=
+      null;
+
+  Map<ShortcutActivator, VoidCallback> get _canvasKeyboardShortcuts => {
+    const SingleActivator(LogicalKeyboardKey.keyZ, control: true):
+        _undoFromKeyboard,
+    const SingleActivator(LogicalKeyboardKey.keyZ, meta: true):
+        _undoFromKeyboard,
+    const SingleActivator(LogicalKeyboardKey.keyZ, control: true, shift: true):
+        _redoFromKeyboard,
+    const SingleActivator(LogicalKeyboardKey.keyZ, meta: true, shift: true):
+        _redoFromKeyboard,
+    const SingleActivator(LogicalKeyboardKey.keyY, control: true):
+        _redoFromKeyboard,
+  };
+
+  void _undoFromKeyboard() {
+    if (_isTextInputFocused) return;
+    _undoStrokeEdit();
+  }
+
+  void _redoFromKeyboard() {
+    if (_isTextInputFocused) return;
+    _redoStrokeEdit();
+  }
+
   Future<void> _confirmClear() async {
     final shouldClear = await showDialog<bool>(
       context: context,
@@ -2633,7 +2661,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
             const SizedBox(width: 8),
           ],
         ),
-        body: Column(
+        body: CallbackShortcuts(
+          bindings: _canvasKeyboardShortcuts,
+          child: Focus(
+            autofocus: true,
+            child: Column(
           children: [
             _StyleBar(
               expanded: _styleToolsExpanded,
@@ -3161,6 +3193,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
               ),
             const SizedBox(height: 8),
           ],
+        ),
+          ),
         ),
       ),
     );

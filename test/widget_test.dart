@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 import 'dart:ui' show SemanticsAction, SemanticsFlag;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:swordnote/app.dart';
@@ -2415,12 +2415,18 @@ void main() {
     await tester.pump();
     expect(historyButton('Undo stroke edit').onPressed, isNotNull);
 
-    await tester.tap(find.byTooltip('Undo stroke edit'));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pump();
     expect(historyButton('Undo stroke edit').onPressed, isNull);
     expect(historyButton('Redo stroke edit').onPressed, isNotNull);
 
-    await tester.tap(find.byTooltip('Redo stroke edit'));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pump();
     expect(historyButton('Undo stroke edit').onPressed, isNotNull);
     expect(historyButton('Redo stroke edit').onPressed, isNull);

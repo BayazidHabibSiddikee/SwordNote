@@ -20,7 +20,7 @@ student workflow runs on a platform.
 | Web content | `webview_flutter` is used for the optional Desmos view, with an existing local `fl_chart` fallback. | Treat the embedded web view as optional. Local graphing must remain functional if a host has no supported web view or no network. |
 | Authentication and cloud | Supabase is initialized only with validated public config, and its provider can be null. Secure storage is used for account session storage. | Keep account/sync features disabled without configuration, preserve offline guest notebooks, and ensure no service role key or other privileged secret enters client assets. Avoid paid API dependencies in core flows. |
 | PWA | Chromium install prompt and offline notebook/ink/archive persistence were verified in Stage 193; v9 now also cold-starts offline without the `.env` asset. | Standalone-window launch, screen-reader behavior, browser permission/file-picker coverage and a post-v9 full notebook workflow still need evidence. |
-| Desktop and accessibility | Linux desktop runner has persistence, graph and PDF runtime evidence. Compact diagrams and short-window onboarding have source changes; the web onboarding layout was viewed at 780×438. | Full keyboard-only, screen-reader, high-contrast, scaling, stylus, touch-target and desktop runtime checks remain open. Windows/macOS require their hosts. |
+| Desktop and accessibility | Linux desktop runner has persistence, graph and PDF runtime evidence. Compact diagrams and short-window onboarding have source changes; the web onboarding layout was viewed at 780×438. Canvas undo/redo keyboard shortcuts have focused widget-event coverage. | Full keyboard-only, screen-reader, high-contrast, scaling, stylus, touch-target and desktop runtime checks remain open. Windows/macOS require their hosts. |
 | CI and services | The repository contains a GitHub Actions workflow and optional backend/service code. | This roadmap does not depend on Actions or paid services. Do not invoke Actions as evidence; use local host tools and real target devices. Optional services stay disabled when not configured. |
 
 ## Ordered work and evidence gates
@@ -421,3 +421,11 @@ fits above the page indicator and Continue button. This is a narrow-window web
 visual check, not phone or accessibility certification. Focused analysis found
 no errors; two informational lints remain. This change is on
 `ui/199-google-image-text-recognition`.
+
+The canvas now supports Ctrl/Cmd+Z for undo, Ctrl/Cmd+Shift+Z for redo, and
+Ctrl+Y for redo. Shortcuts are ignored while a text editor has focus, preserving
+the editor's own history controls. The focused canvas widget test sends the
+keyboard events and verifies the ink history changes; `flutter analyze` reports
+no errors, with existing informational lints. This is widget-level keyboard
+coverage, not a native desktop keyboard-only or accessibility certification.
+The change is on `ui/200-canvas-keyboard-undo-redo`.
