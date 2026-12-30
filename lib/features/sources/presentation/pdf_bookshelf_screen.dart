@@ -41,7 +41,11 @@ class _PdfBookshelfScreenState extends State<PdfBookshelfScreen> {
   bool _busy = false;
   String? _error;
   void _reload() {
-    if (mounted) setState(() => _items = widget.actions.load());
+    if (mounted) {
+      setState(() {
+        _items = widget.actions.load();
+      });
+    }
   }
 
   Future<bool> _show(SavedPdf metadata, PdfStudySession session) async {
@@ -87,7 +91,7 @@ class _PdfBookshelfScreenState extends State<PdfBookshelfScreen> {
         builder: (context) => AlertDialog(
           title: const Text('Keep a local PDF copy?'),
           content: Text(
-            '${picked.filename}\n${picked.pageCount} physical pages. This private notebook copy is not included in backups or cloud sync. Keep the original file separately.',
+            '${picked.filename}\n${picked.pageCount} physical pages. This private copy is included in portable notebook backups, but not cloud sync. Keep the original file separately.',
           ),
           actions: [
             TextButton(
@@ -185,7 +189,7 @@ class _PdfBookshelfScreenState extends State<PdfBookshelfScreen> {
             padding: const EdgeInsets.all(16),
             children: [
               const Text(
-                'Reopen saved PDF copies and resume your last read page. PDFs stay local and are excluded from portable backups; saved quotations still travel with your notebook.',
+                'Reopen saved PDF copies and resume your last read page. PDFs stay local and travel in portable notebook backups; saved quotations also travel with your notebook.',
               ),
               const SizedBox(height: 12),
               FilledButton.icon(

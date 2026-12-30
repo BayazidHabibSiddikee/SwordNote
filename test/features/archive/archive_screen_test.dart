@@ -196,6 +196,8 @@ void main() {
       await tap(tester, 'Backup & restore');
       await tap(tester, 'Prepare backup');
       expect(find.text('Backup preview'), findsOneWidget);
+      expect(find.textContaining('Archive schema 2'), findsOneWidget);
+      expect(find.text('Saved PDF copies'), findsOneWidget);
       expect(store.captures, 1);
       expect(files.saved, 0);
       await tap(tester, 'Save backup');

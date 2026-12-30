@@ -399,7 +399,7 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
                             'Profile: ${_owner == null ? 'Device guest' : 'Signed-in account'}',
                           ),
                           Text(
-                            'Archive schema 1 · ${(preview.byteLength / 1024).toStringAsFixed(1)} KiB',
+                            'Archive schema ${StudyArchive.version} · ${(preview.byteLength / 1024).toStringAsFixed(1)} KiB',
                           ),
                           const SizedBox(height: 12),
                           for (final entry in _labels.entries)

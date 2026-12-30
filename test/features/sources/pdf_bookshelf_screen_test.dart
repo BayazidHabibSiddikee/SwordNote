@@ -77,6 +77,7 @@ void main() {
     await t.pageBack();
     await t.pumpAndSettle();
     expect(find.text('lecture.pdf'), findsOneWidget);
+    expect(t.takeException(), isNull);
     await t.tap(find.text('lecture.pdf'));
     await t.pumpAndSettle();
     expect(find.text('Physical page 2 of 3'), findsOneWidget);
