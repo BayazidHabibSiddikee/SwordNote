@@ -574,3 +574,8 @@ Stage 234 updates the README to separate the offline student workflows from
 optional authenticated cloud tools and document their configuration gates.
 This is documentation only; it does not certify that cloud or offline runtime
 flows work on every target. It is on `ui/234-document-optional-cloud-features`.
+
+Stage 235 tightens the shared study-figure caps from 180/150 px to 160/132 px
+for wide/compact layouts, leaving more room for worked explanations and text.
+No visual or responsive check was run. It is on
+`ui/235-more-compact-study-figures`.
