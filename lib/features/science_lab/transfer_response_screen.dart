@@ -322,7 +322,7 @@ class _TransferResponseScreenState extends State<TransferResponseScreen> {
                   onChanged: (v) => setState(() => _sample = v.round()),
                 ),
               SizedBox(
-                height: 260,
+                height: 160,
                 child: CustomPaint(
                   key: const ValueKey('transfer-response-figure'),
                   painter: _CurvePainter(curve, _sample, c),

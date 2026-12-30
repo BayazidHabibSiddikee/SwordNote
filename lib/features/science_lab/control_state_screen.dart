@@ -273,7 +273,7 @@ class _ControlStateScreenState extends State<ControlStateScreen> {
                 'Blue: x₁. Orange: x₂. Green marker: selected sample.',
               ),
               SizedBox(
-                height: 210,
+                height: 160,
                 child: CustomPaint(
                   key: const ValueKey('state-time-figure'),
                   painter: _ResponsePainter(s, c, _sample, false),
@@ -285,7 +285,7 @@ class _ControlStateScreenState extends State<ControlStateScreen> {
                 'Phase plane x₁ vs x₂. Gray lines: available real eigendirections.',
               ),
               SizedBox(
-                height: 250,
+                height: 180,
                 child: CustomPaint(
                   key: const ValueKey('state-phase-figure'),
                   painter: _ResponsePainter(s, c, _sample, true),

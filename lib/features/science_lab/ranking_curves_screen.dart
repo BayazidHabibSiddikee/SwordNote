@@ -129,7 +129,7 @@ class _RankingState extends State<RankingCurvesScreen> {
                 label:
                     'ROC curve, exact AUC ${s.rocAuc}, selected point ${s.selected}',
                 child: SizedBox(
-                  height: 240,
+                  height: 160,
                   child: CustomPaint(painter: _CurvePainter(s, c, false)),
                 ),
               ),
@@ -157,7 +157,7 @@ class _RankingState extends State<RankingCurvesScreen> {
                 label:
                     'Precision recall step curve, exact AP ${s.averagePrecision}',
                 child: SizedBox(
-                  height: 240,
+                  height: 160,
                   child: CustomPaint(painter: _CurvePainter(s, c, true)),
                 ),
               ),

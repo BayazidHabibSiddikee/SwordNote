@@ -199,7 +199,7 @@ class _RcSamplingState extends State<RcSamplingScreen> {
               label:
                   'Same-time comparison for ${s.method.label}, interval ${s.period} seconds, selected sample ${s.index}.',
               child: SizedBox(
-                height: 260,
+                height: 170,
                 child: CustomPaint(painter: _SamplingPainter(s, colors)),
               ),
             ),

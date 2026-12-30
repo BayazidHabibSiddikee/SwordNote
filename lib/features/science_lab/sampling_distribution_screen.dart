@@ -161,7 +161,7 @@ class _SamplingState extends State<SamplingDistributionScreen> {
               label:
                   'Sample mean probability mass function, ${s.distribution.length} attainable means, threshold ${s.threshold}.',
               child: SizedBox(
-                height: 230,
+                height: 160,
                 child: CustomPaint(
                   painter: _SamplingDistributionPainter(s, colors),
                 ),

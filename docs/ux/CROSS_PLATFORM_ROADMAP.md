@@ -735,3 +735,9 @@ app metadata. The Supabase adapter performs that mapping; providers,
 subscription state and screens no longer require the SDK's user class. Auth
 and widget test fixtures were migrated to the app model. No tests or platform
 builds were run. It is on `ui/262-decouple-auth-user-model`.
+
+Stage 263 reduces fixed plot heights across the STEM study screens from
+180–260 px to 140–180 px, depending on the chart. This keeps graph and
+explanation content together in a more book-like reading column on phones and
+desktops. No screenshot, responsive or accessibility check was run. It is on
+`ui/263-compact-stem-plots`.

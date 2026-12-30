@@ -106,7 +106,7 @@ class _BinomialStudyScreenState extends State<BinomialStudyScreen> {
                   label:
                       'Probability bars from zero to ${_study.trials} successes. Selected inclusive interval ${_study.lower} to ${_study.upper}. Peak ${_number(peak)}. Open the probability table for each value.',
                   child: SizedBox(
-                    height: 180,
+                    height: 150,
                     child: CustomPaint(
                       key: const ValueKey('binomial-plot'),
                       painter: _ProbabilityPlot(

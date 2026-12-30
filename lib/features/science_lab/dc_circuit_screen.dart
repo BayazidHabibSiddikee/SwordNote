@@ -134,7 +134,7 @@ class _DcCircuitScreenState extends State<DcCircuitScreen> {
                         s.voltage,
                       ),
                       onProbe: _probe,
-                      height: 200,
+                      height: 160,
                     ),
                     const Text(
                       'Tap or drag along the plot. The vertical scale stays fixed when switching topology.',

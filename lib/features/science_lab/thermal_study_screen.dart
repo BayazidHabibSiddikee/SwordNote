@@ -331,7 +331,7 @@ class _ThermalStudyScreenState extends State<ThermalStudyScreen>
                       label:
                           'Calculated temperature curve. Selected object ${_n(s.temperature)} degrees Celsius, ambient ${_n(study.ambientTemperature)} degrees Celsius.',
                       child: SizedBox(
-                        height: 200,
+                        height: 150,
                         child: CustomPaint(
                           key: const ValueKey('thermal-plot'),
                           painter: ThermalPlot(study, _time.value, colors),

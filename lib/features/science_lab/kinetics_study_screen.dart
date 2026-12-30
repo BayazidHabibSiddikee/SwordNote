@@ -336,7 +336,7 @@ class _KineticsStudyScreenState extends State<KineticsStudyScreen>
                       label:
                           'Computed reactant and product concentrations. Current reactant ${_n(s.reactant)} mol/L, product ${_n(s.product)} mol/L.',
                       child: SizedBox(
-                        height: 180,
+                        height: 150,
                         child: CustomPaint(
                           key: const ValueKey('kinetics-plot'),
                           painter: KineticsPlot(study, _time.value, colors),

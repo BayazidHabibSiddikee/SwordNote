@@ -133,7 +133,7 @@ class _LocusGeometryState extends State<LocusGeometryScreen> {
               label:
                   'Real-axis locus and asymptote figure, centroid ${s.centroid}, angles ${s.angles.join(", ")} degrees.',
               child: SizedBox(
-                height: 250,
+                height: 180,
                 child: CustomPaint(painter: _GeometryPainter(s, colors)),
               ),
             ),

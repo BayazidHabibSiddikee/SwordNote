@@ -191,7 +191,7 @@ class _LogisticState extends State<LogisticTrainingScreen> {
             Semantics(
               label: 'Training cross entropy over ${s.steps} updates',
               child: SizedBox(
-                height: 170,
+                height: 150,
                 child: CustomPaint(painter: _LogisticPainter(s, c, true)),
               ),
             ),
@@ -230,7 +230,7 @@ class _LogisticState extends State<LogisticTrainingScreen> {
             Semantics(
               label: 'Learned sigmoid with training and held-out labels',
               child: SizedBox(
-                height: 220,
+                height: 160,
                 child: CustomPaint(painter: _LogisticPainter(s, c, false)),
               ),
             ),

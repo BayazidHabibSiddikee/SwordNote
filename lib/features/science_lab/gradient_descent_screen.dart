@@ -183,7 +183,7 @@ class _GradientState extends State<GradientDescentScreen> {
               label:
                   'Gradient descent trajectory, selected iteration ${s.selected}',
               child: SizedBox(
-                height: 220,
+                height: 160,
                 child: CustomPaint(painter: _GradientPainter(s, c, false)),
               ),
             ),
@@ -194,7 +194,7 @@ class _GradientState extends State<GradientDescentScreen> {
             Semantics(
               label: 'Loss versus iteration, linear scale',
               child: SizedBox(
-                height: 180,
+                height: 140,
                 child: CustomPaint(painter: _GradientPainter(s, c, true)),
               ),
             ),

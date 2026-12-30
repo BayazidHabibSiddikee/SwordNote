@@ -134,7 +134,7 @@ class _ZTransformState extends State<ZTransformScreen> {
               label:
                   'Discrete stem chart from ${s.from} to ${s.to}, selected index ${s.index}.',
               child: SizedBox(
-                height: 220,
+                height: 160,
                 child: CustomPaint(painter: _StemPainter(s, colors)),
               ),
             ),
@@ -168,7 +168,7 @@ class _ZTransformState extends State<ZTransformScreen> {
             Semantics(
               label: 'Complex z-plane convergence region: ${s.rocLabel}.',
               child: SizedBox(
-                height: 230,
+                height: 160,
                 child: CustomPaint(painter: _RocPainter(s, colors)),
               ),
             ),

@@ -169,7 +169,7 @@ class _ResonanceState extends State<ResonanceScreen> {
               Semantics(
                 label: 'Log angular frequency gain plot; stationary and half-power markers',
                 child: SizedBox(
-                  height: 240,
+                  height: 160,
                   width: double.infinity,
                   child: CustomPaint(
                     key: const ValueKey('resonance-plot'),

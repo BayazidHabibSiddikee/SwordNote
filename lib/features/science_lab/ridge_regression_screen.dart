@@ -176,7 +176,7 @@ class _RidgeState extends State<RidgeRegressionScreen> {
             Semantics(
               label: 'Ridge slope magnitude by candidate lambda',
               child: SizedBox(
-                height: 180,
+                height: 150,
                 child: CustomPaint(painter: _RidgePainter(s, c, true)),
               ),
             ),

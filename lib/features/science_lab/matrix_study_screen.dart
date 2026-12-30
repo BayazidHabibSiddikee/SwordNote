@@ -275,7 +275,7 @@ class _MatrixStudyScreenState extends State<MatrixStudyScreen> {
               if (s.operation == MatrixOperation.vector)
                 const Text('Orange: input x. Green: transformed Ax.'),
               SizedBox(
-                height: 260,
+                height: 180,
                 child: CustomPaint(
                   key: const ValueKey('matrix-transform-figure'),
                   painter: _TransformPainter(s, c),

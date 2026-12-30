@@ -518,7 +518,7 @@ class _VectorSpanScreenState extends State<VectorSpanScreen> {
                       label:
                           'All ${v.dimensions} coordinates of target and combination.',
                       child: SizedBox(
-                        height: 200,
+                        height: 160,
                         child: CustomPaint(
                           key: const ValueKey('span-component-plot'),
                           painter: _ComponentPainter(v, colors),

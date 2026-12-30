@@ -189,7 +189,7 @@ class _IntervalState extends State<BinomialIntervalScreen> {
             Semantics(
               label: 'Binomial count mass plot, exact coverage ${s.coverage}',
               child: SizedBox(
-                height: 220,
+                height: 160,
                 child: CustomPaint(painter: _CoveragePainter(s, colors)),
               ),
             ),

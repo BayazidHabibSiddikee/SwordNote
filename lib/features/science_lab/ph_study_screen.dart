@@ -128,7 +128,7 @@ class _PhStudyScreenState extends State<PhStudyScreen> {
                 Semantics(
                   label: 'Calculated pH against dilution. pH approaches seven as dilution increases.',
                   child: SizedBox(
-                    height: 170,
+                    height: 150,
                     child: CustomPaint(
                       key: const ValueKey('ph-plot'),
                       painter: _PhPlot(_study, colors.primary, colors.outline),

@@ -192,7 +192,7 @@ class _DifferenceState extends State<DifferenceEquationScreen> {
               label:
                   'Selected discrete series ${['Total', 'Zero-input', 'Zero-state', 'Unit impulse', 'Input'][_series]}, k=0…${s.horizon}.',
               child: SizedBox(
-                height: 230,
+                height: 160,
                 child: CustomPaint(
                   painter: _ResponsePainter(s, _series, colors),
                 ),

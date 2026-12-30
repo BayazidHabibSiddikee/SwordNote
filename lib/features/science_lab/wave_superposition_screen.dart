@@ -319,7 +319,7 @@ class _WaveSuperpositionScreenState extends State<WaveSuperpositionScreen>
                       label:
                           'Wave 1 ${_n(s.a)} centimeters, wave 2 ${_n(s.b)} centimeters, sum ${_n(s.sum)} centimeters at the selected probe.',
                       child: SizedBox(
-                        height: 220,
+                        height: 160,
                         child: CustomPaint(
                           key: const ValueKey('waves-plot'),
                           painter: WaveSuperpositionPlot(

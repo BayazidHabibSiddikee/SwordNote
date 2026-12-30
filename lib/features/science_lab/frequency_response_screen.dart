@@ -394,7 +394,7 @@ class _FrequencyChart extends StatelessWidget {
       label:
           '${phase ? 'Phase in degrees' : 'Magnitude in dB'} versus logarithmic angular frequency, rad/s',
       child: SizedBox(
-        height: 210,
+        height: 160,
         width: double.infinity,
         child: CustomPaint(
           key: ValueKey(phase ? 'bode-phase-chart' : 'bode-gain-chart'),

@@ -206,7 +206,7 @@ class _GeometryStudyScreenState extends State<GeometryStudyScreen> {
                         'Scaled ${s.kind.label} diagram for the entered measurements',
                     child: SizedBox(
                       key: const ValueKey('geometry-diagram'),
-                      height: 230,
+                      height: 170,
                       width: double.infinity,
                       child: CustomPaint(
                         painter: _GeometryPainter(

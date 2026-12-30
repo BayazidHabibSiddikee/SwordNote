@@ -282,7 +282,7 @@ class _StepPerformanceScreenState extends State<StepPerformanceScreen> {
                     onChanged: (v) => setState(() => _sample = v.round()),
                   ),
                 SizedBox(
-                  height: 250,
+                  height: 160,
                   child: CustomPaint(
                     key: const ValueKey('performance-figure'),
                     painter: _PerformancePainter(s, _sample, c),

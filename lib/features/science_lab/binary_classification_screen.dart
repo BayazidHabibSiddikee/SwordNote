@@ -170,7 +170,7 @@ class _ClassificationState extends State<BinaryClassificationScreen> {
             Semantics(
               label: 'Scores by actual binary class with vertical threshold; crosses are incorrect predictions',
               child: SizedBox(
-                height: 180,
+                height: 150,
                 child: CustomPaint(painter: _ScorePainter(s, c)),
               ),
             ),

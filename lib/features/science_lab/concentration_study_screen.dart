@@ -306,7 +306,7 @@ class _ConcentrationStudyScreenState extends State<ConcentrationStudyScreen> {
                               label:
                                   'Ideal concentration curve from ${_number(r.initialMolarity)} to ${_number(r.finalMolarity)} mol per litre.',
                               child: SizedBox(
-                                height: 200,
+                                height: 150,
                                 child: CustomPaint(
                                   key: const ValueKey('concentration-curve'),
                                   painter: _ConcentrationPainter(r, colors),

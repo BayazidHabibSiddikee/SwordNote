@@ -167,7 +167,7 @@ class _CalibrationState extends State<ProbabilityCalibrationScreen> {
             Semantics(
               label: 'Mean forecast versus observed positive rate: A circles, B squares. Diagonal marks equality.',
               child: SizedBox(
-                height: 250,
+                height: 160,
                 child: CustomPaint(painter: _ReliabilityPainter(s, c)),
               ),
             ),

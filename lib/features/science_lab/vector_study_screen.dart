@@ -420,7 +420,7 @@ class _VectorStudyScreenState extends State<VectorStudyScreen> {
                                 label:
                                     'Component plot for all $dimensions coordinates of A, B and selected vector result.',
                                 child: SizedBox(
-                                  height: 220,
+                                  height: 160,
                                   child: CustomPaint(
                                     key: const ValueKey(
                                       'vector-component-plot',

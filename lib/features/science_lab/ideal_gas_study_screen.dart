@@ -125,7 +125,7 @@ class _IdealGasStudyScreenState extends State<IdealGasStudyScreen> {
                   label:
                       'Calculated pressure graph for ${_axis.label}. Current pressure ${_n(_study.pressure)} kPa.',
                   child: SizedBox(
-                    height: 180,
+                    height: 150,
                     child: CustomPaint(
                       key: const ValueKey('gas-plot'),
                       painter: _GasPlot(
