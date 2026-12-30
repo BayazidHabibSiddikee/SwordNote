@@ -87,9 +87,17 @@ adapter with the existing explicit fallback. The one-time Wi-Fi model setup,
 local recognition, writing-area context, timestamps, and ranked candidates are
 preserved. The focused platform and OCR tests passed (18 tests), and
 `flutter build linux --debug` succeeded. These checks validate interface
-selection and Linux compilation; they do not verify native Android or iOS ML
-Kit execution. This work is on the sequential branch
-`ui/173-handwriting-capability-adapter`.
+selection and Linux compilation. Later on API 36 x86_64 with
+`libndk_translation.so`, the ARM64 debug APK installed and launched through the
+emulator bridge. A real notebook was created, ink strokes were drawn, the app
+was force-stopped, and the saved notebook reopened with the strokes intact.
+Selected-region Math OCR ran on a rough hand-drawn sample and returned `5 5`,
+so the runtime path executed but did not recognize that sample correctly. The
+English ML Kit model was not installed, and native ML Kit recognition was not
+verified. Typing `y=sin(x)` in the visualizer displayed its graph, equation,
+calculated value and explanation. PDF import and exam-practice interaction
+were not checked on Android in this pass. This work is on the sequential
+branch `ui/173-handwriting-capability-adapter`.
 
 After the Stage 172 changes, `flutter build web --release` succeeded. The
 release bundle contains both ONNX models, the vocabulary, and the vendored
@@ -108,7 +116,7 @@ the lockfile does not establish a supported backend on every target.
 
 | Target | Source files present | Runtime evidence collected | Status |
 | --- | --- | --- | --- |
-| Android | Yes | Accepted all eight SDK package licenses and installed command-line tools, platform tools, Android 35/36 platforms, build tools, NDK 28.2.13676358, CMake 3.22.1, emulator and API 36 ARM64 Google APIs image. A clean `flutter build apk --debug` passed, including Stage 171 ONNX assets. AVD tooling could not create the ARM64 device because the image lacks `devices.xml`; a manually configured emulator reports ARM64 is unsupported by QEMU2 on this x86_64 host. App ABI remains arm64-only. | Debug build checked; actual Android device/runtime, persistence, file picker, ML Kit and JNI remain unverified. Requires an ARM64 Android device or suitable host. |
+| Android | Yes | API 36 x86_64 Google APIs emulator booted with `libndk_translation.so`. Built the ARM64 debug APK, verified it contains `libflutter.so` and the bundled RealMath encoder/decoder/vocabulary, installed it, and launched SwordNote. Created an offline notebook, drew ink, force-stopped the process, reopened the notebook and saw the strokes persisted. Typed `y=sin(x)` and observed the graph, equation, calculated value and explanation. Selected-region Math OCR ran on a rough sample and returned `5 5`. | Emulator runtime, first-frame startup, SQLite note persistence across force-stop, ink persistence, and graph/equation/explanation are checked through the Android entry point. The OCR interaction ran but the sample was wrong; no accuracy claim. ML Kit model download/native recognition, PDF import/export and exam-practice interaction remain unverified on Android. This is emulator evidence, not a physical handset check. |
 | Linux | Yes | Debug bundle built and launched in a temporary isolated data home. Created a notebook, drew an ink stroke and saved it; after closing and relaunching, the note appeared and reopening it showed the stroke. Entered `y=sin(x)` in the actual desktop UI and saw the graph, equation and explanation. Opened a generated one-page PDF through the GTK file picker, rendered it, searched its extracted text offline, saved a local copy, cold-restarted and reopened the saved copy. The real offline physics practice route opened the kinetic-energy example and displayed its first progressive hint. Selected hand-drawn `x=2+3` and invoked the built-in local math OCR: top candidate was `X=Z+3`; one retained alternative was `X=2+3`; lowercase exact `x=2+3` was not retained. SQLite FFI schema migration/archive test passed on Linux. | Runner, local SQLite note and saved PDF persistence after cold restart, ink reopen, graph/equation/explanation, PDF render/text search, physics hint, and one local math OCR interaction are runtime-checked. The OCR sample contains a digit substitution and case mismatch, so it does not establish useful accuracy. Archive chooser/round trip and the full student workflow remain unverified. The native GTK chooser emitted two GTK critical diagnostics during the session after use; the selected file and app workflows completed. |
 | Web/PWA | Yes | Prior browser checks covered service worker offline launch, IndexedDB ink persistence, graph/explanation, physics, circuit practice, PDF render/text extraction and archive export/import. Stage 171 release build also ran in Chromium 157.0.8103.78: v8 service worker cached both ONNX models and WASM runtimes, then offline ONNX encoder/decoder inference returned finite logits. Existing canvas OCR samples remain only one or two cases, not an accuracy benchmark. | Browser workflows have prior runtime evidence. Stage 171 verifies offline ONNX runtime execution on a blank smoke tensor. PWA installation and the full workflow were not re-run; writer accuracy remains unverified. |
 | Windows | Yes | Not collected; this Linux host is not a Windows runtime | Unverified |
