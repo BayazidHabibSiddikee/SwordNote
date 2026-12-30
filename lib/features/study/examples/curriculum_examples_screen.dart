@@ -83,7 +83,7 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
+            constraints: const BoxConstraints(maxWidth: 680),
             child: ListView.builder(
               controller: _scroll,
               padding: const EdgeInsets.all(16),
@@ -264,7 +264,7 @@ class _ExampleDetailState extends State<_ExampleDetail> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
+            constraints: const BoxConstraints(maxWidth: 640),
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -292,6 +292,9 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                 SelectableText(
                   e.problem,
                   key: const ValueKey('example-problem'),
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    height: 1.5,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
@@ -309,10 +312,13 @@ class _ExampleDetailState extends State<_ExampleDetail> {
                 if (_revealed)
                   Card(
                     child: Padding(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(16),
                       child: SelectableText(
                         e.worked,
                         key: const ValueKey('example-solution'),
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          height: 1.55,
+                        ),
                       ),
                     ),
                   ),

@@ -8,8 +8,8 @@ class StudyVisualFrame extends StatelessWidget {
     super.key,
     required this.aspectRatio,
     required this.child,
-    this.maxHeight = 210,
-    this.compactMaxHeight = 160,
+    this.maxHeight = 180,
+    this.compactMaxHeight = 150,
   });
 
   final double aspectRatio;

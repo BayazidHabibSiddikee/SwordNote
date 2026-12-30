@@ -235,7 +235,7 @@ class _FormulaVisualizationScreenState
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
+            constraints: const BoxConstraints(maxWidth: 680),
             child: SingleChildScrollView(
               controller: _scrollController,
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -344,7 +344,12 @@ class _FormulaVisualizationScreenState
                     key: const ValueKey('formula-explanation-section'),
                     title: 'What it means',
                     children: [
-                      Text(formulaStudyExplanation(model, _axis)),
+                      Text(
+                        formulaStudyExplanation(model, _axis),
+                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          height: 1.5,
+                        ),
+                      ),
                       if (model.variables.length > 1) ...[
                         const SizedBox(height: 6),
                         Text(
