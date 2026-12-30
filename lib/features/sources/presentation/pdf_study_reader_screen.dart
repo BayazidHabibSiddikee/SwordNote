@@ -6,6 +6,8 @@ import '../data/pdf_source_importer.dart';
 import '../data/pdf_text_search.dart';
 import 'pdf_search_screen.dart';
 
+enum PdfReaderExitAction { annotateOnCanvas }
+
 /// Temporary page workspace. Only the explicitly selected extracted page
 /// becomes a normal immutable notebook source after the caller confirms.
 class PdfStudyReaderScreen extends StatefulWidget {
@@ -159,13 +161,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
         preview,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'PDF page added to the notebook canvas. Close the reader to write over it.',
-          ),
-        ),
-      );
+      Navigator.of(context).pop(PdfReaderExitAction.annotateOnCanvas);
     } catch (_) {
       if (mounted) {
         setState(
@@ -497,11 +493,11 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                     label: Text(
                       _addingVisual
                           ? 'Adding page to canvas…'
-                          : 'Add page image to canvas',
+                          : 'Add page and mark',
                     ),
                   ),
                   const Text(
-                    'Keeps a local page image in this notebook. Use the canvas pen to add handwriting and marks.',
+                    'Saves the page and returns to the canvas for handwriting and visuals.',
                   ),
                 ],
                 const SizedBox(height: 24),

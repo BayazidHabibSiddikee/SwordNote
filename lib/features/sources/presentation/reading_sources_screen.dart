@@ -81,10 +81,11 @@ class _ReadingSourcesScreenState extends State<ReadingSourcesScreen> {
       } else if (pdf) {
         final session = await widget.importPdf();
         if (session == null) return;
+        PdfReaderExitAction? readerAction;
         try {
           if (!mounted) return;
-          draft = await Navigator.of(context).push<StudySourceDraft>(
-            MaterialPageRoute(
+          final result = await Navigator.of(context).push<Object?>(
+            MaterialPageRoute<Object?>(
               builder: (_) => PdfStudyReaderScreen(
                 session: session,
                 onAddVisual: widget.onAddPdfPageVisual,
@@ -93,8 +94,17 @@ class _ReadingSourcesScreenState extends State<ReadingSourcesScreen> {
               ),
             ),
           );
+          if (result is StudySourceDraft) {
+            draft = result;
+          } else if (result == PdfReaderExitAction.annotateOnCanvas) {
+            readerAction = PdfReaderExitAction.annotateOnCanvas;
+          }
         } finally {
           await session.close();
+        }
+        if (readerAction == PdfReaderExitAction.annotateOnCanvas) {
+          if (mounted) Navigator.of(context).pop();
+          return;
         }
       } else {
         draft = file
