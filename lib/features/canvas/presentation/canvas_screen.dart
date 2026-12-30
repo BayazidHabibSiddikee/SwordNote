@@ -1046,6 +1046,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _paintRevision++;
       _committedPaintRevision++;
       _recognitionResult = null;
+      _recognitionSource = null;
       _recognitionError = null;
       _recognitionAlternatives = const [];
       _recognitionAlternativeSources = const [];
@@ -1233,6 +1234,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _committedPaintRevision++;
       _isAnalyzing = false;
       _recognitionResult = null;
+      _recognitionSource = null;
       _recognitionError = null;
       _recognitionAlternatives = const [];
       _recognitionAlternativeSources = const [];
@@ -1295,6 +1297,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _paintRevision++;
       _committedPaintRevision++;
       _recognitionResult = null;
+      _recognitionSource = null;
       _recognitionError = null;
       _recognitionAlternatives = const [];
       _recognitionAlternativeSources = const [];

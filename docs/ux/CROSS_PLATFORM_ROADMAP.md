@@ -823,3 +823,8 @@ source label in the same row operation, defaulting generic edits to
 student-corrected transcription. This prevents a stale OCR source from
 remaining beside replaced text. No data or runtime checks were run. It is on
 `ui/277-update-recognition-source-with-text`.
+
+Stage 278 clears the source label whenever canvas edits clear the recognized
+transcript, preventing saved v12 metadata from retaining a stale recognizer
+beside empty or replaced text. No app checks were run. It is on
+`ui/278-clear-stale-recognition-source`.
