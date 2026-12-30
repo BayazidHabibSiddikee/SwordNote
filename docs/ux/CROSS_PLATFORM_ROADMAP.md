@@ -412,3 +412,11 @@ cache, then reloaded with network emulation offline and rendered the onboarding
 screen. This verifies offline cold startup after the cache change, not notebook
 persistence or the full student workflow. This change is on
 `ui/199-google-image-text-recognition`.
+
+Stage 202 makes the onboarding illustration and vertical gaps smaller when the
+available window height is below 520 px. The rebuilt web release was opened in
+Chromium 157 at a 780×438 viewport; the complete first-page explanation now
+fits above the page indicator and Continue button. This is a narrow-window web
+visual check, not phone or accessibility certification. Focused analysis found
+no errors; two informational lints remain. This change is on
+`ui/199-google-image-text-recognition`.

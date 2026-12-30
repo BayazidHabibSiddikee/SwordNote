@@ -100,10 +100,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final compactHeight = MediaQuery.sizeOf(context).height < 520;
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+          padding: EdgeInsets.fromLTRB(
+            24,
+            compactHeight ? 6 : 12,
+            24,
+            compactHeight ? 12 : 20,
+          ),
           child: Column(
             children: [
               Row(
@@ -139,8 +145,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Container(
-                                width: 104,
-                                height: 104,
+                                width: compactHeight ? 80 : 104,
+                                height: compactHeight ? 80 : 104,
                                 decoration: BoxDecoration(
                                   color: colors.primary.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(28),
@@ -152,11 +158,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                 ),
                                 child: Icon(
                                   item.icon,
-                                  size: 48,
+                                  size: compactHeight ? 40 : 48,
                                   color: colors.primary,
                                 ),
                               ),
-                              const SizedBox(height: 32),
+                              SizedBox(height: compactHeight ? 16 : 32),
                               Text(
                                 item.eyebrow,
                                 style: Theme.of(context).textTheme.labelMedium
@@ -166,7 +172,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                       fontWeight: FontWeight.w700,
                                     ),
                               ),
-                              const SizedBox(height: 12),
+                              SizedBox(height: compactHeight ? 8 : 12),
                               Text(
                                 item.title,
                                 textAlign: TextAlign.center,
@@ -175,7 +181,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                                     .headlineMedium
                                     ?.copyWith(fontWeight: FontWeight.w700),
                               ),
-                              const SizedBox(height: 16),
+                              SizedBox(height: compactHeight ? 10 : 16),
                               Text(
                                 item.description,
                                 textAlign: TextAlign.center,
@@ -208,7 +214,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: compactHeight ? 12 : 20),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
