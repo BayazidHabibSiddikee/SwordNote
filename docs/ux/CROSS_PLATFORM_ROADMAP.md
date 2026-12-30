@@ -521,3 +521,8 @@ the same visualization editor. Web and desktop keep a visible capability
 fallback. This source change has no OCR, build, or runtime verification; it
 does not establish handwriting or math accuracy. It is on
 `ui/223-pdf-page-image-ocr`.
+
+Stage 226 ignores stale PDF load/OCR completions after the reader changes pages,
+so an older page result cannot be shown under the new page. This async guard is
+source-only and has not been widget or runtime verified. It is on
+`ui/225-guard-pdf-async-results`.
