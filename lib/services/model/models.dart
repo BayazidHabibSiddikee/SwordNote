@@ -13,17 +13,20 @@ class RecognitionResult {
   final ChartOutput? chart;
   final List<String> alternatives;
   final String? error;
+  final String? source;
   final bool needsModelSetup;
   const RecognitionResult({
     required this.text,
     this.chart,
     this.alternatives = const [],
     this.error,
+    this.source,
     this.needsModelSetup = false,
   });
   const RecognitionResult.failure(
     String message, {
     this.needsModelSetup = false,
+    this.source,
   }) : text = '',
        chart = null,
        alternatives = const [],
@@ -33,6 +36,7 @@ class RecognitionResult {
   factory RecognitionResult.fromCandidates(
     Iterable<String> candidates, {
     bool needsModelSetup = false,
+    String? source,
   }) {
     final usable = <String>[];
     final seen = <String>{};
@@ -50,6 +54,7 @@ class RecognitionResult {
     return RecognitionResult(
       text: usable.first,
       alternatives: List.unmodifiable(usable.skip(1)),
+      source: source,
       needsModelSetup: needsModelSetup,
     );
   }

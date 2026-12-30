@@ -383,6 +383,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   BrushType _brushType = BrushType.pen;
   ToolMode _mode = ToolMode.pen;
   String? _recognitionResult;
+  String? _recognitionSource;
   String? _recognitionError;
   List<String> _recognitionAlternatives = const [];
   bool _recognitionNeedsModelSetup = false;
@@ -939,6 +940,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _analysisRequestId++;
       _isAnalyzing = false;
       _recognitionResult = null;
+      _recognitionSource = null;
       _recognitionError = null;
       _recognitionAlternatives = const [];
       _recognitionNeedsModelSetup = false;
@@ -1333,6 +1335,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     setState(() {
       _isAnalyzing = true;
       _recognitionResult = null;
+      _recognitionSource = null;
       _recognitionError = null;
       _recognitionAlternatives = const [];
       _recognitionNeedsModelSetup = false;
@@ -1363,6 +1366,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     if (result.error != null || result.text.trim().isEmpty) {
       setState(() {
         _recognitionError = result.error ?? 'No handwriting was recognized.';
+        _recognitionSource = null;
         _recognitionNeedsModelSetup = result.needsModelSetup;
         if (result.needsModelSetup) _studyTrayExpanded = true;
         _isAnalyzing = false;
@@ -1380,6 +1384,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         .detectTopic(result.text);
     setState(() {
       _recognitionResult = result.text;
+      _recognitionSource = result.source;
       _recognitionAlternatives = List.unmodifiable(result.alternatives);
       _recognitionNeedsModelSetup = result.needsModelSetup;
       if (result.needsModelSetup) _studyTrayExpanded = true;
@@ -3089,16 +3094,29 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                     if (!_studyTrayExpanded && (_recognitionResult ?? '').trim().isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-                        child: Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(Icons.text_fields, size: 16, color: AppTheme.muted),
-                            const SizedBox(width: 8),
-                            Expanded(child: Text(
-                              _recognitionResult!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: AppTheme.muted),
-                            )),
+                            Row(
+                              children: [
+                                const Icon(Icons.text_fields, size: 16, color: AppTheme.muted),
+                                const SizedBox(width: 8),
+                                Expanded(child: Text(
+                                  _recognitionResult!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: AppTheme.muted),
+                                )),
+                              ],
+                            ),
+                            if (_recognitionSource != null)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 24, top: 2),
+                                child: Text(
+                                  _recognitionSource!,
+                                  style: Theme.of(context).textTheme.labelSmall,
+                                ),
+                              ),
                           ],
                         ),
                       ),
@@ -3183,6 +3201,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                   (canUseCad && _strokes.isNotEmpty))
                                 _ResultPanel(
                                   result: _recognitionResult,
+                                  recognitionSource: _recognitionSource,
                                   expression: _plotExpression,
                                   spots: _plotSpots,
                                   mathOcrResult: _mathOcrResult,
@@ -3549,6 +3568,7 @@ class _Dot extends StatelessWidget {
 
 class _ResultPanel extends StatelessWidget {
   final String? result;
+  final String? recognitionSource;
   final String? expression;
   final List<FlSpot>? spots;
   final String? mathOcrResult;
@@ -3564,6 +3584,7 @@ class _ResultPanel extends StatelessWidget {
   final VoidCallback onGenerateCad;
   const _ResultPanel({
     this.result,
+    this.recognitionSource,
     this.expression,
     this.spots,
     this.mathOcrResult,
@@ -3597,6 +3618,13 @@ class _ResultPanel extends StatelessWidget {
               'Recognition:',
               style: TextStyle(fontSize: 12, color: Colors.grey),
             ),
+            if (recognitionSource != null) ...[
+              const SizedBox(height: 2),
+              Text(
+                recognitionSource!,
+                style: const TextStyle(fontSize: 11, color: Colors.grey),
+              ),
+            ],
             const SizedBox(height: 4),
             Text(
               result!,

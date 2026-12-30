@@ -531,3 +531,9 @@ writing. The stroke-aware Digital Ink and local math candidates remain
 available as alternatives; recognition does not overwrite source ink. This
 changes candidate ordering only and has not been built or checked for OCR
 quality. It is on `ui/227-google-ocr-first-canvas-text`.
+
+Stage 228 labels the primary canvas recognition result with the recognizer
+that produced it, so students can distinguish Google image text recognition
+from Google Digital Ink. Candidate strings and original ink remain unchanged.
+This source change has not been built or runtime checked. It is on
+`ui/228-recognition-source-label`.

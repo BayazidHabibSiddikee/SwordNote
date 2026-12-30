@@ -209,7 +209,14 @@ class ModelService {
       ?imageText,
       ?digitalInkText,
       ...digitalInkAlternatives,
-    ], needsModelSetup: needsModelSetup);
+    ],
+      needsModelSetup: needsModelSetup,
+      source: imageText != null
+          ? 'Google ML Kit Text Recognition'
+          : digitalInkText != null
+          ? 'Google ML Kit Digital Ink'
+          : null,
+    );
     if (candidates.error == null) return candidates;
     if (needsModelSetup) {
       final message = imageText == null
