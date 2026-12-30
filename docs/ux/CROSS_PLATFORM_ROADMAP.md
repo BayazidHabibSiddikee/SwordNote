@@ -630,3 +630,11 @@ checkpoint has been received because its Kaggle kernel is still queued, so
 this exporter has not been run and the app still uses its existing model. It
 does not change Google's native ML Kit handwriting and image-text candidates.
 It is on `ui/244-stage197-onnx-exporter`.
+
+Stage 245 adds a direct English Google image-text OCR action for the whole
+notebook or a complete selected ink region on Android/iOS. Students can
+inspect this image-based result separately from Digital Ink stroke
+recognition, and the candidate keeps its Google ML Kit Text Recognition source
+label. It is still an editable text hypothesis, not a handwritten-math or
+layout recognizer. This source change has not been built or runtime checked.
+It is on `ui/245-direct-google-image-ocr`.

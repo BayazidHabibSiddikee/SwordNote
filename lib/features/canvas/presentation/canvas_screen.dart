@@ -1336,7 +1336,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     return false;
   }
 
-  Future<void> _analyze() async {
+  Future<void> _analyze({bool googleImageTextOnly = false}) async {
     _recognitionTimer?.cancel();
     if (_strokes.isEmpty) return;
     final requestId = ++_analysisRequestId;
@@ -1365,11 +1365,17 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       });
       return;
     }
-    final result = await service.recognizeContent(
-      capture.strokes,
-      writingWidth: capture.writingArea.width,
-      writingHeight: capture.writingArea.height,
-    );
+    final result = googleImageTextOnly
+        ? await service.recognizeImageText(
+            capture.strokes,
+            writingWidth: capture.writingArea.width,
+            writingHeight: capture.writingArea.height,
+          )
+        : await service.recognizeContent(
+            capture.strokes,
+            writingWidth: capture.writingArea.width,
+            writingHeight: capture.writingArea.height,
+          );
     if (!mounted || requestId != _analysisRequestId) return;
     if (result.error != null || result.text.trim().isEmpty) {
       setState(() {
@@ -2452,7 +2458,12 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     await _openVisualizationText('', const [], inkReference: capture);
   }
 
-  Future<void> _recognizeSelectedRegion({bool setup = false, bool mathSymbols = false, bool expandedMath = true}) async {
+  Future<void> _recognizeSelectedRegion({
+    bool setup = false,
+    bool mathSymbols = false,
+    bool googleImageText = false,
+    bool expandedMath = true,
+  }) async {
     final capture = _captureSelectedInk();
     if (capture == null) return;
     final owner = _currentVisualOwner();
@@ -2489,18 +2500,26 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         }
         setState(() => _selectedModelDownloading = false);
       }
-      result = mathSymbols
-          ? await service.recognizeMathSymbols(
-              capture.strokes,
-              expanded: expandedMath,
-              writingWidth: capture.writingArea.width,
-              writingHeight: capture.writingArea.height,
-            )
-          : await service.recognizeContent(
-              capture.strokes,
-              writingWidth: capture.writingArea.width,
-              writingHeight: capture.writingArea.height,
-            );
+      if (googleImageText) {
+        result = await service.recognizeImageText(
+          capture.strokes,
+          writingWidth: capture.writingArea.width,
+          writingHeight: capture.writingArea.height,
+        );
+      } else if (mathSymbols) {
+        result = await service.recognizeMathSymbols(
+          capture.strokes,
+          expanded: expandedMath,
+          writingWidth: capture.writingArea.width,
+          writingHeight: capture.writingArea.height,
+        );
+      } else {
+        result = await service.recognizeContent(
+          capture.strokes,
+          writingWidth: capture.writingArea.width,
+          writingHeight: capture.writingArea.height,
+        );
+      }
     } catch (_) {
       result = const RecognitionResult.failure(
         'Handwriting recognition failed. Try again.',
@@ -2654,6 +2673,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   @override
   Widget build(BuildContext context) {
     final canUseCad = ref.watch(subscriptionStatusProvider).isPro;
+    final supportsImageTextOcr =
+        ref.watch(modelServiceProvider).supportsImageTextOcr;
     final cloudAuthConfigured = ref.watch(authServiceProvider).isConfigured;
     final auth = ref.watch(authUserProvider);
     final cloudSessionReady =
@@ -2747,6 +2768,14 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
               tooltip: 'Recognize handwriting',
               onPressed: _isAnalyzing ? null : _analyze,
             ),
+            if (supportsImageTextOcr && _strokes.isNotEmpty)
+              IconButton(
+                icon: const Icon(Icons.document_scanner_outlined),
+                tooltip: 'Read writing with Google image OCR',
+                onPressed: _isAnalyzing
+                    ? null
+                    : () => _analyze(googleImageTextOnly: true),
+              ),
             if (canUseCloudMoleculeOcr && _strokes.isNotEmpty)
               IconButton(
                 tooltip: 'Recognize molecule drawing with Pro',
@@ -2974,6 +3003,23 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                               ? null
                                               : _typeSelectedRegion,
                                           child: const Text('Type instead'),
+                                        ),
+                                      if (_selectionForRecognition &&
+                                          _cadSelectionRect != null &&
+                                          supportsImageTextOcr)
+                                        OutlinedButton.icon(
+                                          key: const ValueKey('google-image-ocr'),
+                                          onPressed: _selectedRecognitionBusy ||
+                                                  _cadSelectionStart != null
+                                              ? null
+                                              : () => _recognizeSelectedRegion(
+                                                  googleImageText: true,
+                                                ),
+                                          icon: const Icon(
+                                            Icons.document_scanner_outlined,
+                                            size: 18,
+                                          ),
+                                          label: const Text('Google OCR'),
                                         ),
                                       if (_selectionForRecognition && _cadSelectionRect != null)
                                         PopupMenuButton<bool>(

@@ -36,6 +36,55 @@ class ModelService {
 
   bool get supportsPageImageOcr => !_closed && _textImageOcr.available;
 
+  /// Whether this host can run Google's local image-text recognizer.
+  /// This path is separate from timestamped Digital Ink and does not parse
+  /// mathematical layout.
+  bool get supportsImageTextOcr =>
+      !_closed && _languageCode == 'en' && _textImageOcr.available;
+
+  /// Run image-text recognition alone so students can inspect Google's OCR
+  /// hypothesis independently from stroke-aware handwriting candidates.
+  Future<RecognitionResult> recognizeImageText(
+    List<List<InkSample>> strokes, {
+    required double writingWidth,
+    required double writingHeight,
+  }) async {
+    if (_closed) {
+      return const RecognitionResult.failure('Text recognizer is closed.');
+    }
+    if (strokes.isEmpty || strokes.every((stroke) => stroke.isEmpty)) {
+      return const RecognitionResult.failure(
+        'Write something before running Google OCR.',
+      );
+    }
+    if (!supportsImageTextOcr) {
+      return const RecognitionResult.failure(
+        'Google image-text OCR is available for English on Android and iOS.',
+      );
+    }
+    try {
+      final text = await _textImageOcr.recognize(
+        strokes,
+        writingWidth: writingWidth,
+        writingHeight: writingHeight,
+      );
+      if (text == null || text.trim().isEmpty) {
+        return const RecognitionResult.failure(
+          'Google OCR did not find readable text. Try a clearer or smaller selection.',
+        );
+      }
+      return RecognitionResult.fromCandidates(
+        [text],
+        source: 'Google ML Kit Text Recognition',
+      );
+    } catch (error) {
+      debugPrint('Google image-text OCR failed: $error');
+      return const RecognitionResult.failure(
+        'Google image-text OCR failed. Try a clearer or smaller selection.',
+      );
+    }
+  }
+
   /// Return an editable OCR hypothesis for a rendered PDF page image.
   /// This does not create a saved text source or claim handwriting accuracy.
   Future<String?> recognizePageImage(Uint8List encodedImage) async {
