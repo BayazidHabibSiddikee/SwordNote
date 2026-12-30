@@ -46,6 +46,65 @@ abstract class PdfStudySession {
   Future<void> close();
 }
 
+/// Platform seam for local PDF bytes-to-page rendering and text extraction.
+abstract interface class PdfRenderingAdapter {
+  bool get isAvailable;
+
+  Future<PdfStudySession> open({
+    required String filename,
+    required Uint8List bytes,
+  });
+}
+
+class PdfRenderingAdapterFactory {
+  const PdfRenderingAdapterFactory._();
+
+  static PdfRenderingAdapter current({
+    PlatformCapabilities? capabilities,
+    Future<void> Function()? initialize,
+  }) {
+    final supported =
+        (capabilities ?? PlatformCapabilities.current()).localPdfImport;
+    return supported
+        ? PdfrxPdfRenderingAdapter(initialize: initialize)
+        : const UnavailablePdfRenderingAdapter();
+  }
+}
+
+class PdfrxPdfRenderingAdapter implements PdfRenderingAdapter {
+  const PdfrxPdfRenderingAdapter({this.initialize});
+
+  final Future<void> Function()? initialize;
+
+  @override
+  bool get isAvailable => true;
+
+  @override
+  Future<PdfStudySession> open({
+    required String filename,
+    required Uint8List bytes,
+  }) => _openStudyPdfBytesWithPdfrx(
+    filename: filename,
+    bytes: bytes,
+    initialize: initialize,
+  );
+}
+
+class UnavailablePdfRenderingAdapter implements PdfRenderingAdapter {
+  const UnavailablePdfRenderingAdapter();
+
+  @override
+  bool get isAvailable => false;
+
+  @override
+  Future<PdfStudySession> open({
+    required String filename,
+    required Uint8List bytes,
+  }) => Future.error(
+    UnsupportedError('Local PDF rendering is unavailable on this platform.'),
+  );
+}
+
 const maxPdfBytes = 12 * 1024 * 1024;
 const maxPdfPages = 300;
 
@@ -78,6 +137,14 @@ Future<PdfStudySession?> pickLocalStudyPdf() async {
 /// Select an explicit local file. Initialization can be injected only for
 /// host engine tests; the normal app uses the Flutter platform initializer.
 Future<PdfStudySession> openStudyPdfBytes({
+  required String filename,
+  required Uint8List bytes,
+  Future<void> Function()? initialize,
+}) =>
+    PdfRenderingAdapterFactory.current(initialize: initialize)
+        .open(filename: filename, bytes: bytes);
+
+Future<PdfStudySession> _openStudyPdfBytesWithPdfrx({
   required String filename,
   required Uint8List bytes,
   Future<void> Function()? initialize,
