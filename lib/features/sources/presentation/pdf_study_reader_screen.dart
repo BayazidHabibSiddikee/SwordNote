@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../data/pdf_source_importer.dart';
 import '../data/pdf_text_search.dart';
+import '../domain/study_source.dart';
 import 'pdf_search_screen.dart';
 
 enum PdfReaderExitAction { annotateOnCanvas }
@@ -210,6 +211,180 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
     }
   }
 
+  Widget _buildPagePreviewPane(BuildContext context, PdfStudyPage page) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Rendered page preview',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          if (page.preview != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Image.memory(
+                page.preview!,
+                key: ValueKey('pdf-preview-${page.number}'),
+                fit: BoxFit.contain,
+                semanticLabel:
+                    'PDF physical page ${page.number} rendered preview',
+              ),
+            )
+          else
+            Text(page.previewIssue ?? 'Preview unavailable.'),
+          if (page.preview != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const ValueKey('pdf-open-page-preview'),
+                onPressed: _busy ? null : () => _openPagePreview(page),
+                icon: const Icon(Icons.zoom_in),
+                label: const Text('Open zoomable page view'),
+              ),
+            ),
+        ],
+      );
+
+  Widget _buildPageTextPane(
+    BuildContext context,
+    PdfStudyPage page,
+    StudySourceDraft? source,
+  ) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Extracted page text',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const Text(
+            'Text order and line breaks come from the PDF engine. Compare with the rendered page before citing.',
+          ),
+          const SizedBox(height: 8),
+          if (source == null) ...[
+            Text(page.textIssue ?? 'No extractable page text.'),
+            if (page.preview != null && widget.onRecognizePageImage != null) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const ValueKey('pdf-run-on-device-ocr'),
+                onPressed: _busy || _pageOcrBusy
+                    ? null
+                    : () => _recognizePageImage(page),
+                icon: _pageOcrBusy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.document_scanner_outlined),
+                label: Text(
+                  _pageOcrBusy
+                      ? 'Reading page on device…'
+                      : 'Try on-device text OCR',
+                ),
+              ),
+              const Text(
+                'This creates an editable candidate from the page image. Review it against the PDF; handwriting and math accuracy are not guaranteed.',
+              ),
+            ] else if (page.preview != null)
+              const Text(
+                'On-device image OCR is unavailable on this platform.',
+              ),
+            if (_pageOcrError != null)
+              Text(
+                _pageOcrError!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            if (_pageOcrText != null) ...[
+              const SizedBox(height: 8),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'On-device OCR candidate',
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 6),
+                      SelectableText(
+                        _pageOcrText!,
+                        key: const ValueKey('pdf-page-ocr-candidate'),
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodyLarge
+                            ?.copyWith(height: 1.5),
+                      ),
+                      if (widget.onVisualizeText != null)
+                        OutlinedButton.icon(
+                          onPressed: () =>
+                              widget.onVisualizeText!(_pageOcrText!),
+                          icon: const Icon(Icons.auto_graph),
+                          label: const Text('Visualize OCR candidate'),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ] else ...[
+            SelectableText(
+              source.body,
+              key: const ValueKey('pdf-page-text'),
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                height: 1.55,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(source.origin, style: Theme.of(context).textTheme.bodySmall),
+            const Text(
+              'Add this page to the notebook, then select exact lines and write study comments in Reading Sources. The original PDF stays only if you also save it to the bookshelf.',
+            ),
+            if (widget.onVisualizeText != null) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const ValueKey('pdf-visualize-page-text'),
+                onPressed: _busy
+                    ? null
+                    : () => widget.onVisualizeText!(source.body),
+                icon: const Icon(Icons.auto_graph),
+                label: const Text('Visualize extracted page text'),
+              ),
+              const Text(
+                'Review the page text and choose a supported equation or relationship to visualize.',
+              ),
+            ],
+          ],
+        ],
+      );
+
+  Widget _buildResponsivePageContent(
+    BuildContext context,
+    PdfStudyPage page,
+    StudySourceDraft? source,
+  ) =>
+      LayoutBuilder(
+        builder: (context, constraints) {
+          final preview = _buildPagePreviewPane(context, page);
+          final text = _buildPageTextPane(context, page, source);
+          if (constraints.maxWidth < 900) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [preview, const SizedBox(height: 16), text],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: preview),
+              const SizedBox(width: 24),
+              Expanded(child: text),
+            ],
+          );
+        },
+      );
+
   @override
   Widget build(BuildContext context) {
     final page = _page;
@@ -229,7 +404,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
         ),
         body: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
+            constraints: const BoxConstraints(maxWidth: 1240),
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -326,146 +501,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                       ),
                     ),
                   const SizedBox(height: 12),
-                  Text(
-                    'Rendered page preview',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  if (page.preview != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Image.memory(
-                        page.preview!,
-                        key: ValueKey('pdf-preview-${page.number}'),
-                        fit: BoxFit.contain,
-                        semanticLabel:
-                            'PDF physical page ${page.number} rendered preview',
-                      ),
-                    )
-                  else
-                    Text(page.previewIssue ?? 'Preview unavailable.'),
-                  if (page.preview != null)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        key: const ValueKey('pdf-open-page-preview'),
-                        onPressed: _busy ? null : () => _openPagePreview(page),
-                        icon: const Icon(Icons.zoom_in),
-                        label: const Text('Open zoomable page view'),
-                      ),
-                    ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Extracted page text',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const Text(
-                    'Text order and line breaks come from the PDF engine. Compare with the rendered page before citing.',
-                  ),
-                  const SizedBox(height: 8),
-                  if (source == null) ...[
-                    Text(page.textIssue ?? 'No extractable page text.'),
-                    if (page.preview != null &&
-                        widget.onRecognizePageImage != null) ...[
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        key: const ValueKey('pdf-run-on-device-ocr'),
-                        onPressed: _busy || _pageOcrBusy
-                            ? null
-                            : () => _recognizePageImage(page),
-                        icon: _pageOcrBusy
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.document_scanner_outlined),
-                        label: Text(
-                          _pageOcrBusy
-                              ? 'Reading page on device…'
-                              : 'Try on-device text OCR',
-                        ),
-                      ),
-                      const Text(
-                        'This creates an editable candidate from the page image. Review it against the PDF; handwriting and math accuracy are not guaranteed.',
-                      ),
-                    ] else if (page.preview != null)
-                      const Text(
-                        'On-device image OCR is unavailable on this platform.',
-                      ),
-                    if (_pageOcrError != null)
-                      Text(
-                        _pageOcrError!,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    if (_pageOcrText != null) ...[
-                      const SizedBox(height: 8),
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'On-device OCR candidate',
-                                style: Theme.of(context).textTheme.titleSmall,
-                              ),
-                              const SizedBox(height: 6),
-                              SelectableText(
-                                _pageOcrText!,
-                                key: const ValueKey('pdf-page-ocr-candidate'),
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyLarge
-                                    ?.copyWith(height: 1.5),
-                              ),
-                              if (widget.onVisualizeText != null)
-                                OutlinedButton.icon(
-                                  onPressed: () => widget.onVisualizeText!(
-                                    _pageOcrText!,
-                                  ),
-                                  icon: const Icon(Icons.auto_graph),
-                                  label: const Text('Visualize OCR candidate'),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ] else ...[
-                    SelectableText(
-                      source.body,
-                      key: const ValueKey('pdf-page-text'),
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        height: 1.55,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      source.origin,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    const Text(
-                      'Add this page to the notebook, then select exact lines and write study comments in Reading Sources. The original PDF stays only if you also save it to the bookshelf.',
-                    ),
-                    if (widget.onVisualizeText != null) ...[
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        key: const ValueKey('pdf-visualize-page-text'),
-                        onPressed: _busy
-                            ? null
-                            : () => widget.onVisualizeText!(source.body),
-                        icon: const Icon(Icons.auto_graph),
-                        label: const Text('Visualize extracted page text'),
-                      ),
-                      const Text(
-                        'Review the page text and choose a supported equation or relationship to visualize.',
-                      ),
-                    ],
-                  ],
+                  _buildResponsivePageContent(context, page, source),
                 ],
                 const SizedBox(height: 16),
                 FilledButton.icon(

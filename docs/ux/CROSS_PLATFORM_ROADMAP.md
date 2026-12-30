@@ -638,3 +638,10 @@ recognition, and the candidate keeps its Google ML Kit Text Recognition source
 label. It is still an editable text hypothesis, not a handwritten-math or
 layout recognizer. This source change has not been built or runtime checked.
 It is on `ui/245-direct-google-image-ocr`.
+
+Stage 246 gives the PDF reader a two-pane layout on wide screens so the
+rendered page and selectable text stay visible together; narrow screens keep
+the existing stacked flow. The content width expands to use tablet and desktop
+space without widening individual prose lines across the full window. No
+responsive screenshot or reader runtime check was run. It is on
+`ui/246-responsive-pdf-reader`.
