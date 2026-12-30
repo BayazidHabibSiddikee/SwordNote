@@ -38,8 +38,8 @@ class MlKitTextImageOcrAdapter
     // Preserve the canvas writing area's aspect ratio. Tight-cropping a
     // one-line sample into a page-shaped bitmap makes its letters nearly flat.
     // The math model continues to use its separate 8:1 raster.
-    const width = 768;
-    const height = 512;
+    const width = 1536;
+    const height = 1024;
     final rgba = await _rasterizer.rasterizeRgba(
       strokes,
       targetWidth: width,

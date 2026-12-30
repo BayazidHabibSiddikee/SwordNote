@@ -6,9 +6,9 @@ result can be compared directly with the existing 33.14% baseline.
 
 The candidate uses 96-pixel input height, a 256-dimensional visual encoder and
 decoder with three Transformer layers each, cosine learning-rate decay, and
-moderate geometric, contrast, ink-width, and blur augmentation. The script
-refuses to start without CUDA. It writes model weights and aggregate metrics
-only to Kaggle's output directory.
+moderate geometric, contrast, ink-width, and blur augmentation. It supports
+Kaggle GPU and TPU execution and rejects CPU-only training. It writes model
+weights and aggregate metrics only to Kaggle's output directory.
 
 ## Cloud status
 

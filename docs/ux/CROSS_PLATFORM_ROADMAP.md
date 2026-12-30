@@ -537,3 +537,9 @@ into the visualization editor, so students can distinguish Google image text
 recognition from Google Digital Ink. Candidate strings and original ink remain
 unchanged. This source change has not been built or runtime checked. It is on
 `ui/228-recognition-source-label`.
+
+Stage 229 raises the bounded Google canvas image-text raster from 768×512 to
+1536×1024 so thin strokes reach ML Kit with more pixels. This is a source
+change only; no OCR quality, memory, build, or runtime checks were run. The
+Stage 197 training documentation now correctly records GPU/TPU support and the
+CPU rejection. It is on `ui/229-higher-resolution-canvas-ocr`.

@@ -3,7 +3,7 @@
 This experiment increases image detail and sequence-model capacity, uses a
 cosine learning-rate schedule and stronger handwriting-preserving augmentation,
 and keeps the exact Stage 170 random expression split for a fair comparison.
-It must run on Kaggle GPU; only aggregate metrics and the checkpoint are saved.
+It must run on Kaggle GPU or TPU; only aggregate metrics and the checkpoint are saved.
 """
 
 from __future__ import annotations
