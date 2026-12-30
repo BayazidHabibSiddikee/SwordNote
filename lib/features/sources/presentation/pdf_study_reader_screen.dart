@@ -39,6 +39,8 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
   String? _error;
   String? _pageOcrText;
   String? _pageOcrError;
+  int _pageReadGeneration = 0;
+  int _pageOcrGeneration = 0;
   @override
   void initState() {
     super.initState();
@@ -54,8 +56,11 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
 
   Future<void> _read(int number, {PdfSearchHit? hit}) async {
     if (number < 1 || number > widget.session.pageCount) return;
+    final generation = ++_pageReadGeneration;
+    _pageOcrGeneration++;
     setState(() {
       _busy = true;
+      _pageOcrBusy = false;
       _requested = number;
       _page = null;
       _hit = null;
@@ -66,7 +71,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
     });
     try {
       final page = await widget.session.readPage(number);
-      if (!mounted) return;
+      if (!mounted || generation != _pageReadGeneration) return;
       if (page.number != number) throw StateError('Page identity mismatch.');
       setState(() {
         _page = page;
@@ -85,7 +90,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
         try {
           await widget.onPageRead!(number);
         } catch (_) {
-          if (mounted)
+          if (mounted && generation == _pageReadGeneration)
             setState(
               () => _error =
                   'Page opened, but reading position could not be saved.',
@@ -93,12 +98,14 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
         }
       }
     } catch (_) {
-      if (mounted)
+      if (mounted && generation == _pageReadGeneration)
         setState(
           () => _error = 'Could not read this page. You can retry or choose a different page.',
         );
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted && generation == _pageReadGeneration) {
+        setState(() => _busy = false);
+      }
     }
   }
 
@@ -174,6 +181,8 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
     final recognize = widget.onRecognizePageImage;
     final preview = page.preview;
     if (_pageOcrBusy || recognize == null || preview == null) return;
+    final generation = ++_pageOcrGeneration;
+    final pageNumber = page.number;
     setState(() {
       _pageOcrBusy = true;
       _pageOcrText = null;
@@ -181,7 +190,11 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
     });
     try {
       final candidate = await recognize(preview);
-      if (!mounted) return;
+      if (!mounted ||
+          generation != _pageOcrGeneration ||
+          _page?.number != pageNumber) {
+        return;
+      }
       setState(() {
         _pageOcrText = candidate;
         if (candidate == null || candidate.trim().isEmpty) {
@@ -189,11 +202,15 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
         }
       });
     } catch (_) {
-      if (mounted) {
+      if (mounted &&
+          generation == _pageOcrGeneration &&
+          _page?.number == pageNumber) {
         setState(() => _pageOcrError = 'On-device page OCR failed. Try again.');
       }
     } finally {
-      if (mounted) setState(() => _pageOcrBusy = false);
+      if (mounted && generation == _pageOcrGeneration) {
+        setState(() => _pageOcrBusy = false);
+      }
     }
   }
 
