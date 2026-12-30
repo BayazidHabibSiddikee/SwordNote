@@ -1694,7 +1694,19 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
 
   Future<void> _openVisualization() async {
     if (!_loaded || _loadFailed) return;
-    await _openVisualizationText(_recognitionResult ?? '', _recognitionAlternatives);
+    InkRegionCapture? inkReference;
+    if (_strokes.isNotEmpty) {
+      try {
+        inkReference = _notebookInkCapture(_strokes);
+      } on FormatException {
+        inkReference = null;
+      }
+    }
+    await _openVisualizationText(
+      _recognitionResult ?? '',
+      _recognitionAlternatives,
+      inkReference: inkReference,
+    );
   }
 
   Future<void> _openVisualizationText(
