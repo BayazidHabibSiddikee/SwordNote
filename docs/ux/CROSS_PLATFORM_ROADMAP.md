@@ -99,6 +99,18 @@ calculated value and explanation. PDF import and exam-practice interaction
 were not checked on Android in this pass. This work is on the sequential
 branch `ui/173-handwriting-capability-adapter`.
 
+Stage 174 caps shared study chart frames at 220 logical pixels when the
+available width is below 600 logical pixels, while retaining the 300-pixel
+maximum on wider layouts. The graph-first widget test checks both the narrow
+and wide constraints; the graph-first test file (7 tests) and Smart Visual
+card test file (2 tests) passed. `flutter analyze` reported informational
+deprecation lints only. The updated ARM64 debug APK built and installed on the
+API 36 emulator and returned to the saved-notebook home screen after launch.
+The compact chart was not separately captured in the Android UI, so this stage
+has widget-test evidence for sizing and launch evidence for Android, not an
+Android visual acceptance check. This work is on the sequential branch
+`ui/174-textbook-sized-study-visuals`.
+
 After the Stage 172 changes, `flutter build web --release` succeeded. The
 release bundle contains both ONNX models, the vocabulary, and the vendored
 ONNX Runtime Web files. Chromium 157 loaded the release entry point and

@@ -9,10 +9,12 @@ class StudyVisualFrame extends StatelessWidget {
     required this.aspectRatio,
     required this.child,
     this.maxHeight = 300,
+    this.compactMaxHeight = 220,
   });
 
   final double aspectRatio;
   final double maxHeight;
+  final double compactMaxHeight;
   final Widget child;
 
   @override
@@ -21,7 +23,10 @@ class StudyVisualFrame extends StatelessWidget {
       final availableWidth = constraints.maxWidth.isFinite
           ? constraints.maxWidth
           : maxHeight * aspectRatio;
-      final height = math.min(maxHeight, availableWidth / aspectRatio);
+      final screenMaxHeight = constraints.maxWidth < 600
+          ? math.min(maxHeight, compactMaxHeight)
+          : maxHeight;
+      final height = math.min(screenMaxHeight, availableWidth / aspectRatio);
       return Center(
         child: SizedBox(
           width: height * aspectRatio,

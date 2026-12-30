@@ -60,6 +60,10 @@ void main() {
         'formula-tools-section',
       ]);
       expect(section('formula-graph-plot').hitTestable(), findsOneWidget);
+      expect(
+        tester.getSize(section('formula-graph-plot')).height,
+        lessThanOrEqualTo(220),
+      );
       expect(find.text('F = mg'), findsOneWidget);
       expect(tester.widget<Text>(section('formula-readout')).data, '49.05 N');
       expect(
@@ -83,6 +87,21 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('wide study figures keep the larger reading layout', (
+    tester,
+  ) async {
+    await openStudy(tester, 'F = mg', size: const Size(900, 900));
+    expect(
+      tester.getSize(section('formula-graph-plot')).height,
+      greaterThan(220),
+    );
+    expect(
+      tester.getSize(section('formula-graph-plot')).height,
+      lessThanOrEqualTo(300),
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'explicit graph keeps undefined breaks and fits narrow large text',
