@@ -497,3 +497,8 @@ URLs and a Supabase publishable or `anon` key; otherwise the account client
 stays null. This is source/config evidence only, not a scan of built client
 artifacts or proof against externally supplied build defines. It is on
 `ui/216-client-config-source-audit`.
+
+Stage 218 sets extracted PDF page text and search-match excerpts to the theme's
+body-large type with book-like line spacing. The rendered page, text selection,
+page-source citations and canvas marking flow are unchanged. This source change
+has not had a visual or runtime check. It is on `ui/217-readable-pdf-text`.
