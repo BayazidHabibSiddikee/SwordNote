@@ -601,3 +601,8 @@ Stage 239 reduces the canvas graph preview from 200 px to 160 px and adds a
 screen-reader label with its equation and plotted-sample count. The change has
 not been visually or assistively verified. It is on
 `ui/239-compact-accessible-canvas-graph`.
+
+Stage 240 presents general handwriting results in the app's readable body text
+style and makes them selectable; math OCR and equation output remain
+monospaced. No visual, accessibility or runtime verification was run. It is
+on `ui/240-readable-handwriting-result`.

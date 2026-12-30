@@ -3706,9 +3706,9 @@ class _ResultPanel extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 4),
-            Text(
+            SelectableText(
               result!,
-              style: const TextStyle(fontSize: 16, fontFamily: 'monospace'),
+              style: Theme.of(context).textTheme.bodyLarge,
             ),
             const SizedBox(height: 8),
             Align(
