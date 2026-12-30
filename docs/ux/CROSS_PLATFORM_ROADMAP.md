@@ -477,3 +477,10 @@ the equation result. The existing shared graph widget now respects a bounded
 parent height, so compact study frames do not overflow. This is source work
 only; no widget, build, or runtime checks were run. It is on
 `ui/210-interactive-formula-graph-probe`.
+
+Stage 213 passes the whole notebook's captured strokes into the OCR review
+screen, which already presents a compact source-ink preview and an enlarge
+action. Students can compare the recognized text and alternatives with the
+original handwriting before using a visualization. Ink remains unchanged. This
+source change has no widget or runtime verification. It is on
+`ui/212-review-whole-note-ink`.
