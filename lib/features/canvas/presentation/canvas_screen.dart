@@ -1430,6 +1430,41 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     _markDirty();
   }
 
+  Future<void> _saveReviewedRecognitionText(
+    String text,
+    String? source, {
+    required String? owner,
+    required int revision,
+  }) async {
+    if (!mounted ||
+        _activeOwner() != owner ||
+        _committedPaintRevision != revision ||
+        _leaving ||
+        text.trim().isEmpty) {
+      return;
+    }
+    setState(() {
+      _recognitionResult = text;
+      _recognitionSource = source ?? 'Student-reviewed transcription';
+      _recognitionAlternatives = const [];
+      _recognitionAlternativeSources = const [];
+      _recognitionNeedsModelSetup = false;
+      _recognitionError = null;
+    });
+    _markDirty();
+    final saved = await _saveNote(force: true);
+    if (!mounted || _activeOwner() != owner) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          saved
+              ? 'Reviewed text saved to notebook.'
+              : 'Could not save reviewed text. Try Save again.',
+        ),
+      ),
+    );
+  }
+
   Future<void> _setupGoogleHandwritingModel() async {
     if (!mounted || _recognitionModelSetupBusy) return;
     setState(() {
@@ -1794,6 +1829,14 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
           recognitionAlternatives: alternatives,
           recognitionAlternativeSources: recognitionAlternativeSources,
           recognitionSource: recognitionSource,
+          onSaveRecognitionText: inkReference == null
+              ? null
+              : (text, source) => _saveReviewedRecognitionText(
+                  text,
+                  source,
+                  owner: owner,
+                  revision: revision,
+                ),
           onPreviewFormula: inkReference == null ? null : (source, model) {
             if (!mounted || _activeOwner() != owner ||
                 _committedPaintRevision != revision || _leaving) return;

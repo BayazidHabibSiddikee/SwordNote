@@ -769,3 +769,11 @@ app checks were run. It is on `ui/267-label-recognition-sources`.
 Stage 268 carries those source labels through the normal canvas result state
 and into its visualization review, in addition to selected-region review. No
 app checks were run. It is on `ui/268-canvas-source-label-flow`.
+
+Stage 269 adds an explicit save action to the handwriting review composer.
+After choosing an OCR or Digital Ink alternative, students can store the
+reviewed text in the notebook; manual edits are saved as student-corrected
+text. The current review shows the recognizer source, while the saved note
+continues to store its existing recognized-text field. The ink remains
+unchanged. No persistence runtime check was run. It is on
+`ui/269-save-reviewed-ocr-text`.

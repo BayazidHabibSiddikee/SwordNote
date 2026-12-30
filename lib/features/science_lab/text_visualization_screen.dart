@@ -136,6 +136,7 @@ class TextVisualizationScreen extends StatefulWidget {
     this.recognitionAlternatives = const [],
     this.recognitionAlternativeSources = const [],
     this.recognitionSource,
+    this.onSaveRecognitionText,
     this.handwritingReference,
     this.onPreviewFormula,
     this.onSaveFormula,
@@ -148,6 +149,8 @@ class TextVisualizationScreen extends StatefulWidget {
   final List<String> recognitionAlternatives;
   final List<String?> recognitionAlternativeSources;
   final String? recognitionSource;
+  final Future<void> Function(String text, String? source)?
+      onSaveRecognitionText;
   final Widget? handwritingReference;
   final void Function(String source, FormulaModel model)? onPreviewFormula;
   final Future<void> Function(FormulaSnapshot)? onSaveFormula;
@@ -1538,6 +1541,35 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                         ),
                     ],
                   ),
+                if (widget.handwritingReference != null &&
+                    widget.onSaveRecognitionText != null) ...[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.save_outlined),
+                      label: const Text('Save reviewed text to notebook'),
+                      onPressed: _text.text.trim().isEmpty
+                          ? null
+                          : () async {
+                              final source = _text.text == _selectedTranscript
+                                  ? _selectedInterpretation == 0
+                                      ? widget.recognitionSource
+                                      : _selectedInterpretation - 1 <
+                                              widget.recognitionAlternativeSources
+                                                  .length
+                                          ? widget.recognitionAlternativeSources[
+                                              _selectedInterpretation - 1]
+                                          : widget.recognitionSource
+                                  : 'Student-corrected transcription';
+                              await widget.onSaveRecognitionText!(
+                                _text.text,
+                                source,
+                              );
+                            },
+                    ),
+                  ),
+                ],
                 if (_candidates.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Text(
