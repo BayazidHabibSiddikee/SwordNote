@@ -6,10 +6,12 @@ stroke order and timing. The free language model must be downloaded once;
 recognition then runs on device. A missing model never causes an automatic
 network download during notebook analysis.
 
-The canvas also renders the submitted ink region and sends that image to Google
-ML Kit Text Recognition on Android and iOS. Its text is an additional editable
-hypothesis, useful for reading ordinary Latin text. It is not an equation
-parser and does not guarantee handwritten or two-dimensional math recognition.
+For English recognition, the canvas also renders the submitted ink region and
+sends that image to Google ML Kit Text Recognition on Android and iOS. Its text
+is an additional editable hypothesis, useful for reading ordinary Latin text.
+The adapter does not run for Bangla recognition because this configuration uses
+ML Kit's Latin recognizer. It is not an equation parser and does not guarantee
+handwritten or two-dimensional math recognition.
 The bundled RealMath image model and bounded symbol classifier remain other
 review candidates. Original strokes stay in the notebook.
 

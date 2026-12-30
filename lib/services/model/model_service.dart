@@ -125,7 +125,7 @@ class ModelService {
     }
 
     String? imageText;
-    if (_textImageOcr.available) {
+    if (_languageCode == 'en' && _textImageOcr.available) {
       try {
         imageText = await _textImageOcr.recognize(strokes);
       } catch (error) {
@@ -193,7 +193,7 @@ class ModelService {
       }
     }
     String? textOcr;
-    if (_textImageOcr.available) {
+    if (_languageCode == 'en' && _textImageOcr.available) {
       try {
         textOcr = await _textImageOcr.recognize(strokes);
       } catch (error) {
