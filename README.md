@@ -24,7 +24,7 @@ STEM smart notebook for students and educators. Write on an infinite canvas and 
 - **Offline Science Lab** — animate ideal projectile motion, a small-angle pendulum, rotating molecular geometry (H₂O, CO₂, CH₄, NH₃), and balanced water-formation atom rearrangement. Adjust parameters, pause, scrub and reset. The reaction illustration is not a kinetic or mechanistic simulation.
 - **Contextual tools** — graphing, chemistry, and biology actions appear when the canvas has relevant content. Cloud AI, equation solving, CAD, and molecule OCR actions also require their configured service and a signed-in account.
 
-Local notebooks, note writing, local math OCR, graphs, exam practice, and PDF reading/marking do not require an account or cloud service. Native handwriting and image-text OCR availability depends on platform capability.
+Local notebooks, note writing, local math OCR, graphs, exam practice, and PDF reading/marking do not require an account or cloud service. On Android and iOS, Google ML Kit Digital Ink reads canvas strokes after its selected language model is downloaded through Settings over Wi-Fi; subsequent recognition runs on device. Google ML Kit image-text OCR is a separate editable text candidate for English canvas or PDF-page images, not a guarantee of handwriting or mathematical-layout accuracy. Web and desktop keep local math OCR but do not offer general handwriting-to-text recognition.
 
 ## Tech stack
 

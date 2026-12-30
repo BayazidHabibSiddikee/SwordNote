@@ -610,3 +610,8 @@ on `ui/240-readable-handwriting-result`.
 Stage 241 declares a relative PWA app identity and scope, preserving the
 install boundary when SwordNote is hosted below a domain path. Install and
 standalone launch were not rechecked. It is on `ui/241-explicit-pwa-scope`.
+
+Stage 242 documents the handwriting capability boundary: native ML Kit Digital
+Ink setup and offline use, the separate Latin image-text candidate, and the
+web/desktop general-handwriting fallback. No runtime claim was added. It is on
+`ui/242-document-handwriting-capabilities`.
