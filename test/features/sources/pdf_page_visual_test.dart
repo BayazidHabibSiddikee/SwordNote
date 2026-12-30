@@ -53,6 +53,21 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      final openPreview = find.byKey(const ValueKey('pdf-open-page-preview'));
+      await tester.ensureVisible(openPreview);
+      await tester.tap(openPreview);
+      await tester.pumpAndSettle();
+      final zoomViewer = tester.widget<InteractiveViewer>(
+        find.byKey(const ValueKey('pdf-page-zoom-viewer')),
+      );
+      expect(zoomViewer.maxScale, 5);
+      expect(
+        tester.widget<Image>(find.byType(Image).last).semanticLabel,
+        'Zoomable PDF page 1 of 1 from lecture.pdf',
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
       final addVisual = find.byKey(const ValueKey('pdf-add-page-visual'));
       await tester.ensureVisible(addVisual);
       await tester.tap(addVisual);

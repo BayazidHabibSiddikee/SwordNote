@@ -103,6 +103,21 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
     if (mounted && hit != null) await _read(hit.page, hit: hit);
   }
 
+  void _openPagePreview(PdfStudyPage page) {
+    final preview = page.preview;
+    if (preview == null || _busy) return;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => PdfPagePreviewScreen(
+          filename: widget.session.filename,
+          page: page.number,
+          pageCount: widget.session.pageCount,
+          preview: preview,
+        ),
+      ),
+    );
+  }
+
   void _go() {
     if (_busy) return;
     final page = int.tryParse(_jump.text.trim());
@@ -277,6 +292,16 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                     )
                   else
                     Text(page.previewIssue ?? 'Preview unavailable.'),
+                  if (page.preview != null)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        key: const ValueKey('pdf-open-page-preview'),
+                        onPressed: _busy ? null : () => _openPagePreview(page),
+                        icon: const Icon(Icons.zoom_in),
+                        label: const Text('Open zoomable page view'),
+                      ),
+                    ),
                   const SizedBox(height: 12),
                   Text(
                     'Extracted page text',
@@ -344,4 +369,63 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
       ),
     );
   }
+}
+
+class PdfPagePreviewScreen extends StatelessWidget {
+  const PdfPagePreviewScreen({
+    super.key,
+    required this.filename,
+    required this.page,
+    required this.pageCount,
+    required this.preview,
+  });
+
+  final String filename;
+  final int page;
+  final int pageCount;
+  final Uint8List preview;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('Page $page of $pageCount'),
+          Text(filename, style: Theme.of(context).textTheme.labelSmall),
+        ],
+      ),
+    ),
+    body: SafeArea(
+      child: Column(
+        children: [
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Text(
+              'Pinch or use a trackpad to zoom. Pan to inspect details.',
+            ),
+          ),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) => InteractiveViewer(
+                key: const ValueKey('pdf-page-zoom-viewer'),
+                minScale: 1,
+                maxScale: 5,
+                boundaryMargin: const EdgeInsets.all(48),
+                child: Image.memory(
+                  preview,
+                  width: constraints.maxWidth,
+                  height: constraints.maxHeight,
+                  fit: BoxFit.contain,
+                  semanticLabel:
+                      'Zoomable PDF page $page of $pageCount from $filename',
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
