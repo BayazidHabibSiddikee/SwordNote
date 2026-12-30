@@ -1,0 +1,22 @@
+{
+  "stage": 191,
+  "kaggle_kernel": "bayazidhs/swordnote-unimernet-full-eval-stage191",
+  "kaggle_kernel_version": 1,
+  "model": "wanderkid/unimernet_tiny",
+  "model_revision": "3f09ac4b1cd583be47ea20a7d7daef839473028a",
+  "model_sha256": "6f7608624e2d7549c7f0f05fcfbe073ae521328cf70f1d46374d96f9881d7371",
+  "runtime_commit": "5a2c80d96b1d2dba447ff18d873e5fb73ba03c35",
+  "dataset": "valmirmacario/realmath-transcription-subset",
+  "dataset_license": "CC BY 4.0; attribution required",
+  "split": "full Stage 170 seeded random expression test split; no writer IDs",
+  "writer_disjoint": false,
+  "dataset_pairs": 10265,
+  "test_pairs": 1026,
+  "evaluated_pairs": 1026,
+  "device": "Kaggle CPU",
+  "exact_match": 0.30116959064327486,
+  "character_error_rate": 1.0195856097309555,
+  "mean_inference_seconds": 0.6632477989181295,
+  "elapsed_seconds": 901.820531752,
+  "caveat": "Full expression-level test split. Exact match is below the existing RealMath model's 33.14% on the same split. Character error is not comparable to the existing model's token error. No writer-disjoint or live-canvas accuracy is established."
+}

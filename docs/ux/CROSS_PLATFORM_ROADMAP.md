@@ -266,6 +266,16 @@ leaving and reopening the notebook. This is emulator evidence for a synthetic
 PDF and a single saved canvas mark; it is not physical-device evidence. The
 Stage 190 branch is `ui/190-book-scale-pdf-reading`.
 
+Stage 191 evaluated the pinned UniMERNet-tiny model on Kaggle CPU against all
+1,026 rows of the existing seeded RealMath expression test split. It reached
+30.12% exact match, 101.96% character error, and 0.663 seconds mean inference
+per image over 901.8 seconds. The matching-split exact match is below the
+existing RealMath candidate's 33.14%; the character-error and token-error
+figures use different units. This result does not justify replacing the
+existing candidate, and neither model has writer-disjoint or representative
+canvas accuracy evidence. The Stage 191 branch is
+`ui/191-unimernet-full-benchmark`.
+
 After the Stage 172 changes, `flutter build web --release` succeeded. The
 release bundle contains both ONNX models, the vocabulary, and the vendored
 ONNX Runtime Web files. Chromium 157 loaded the release entry point and

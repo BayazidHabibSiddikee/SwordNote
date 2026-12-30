@@ -29,6 +29,17 @@
   results, but character error is not directly comparable to their token error
   metric. This small screen does not support integrating UniMERNet as a better
   recognizer. See [the Stage 181 metrics](unimernet-stage181-evaluation.json).
+- Stage 191 evaluated the pinned UniMERNet tiny checkpoint on the complete
+  1,026-expression Stage 170 test split, in a private Kaggle CPU kernel. It
+  reached 30.12% exact match, 101.96% character error and 0.663 seconds mean
+  inference per image (15 minutes wall time). The same-split exact match is
+  below the existing RealMath candidate's 33.14%; the edit-error metrics use
+  different token/character units and are not directly comparable. The full
+  result confirms that this checkpoint is not a better candidate for SwordNote
+  integration. The [model card](https://huggingface.co/wanderkid/unimernet_tiny)
+  declares Apache-2.0, but its 432 MB checkpoint and heavyweight Python
+  runtime are a poor fit for the current small offline cross-platform client.
+  See [the Stage 191 metrics](unimernet-stage191-evaluation.json).
 
 ## Candidate examined
 

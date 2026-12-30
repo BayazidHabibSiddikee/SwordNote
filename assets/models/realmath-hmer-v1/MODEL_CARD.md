@@ -3,8 +3,10 @@
 ## Intended use
 
 An experimental, offline image-to-token candidate for short handwritten
-mathematical expressions. It is not yet wired into SwordNote. Any future UI
-must show its output as an editable candidate alongside the original ink.
+mathematical expressions. SwordNote bundles it as a secondary candidate for
+explicitly selected pen-stroke regions. Its output is shown for review and
+does not replace the source ink or trigger a calculation. It is not a general
+page OCR model or a reliable two-dimensional mathematical layout parser.
 
 ## Training and evaluation
 
@@ -40,5 +42,9 @@ without review.
 `292d7741921c13fe0cad863c0e6a62d57b28edd3fec71d4daa1b1e24145b4f1c`.
 
 The checkpoint contains model state, vocabulary and basic input configuration.
-It is a research artifact; it has not been converted or validated for any
-SwordNote platform runtime.
+SwordNote packages derived encoder and decoder ONNX graphs. The app's
+Android selected-region OCR path has one recorded interactive sample, with an
+incorrect result. Web has only a blank-tensor ONNX smoke check so far. Real
+canvas OCR and every other target still need runtime verification before any
+platform-support or accuracy claim. The input and model output remain
+experimental and must be reviewed.
