@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'swordnote-static-';
-const CACHE_NAME = `${CACHE_PREFIX}v6`;
+const CACHE_NAME = `${CACHE_PREFIX}v8`;
 const REQUIRED_APP_SHELL = [
   './',
   './index.html',
@@ -66,6 +66,8 @@ const APP_SHELL = [
   './vendor/onnxruntime-web/ort.min.js',
   './vendor/onnxruntime-web/ort-wasm-simd-threaded.mjs',
   './vendor/onnxruntime-web/ort-wasm-simd-threaded.wasm',
+  './vendor/onnxruntime-web/ort-wasm-simd-threaded.jsep.mjs',
+  './vendor/onnxruntime-web/ort-wasm-simd-threaded.jsep.wasm',
   './assets/assets/models/realmath-hmer-v1/encoder.onnx',
   './assets/assets/models/realmath-hmer-v1/decoder.onnx',
   './assets/assets/models/realmath-hmer-v1/vocabulary.json',
@@ -75,6 +77,19 @@ const APP_SHELL = [
   './icons/Icon-maskable-512.png',
   './favicon.png',
 ];
+
+async function cacheResponse(cache, request, response) {
+  const isWasm = new URL(request.url).pathname.endsWith('.wasm');
+  // Chromium can reject Cache.put on a large streamed WASM response.
+  const stored = isWasm
+    ? new Response(await response.clone().arrayBuffer(), {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      })
+    : response.clone();
+  await cache.put(request, stored);
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -87,7 +102,7 @@ self.addEventListener('install', (event) => {
             });
             const response = await fetch(request);
             if (response.ok) {
-              await cache.put(request, response);
+              await cacheResponse(cache, request, response);
             } else if (REQUIRED_APP_SHELL.includes(url)) {
               throw new Error(`Required offline app resource failed: ${url}`);
             }
@@ -139,7 +154,7 @@ self.addEventListener('fetch', (event) => {
       const cache = await caches.open(CACHE_NAME);
       try {
         const response = await fetch(request);
-        if (response.ok) await cache.put(request, response.clone());
+        if (response.ok) await cacheResponse(cache, request, response);
         return response;
       } catch (_) {
         const cached = await cache.match(request);

@@ -51,6 +51,23 @@ The shared storage factory, file import/export adapter and platform capability m
 
 Stage 168 adds an explicit PDF reader action that inserts the current rendered page into the open notebook as an embedded diagram image. It reuses the canvas ink tools and the existing notebook/archive visual serialization. The insertion is limited to 3 MiB of PNG data to remain within the archive's 4 MiB base64 image bound. Widget evidence covers passing the reader preview to the insertion action; actual canvas persistence and cross-platform archive round trips still need runtime verification.
 
+Stage 171 adds the Stage 170 RealMath model as a review-only offline candidate.
+Its random sample split has 10,265 images (8,213 train, 1,026 validation,
+1,026 test), with no writer IDs available. Test exact sequence match is
+33.14% and token error rate is 48.42%; this is a modest baseline, not reliable
+general handwriting recognition. ONNX export parity against PyTorch was checked
+at decoder token lengths 1, 3 and 12. The Linux debug bundle and Android debug
+APK both compile and contain the model assets; no Android device was available
+for runtime verification.
+
+The release web build was launched in Chromium 157.0.8103.78 on Linux. Its v8
+service worker cached both ONNX models and both local WASM runtimes. With the
+network disabled and the page controlled by that service worker, the actual
+ONNX Runtime Web encoder and decoder completed inference and returned finite
+logits of shape `[1, 1, 39]`. The smoke tensor was blank, so this proves offline
+runtime execution only, not handwriting accuracy or canvas-to-model accuracy.
+The PWA install flow and full notebook workflow were not re-run in this stage.
+
 The dependencies requiring adapter review are declared in `pubspec.yaml`:
 `sqflite`, `path_provider`, `shared_preferences`, `flutter_secure_storage`,
 `file_selector`, `android_file_picker`, `file_picker_darwin`, `pdfrx`,
@@ -59,9 +76,9 @@ the lockfile does not establish a supported backend on every target.
 
 | Target | Source files present | Runtime evidence collected | Status |
 | --- | --- | --- | --- |
-| Android | Yes | Accepted all eight SDK package licenses and installed command-line tools, platform tools, Android 35/36 platforms, build tools, NDK 28.2.13676358, CMake 3.22.1, emulator and API 36 ARM64 Google APIs image. A clean `flutter build apk --debug` passed. AVD tooling could not create the ARM64 device because the image lacks `devices.xml`; a manually configured emulator reports ARM64 is unsupported by QEMU2 on this x86_64 host. App ABI remains arm64-only. | Debug build checked; actual Android device/runtime, persistence, file picker, ML Kit and JNI remain unverified. Requires an ARM64 Android device or suitable host. |
+| Android | Yes | Accepted all eight SDK package licenses and installed command-line tools, platform tools, Android 35/36 platforms, build tools, NDK 28.2.13676358, CMake 3.22.1, emulator and API 36 ARM64 Google APIs image. A clean `flutter build apk --debug` passed, including Stage 171 ONNX assets. AVD tooling could not create the ARM64 device because the image lacks `devices.xml`; a manually configured emulator reports ARM64 is unsupported by QEMU2 on this x86_64 host. App ABI remains arm64-only. | Debug build checked; actual Android device/runtime, persistence, file picker, ML Kit and JNI remain unverified. Requires an ARM64 Android device or suitable host. |
 | Linux | Yes | Debug bundle built and launched in a temporary isolated data home. Created a notebook, drew an ink stroke and saved it; after closing and relaunching, the note appeared and reopening it showed the stroke. Entered `y=sin(x)` in the actual desktop UI and saw the graph, equation and explanation. Opened a generated one-page PDF through the GTK file picker, rendered it, searched its extracted text offline, saved a local copy, cold-restarted and reopened the saved copy. The real offline physics practice route opened the kinetic-energy example and displayed its first progressive hint. Selected hand-drawn `x=2+3` and invoked the built-in local math OCR: top candidate was `X=Z+3`; one retained alternative was `X=2+3`; lowercase exact `x=2+3` was not retained. SQLite FFI schema migration/archive test passed on Linux. | Runner, local SQLite note and saved PDF persistence after cold restart, ink reopen, graph/equation/explanation, PDF render/text search, physics hint, and one local math OCR interaction are runtime-checked. The OCR sample contains a digit substitution and case mismatch, so it does not establish useful accuracy. Archive chooser/round trip and the full student workflow remain unverified. The native GTK chooser emitted two GTK critical diagnostics during the session after use; the selected file and app workflows completed. |
-| Web/PWA | Yes | Chromium service worker v4 controlled real app pages and served offline. IndexedDB notebook/ink persistence and reopen were checked in the prior stage. At 390×844, the equation entry screen rendered responsively. Offline `y=sin(x)` produced the graph, equation and explanation; Science Lab rendered its projectile simulation; circuit practice showed a progressive hint, accepted `6`, and showed the worked solution. A locally generated one-page PDF was selected through the browser file chooser and PDFium rendered and extracted its text. The built-in math OCR ran offline on a manually drawn `x=2+3` sample. It returned `X=2+3` as top candidate and retained the exact lowercase `x=2+3` as a review alternative (top exact 0/1, any retained exact 1/1). This verifies one supported real-browser case, not general writer accuracy. In a separate browser profile, an ink note was exported offline, imported through the file chooser, restored as a copy, then reopened with its ink after an offline reload. | Browser storage, drawing, graph/explanation, physics animation, circuit practice, PDF render/text extraction, archive export/import, and offline launch are runtime-checked. One independent archive restore retained ink through offline reload/reopen. PWA installation and the full workflow remain unverified. OCR has one positive retained real-browser sample; general accuracy is unverified. |
+| Web/PWA | Yes | Prior browser checks covered service worker offline launch, IndexedDB ink persistence, graph/explanation, physics, circuit practice, PDF render/text extraction and archive export/import. Stage 171 release build also ran in Chromium 157.0.8103.78: v8 service worker cached both ONNX models and WASM runtimes, then offline ONNX encoder/decoder inference returned finite logits. Existing canvas OCR samples remain only one or two cases, not an accuracy benchmark. | Browser workflows have prior runtime evidence. Stage 171 verifies offline ONNX runtime execution on a blank smoke tensor. PWA installation and the full workflow were not re-run; writer accuracy remains unverified. |
 | Windows | Yes | Not collected; this Linux host is not a Windows runtime | Unverified |
 | macOS | Yes | Not collected; requires macOS | Unverified |
 | iOS/iPadOS | Yes | Not collected; requires macOS and an iOS/iPadOS runtime | Unverified |

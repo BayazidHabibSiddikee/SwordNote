@@ -51,8 +51,12 @@ No model weights or dataset examples were added to the repository.
   iOS 16 and macOS 14, so the project deployment minimums were raised from
   iOS 15/macOS 12. The PWA vendors onnxruntime-web 1.30.0 and its SIMD WASM
   runtime on the same origin; it does not use a runtime CDN. ONNX/PyTorch
-  parity is measured in the export script. Actual phone, Windows, macOS and
-  iOS runtime checks remain necessary before claiming those targets verified.
+  parity is measured in the export script. The Stage 171 web release was
+  exercised in Chromium with its service worker controlling an offline page;
+  both local WASM-backed ONNX sessions completed a blank-tensor smoke inference.
+  Actual phone, Linux-native, Windows, macOS and iOS runtime checks remain
+  necessary before claiming those targets verified; Linux and Android debug
+  builds establish compilation and asset packaging only.
 
 Training readiness remains governed by the existing writer-separated,
 consented-data process in [the handwriting roadmap](teacher-writing-roadmap.md).
