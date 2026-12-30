@@ -11,7 +11,7 @@ import sympy as sp
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
-from mathpix_router import _authenticated_pro_user, get_http_client
+from optional_services import authenticated_pro_user, get_http_client
 
 router = APIRouter()
 MAX_EQUATION_LENGTH = 300
@@ -167,5 +167,5 @@ async def solve_equation(
 ):
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Bearer token required")
-    await _authenticated_pro_user(authorization, http)
+    await authenticated_pro_user(authorization, http)
     return _solve(request.equation, request.variable)

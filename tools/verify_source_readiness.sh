@@ -27,7 +27,7 @@ export CI=true FLUTTER_SUPPRESS_ANALYTICS=true
 "$python_bin" -m unittest discover -s test/tools -p 'test_*.py'
 (
   cd backend
-  "$python_bin" -m unittest -q test_ai_router test_billing_router test_cad_backend test_mathpix_router test_math_solver_router
+  "$python_bin" -m unittest -q test_ai_router test_billing_router test_cad_backend test_math_solver_router
 )
 # Catch accidental changes to the tracked lockfile while tests ran.
 git diff --exit-code -- pubspec.lock

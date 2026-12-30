@@ -41,9 +41,9 @@ Google image-text OCR runs locally on Android/iOS and uses the bundled Latin rec
 | Frontend | Flutter (Dart) + Riverpod |
 | Canvas | Flutter `CustomPainter`, zoomable world-coordinate canvas, SQLite notes |
 | On-device recognition | Google ML Kit Digital Ink Recognition |
-| Math | `math_expressions`, `fl_chart`, local OCR, optional authenticated SymPy/Mathpix proxies, optional Desmos WebView |
+| Math | `math_expressions`, `fl_chart`, local OCR, optional authenticated SymPy solving, optional Desmos WebView |
 | Chemistry | PubChem PUG REST and Pro-only 3Dmol.js viewer |
-| Backend | Optional FastAPI routes for Mathpix, AI study help, Stripe billing, and Pro CAD generation |
+| Backend | Optional FastAPI routes for AI study help, Stripe billing, and Pro CAD generation |
 | Accounts and cloud notes | Optional Supabase Auth and RLS-protected `canvas_states` |
 
 ## Architecture
@@ -55,7 +55,7 @@ lib/
 ├── services/api/                # Authenticated backend clients
 ├── providers/                   # Riverpod feature providers
 └── ui/screens/                  # Home screen and compatibility exports
-backend/                         # FastAPI AI, billing, Mathpix, and CAD routes
+backend/                         # FastAPI AI, billing, and CAD routes
 supabase/migrations/             # Canvas sync and AI query budget/refund schema
 android/app/src/main/cpp/        # Experimental JNI bridge scaffold; not used by HTR
 ```
@@ -106,14 +106,9 @@ flutter run \
 - pen2step (research) — hand-drawn → STEP, not yet production-ready
 
 
-### Cloud math recognition (Pro)
+### Handwriting recognition
 
-Set `SWORDNOTE_API_BASE_URL` with `--dart-define` to the HTTPS base URL for the
-proxy in `backend/mathpix_app.py` (see `backend/README.md`). The app sends the
-image as `image_base64` with the signed-in Supabase access token. The proxy
-verifies the user through Supabase Auth and checks server-controlled Pro
-entitlement before calling Mathpix. Keep Mathpix credentials in backend
-environment variables; never pass them to a Flutter build.
+Canvas handwriting uses the local OCR candidate flow. Android and iOS can use ML Kit Digital Ink when available; other platforms show the supported local image-recognition path and its limits. No paid OCR service is configured.
 
 ### Pro billing
 

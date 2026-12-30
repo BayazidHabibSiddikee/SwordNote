@@ -273,7 +273,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 Text(
                   subscription.isPro
                       ? 'Pro features are active on this account.'
-                      : 'Get equation graphs, Mathpix handwriting recognition, and unlimited STEM tools.',
+                      : 'Get equation graphs and advanced STEM study tools.',
                 ),
                 const SizedBox(height: 12),
                 FilledButton(

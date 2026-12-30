@@ -9,13 +9,12 @@
 
 - [ ] **[PLAT-02]** Add shared offline database and platform capability adapters; preserve v11 notebooks/migrations and verify Android, Linux and installed web/PWA persistence, writing, OCR fallback, PDF, graphs, circuit practice, and archive import/export at runtime. Follow `docs/ux/CROSS_PLATFORM_ROADMAP.md`; keep each platform's evidence explicit.
 - [ ] **[AI-02]** Apply migrations 002/003 and verify the OpenAI endpoint in a configured environment, including saved-note retrieval and failed-query refunds with real accounts (server-side reservation/refund implementation and tests are in place).
+- [x] **[MATH-06]** Pro symbolic equation solving — parse bounded plain-text/LaTeX equations with a restricted AST and solve over the reals with SymPy; expose an authenticated endpoint and canvas solution action.
 
 ---
 
 ## 🟡 NEXT (Queued)
 
-- [ ] **[MATH-03]** Finish Pro math OCR: wire canvas image capture to `MathpixService`, provide the authenticated backend proxy, and verify server-side entitlement before Mathpix requests. The Flutter canvas flow captures ink as PNG, calls the Pro-gated client, and displays LaTeX; FastAPI verifies Supabase entitlements before using server-only Mathpix credentials. Live deployment/configuration verification remains pending.
-- [x] **[MATH-06]** Pro symbolic equation solving — parse bounded plain-text/Mathpix equations with a restricted AST and solve over the reals with SymPy; expose an authenticated endpoint and canvas solution action.
 - [x] **[SAVE-01]** Canvas persistence — serialize canvas strokes to JSON in SQLite via `CanvasRepository`; auto-save every 30s and save on back.
 - [x] **[SAVE-02]** Saved notes screen — list saved canvases with stroke preview, title, and update date.
 - [ ] **[AUTH-01]** Verify email + Google OAuth and secure session persistence against a configured Supabase project; implementation, deep links, and unconfigured UI are in place.
@@ -29,7 +28,6 @@
 
 - [ ] **[CAD-01]** Finish Sketch → CAD — verify authenticated model generation and STEP export against a configured server (selected canvas-region capture, multi-view photo client, Pro backend gate, CadQuery export endpoint, and Android save picker are implemented).
 - [x] **[CHEM-04]** Pro-gated 3D molecule rendering — show PubChem 3D SDF conformers in a touch-enabled `3Dmol.js` WebView for Pro users; free users keep the PubChem 2D structure image and can place it on the canvas.
-- [x] **[CHEM-06]** Pro handwritten molecule recognition — convert drawn chemical structures to SMILES with the authenticated Mathpix proxy, then resolve structure details through PubChem.
 - [x] **[BIO-01]** Biology keyword trigger — detect Krebs/citric-acid cycle and mitochondria terms; offer bundled, attributed diagrams that can be placed and annotated on the canvas.
 - [ ] **[MATH-04]** Desmos API integration — Pro WebView and local graph fallback are implemented; add a Desmos API key and verify interactive rendering at runtime.
 - [x] **[SYNC-01]** Cloud sync — serialize canvas JSON → Supabase `canvas_states` table. Conflict resolution: last-write-wins.
@@ -68,7 +66,6 @@
 - [x] **[ML-01]** Integrated offline Google ML Kit Digital Ink Recognition with timestamped canvas strokes (Dec 22 2026)
 - [x] **[MATH-05]** Debounced local handwriting recognition after canvas edits so equation graphs and contextual results refresh as the user writes (Dec 22 2026)
 - [x] **[CHEM-05]** Add PubChem 2D structure images to the canvas and embed image data in note JSON for offline reopening (Dec 22 2026)
-- [x] **[CHEM-06]** Added Pro-only handwritten molecule recognition through Mathpix SMILES output and PubChem structure lookup (Dec 22 2026)
 - [x] **[CHEM-04]** Restrict 3D conformer fetching and rendering to Pro while keeping 2D molecule details available to free users (Dec 22 2026)
 - [x] **[CANVAS-05]** Added canvas stroke undo and redo controls for pen and eraser edits with a 100-step history and recognition refresh after restore (Dec 22 2026)
 - [x] **[CANVAS-06]** Eraser now samples the full drag path, saves one history checkpoint per erase gesture, and refreshes recognition once the gesture ends (Dec 22 2026)
@@ -76,7 +73,6 @@
 - [x] **[ARCH-01]** Moved canvas and saved-note screens under `features/canvas/presentation`, CAD screen/widgets under `features/cad/presentation`, and updated app routing imports (Dec 22 2026)
 - [x] **[CANVAS-08]** Added a canvas grid visibility toggle and widget coverage for hiding and restoring the grid (Dec 22 2026)
 - [x] **[CANVAS-09]** Added pressure-aware stroke rendering with 0.5×–2× clamping, persistence compatibility, and spatial bounds that include pressure-expanded brush widths (Dec 22 2026)
-- [x] **[MATH-06]** Added a Pro-gated SymPy solve route, a restricted equation parser, a canvas solve action, and auth/parser/widget tests (Dec 22 2026)
 - [x] **[CANVAS-10]** Matched the canvas background and dot-grid color/spacing to DESIGN.md; added pixel-level painter tests for enabled and disabled grid rendering (Dec 22 2026)
 
 - [x] **[CHEM-01]** Added chemistry triggers for common names and explicit `Compound:`/`Molecule:` labels in recognized text (Dec 22 2026)

@@ -30,11 +30,10 @@ from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
-from mathpix_router import router as mathpix_router
 from billing_router import router as billing_router
 from ai_router import router as ai_router
 from math_solver_router import router as math_solver_router
-from mathpix_router import get_http_client, _authenticated_pro_user
+from optional_services import authenticated_pro_user, get_http_client
 
 from zero_to_cad import (
     ENGINE,
@@ -104,7 +103,6 @@ def _validate_cad_code(code: str) -> None:
                 raise HTTPException(status_code=422, detail="Unsupported CadQuery operation")
 
 app = FastAPI(title="SwordNote STEM Backend", version="0.3.0")
-app.include_router(mathpix_router)
 app.include_router(billing_router)
 app.include_router(ai_router)
 app.include_router(math_solver_router)
@@ -128,7 +126,7 @@ async def _require_cad_pro(
 ) -> None:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Bearer token required")
-    await _authenticated_pro_user(authorization, http)
+    await authenticated_pro_user(authorization, http)
 
 
 @app.get("/health")

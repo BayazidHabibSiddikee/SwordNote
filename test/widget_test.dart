@@ -37,7 +37,6 @@ import 'package:swordnote/features/canvas/domain/note_library.dart';
 import 'package:swordnote/features/canvas/presentation/selected_ink_preview.dart';
 import 'package:swordnote/features/auth/providers/auth_providers.dart';
 import 'package:swordnote/features/auth/domain/authentication_adapter.dart';
-import 'package:swordnote/services/api/mathpix_service.dart';
 import 'package:swordnote/services/api/math_solver_service.dart';
 import 'package:swordnote/services/api/ai_tutor_service.dart';
 import 'package:swordnote/ui/screens/canvas_screen.dart';
@@ -2218,108 +2217,6 @@ void main() {
     }
   });
 
-  testWidgets('Pro can recognize canvas ink with Mathpix', (tester) async {
-    final model = _FakeModelService();
-    final mathpix = _FakeMathpixService();
-    final solver = _FakeMathSolverService();
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          modelServiceProvider.overrideWithValue(model),
-          subscriptionStatusProvider.overrideWithValue(
-            const SubscriptionStatus(isPro: true),
-          ),
-          mathpixServiceProvider.overrideWithValue(mathpix),
-          mathSolverServiceProvider.overrideWithValue(solver),
-          mathInkImageCaptureProvider.overrideWithValue(
-            () async => Uint8List.fromList([137, 80, 78, 71, 13, 10, 26, 10]),
-          ),
-        ],
-        child: const MaterialApp(home: CanvasScreen()),
-      ),
-    );
-    await tester.pump();
-
-    await tester.drag(
-      find
-          .descendant(
-            of: find.byType(InteractiveViewer),
-            matching: find.byType(GestureDetector),
-          )
-          .first,
-      const Offset(80, 40),
-    );
-    await tester.pump(const Duration(milliseconds: 901));
-    await tester.pump();
-
-    expect(find.byIcon(Icons.show_chart), findsOneWidget);
-    await _openStudyTray(tester);
-    expect(find.text('Generate CAD from this sketch'), findsOneWidget);
-    await _openStudyTray(tester);
-    await tester.ensureVisible(find.text('Recognize equation with Pro'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Recognize equation with Pro'));
-    await tester.pumpAndSettle();
-    expect(mathpix.calls, 1);
-    expect(mathpix.lastImage!.take(8).toList(), [
-      137,
-      80,
-      78,
-      71,
-      13,
-      10,
-      26,
-      10,
-    ]);
-    expect(find.text('Mathpix LaTeX:'), findsOneWidget);
-    expect(find.text('y = x^2'), findsWidgets);
-    await tester.ensureVisible(find.text('Solve equation with Pro'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Solve equation with Pro'));
-    await tester.pumpAndSettle();
-    expect(solver.calls, 1);
-    expect(solver.lastEquation, 'y = x^2');
-    expect(find.text('x = -sqrt(y), x = sqrt(y)'), findsOneWidget);
-  });
-
-  testWidgets('Pro can recognize a hand-drawn molecule structure', (tester) async {
-    final model = _FakeModelService();
-    final mathpix = _FakeMathpixService();
-    final pubChem = _FakePubChemService();
-    tester.view.physicalSize = const Size(390, 844);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(ProviderScope(overrides: [
-      modelServiceProvider.overrideWithValue(model),
-      mathpixServiceProvider.overrideWithValue(mathpix),
-      pubChemServiceProvider.overrideWithValue(pubChem),
-      mathInkImageCaptureProvider.overrideWithValue(
-        () async => Uint8List.fromList([137, 80, 78, 71, 13, 10, 26, 10]),
-      ),
-      subscriptionStatusProvider.overrideWithValue(const SubscriptionStatus(isPro: true)),
-    ], child: const MaterialApp(home: CanvasScreen())));
-    await tester.pump();
-    await tester.drag(
-      find.descendant(of: find.byType(InteractiveViewer), matching: find.byType(GestureDetector)).first,
-      const Offset(80, 40),
-    );
-    await tester.pump(const Duration(milliseconds: 901));
-    await tester.pump();
-    await tester.tap(find.byTooltip('Recognize molecule drawing with Pro'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(mathpix.moleculeCalls, 1);
-    expect(pubChem.smilesLookups, 1);
-    expect(find.text('3D molecular models are a Pro feature.'), findsNothing);
-  });
-
   testWidgets('Canvas AI dialog displays generated study flashcards', (
     tester,
   ) async {
@@ -2921,29 +2818,6 @@ class _FakePubChemService implements PubChemService {
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==',
     );
   }
-}
-
-class _FakeMathpixService implements MathpixService {
-  int calls = 0;
-  int moleculeCalls = 0;
-  Uint8List? lastImage;
-
-  @override
-  Future<String> recognizeImage(Uint8List image) async {
-    calls++;
-    lastImage = image;
-    return 'y = x^2';
-  }
-
-  @override
-  Future<String> recognizeMoleculeImage(Uint8List image) async {
-    moleculeCalls++;
-    lastImage = image;
-    return 'CCO';
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeMathSolverService extends MathSolverService {

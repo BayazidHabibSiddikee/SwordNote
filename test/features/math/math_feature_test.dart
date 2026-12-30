@@ -5,7 +5,7 @@ void main() {
   group('MathFeature graphing recognized LaTeX', () {
     final feature = MathFeature();
 
-    test('graphs braced powers from Mathpix output', () {
+    test('graphs braced powers from LaTeX output', () {
       final graph = feature.graphRecognizedText(r'y = x^{2}');
 
       expect(graph, isNotNull);

@@ -47,26 +47,9 @@ export HF_ENDPOINT=https://hf-mirror.com  # optional: use mirror
 uvicorn app:app --port 18765
 ```
 
-## Pro math recognition proxy
+## Optional math solving
 
-Run the lightweight authenticated OCR proxy without loading the CAD model:
-
-```bash
-cp .env.example .env
-# Set the four server-side values in .env, then export them into the process.
-set -a && source .env && set +a
-uvicorn mathpix_app:app --host 0.0.0.0 --port 18766
-```
-
-The Flutter app should set `SWORDNOTE_API_BASE_URL` to this server's HTTPS base URL. Leave it blank for local-only use. A separately configured HTTPS `SWORDNOTE_CAD_BASE_URL` enables optional CAD against the appropriate server; no cleartext emulator default is used. The
-proxy verifies the bearer token through Supabase Auth, reads `app_metadata` from
-the verified user, rejects non-Pro or expired subscriptions, then sends the image
-to Mathpix `/v3/text`. The Mathpix app key must remain server-side. The server
-accepts PNG/JPEG images up to 1.5 MB and returns `{ "latex": "..." }`.
-The same lightweight app exposes `/math/solve`: it accepts a short equation or
-supported Mathpix LaTeX, parses only arithmetic, variables, and a small set of
-math functions, then returns real solutions from SymPy. A verified Pro session
-is required server-side; the Flutter Pro check only controls the UI.
+The `/math/solve` route parses bounded arithmetic, variables, and a small set of math functions with SymPy. It does not perform handwriting recognition. Handwriting recognition is handled in the app by local OCR adapters.
 
 ## Stripe subscriptions
 
@@ -126,8 +109,7 @@ First sync assigns previously unowned local notes to the signed-in account;
 after that, notes only sync under that account ID.
 
 For production, put the service behind HTTPS and normal request rate and access
-controls. Mathpix OCR requests incur third-party costs after authorization. Do not
-expose that route without the required Supabase and Mathpix configuration.
+controls. Optional hosted services remain unavailable until configured.
 
 ## CAD generation and STEP export
 

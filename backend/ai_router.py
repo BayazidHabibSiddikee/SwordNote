@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field, ValidationError
 
 from billing_router import _authenticated_user
-from mathpix_router import get_http_client
+from optional_services import get_http_client
 
 router = APIRouter()
 FREE_MONTHLY_QUERIES = 5

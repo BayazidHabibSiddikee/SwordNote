@@ -6,7 +6,6 @@ import '../../auth/providers/auth_providers.dart';
 import '../../canvas/data/cloud_sync_service.dart';
 import '../../../providers/canvas_providers.dart';
 import '../data/billing_service.dart';
-import '../../../services/api/mathpix_service.dart';
 import '../../../services/api/ai_tutor_service.dart';
 import '../../../services/api/math_solver_service.dart';
 import '../data/query_budget_repository.dart';
@@ -43,15 +42,6 @@ final cloudSyncServiceProvider = Provider<CloudSyncService>((ref) {
   return CloudSyncService(
     client: ref.watch(supabaseClientProvider),
     localRepository: ref.watch(canvasRepositoryProvider),
-  );
-});
-
-final mathpixServiceProvider = Provider<MathpixService>((ref) {
-  final client = ref.watch(supabaseClientProvider);
-  return MathpixService(
-    proxyBaseUrl: dotenv.env['SWORDNOTE_API_BASE_URL'],
-    isPro: () => ref.read(subscriptionStatusProvider).isPro,
-    accessToken: () => client?.auth.currentSession?.accessToken,
   );
 });
 

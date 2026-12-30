@@ -66,7 +66,7 @@ class MathSolverTests(unittest.TestCase):
         async def reject_free_user(authorization, http):
             raise HTTPException(status_code=403, detail="Pro subscription required")
 
-        with patch("math_solver_router._authenticated_pro_user", reject_free_user):
+        with patch("math_solver_router.authenticated_pro_user", reject_free_user):
             with self.assertRaises(HTTPException) as error:
                 asyncio.run(
                     solve_equation(

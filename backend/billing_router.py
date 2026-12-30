@@ -13,7 +13,7 @@ import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel
 
-from mathpix_router import get_http_client
+from optional_services import get_http_client
 
 router = APIRouter()
 

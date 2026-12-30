@@ -294,10 +294,6 @@ class StrokePainter extends CustomPainter {
       !identical(diagramImages, old.diagramImages);
 }
 
-final mathInkImageCaptureProvider = Provider<Future<Uint8List> Function()?>(
-  (ref) => null,
-);
-
 final cadInkImageCaptureProvider =
     Provider<Future<Uint8List> Function(Rect cropRect)?>((ref) => null);
 
@@ -394,7 +390,6 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   bool _recognitionModelSetupBusy = false;
   bool _isAnalyzing = false;
   bool _isMathOcrBusy = false;
-  bool _isMoleculeOcrBusy = false;
   String? _mathOcrResult;
   String? _mathOcrSource;
   bool _isSolvingEquation = false;
@@ -1508,8 +1503,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     final owner = _activeOwner();
     if ((_ownerUserId != null && owner != _ownerUserId) ||
         name == null ||
-        _isCompoundLookupBusy ||
-        _isMoleculeOcrBusy) {
+        _isCompoundLookupBusy) {
       return;
     }
     final generation = ++_compoundLookupGeneration;
@@ -1639,47 +1633,6 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       );
     } finally {
       if (mounted) setState(() => _isMathOcrBusy = false);
-    }
-  }
-
-  Future<void> _recognizeMoleculeWithMathpix() async {
-    if (_isMoleculeOcrBusy || _strokes.isEmpty) return;
-    final owner = _activeOwner();
-    setState(() {
-      _isMoleculeOcrBusy = true;
-      _clearCompoundLookup();
-      _chemistryStatus = 'Recognizing molecule drawing…';
-    });
-    final generation = _compoundLookupGeneration;
-    bool current() =>
-        mounted &&
-        generation == _compoundLookupGeneration &&
-        _activeOwner() == owner;
-    try {
-      final capture = ref.read(mathInkImageCaptureProvider);
-      final image = await (capture?.call() ?? _captureInkPng());
-      if (!current()) return;
-      final smiles = await ref
-          .read(mathpixServiceProvider)
-          .recognizeMoleculeImage(image);
-      if (!current()) return;
-      final compound = await ref
-          .read(pubChemServiceProvider)
-          .lookupSmiles(smiles);
-      if (!current()) return;
-      setState(() {
-        _compound = compound;
-        _chemistryStatus = compound == null
-            ? 'Structure recognized, but no matching PubChem compound was found.'
-            : null;
-      });
-    } catch (_) {
-      if (!current()) return;
-      setState(
-        () => _chemistryStatus = 'Molecule recognition failed. Check your connection and backend setup.',
-      );
-    } finally {
-      if (mounted) setState(() => _isMoleculeOcrBusy = false);
     }
   }
 
@@ -2762,10 +2715,6 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         canUseCad &&
         cloudSessionReady &&
         ref.watch(cadApiClientProvider).isConfigured;
-    final canUseCloudMoleculeOcr =
-        canUseCad &&
-        cloudSessionReady &&
-        ref.watch(mathpixServiceProvider).isConfigured;
     if (_ownerUserId != null && auth.asData?.value?.id != _ownerUserId) {
       return _guardedExit(
         Scaffold(
@@ -2848,20 +2797,6 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                 onPressed: _isAnalyzing
                     ? null
                     : () => _analyze(googleImageTextOnly: true),
-              ),
-            if (canUseCloudMoleculeOcr && _strokes.isNotEmpty)
-              IconButton(
-                tooltip: 'Recognize molecule drawing with Pro',
-                onPressed: _isMoleculeOcrBusy
-                    ? null
-                    : _recognizeMoleculeWithMathpix,
-                icon: _isMoleculeOcrBusy
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.biotech_outlined),
               ),
             if (_plotSpots != null)
               IconButton(
@@ -3449,7 +3384,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                         const Text('Online lookup sends only this shown term to PubChem, not the full note or ink.'),
                                         OutlinedButton.icon(
                                           key: const ValueKey('pubchem-lookup'),
-                                          onPressed: _isCompoundLookupBusy || _isMoleculeOcrBusy ? null : _lookupDetectedCompound,
+                                          onPressed: _isCompoundLookupBusy ? null : _lookupDetectedCompound,
                                           icon: const Icon(Icons.public),
                                           label: Text(_isCompoundLookupBusy ? 'Looking up…' : 'Look up in PubChem · online'),
                                         ),

@@ -872,3 +872,13 @@ restricted loader; it also reports 13 memory-pinning performance hints. Three
 JavaScript rules timed out on the generated `web/sqflite_sw.js`. The generated
 worker needs a separate focused review. Training and export commands were not
 run. It is on `ui/283-safe-hmer-checkpoints`.
+
+Stage 284 removes the paid Mathpix equation and molecule recognition routes,
+client service, configuration, and Pro upsell. The local ML Kit Digital Ink
+and image/OCR candidate paths remain, with platform capability messaging. Shared
+FastAPI authentication and HTTP dependencies were moved out of the deleted
+Mathpix module so optional SymPy, billing, AI and CAD routes can still import
+them. The Kaggle Stage 197 CPU training job is running under the user's
+alternate account; it has not produced a checkpoint or metrics yet. No app,
+build, or test checks were run. This is source work only and is on
+`ui/284-remove-paid-mathpix`.
