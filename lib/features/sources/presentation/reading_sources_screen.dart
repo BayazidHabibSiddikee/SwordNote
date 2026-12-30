@@ -581,7 +581,7 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 800),
+              constraints: const BoxConstraints(maxWidth: 680),
               child: Column(
                 children: [
                   Padding(
@@ -683,6 +683,10 @@ class _SourceReaderScreenState extends State<SourceReaderScreen> {
                                       Expanded(
                                         child: Text(
                                           line.text.isEmpty ? ' ' : line.text,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodyLarge
+                                              ?.copyWith(height: 1.5),
                                         ),
                                       ),
                                     ],
