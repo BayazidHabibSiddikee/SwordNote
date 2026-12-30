@@ -189,16 +189,23 @@ def install_inference_only_fairscale_shim() -> None:
 
 def force_eager_attention() -> None:
     """UniMERNet's custom MBart decoder predates Transformers SDPA support."""
-    from transformers import VisionEncoderDecoderConfig
+    from transformers.modeling_utils import PreTrainedModel
 
-    original = VisionEncoderDecoderConfig.from_pretrained.__func__
+    original = PreTrainedModel._autoset_attn_implementation.__func__
 
-    def load_config(cls, *args, **kwargs):
-        config = original(cls, *args, **kwargs)
-        config.decoder._attn_implementation = "eager"
-        return config
+    def select_eager(cls, config, *args, **kwargs):
+        # The custom MBart decoder does not declare SDPA support, but the
+        # Transformers 4.49 initializer auto-selects SDPA before the custom
+        # class can fall back to its own manual attention implementation.
+        # Mark the setting explicit before HF's normal validation/dispatch.
+        config._attn_implementation_internal = "eager"
+        for name in getattr(config, "sub_configs", {}):
+            sub_config = getattr(config, name, None)
+            if sub_config is not None:
+                sub_config._attn_implementation_internal = "eager"
+        return original(cls, config, *args, **kwargs)
 
-    VisionEncoderDecoderConfig.from_pretrained = classmethod(load_config)
+    PreTrainedModel._autoset_attn_implementation = classmethod(select_eager)
 
 
 def main() -> None:
