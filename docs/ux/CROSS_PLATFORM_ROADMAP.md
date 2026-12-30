@@ -661,3 +661,10 @@ Stage 249 adds accessible zoom out, reset and zoom in controls with a visible
 zoom percentage to the PDF page preview. Mouse users can inspect page details
 without a pinch gesture; the existing touch and trackpad zoom remains. No
 desktop or touch interaction was run. It is on `ui/249-pdf-zoom-controls`.
+
+Stage 250 makes the local RealMath OCR adapter read raster dimensions and
+maximum generated-token count from its model manifest, retaining v2 defaults
+for the bundled checkpoint. This gives the Stage 197 exporter format a matching
+inference input path when its checkpoint and assets become available. No
+Stage 197 weights have been integrated and no model or app inference was run.
+It is on `ui/250-manifest-driven-math-ocr`.

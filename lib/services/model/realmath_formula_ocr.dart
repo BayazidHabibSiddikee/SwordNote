@@ -21,10 +21,18 @@ class FormulaInkRasterizer {
   static const width = 512;
   static const height = 64;
 
-  Future<Float32List?> rasterize(List<List<InkSample>> strokes) async {
-    final rgba = await rasterizeRgba(strokes);
+  Future<Float32List?> rasterize(
+    List<List<InkSample>> strokes, {
+    int targetWidth = width,
+    int targetHeight = height,
+  }) async {
+    final rgba = await rasterizeRgba(
+      strokes,
+      targetWidth: targetWidth,
+      targetHeight: targetHeight,
+    );
     if (rgba == null) return null;
-    final values = Float32List(width * height);
+    final values = Float32List(targetWidth * targetHeight);
     for (var i = 0; i < values.length; i++) {
       values[i] = 1 - rgba[i * 4] / 255.0;
     }
@@ -123,15 +131,20 @@ class FormulaInkRasterizer {
 /// Bundled, offline image-to-LaTeX candidate from the Stage 192 RealMath run.
 /// It returns one editable hypothesis; it never replaces the source strokes.
 class RealMathFormulaOcr implements FormulaImageCandidateRecognizer {
-  RealMathFormulaOcr({OnnxRuntime? runtime})
-    : _runtime = runtime ?? OnnxRuntime();
+  RealMathFormulaOcr({
+    OnnxRuntime? runtime,
+    String assetRoot = 'assets/models/realmath-hmer-v2',
+  }) : _runtime = runtime ?? OnnxRuntime(),
+       _assetRoot = assetRoot;
 
-  static const _assetRoot = 'assets/models/realmath-hmer-v2';
-  static const _maxGeneratedTokens = 120;
+  final String _assetRoot;
   static const _beamWidth = 3;
   static const _lengthPenaltyAlpha = 0.6;
   final OnnxRuntime _runtime;
   final FormulaInkRasterizer _rasterizer = const FormulaInkRasterizer();
+  int _inputWidth = FormulaInkRasterizer.width;
+  int _inputHeight = FormulaInkRasterizer.height;
+  int _maxGeneratedTokens = 120;
   Future<void>? _loading;
   OrtSession? _encoder;
   OrtSession? _decoder;
@@ -153,7 +166,23 @@ class RealMathFormulaOcr implements FormulaImageCandidateRecognizer {
     final manifest = jsonDecode(
       await rootBundle.loadString('$_assetRoot/vocabulary.json'),
     ) as Map<String, dynamic>;
+    final inputWidth = manifest['input_width'] as int? ??
+        FormulaInkRasterizer.width;
+    final inputHeight = manifest['input_height'] as int? ??
+        FormulaInkRasterizer.height;
+    final maxGeneratedTokens = manifest['max_generated_tokens'] as int? ?? 120;
+    if (inputWidth < 32 ||
+        inputWidth > 2048 ||
+        inputHeight < 32 ||
+        inputHeight > 256 ||
+        maxGeneratedTokens < 1 ||
+        maxGeneratedTokens > 255) {
+      throw const FormatException('Invalid local math OCR model dimensions.');
+    }
     final tokens = (manifest['tokens'] as List).cast<String>();
+    if (!{'<pad>', '<bos>', '<eos>', '<unk>'}.every(tokens.contains)) {
+      throw const FormatException('Local math OCR vocabulary is incomplete.');
+    }
     final tokenIds = {for (var i = 0; i < tokens.length; i++) tokens[i]: i};
     final encoder = await _runtime.createSessionFromAsset(
       '$_assetRoot/encoder.onnx',
@@ -168,6 +197,9 @@ class RealMathFormulaOcr implements FormulaImageCandidateRecognizer {
       _decoder = decoder;
       _vocabulary = tokens;
       _tokenIds = tokenIds;
+      _inputWidth = inputWidth;
+      _inputHeight = inputHeight;
+      _maxGeneratedTokens = maxGeneratedTokens;
     } catch (_) {
       await encoder.close();
       rethrow;
@@ -176,9 +208,16 @@ class RealMathFormulaOcr implements FormulaImageCandidateRecognizer {
 
   @override
   Future<List<String>?> recognize(List<List<InkSample>> strokes) async {
-    final image = await _rasterizer.rasterize(strokes);
-    if (image == null) return null;
+    if (strokes.isEmpty || strokes.every((stroke) => stroke.isEmpty)) {
+      return null;
+    }
     await _ensureLoaded();
+    final image = await _rasterizer.rasterize(
+      strokes,
+      targetWidth: _inputWidth,
+      targetHeight: _inputHeight,
+    );
+    if (image == null) return null;
     final encoder = _encoder!;
     final decoder = _decoder!;
     final vocabulary = _vocabulary!;
@@ -186,8 +225,8 @@ class RealMathFormulaOcr implements FormulaImageCandidateRecognizer {
     final imageTensor = await OrtValue.fromList(image, [
       1,
       1,
-      FormulaInkRasterizer.height,
-      FormulaInkRasterizer.width,
+      _inputHeight,
+      _inputWidth,
     ]);
     late final Map<String, OrtValue> encoderOutputs;
     try {
