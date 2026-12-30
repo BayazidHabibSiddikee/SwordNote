@@ -696,3 +696,11 @@ ran Python tests, Flutter tests, analysis and an Android build on main pushes
 and pull requests. No workflow remains tracked; source branches stay independent
 of Actions. This does not provide replacement CI evidence. It is on
 `ui/255-remove-github-actions`.
+
+Stage 256 reuses the canvas's heuristic line grouping for Google ML Kit image
+OCR. Clearly separated rows are rasterized and recognized independently, then
+joined in reading order, so smaller multi-line writing is not shrunk into one
+page-shaped OCR input. The same shared capture helper continues to feed
+Digital Ink. This has not been built or checked against real handwriting and
+does not establish improved accuracy. It is on
+`ui/256-line-aware-google-ocr`.
