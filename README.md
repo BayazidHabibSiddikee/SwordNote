@@ -18,11 +18,13 @@ STEM smart notebook for students and educators. Write on an infinite canvas and 
 - **Handwriting recognition** — Google ML Kit Digital Ink recognizes timestamped pen strokes on device after its free English model is downloaded once. On Android/iOS, Google ML Kit Text Recognition also reads a rendered canvas crop and contributes an editable candidate; it is supplementary because image text OCR is not a mathematical layout parser. Both paths are on-device. Web and desktop use the bundled local formula model and explicit capability fallbacks.
 - **Equations → Graphs and solutions** — recognize equation candidates with the bundled on-device math OCR and graph locally, including offline. Pro users can solve supported equations with the authenticated SymPy service and open the interactive Desmos calculator when a key is configured.
 - **Chemistry and biology** — recognized molecule names look up PubChem structures; 2D diagrams can be saved with a note, Pro users can view 3D conformers, and bundled biology diagrams can be placed on the canvas.
-- **AI study help** — ask questions or generate flashcards from recognized note text and relevant saved notes. Free accounts have five monthly queries; Pro accounts have unlimited access.
-- **CAD generation** — Pro users can send selected canvas regions and additional views to the authenticated FastAPI service for CadQuery generation and STEP export.
+- **AI study help** — when the authenticated service is configured, ask questions or generate flashcards from recognized note text and relevant saved notes. Free accounts have five monthly queries; Pro accounts have unlimited access.
+- **CAD generation** — when its authenticated endpoint is configured, Pro users can send selected canvas regions and additional views to the FastAPI service for CadQuery generation and STEP export.
 - **Text to visualize (offline)** — type supported physics questions with units or open recognized note text in an editable input. The parser validates actual projectile speeds and angles, pendulum lengths and amplitudes, four molecular geometries, and simple balanced chemical equations; numerical data drives the animation. Unsupported or unbalanced input returns an explicit error, never a guessed visual.
 - **Offline Science Lab** — animate ideal projectile motion, a small-angle pendulum, rotating molecular geometry (H₂O, CO₂, CH₄, NH₃), and balanced water-formation atom rearrangement. Adjust parameters, pause, scrub and reset. The reaction illustration is not a kinetic or mechanistic simulation.
-- **Contextual tools** — graphing, chemistry, biology, AI, and CAD actions appear when the canvas has relevant content.
+- **Contextual tools** — graphing, chemistry, and biology actions appear when the canvas has relevant content. Cloud AI, equation solving, CAD, and molecule OCR actions also require their configured service and a signed-in account.
+
+Local notebooks, note writing, local math OCR, graphs, exam practice, and PDF reading/marking do not require an account or cloud service. Native handwriting and image-text OCR availability depends on platform capability.
 
 ## Tech stack
 
@@ -31,10 +33,10 @@ STEM smart notebook for students and educators. Write on an infinite canvas and 
 | Frontend | Flutter (Dart) + Riverpod |
 | Canvas | Flutter `CustomPainter`, zoomable world-coordinate canvas, SQLite notes |
 | On-device recognition | Google ML Kit Digital Ink Recognition |
-| Math | `math_expressions`, `fl_chart`, SymPy solver, optional Desmos WebView, authenticated Mathpix proxy |
+| Math | `math_expressions`, `fl_chart`, local OCR, optional authenticated SymPy/Mathpix proxies, optional Desmos WebView |
 | Chemistry | PubChem PUG REST and Pro-only 3Dmol.js viewer |
-| Backend | FastAPI services for Mathpix, AI study help, Stripe billing, and Pro CAD generation |
-| Accounts and cloud notes | Supabase Auth and RLS-protected `canvas_states` |
+| Backend | Optional FastAPI routes for Mathpix, AI study help, Stripe billing, and Pro CAD generation |
+| Accounts and cloud notes | Optional Supabase Auth and RLS-protected `canvas_states` |
 
 ## Architecture
 

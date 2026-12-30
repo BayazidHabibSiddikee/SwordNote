@@ -569,3 +569,8 @@ actions unless their HTTPS service endpoint is configured and the user has an
 authenticated session. Local math OCR remains visible and usable without
 either. This source change has no UI or network verification. It is on
 `ui/233-hide-unconfigured-cloud-actions`.
+
+Stage 234 updates the README to separate the offline student workflows from
+optional authenticated cloud tools and document their configuration gates.
+This is documentation only; it does not certify that cloud or offline runtime
+flows work on every target. It is on `ui/234-document-optional-cloud-features`.
