@@ -32,6 +32,17 @@
   <meta name="theme-color" content="#0B1220">
   <title>SwordNote</title>
   <link rel="manifest" href="manifest.json">
+  <!-- Vendored ONNX Runtime Web keeps OCR available without a CDN request. -->
+  <script src="vendor/onnxruntime-web/ort.min.js"></script>
+  <script>
+    if (window.ort?.env?.wasm) {
+      window.ort.env.wasm.wasmPaths = new URL(
+        'vendor/onnxruntime-web/',
+        document.baseURI,
+      ).toString();
+      window.ort.env.wasm.numThreads = 1;
+    }
+  </script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {

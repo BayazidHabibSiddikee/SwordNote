@@ -11,4 +11,14 @@ model while recognizing. Other targets keep the local candidate path and show
 the existing capability fallback for general ML Kit handwriting. The merged
 math results remain hypotheses, not confidence-calibrated formula parses.
 
+Stage 171 adds a bundled RealMath image-to-LaTeX candidate on all six native
+targets and web. Selected vector ink is rendered to the model's fixed 64×512
+input and evaluated locally through ONNX Runtime. The model's held-out exact
+sequence match was 33.14% on a random expression split without writer IDs; it
+has not been measured on live canvas strokes. The candidate remains editable,
+never replaces source ink, and never triggers calculation by itself. The PWA
+bundles its ONNX Runtime Web JavaScript and WASM files locally for offline use.
+This runtime requires iOS 16 and macOS 14; those deployment minimums are set in
+the Xcode projects.
+
 Next recognition work: gather consented, labelled real handwriting examples and measure exact transcription and valid equation recovery for different writers, notation and languages; check actual Android/iOS download and recognition on-device before claiming accuracy. Separately evaluate printed/scanned PDF OCR and math-layout recognition. Do not train on private student notes without consent or silently upload them. No training dataset, recognizer weights or measured native accuracy is included here. Tests use the platform-channel interface and simulated SDK outputs.

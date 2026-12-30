@@ -4,6 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:swordnote/services/model/math_symbol_ocr.dart';
 import 'package:swordnote/services/model/model_service.dart';
 import 'package:swordnote/services/model/models.dart';
+import 'package:swordnote/services/model/realmath_formula_ocr.dart';
+
+class _NoFormulaOcr implements FormulaImageCandidateRecognizer {
+  @override
+  Future<String?> recognize(List<List<InkSample>> strokes) async => null;
+
+  @override
+  Future<void> close() async {}
+}
 
 List<InkSample> stroke(
   List<(double, double)> coords, {
@@ -181,23 +190,30 @@ void main() {
     },
   );
 
-  test('public math recognition method uses local weights without native plugin or model download', () async {
-    final service = ModelService();
-    final result = await service.recognizeMathSymbols(
-      equation(),
-      writingWidth: 100,
-      writingHeight: 30,
-      expanded: false,
-    );
-    expect(result.text, 'x=2+3');
-    expect(result.needsModelSetup, isFalse);
-    final invalid = await service.recognizeMathSymbols(
-      equation(),
-      writingWidth: 0,
-      writingHeight: 30,
-    );
-    expect(invalid.error, isNotNull);
-  });
+  test(
+    'local math recognition stays available without native model setup',
+    () async {
+      final previousPlatform = debugDefaultTargetPlatformOverride;
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      addTearDown(() => debugDefaultTargetPlatformOverride = previousPlatform);
+      final service = ModelService(formulaOcr: _NoFormulaOcr());
+      addTearDown(service.unload);
+      final result = await service.recognizeMathSymbols(
+        equation(),
+        writingWidth: 100,
+        writingHeight: 30,
+        expanded: false,
+      );
+      expect(result.text, 'x=2+3');
+      expect(result.needsModelSetup, isFalse);
+      final invalid = await service.recognizeMathSymbols(
+        equation(),
+        writingWidth: 0,
+        writingHeight: 30,
+      );
+      expect(invalid.error, isNotNull);
+    },
+  );
 
   test(
     'downloaded Android ML Kit model adds a reviewable math candidate',
@@ -211,6 +227,7 @@ void main() {
       addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
       messenger.setMockMethodCallHandler(channel, (call) async {
         if (call.method == 'vision#manageInkModels') return true;
+        if (call.method == 'vision#closeDigitalInkRecognizer') return null;
         if (call.method == 'vision#startDigitalInkRecognizer') {
           return [
             {'text': 'X=2+3', 'score': 0.0},
@@ -219,7 +236,7 @@ void main() {
         return null;
       });
 
-      final service = ModelService();
+      final service = ModelService(formulaOcr: _NoFormulaOcr());
       final result = await service.recognizeMathSymbols(
         equation(),
         writingWidth: 100,

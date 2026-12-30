@@ -4,14 +4,18 @@ import 'package:google_mlkit_digital_ink_recognition/google_mlkit_digital_ink_re
 import '../../core/platform/platform_capabilities.dart';
 import 'math_symbol_ocr.dart';
 import 'models.dart';
+import 'realmath_formula_ocr.dart';
 
 /// Offline handwriting recognition backed by Google's Digital Ink model.
 ///
 /// English is the default; a separate explicit benchmark can use Bangla.
 /// Model setup uses Wi-Fi; recognition runs locally on timestamped strokes.
 class ModelService {
-  ModelService({String languageCode = 'en'})
-    : _languageCode = _validatedLanguage(languageCode) {
+  ModelService({
+    String languageCode = 'en',
+    FormulaImageCandidateRecognizer? formulaOcr,
+  }) : _languageCode = _validatedLanguage(languageCode),
+       _formulaOcr = formulaOcr ?? RealMathFormulaOcr() {
     if (supportsNativeHandwriting) {
       _modelManager = DigitalInkRecognizerModelManager();
       _recognizer = DigitalInkRecognizer(languageCode: _languageCode);
@@ -32,6 +36,7 @@ class ModelService {
   }
 
   final String _languageCode;
+  final FormulaImageCandidateRecognizer _formulaOcr;
 
   bool _closed = false;
   String? _errorMessage;
@@ -168,24 +173,34 @@ class ModelService {
         'Select a valid handwriting region.',
       );
     }
-    // The bounded classifier is the cross-platform path. If Android/iOS has
-    // already downloaded ML Kit's on-device ink model, keep its hypotheses as
-    // additional review choices; never download it as a side effect here.
+    // Keep the bounded classifier first. ML Kit is supplementary on Android/
+    // iOS, and the bundled RealMath image model is a review-only candidate on
+    // all targets. None of these paths replaces the source strokes.
     final local = await compute(_recognizeMathSymbols, (
       strokes: strokes,
       expanded: expanded,
     ));
-    if (!supportsNativeHandwriting) return local;
-    final native = await recognizeContent(
-      strokes,
-      writingWidth: writingWidth,
-      writingHeight: writingHeight,
-    );
-    if (native.error != null) return local;
+    RecognitionResult? native;
+    if (supportsNativeHandwriting) {
+      final result = await recognizeContent(
+        strokes,
+        writingWidth: writingWidth,
+        writingHeight: writingHeight,
+      );
+      if (result.error == null) native = result;
+    }
+    String? imageCandidate;
+    try {
+      imageCandidate = await _formulaOcr.recognize(strokes);
+    } catch (error) {
+      debugPrint('Experimental formula OCR unavailable: $error');
+    }
     return RecognitionResult.fromCandidates([
-      if (local.error == null) ...[local.text, ...local.alternatives],
-      native.text,
-      ...native.alternatives,
+      if (local.error == null) local.text,
+      ?native?.text,
+      ?imageCandidate,
+      if (local.error == null) ...local.alternatives,
+      ...?native?.alternatives,
     ]);
   }
 
@@ -193,6 +208,7 @@ class ModelService {
     if (_closed) return;
     _closed = true;
     await _recognizer?.close();
+    await _formulaOcr.close();
   }
 }
 

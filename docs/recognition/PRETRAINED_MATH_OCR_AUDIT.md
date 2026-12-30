@@ -46,12 +46,13 @@ No model weights or dataset examples were added to the repository.
   Hugging Face copy says Apache-2.0, but that does not establish the rights for
   the original Kaggle images. Do not use it as training data until provenance
   and rights are verified.
-- The currently documented `flutter_onnxruntime` package supports Android,
-  iOS, Linux, macOS, Windows and web, but lists minimum deployment targets of
-  iOS 16 and macOS 14. It also requires a web ONNX runtime script. Any future
-  integration must check the project minimum OS policy, bundle or cache its
-  web runtime for offline use, pin model/runtime revisions and hashes, and
-  test actual inference on each claimed target.
+- `flutter_onnxruntime` 1.10.0 provides the Stage 171 Android, iOS, Linux,
+  macOS, Windows and web adapter. Its ONNX Runtime 1.28 native binaries require
+  iOS 16 and macOS 14, so the project deployment minimums were raised from
+  iOS 15/macOS 12. The PWA vendors onnxruntime-web 1.30.0 and its SIMD WASM
+  runtime on the same origin; it does not use a runtime CDN. ONNX/PyTorch
+  parity is measured in the export script. Actual phone, Windows, macOS and
+  iOS runtime checks remain necessary before claiming those targets verified.
 
 Training readiness remains governed by the existing writer-separated,
 consented-data process in [the handwriting roadmap](teacher-writing-roadmap.md).
