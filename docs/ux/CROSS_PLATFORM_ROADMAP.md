@@ -760,3 +760,8 @@ image-text readings in the five-candidate canvas result, so a full Digital Ink
 hypothesis list cannot hide both OCR readings. Digital Ink remains the leading
 candidate. No app checks were run. It is on
 `ui/266-reserve-google-ocr-candidates`.
+
+Stage 267 carries the recognizer source alongside each canvas alternative and
+labels the alternatives in the review screen, so students can distinguish
+Google image OCR from Google Digital Ink before accepting or editing text. No
+app checks were run. It is on `ui/267-label-recognition-sources`.

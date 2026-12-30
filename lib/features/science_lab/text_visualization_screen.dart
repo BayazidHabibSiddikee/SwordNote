@@ -134,6 +134,7 @@ class TextVisualizationScreen extends StatefulWidget {
     this.initialText = '',
     this.mathSolver = false,
     this.recognitionAlternatives = const [],
+    this.recognitionAlternativeSources = const [],
     this.recognitionSource,
     this.handwritingReference,
     this.onPreviewFormula,
@@ -145,6 +146,7 @@ class TextVisualizationScreen extends StatefulWidget {
   final String initialText;
   final bool mathSolver;
   final List<String> recognitionAlternatives;
+  final List<String?> recognitionAlternativeSources;
   final String? recognitionSource;
   final Widget? handwritingReference;
   final void Function(String source, FormulaModel model)? onPreviewFormula;
@@ -1520,6 +1522,14 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                             maxLines: 4,
                             overflow: TextOverflow.ellipsis,
                           ),
+                          subtitle: index <
+                                  widget.recognitionAlternativeSources.length &&
+                                  widget.recognitionAlternativeSources[index] !=
+                                      null
+                              ? Text(
+                                  'Candidate from ${widget.recognitionAlternativeSources[index]}',
+                                )
+                              : null,
                           trailing: _selectedInterpretation == index + 1
                               ? const Icon(Icons.check)
                               : const Icon(Icons.arrow_forward),

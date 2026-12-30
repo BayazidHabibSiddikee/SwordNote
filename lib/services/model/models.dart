@@ -12,6 +12,7 @@ class RecognitionResult {
   final String text;
   final ChartOutput? chart;
   final List<String> alternatives;
+  final List<String?> alternativeSources;
   final String? error;
   final String? source;
   final bool needsModelSetup;
@@ -19,6 +20,7 @@ class RecognitionResult {
     required this.text,
     this.chart,
     this.alternatives = const [],
+    this.alternativeSources = const [],
     this.error,
     this.source,
     this.needsModelSetup = false,
@@ -30,20 +32,31 @@ class RecognitionResult {
   }) : text = '',
        chart = null,
        alternatives = const [],
+       alternativeSources = const [],
        error = message;
 
   /// Preserve the SDK ranking and exact strings; scores are not confidence percentages.
   factory RecognitionResult.fromCandidates(
     Iterable<String> candidates, {
+    Iterable<String?>? candidateSources,
     bool needsModelSetup = false,
     String? source,
   }) {
     final usable = <String>[];
+    final usableSources = <String?>[];
     final seen = <String>{};
+    final sourceList =
+        candidateSources?.toList(growable: false) ?? const <String?>[];
+    var index = 0;
     for (final text in candidates) {
+      final candidateSource = index < sourceList.length
+          ? sourceList[index]
+          : source;
+      index++;
       if (text.trim().isEmpty || text.length > 12000 || !seen.add(text))
         continue;
       usable.add(text);
+      usableSources.add(candidateSource);
       if (usable.length == 5) break;
     }
     if (usable.isEmpty)
@@ -54,6 +67,7 @@ class RecognitionResult {
     return RecognitionResult(
       text: usable.first,
       alternatives: List.unmodifiable(usable.skip(1)),
+      alternativeSources: List.unmodifiable(usableSources.skip(1)),
       source: source,
       needsModelSetup: needsModelSetup,
     );

@@ -280,15 +280,47 @@ class ModelService {
     // Keep Digital Ink first because it consumes the user's timestamped
     // strokes, while reserving two review slots for Google's independent
     // whole-selection and linewise image-text readings.
-    final orderedCandidates = <String?>[?digitalInkText];
+    final orderedCandidates = <String>[];
+    final orderedCandidateSources = <String?>[];
+    if (digitalInkText != null) {
+      orderedCandidates.add(digitalInkText);
+      orderedCandidateSources.add('Google ML Kit Digital Ink');
+    }
     if (imageTextCandidates.isNotEmpty) {
-      orderedCandidates.addAll(digitalInkAlternatives.take(2));
+      final earlyDigitalAlternatives = digitalInkAlternatives.take(2).toList();
+      orderedCandidates.addAll(earlyDigitalAlternatives);
+      orderedCandidateSources.addAll(
+        List<String?>.filled(
+          earlyDigitalAlternatives.length,
+          'Google ML Kit Digital Ink',
+        ),
+      );
       orderedCandidates.addAll(imageTextCandidates);
-      orderedCandidates.addAll(digitalInkAlternatives.skip(2));
+      orderedCandidateSources.addAll(
+        List<String?>.filled(
+          imageTextCandidates.length,
+          'Google ML Kit Text Recognition',
+        ),
+      );
+      final remainingDigitalAlternatives = digitalInkAlternatives.skip(2).toList();
+      orderedCandidates.addAll(remainingDigitalAlternatives);
+      orderedCandidateSources.addAll(
+        List<String?>.filled(
+          remainingDigitalAlternatives.length,
+          'Google ML Kit Digital Ink',
+        ),
+      );
     } else {
       orderedCandidates.addAll(digitalInkAlternatives);
+      orderedCandidateSources.addAll(
+        List<String?>.filled(
+          digitalInkAlternatives.length,
+          'Google ML Kit Digital Ink',
+        ),
+      );
     }
     final candidates = RecognitionResult.fromCandidates(orderedCandidates,
+      candidateSources: orderedCandidateSources,
       needsModelSetup: needsModelSetup,
       source: digitalInkText != null
           ? 'Google ML Kit Digital Ink'
