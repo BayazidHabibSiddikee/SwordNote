@@ -446,3 +446,10 @@ existing emulator note was left untouched. This confirms the Android app entry
 point only. No handwriting or OCR action was invoked, so native ML Kit runtime
 and the setup prompt remain unverified on Android. The evidence update is on
 `ui/202-android-entrypoint-evidence`.
+
+Stage 204 passes each capture's writing-area width and height to the Google
+image-text OCR adapter. Its rendered bitmap preserves the original canvas
+proportions, so a long single line is not flattened into a page-shaped image.
+The timestamped stroke path and the RealMath model's separate image format are
+unchanged. This source change has not been built or runtime verified; no OCR
+accuracy claim is made. It is on `ui/203-google-ocr-writing-proportions`.
