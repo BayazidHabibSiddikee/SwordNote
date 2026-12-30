@@ -502,3 +502,8 @@ Stage 218 sets extracted PDF page text and search-match excerpts to the theme's
 body-large type with book-like line spacing. The rendered page, text selection,
 page-source citations and canvas marking flow are unchanged. This source change
 has not had a visual or runtime check. It is on `ui/217-readable-pdf-text`.
+
+Stage 220 applies the same book-readable text treatment to saved source lines
+and annotations, with a narrower 680 px reading column on wide layouts. Exact
+line selection and citation behavior are unchanged. This source change has not
+had a visual or runtime check. It is on `ui/219-readable-source-annotations`.
