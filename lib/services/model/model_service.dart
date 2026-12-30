@@ -1,10 +1,10 @@
 import 'package:flutter/foundation.dart';
-import 'dart:math' as math;
 import 'dart:typed_data';
 
 import '../../core/platform/digital_ink_adapter.dart';
 import '../../core/platform/platform_capabilities.dart';
 import '../../core/platform/text_image_ocr_adapter.dart';
+import '../../features/canvas/domain/ink_region_capture.dart';
 import 'math_symbol_ocr.dart';
 import 'models.dart';
 import 'realmath_formula_ocr.dart';
@@ -179,7 +179,10 @@ class ModelService {
         final modelReady = await isModelReady();
         needsModelSetup = !modelReady;
         if (modelReady) {
-          final lines = _captureInkLines(strokes, writingHeight);
+          final lines = InkRegionCapture.splitIntoLines(
+            strokes,
+            writingHeight: writingHeight,
+          );
           String? lineCandidate;
           if (lines.length > 1 &&
               lines.length <= _maxDigitalInkLinesPerRequest) {
@@ -189,8 +192,8 @@ class ModelService {
               try {
                 final result = await _digitalInk.recognize(
                   line.strokes,
-                  writingWidth: line.width,
-                  writingHeight: line.height,
+                  writingWidth: line.writingArea.width,
+                  writingHeight: line.writingArea.height,
                   preContext: _lastRecognitionContext(lineContext),
                 );
                 if (result.isEmpty || result.first.trim().isEmpty) break;
@@ -389,116 +392,9 @@ class ModelService {
   }
 }
 
-class _InkLineCapture {
-  const _InkLineCapture(this.strokes, this.width, this.height);
-
-  final List<List<InkSample>> strokes;
-  final double width;
-  final double height;
-}
-
-/// Split clearly separated writing rows so Digital Ink receives a one-line
-/// writing area. The whole-region result is still retained as an alternative.
-List<_InkLineCapture> _captureInkLines(
-  List<List<InkSample>> strokes,
-  double writingHeight,
-) {
-  final rows = <_InkStrokeRow>[];
-  final strokeHeights = <double>[];
-  for (var i = 0; i < strokes.length; i++) {
-    final stroke = strokes[i];
-    if (stroke.isEmpty) continue;
-    var top = stroke.first.y;
-    var bottom = top;
-    for (final point in stroke.skip(1)) {
-      if (point.y < top) top = point.y;
-      if (point.y > bottom) bottom = point.y;
-    }
-    final height = bottom - top;
-    if (height > 1) strokeHeights.add(height);
-    rows.add(_InkStrokeRow(i, top, bottom, (top + bottom) / 2));
-  }
-  if (rows.isEmpty) return const [];
-  if (rows.length == 1) {
-    return [_captureInkLine([rows.single], strokes)];
-  }
-  strokeHeights.sort();
-  final typicalStrokeHeight = strokeHeights.isEmpty
-      ? writingHeight * 0.15
-      : strokeHeights[strokeHeights.length ~/ 2];
-  final centerTolerance = math.max(8.0, typicalStrokeHeight);
-  rows.sort((a, b) => a.center.compareTo(b.center));
-  final grouped = <List<_InkStrokeRow>>[];
-  for (final row in rows) {
-    if (grouped.isEmpty) {
-      grouped.add([row]);
-      continue;
-    }
-    final current = grouped.last;
-    final center = current.map((item) => item.center).reduce((a, b) => a + b) /
-        current.length;
-    if ((row.center - center).abs() <= centerTolerance) {
-      current.add(row);
-    } else {
-      grouped.add([row]);
-    }
-  }
-  grouped.sort((a, b) {
-    final topA = a.map((row) => row.top).reduce(_minDouble);
-    final topB = b.map((row) => row.top).reduce(_minDouble);
-    return topA.compareTo(topB);
-  });
-  return [for (final group in grouped) _captureInkLine(group, strokes)];
-}
-
-_InkLineCapture _captureInkLine(
-  List<_InkStrokeRow> rows,
-  List<List<InkSample>> allStrokes,
-) {
-  final indices = rows.map((row) => row.index).toSet();
-  final lineStrokes = [
-    for (var i = 0; i < allStrokes.length; i++)
-      if (indices.contains(i)) allStrokes[i],
-  ];
-  final points = lineStrokes.expand((stroke) => stroke).toList();
-  final left = points.map((point) => point.x).reduce(_minDouble);
-  final right = points.map((point) => point.x).reduce(_maxDouble);
-  final top = points.map((point) => point.y).reduce(_minDouble);
-  final bottom = points.map((point) => point.y).reduce(_maxDouble);
-  const padding = 24.0;
-  return _InkLineCapture(
-    [
-      for (final stroke in lineStrokes)
-        [
-          for (final point in stroke)
-            InkSample(
-              point.x - left + padding,
-              point.y - top + padding,
-              point.timestamp,
-            ),
-        ],
-    ],
-    right - left + padding * 2,
-    bottom - top + padding * 2,
-  );
-}
-
-double _minDouble(double a, double b) => a < b ? a : b;
-
-double _maxDouble(double a, double b) => a > b ? a : b;
-
 String _lastRecognitionContext(String context) => context.length <= 20
     ? context
     : context.substring(context.length - 20);
-
-class _InkStrokeRow {
-  const _InkStrokeRow(this.index, this.top, this.bottom, this.center);
-
-  final int index;
-  final double top;
-  final double bottom;
-  final double center;
-}
 
 RecognitionResult _recognizeMathSymbols(
   ({List<List<InkSample>> strokes, bool expanded}) request,

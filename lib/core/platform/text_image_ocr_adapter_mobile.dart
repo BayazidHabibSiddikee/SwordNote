@@ -6,6 +6,7 @@ import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart
 
 import '../../services/model/models.dart';
 import '../../services/model/realmath_formula_ocr.dart';
+import '../../features/canvas/domain/ink_region_capture.dart';
 import 'text_image_ocr_adapter.dart';
 import 'text_image_ocr_adapter_stub.dart';
 
@@ -35,9 +36,39 @@ class MlKitTextImageOcrAdapter
     required double writingWidth,
     required double writingHeight,
   }) async {
-    // Preserve the canvas writing area's aspect ratio. Tight-cropping a
-    // one-line sample into a page-shaped bitmap makes its letters nearly flat.
-    // The math model continues to use its separate 8:1 raster.
+    // Feed each clear writing row to ML Kit at full raster size. Rendering a
+    // whole multi-line page into one bitmap can shrink letters enough to lose
+    // strokes; one-line selections keep their original single-pass behavior.
+    final lines = InkRegionCapture.splitIntoLines(
+      strokes,
+      writingHeight: writingHeight,
+    );
+    if (lines.length > 1 && lines.length <= 12) {
+      final recognizedLines = <String>[];
+      for (final line in lines) {
+        final text = await _recognizeCanvasRegion(
+          line.strokes,
+          writingWidth: line.writingArea.width,
+          writingHeight: line.writingArea.height,
+        );
+        if (text != null) recognizedLines.add(text);
+      }
+      return recognizedLines.isEmpty ? null : recognizedLines.join('\n');
+    }
+    return _recognizeCanvasRegion(
+      strokes,
+      writingWidth: writingWidth,
+      writingHeight: writingHeight,
+    );
+  }
+
+  Future<String?> _recognizeCanvasRegion(
+    List<List<InkSample>> strokes, {
+    required double writingWidth,
+    required double writingHeight,
+  }) async {
+    // Preserve each line or selection's aspect ratio; the math model has its
+    // own raster and is not affected by these text OCR dimensions.
     const width = 1536;
     const height = 1024;
     final rgba = await _rasterizer.rasterizeRgba(
@@ -48,12 +79,9 @@ class MlKitTextImageOcrAdapter
       writingHeight: writingHeight,
     );
     if (rgba == null) return null;
-    final input = InputImage.fromBitmap(
-      bitmap: rgba,
-      width: width,
-      height: height,
+    final result = await _recognizer.processImage(
+      InputImage.fromBitmap(bitmap: rgba, width: width, height: height),
     );
-    final result = await _recognizer.processImage(input);
     final text = result.text.trim();
     return text.isEmpty ? null : text;
   }

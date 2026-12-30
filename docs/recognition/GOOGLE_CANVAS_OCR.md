@@ -13,21 +13,23 @@ sends that image to Google ML Kit Text Recognition on Android and iOS. Its text
 is an additional editable hypothesis, useful for reading ordinary Latin text.
 Until Digital Ink is set up, the canvas labels this as an image OCR candidate
 and offers the one-time stroke-model download.
-The image renderer now uses the capture's writing-area dimensions. This keeps a
-single handwritten line at a readable aspect ratio instead of stretching a
-tight one-line crop across a page-shaped image. Digital Ink still receives the
-original timestamped strokes.
+The image renderer uses each capture's writing-area dimensions. For ink with
+clearly separated writing rows, SwordNote splits the canvas into padded lines
+and recognizes each line independently before joining the text with newlines.
+This keeps multi-line letters larger in the OCR input. A single handwritten
+line keeps its readable aspect ratio, and Digital Ink still receives the
+timestamped stroke captures.
 The adapter does not run for Bangla recognition because this configuration uses
 ML Kit's Latin recognizer. It is not an equation parser and does not guarantee
 handwritten or two-dimensional math recognition.
 
-When the general canvas path contains clearly separated rows, SwordNote also
-groups the strokes by vertical position and asks Digital Ink to recognize each
-row with its own writing area. It passes recent recognized text as pre-context
-for the next row, then keeps the original whole-region result as another
-candidate. This grouping is heuristic; the line-wise path has not been runtime
-verified and does not establish better accuracy. Explicit math-region
-recognition keeps its existing whole-selection behavior.
+When the general canvas path contains clearly separated rows, SwordNote groups
+strokes by vertical position for both image OCR and Digital Ink. Digital Ink
+receives recent recognized text as pre-context for the next row, then keeps the
+original whole-region result as another candidate. This grouping is heuristic;
+the line-wise path has not been runtime verified and does not establish better
+accuracy. Explicit math-region recognition keeps its existing whole-selection
+behavior.
 The bundled RealMath image model and bounded symbol classifier remain other
 review candidates. Original strokes stay in the notebook.
 
