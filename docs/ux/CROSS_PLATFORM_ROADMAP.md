@@ -461,3 +461,12 @@ whole-region result remains available as an alternative, and explicit math
 region recognition is unchanged. The grouping is heuristic; this code has not
 been built or runtime verified and makes no accuracy claim. It is on
 `ui/206-linewise-digital-ink-candidates`.
+
+Stage 209 tightens the worked-example and formula-study reading columns,
+increases line spacing for question, solution, and explanation text, and lowers
+the default study-figure caps to 180 px (150 px on compact layouts). The graph →
+equation → explanation order remains intact. Figma design context was
+unavailable because the connected Starter plan is rate-limited and the account
+has a view seat; this code change uses the existing app theme and the requested
+book-readable layout. No visual/runtime checks were run. The source is on
+`ui/208-book-readable-study-layout`.
