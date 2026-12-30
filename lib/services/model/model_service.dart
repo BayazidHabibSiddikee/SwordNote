@@ -252,14 +252,27 @@ class ModelService {
       recognitionError = 'Handwriting recognition failed. Try again.';
     }
 
-    String? imageText;
+    List<String> imageTextCandidates = const [];
     if (_languageCode == 'en' && _textImageOcr.available) {
       try {
-        imageText = await _textImageOcr.recognize(
-          strokes,
-          writingWidth: writingWidth,
-          writingHeight: writingHeight,
-        );
+        if (_textImageOcr is CandidateTextImageOcrAdapter) {
+          imageTextCandidates =
+              await (_textImageOcr as CandidateTextImageOcrAdapter)
+                  .recognizeCandidates(
+                    strokes,
+                    writingWidth: writingWidth,
+                    writingHeight: writingHeight,
+                  );
+        } else {
+          final text = await _textImageOcr.recognize(
+            strokes,
+            writingWidth: writingWidth,
+            writingHeight: writingHeight,
+          );
+          if (text != null && text.trim().isNotEmpty) {
+            imageTextCandidates = [text];
+          }
+        }
       } catch (error) {
         debugPrint('ML Kit image text OCR failed: $error');
       }
@@ -270,18 +283,18 @@ class ModelService {
     final candidates = RecognitionResult.fromCandidates([
       ?digitalInkText,
       ...digitalInkAlternatives,
-      ?imageText,
+      ...imageTextCandidates,
     ],
       needsModelSetup: needsModelSetup,
       source: digitalInkText != null
           ? 'Google ML Kit Digital Ink'
-          : imageText != null
+          : imageTextCandidates.isNotEmpty
           ? 'Google ML Kit Text Recognition'
           : null,
     );
     if (candidates.error == null) return candidates;
     if (needsModelSetup) {
-      final message = imageText == null
+      final message = imageTextCandidates.isEmpty
           ? 'Google handwriting model is not set up yet. Connect once over Wi-Fi to download it.'
           : 'Google handwriting model is not set up yet. Connect once over Wi-Fi to download it, or review the image-text OCR fallback.';
       return RecognitionResult.failure(

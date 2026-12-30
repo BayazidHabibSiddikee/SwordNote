@@ -19,9 +19,12 @@ and recognizes each line independently before joining the text with newlines.
 This keeps multi-line letters larger in the OCR input. A single handwritten
 line keeps its readable aspect ratio, and Digital Ink still receives the
 timestamped stroke captures.
-The adapter does not run for Bangla recognition because this configuration uses
-ML Kit's Latin recognizer. It is not an equation parser and does not guarantee
-handwritten or two-dimensional math recognition.
+Both the whole-selection OCR result and, for multi-row writing, the linewise
+OCR result are retained as separate editable candidates in the explicit Google
+OCR action and the normal canvas recognition flow. The adapter does not run for
+Bangla recognition because this configuration uses ML Kit's Latin recognizer.
+It is not an equation parser and does not guarantee handwritten or
+two-dimensional math recognition.
 
 When the general canvas path contains clearly separated rows, SwordNote groups
 strokes by vertical position for both image OCR and Digital Ink. Digital Ink

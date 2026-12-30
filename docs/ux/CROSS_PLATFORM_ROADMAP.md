@@ -748,3 +748,9 @@ preserves cross-row context; per-line rasterization gives smaller writing more
 pixels. No runtime or recognition-quality check was run, and no accuracy claim
 is made. The same stage adds screen-reader descriptions to five compact STEM
 plots. It is on `ui/264-accessible-compact-plots`.
+
+Stage 265 connects both Google ML Kit image-text readings to the normal canvas
+recognition flow as well as the explicit OCR action. They remain distinct,
+editable candidates alongside Digital Ink when its model is available. No
+build, runtime or handwriting-quality check was run. It is on
+`ui/265-google-ocr-main-canvas-flow`.
