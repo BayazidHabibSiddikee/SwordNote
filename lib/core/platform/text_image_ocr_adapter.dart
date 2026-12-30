@@ -8,7 +8,11 @@ import 'text_image_ocr_adapter_stub.dart'
 abstract interface class TextImageOcrAdapter {
   bool get available;
 
-  Future<String?> recognize(List<List<InkSample>> strokes);
+  Future<String?> recognize(
+    List<List<InkSample>> strokes, {
+    required double writingWidth,
+    required double writingHeight,
+  });
 
   Future<void> close();
 }

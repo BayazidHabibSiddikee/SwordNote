@@ -35,6 +35,8 @@ class FormulaInkRasterizer {
     List<List<InkSample>> strokes, {
     int targetWidth = width,
     int targetHeight = height,
+    double? writingWidth,
+    double? writingHeight,
   }) async {
     if (targetWidth <= 0 || targetHeight <= 0) return null;
     final points = strokes.expand((stroke) => stroke).toList(growable: false);
@@ -50,8 +52,16 @@ class FormulaInkRasterizer {
     final bottom = points
         .map((point) => point.y)
         .reduce((a, b) => a > b ? a : b);
-    final sourceWidth = (right - left).abs().clamp(1.0, 1e8).toDouble();
-    final sourceHeight = (bottom - top).abs().clamp(1.0, 1e8).toDouble();
+    final sourceLeft = writingWidth == null ? left : 0.0;
+    final sourceTop = writingHeight == null ? top : 0.0;
+    final sourceWidth = (writingWidth ?? (right - left))
+        .abs()
+        .clamp(1.0, 1e8)
+        .toDouble();
+    final sourceHeight = (writingHeight ?? (bottom - top))
+        .abs()
+        .clamp(1.0, 1e8)
+        .toDouble();
     const margin = 4.0;
     final scale = ((targetWidth - margin * 2) / sourceWidth)
         .clamp(0.001, (targetHeight - margin * 2) / sourceHeight)
@@ -75,21 +85,21 @@ class FormulaInkRasterizer {
       if (stroke.isEmpty) continue;
       final path = ui.Path()
         ..moveTo(
-          offsetX + (stroke.first.x - left) * scale,
-          offsetY + (stroke.first.y - top) * scale,
+          offsetX + (stroke.first.x - sourceLeft) * scale,
+          offsetY + (stroke.first.y - sourceTop) * scale,
         );
       for (final point in stroke.skip(1)) {
         path.lineTo(
-          offsetX + (point.x - left) * scale,
-          offsetY + (point.y - top) * scale,
+          offsetX + (point.x - sourceLeft) * scale,
+          offsetY + (point.y - sourceTop) * scale,
         );
       }
       canvas.drawPath(path, paint);
       if (stroke.length == 1) {
         canvas.drawCircle(
           ui.Offset(
-            offsetX + (stroke.first.x - left) * scale,
-            offsetY + (stroke.first.y - top) * scale,
+            offsetX + (stroke.first.x - sourceLeft) * scale,
+            offsetY + (stroke.first.y - sourceTop) * scale,
           ),
           paint.strokeWidth / 2,
           paint,

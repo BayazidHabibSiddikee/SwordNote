@@ -134,7 +134,11 @@ class ModelService {
     String? imageText;
     if (_languageCode == 'en' && _textImageOcr.available) {
       try {
-        imageText = await _textImageOcr.recognize(strokes);
+        imageText = await _textImageOcr.recognize(
+          strokes,
+          writingWidth: writingWidth,
+          writingHeight: writingHeight,
+        );
       } catch (error) {
         debugPrint('ML Kit image text OCR failed: $error');
       }
@@ -208,7 +212,11 @@ class ModelService {
     String? textOcr;
     if (_languageCode == 'en' && _textImageOcr.available) {
       try {
-        textOcr = await _textImageOcr.recognize(strokes);
+        textOcr = await _textImageOcr.recognize(
+          strokes,
+          writingWidth: writingWidth,
+          writingHeight: writingHeight,
+        );
       } catch (error) {
         debugPrint('ML Kit image text OCR unavailable: $error');
       }

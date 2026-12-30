@@ -164,7 +164,11 @@ class _TextImageOcr implements TextImageOcrAdapter {
   Future<void> close() async {}
 
   @override
-  Future<String?> recognize(List<List<InkSample>> strokes) async {
+  Future<String?> recognize(
+    List<List<InkSample>> strokes, {
+    required double writingWidth,
+    required double writingHeight,
+  }) async {
     calls++;
     return text;
   }
@@ -178,5 +182,9 @@ class _UnavailableTextImageOcr implements TextImageOcrAdapter {
   Future<void> close() async {}
 
   @override
-  Future<String?> recognize(List<List<InkSample>> strokes) async => null;
+  Future<String?> recognize(
+    List<List<InkSample>> strokes, {
+    required double writingWidth,
+    required double writingHeight,
+  }) async => null;
 }

@@ -26,15 +26,22 @@ class MlKitTextImageOcrAdapter implements TextImageOcrAdapter {
   bool get available => true;
 
   @override
-  Future<String?> recognize(List<List<InkSample>> strokes) async {
-    // Use a near-page canvas so ordinary prose and multi-line writing keep
-    // their original proportions. The math model keeps its own 8:1 raster.
+  Future<String?> recognize(
+    List<List<InkSample>> strokes, {
+    required double writingWidth,
+    required double writingHeight,
+  }) async {
+    // Preserve the canvas writing area's aspect ratio. Tight-cropping a
+    // one-line sample into a page-shaped bitmap makes its letters nearly flat.
+    // The math model continues to use its separate 8:1 raster.
     const width = 768;
     const height = 512;
     final rgba = await _rasterizer.rasterizeRgba(
       strokes,
       targetWidth: width,
       targetHeight: height,
+      writingWidth: writingWidth,
+      writingHeight: writingHeight,
     );
     if (rgba == null) return null;
     final input = InputImage.fromBitmap(

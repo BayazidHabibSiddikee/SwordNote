@@ -13,6 +13,10 @@ sends that image to Google ML Kit Text Recognition on Android and iOS. Its text
 is an additional editable hypothesis, useful for reading ordinary Latin text.
 Until Digital Ink is set up, the canvas labels this as an image OCR candidate
 and offers the one-time stroke-model download.
+The image renderer now uses the capture's writing-area dimensions. This keeps a
+single handwritten line at a readable aspect ratio instead of stretching a
+tight one-line crop across a page-shaped image. Digital Ink still receives the
+original timestamped strokes.
 The adapter does not run for Bangla recognition because this configuration uses
 ML Kit's Latin recognizer. It is not an equation parser and does not guarantee
 handwritten or two-dimensional math recognition.

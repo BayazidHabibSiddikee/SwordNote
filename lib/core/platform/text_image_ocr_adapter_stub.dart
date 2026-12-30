@@ -11,7 +11,11 @@ class UnavailableTextImageOcrAdapter implements TextImageOcrAdapter {
   bool get available => false;
 
   @override
-  Future<String?> recognize(List<List<InkSample>> strokes) async => null;
+  Future<String?> recognize(
+    List<List<InkSample>> strokes, {
+    required double writingWidth,
+    required double writingHeight,
+  }) async => null;
 
   @override
   Future<void> close() async {}
