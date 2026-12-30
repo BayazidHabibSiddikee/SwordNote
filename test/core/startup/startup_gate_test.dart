@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,10 +18,18 @@ void main() {
   testWidgets('real entry point reaches first-launch onboarding offline', (
     tester,
   ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     app.main();
     await tester.pump();
     await tester.pumpAndSettle();
     expect(find.text('Write it your way.'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'On-device handwriting-to-text is available on Android and iOS',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Opening SwordNote'), findsNothing);
     expect(tester.takeException(), isNull);
   });

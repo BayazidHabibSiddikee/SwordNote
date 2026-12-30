@@ -298,6 +298,14 @@ math recognition. The two startup widget suites passed (seven tests total) on
 the Linux host. This is UI copy/test evidence, not a new OCR accuracy result or
 Android/iOS runtime check. The Stage 194 branch is `ui/194-honest-ink-onboarding`.
 
+Stage 195 adds a startup regression assertion for the Linux capability fallback
+copy. The test pins `defaultTargetPlatform` to Linux and confirms the real app
+entry point explains that ML Kit handwriting-to-text is available on Android
+and iOS, while the rest of onboarding remains visible. All six tests in the
+startup gate suite passed. This checks platform-specific copy selection, not a
+Linux desktop runner or an OCR implementation. The Stage 195 branch is
+`ui/195-onboarding-fallback-regression`.
+
 After the Stage 172 changes, `flutter build web --release` succeeded. The
 release bundle contains both ONNX models, the vocabulary, and the vendored
 ONNX Runtime Web files. Chromium 157 loaded the release entry point and
