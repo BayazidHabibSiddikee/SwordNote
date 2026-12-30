@@ -6,6 +6,7 @@ import 'package:swordnote/core/theme/theme.dart';
 import 'formula_engine.dart';
 import 'study_result_section.dart';
 import 'study_visual_frame.dart';
+import 'interactive_formula_graph.dart';
 import 'formula_study_explanation.dart';
 import 'formula_solve_screen.dart';
 import 'written_physics_problem.dart';
@@ -259,25 +260,29 @@ class _FormulaVisualizationScreenState
                       else ...[
                         StudyVisualFrame(
                           aspectRatio: 1.4,
-                          child: Semantics(
+                          child: InteractiveFormulaGraph(
                             label:
                                 'Graph of ${model.output} versus $_axis; ${plot.hasGaps ? 'undefined or clipped samples are not joined' : 'sampled relationship'}',
-                            child: CustomPaint(
-                              key: const ValueKey('formula-graph-plot'),
-                              painter: FormulaGraphPainter(
-                                plot,
-                                axis,
-                                model.output,
-                                model.unit,
-                                result,
-                                _values[_axis]!,
-                              ),
+                            painter: FormulaGraphPainter(
+                              plot,
+                              axis,
+                              model.output,
+                              model.unit,
+                              result,
+                              _values[_axis]!,
                             ),
+                            onProbe: (value) => _slide(axis, value),
+                            height: 180,
+                            paintKey: const ValueKey('formula-graph-plot'),
                           ),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           'Domain shown: ${_number(plot.minX)} to ${_number(plot.maxX)} ${axis.unit}.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        Text(
+                          'Tap or drag across the graph to inspect a value.',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                         if (result != null &&

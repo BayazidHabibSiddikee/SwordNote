@@ -20,10 +20,15 @@ class InteractiveFormulaGraph extends StatelessWidget {
   final Key? paintKey;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: height,
-    child: LayoutBuilder(
-      builder: (context, constraints) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, parentConstraints) {
+      final graphHeight = parentConstraints.hasBoundedHeight
+          ? parentConstraints.maxHeight
+          : height;
+      return SizedBox(
+        height: graphHeight,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
         final rect = FormulaGraphPainter.plotRect(
           Size(constraints.maxWidth, constraints.maxHeight),
         );
@@ -45,7 +50,9 @@ class InteractiveFormulaGraph extends StatelessWidget {
             child: CustomPaint(key: paintKey, painter: painter),
           ),
         );
-      },
-    ),
+          },
+        ),
+      );
+    },
   );
 }
