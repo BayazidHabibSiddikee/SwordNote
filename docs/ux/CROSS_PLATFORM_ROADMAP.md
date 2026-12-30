@@ -621,3 +621,12 @@ in the canvas, distinguishing Google recognizers, local symbol OCR and the
 bundled RealMath model. Candidate text and source ink remain unchanged. This
 source-only change was not tested with recognition samples. It is on
 `ui/243-label-math-ocr-source`.
+
+Stage 244 adds the ONNX packaging handoff for the higher-capacity Stage 197
+RealMath handwriting model. It exports the encoder, autoregressive decoder and
+token vocabulary for offline inference, and the export command includes a
+PyTorch/ONNX parity gate before it writes a usable package. No Stage 197
+checkpoint has been received because its Kaggle kernel is still queued, so
+this exporter has not been run and the app still uses its existing model. It
+does not change Google's native ML Kit handwriting and image-text candidates.
+It is on `ui/244-stage197-onnx-exporter`.
