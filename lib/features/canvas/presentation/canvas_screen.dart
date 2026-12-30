@@ -1414,6 +1414,13 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     _markDirty();
   }
 
+  void _editRecognitionText(String text) {
+    if (text == _recognitionResult) return;
+    _recognitionResult = text;
+    _recognitionSource = 'Student-corrected transcription';
+    _markDirty();
+  }
+
   Future<void> _setupGoogleHandwritingModel() async {
     if (!mounted || _recognitionModelSetupBusy) return;
     setState(() {
@@ -3321,6 +3328,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                 _ResultPanel(
                                   result: _recognitionResult,
                                   recognitionSource: _recognitionSource,
+                                  onEditRecognitionText: _editRecognitionText,
                                   expression: _plotExpression,
                                   spots: _plotSpots,
                                   mathOcrResult: _mathOcrResult,
@@ -3689,9 +3697,71 @@ class _Dot extends StatelessWidget {
 
 // ─── Result panel ────────────────────────────────────────────────────────────
 
+class _EditableRecognitionText extends StatefulWidget {
+  const _EditableRecognitionText({
+    required this.text,
+    required this.onChanged,
+  });
+
+  final String text;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_EditableRecognitionText> createState() =>
+      _EditableRecognitionTextState();
+}
+
+class _EditableRecognitionTextState extends State<_EditableRecognitionText> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.text);
+  }
+
+  @override
+  void didUpdateWidget(covariant _EditableRecognitionText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.text != oldWidget.text && _controller.text != widget.text) {
+      _controller.value = TextEditingValue(
+        text: widget.text,
+        selection: TextSelection.collapsed(offset: widget.text.length),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    key: const ValueKey('editable-recognition-text'),
+    controller: _controller,
+    minLines: 1,
+    maxLines: 5,
+    keyboardType: TextInputType.multiline,
+    textCapitalization: TextCapitalization.none,
+    autocorrect: false,
+    enableSuggestions: false,
+    decoration: const InputDecoration(
+      labelText: 'Correct recognized text',
+      helperText: 'Your corrections are saved with this notebook.',
+      alignLabelWithHint: true,
+      border: OutlineInputBorder(),
+    ),
+    style: Theme.of(context).textTheme.bodyLarge,
+    onChanged: widget.onChanged,
+  );
+}
+
 class _ResultPanel extends StatelessWidget {
   final String? result;
   final String? recognitionSource;
+  final ValueChanged<String> onEditRecognitionText;
   final String? expression;
   final List<FlSpot>? spots;
   final String? mathOcrResult;
@@ -3712,6 +3782,7 @@ class _ResultPanel extends StatelessWidget {
   const _ResultPanel({
     this.result,
     this.recognitionSource,
+    this.onEditRecognitionText = _noopText,
     this.expression,
     this.spots,
     this.mathOcrResult,
@@ -3732,6 +3803,7 @@ class _ResultPanel extends StatelessWidget {
   });
 
   static void _noop() {}
+  static void _noopText(String _) {}
 
   @override
   Widget build(BuildContext context) {
@@ -3757,9 +3829,9 @@ class _ResultPanel extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 4),
-            SelectableText(
-              result!,
-              style: Theme.of(context).textTheme.bodyLarge,
+            _EditableRecognitionText(
+              text: result!,
+              onChanged: onEditRecognitionText,
             ),
             const SizedBox(height: 8),
             Align(

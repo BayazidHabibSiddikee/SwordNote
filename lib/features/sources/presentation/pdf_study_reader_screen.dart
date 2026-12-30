@@ -338,7 +338,9 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                         minLines: 5,
                         maxLines: 14,
                         keyboardType: TextInputType.multiline,
-                        textCapitalization: TextCapitalization.sentences,
+                        textCapitalization: TextCapitalization.none,
+                        autocorrect: false,
+                        enableSuggestions: false,
                         decoration: const InputDecoration(
                           labelText: 'Review and correct OCR text',
                           alignLabelWithHint: true,

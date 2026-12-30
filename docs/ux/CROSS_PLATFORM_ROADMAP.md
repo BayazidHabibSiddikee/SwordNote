@@ -684,3 +684,9 @@ properties, and common private signing-key formats. The tracked path listing
 contained no such credential or key files; no credential file contents were
 opened. The change has not been checked against a production client artifact.
 It is on `ui/253-ignore-training-and-signing-secrets`.
+
+Stage 254 makes the canvas recognition result editable and saves student
+corrections to the notebook's existing recognized-text field. The source label
+changes to indicate student-corrected text, and the original ink remains
+untouched. No transcription sample or persistence runtime check was run. It is
+on `ui/254-edit-canvas-transcription`.

@@ -28,7 +28,7 @@ Local notebooks, note writing, local math OCR, graphs, exam practice, and PDF re
 
 ### Read handwriting and scanned PDF pages
 
-- On a canvas, **Recognize handwriting** combines available stroke-aware and image-text candidates. On Android/iOS, the document-scanner toolbar button runs English Google ML Kit Text Recognition by itself. Select ink and choose **Google OCR** to run it only on that region. The returned text is an editable hypothesis; it does not verify equations or stacked math layout.
+- On a canvas, **Recognize handwriting** combines available stroke-aware and image-text candidates. Expand the result panel to correct the transcription; corrections save with the notebook. On Android/iOS, the document-scanner toolbar button runs English Google ML Kit Text Recognition by itself. Select ink and choose **Google OCR** to run it only on that region. The returned text is an editable hypothesis; it does not verify equations or stacked math layout.
 - For a scanned PDF page with no embedded text, choose **Try on-device text OCR**, compare and correct the result against the rendered page, then choose **Add OCR text to notebook** if it is useful. Confirm the source save, then add line annotations from Reading Sources. The source keeps the PDF filename, physical page and PDF digest, and remains labeled as OCR text.
 - For equations, use **Math OCR** on selected ink. It combines Google's available candidates with the bundled local math recognizers. Review the alternatives before visualizing; none of these recognizers automatically changes the original ink.
 
