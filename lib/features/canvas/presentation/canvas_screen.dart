@@ -1710,6 +1710,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     await _openVisualizationText(
       _recognitionResult ?? '',
       _recognitionAlternatives,
+      recognitionSource: _recognitionSource,
       inkReference: inkReference,
     );
   }
@@ -1717,6 +1718,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   Future<void> _openVisualizationText(
     String text,
     List<String> alternatives, {
+    String? recognitionSource,
     InkRegionCapture? inkReference,
   }) async {
     final owner = _currentVisualOwner();
@@ -1731,6 +1733,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         builder: (_) => TextVisualizationScreen(
           initialText: text,
           recognitionAlternatives: alternatives,
+          recognitionSource: recognitionSource,
           onPreviewFormula: inkReference == null ? null : (source, model) {
             if (!mounted || _activeOwner() != owner ||
                 _committedPaintRevision != revision || _leaving) return;
@@ -2492,6 +2495,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     await _openVisualizationText(
       result.text,
       result.alternatives,
+      recognitionSource: result.source,
       inkReference: capture,
     );
   }

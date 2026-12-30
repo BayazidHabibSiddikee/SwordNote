@@ -134,6 +134,7 @@ class TextVisualizationScreen extends StatefulWidget {
     this.initialText = '',
     this.mathSolver = false,
     this.recognitionAlternatives = const [],
+    this.recognitionSource,
     this.handwritingReference,
     this.onPreviewFormula,
     this.onSaveFormula,
@@ -144,6 +145,7 @@ class TextVisualizationScreen extends StatefulWidget {
   final String initialText;
   final bool mathSolver;
   final List<String> recognitionAlternatives;
+  final String? recognitionSource;
   final Widget? handwritingReference;
   final void Function(String source, FormulaModel model)? onPreviewFormula;
   final Future<void> Function(FormulaSnapshot)? onSaveFormula;
@@ -1477,6 +1479,14 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                     ? 'Check the text against your ink before visualizing.'
                     : 'Use normal maths notation, such as F=mg or y=sin(xy).',
                   style: const TextStyle(color: AppTheme.muted)),
+                if (widget.recognitionSource != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      'Candidate from ${widget.recognitionSource}',
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                  ),
                 if (widget.recognitionAlternatives.isNotEmpty)
                   ExpansionTile(
                     key: const ValueKey('recognition-alternatives'),
