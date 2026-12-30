@@ -1,13 +1,14 @@
-# Portable study archive (schema 2)
+# Portable study archive (schema 3)
 
-The notebook belongs to the learner. This version extends the existing local
-backup format without introducing a server, SDK subscription or database
-migration.
+The notebook belongs to the learner. Schema 3 retains the existing portable
+backup format and records the recognizer source for reviewed notebook text.
+The source is local notebook metadata; it is included in student-approved
+archives and does not enable or require cloud sync.
 
 ## Contents and safety
-- UTF-8 JSON envelope: format swordnote-study-archive, integer version 2, ten
+- UTF-8 JSON envelope: format swordnote-study-archive, integer version 3, ten
   fixed tables. Explicit saved-notebook fields: handwriting, recognized text,
-  diagrams and student flashcards; typed sections/subjects, exact formula
+  recognizer source, diagrams and student flashcards; typed sections/subjects, exact formula
   snapshots, recall progress including historical card keys, source texts and
   line annotations, current-profile project collections/membership and directed
   links, plus the original saved PDF bytes and last reading page. It uses the
@@ -28,6 +29,8 @@ migration.
   is a data integrity check, not cryptographic authentication of authorship.
   Never execute content. Oversize/unsupported/corrupt saves fail as a whole,
   rather than silently omit student content.
+- Schema 1 and 2 archives remain readable. Their notes receive an empty
+  recognizer-source field; no existing transcript or ink is changed.
 - Saved PDFs retain their bytes, name, digest, page count and last reading page.
   Each notebook keeps its existing four-document and 32 MiB storage limits;
   imports reconstruct the existing chunked SQLite rows transactionally. Schema

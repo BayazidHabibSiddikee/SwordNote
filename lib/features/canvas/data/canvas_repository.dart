@@ -38,7 +38,7 @@ class CanvasRepository {
     return openLocalDatabase(
       databaseName,
       options: OpenDatabaseOptions(
-      version: 11,
+      version: 12,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE canvas_notes (
@@ -49,6 +49,7 @@ class CanvasRepository {
             elements_json TEXT NOT NULL DEFAULT '[]',
             flashcards_json TEXT NOT NULL DEFAULT '[]',
             recognized_text TEXT NOT NULL DEFAULT '',
+            recognized_text_source TEXT NOT NULL DEFAULT '',
             thumbnail_path TEXT,
             created_at INTEGER NOT NULL,
             updated_at INTEGER NOT NULL
@@ -85,6 +86,11 @@ class CanvasRepository {
         if (oldVersion < 9) await _createReadingSources(db);
         if (oldVersion < 10) await PdfBookshelfRepository.createTables(db);
         if (oldVersion < 11) await _createCloudSyncBaselines(db);
+        if (oldVersion < 12) {
+          await db.execute(
+            "ALTER TABLE canvas_notes ADD COLUMN recognized_text_source TEXT NOT NULL DEFAULT ''",
+          );
+        }
       },
       ),
     );
@@ -1150,6 +1156,7 @@ class CanvasRepository {
       title: '${source.title} (Cloud recovery)',
       strokes: source.strokes, diagrams: source.diagrams,
       flashcards: source.flashcards, recognizedText: source.recognizedText,
+      recognizedTextSource: source.recognizedTextSource,
       createdAt: now, updatedAt: now,
     );
     if (copy.id == source.id) throw StateError('Recovery ID collision.');

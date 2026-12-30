@@ -22,11 +22,11 @@ class StudyArchive {
   StudyArchive._(this._encoded, this.counts, this.byteLength);
 
   static const format = 'swordnote-study-archive';
-  static const version = 2;
+  static const version = 3;
   static const maxBytes = 80 * 1024 * 1024;
   static const maxRows = 20000;
   static const maxNotes = 500;
-  static const columns = <String, List<String>>{
+  static const columnsV2 = <String, List<String>>{
     'canvas_notes': [
       'id',
       'title',
@@ -74,6 +74,21 @@ class StudyArchive {
       'updated_at',
     ],
   };
+  static final Map<String, List<String>> columns = Map.unmodifiable({
+    for (final entry in columnsV2.entries)
+      if (entry.key != 'canvas_notes') entry.key: entry.value,
+    'canvas_notes': [
+      'id',
+      'title',
+      'strokes_json',
+      'elements_json',
+      'flashcards_json',
+      'recognized_text',
+      'recognized_text_source',
+      'created_at',
+      'updated_at',
+    ],
+  });
   static const legacyV1Tables = <String>[
     'canvas_notes',
     'note_formula_pins',
@@ -204,26 +219,38 @@ class StudyArchive {
       ]);
       final archiveVersion = root['version'];
       if (root['format'] != format ||
-          (archiveVersion != 1 && archiveVersion != version) ||
+          (archiveVersion != 1 &&
+              archiveVersion != 2 &&
+              archiveVersion != version) ||
           archiveVersion is! int) {
         _invalid('Unsupported study archive version.');
       }
       final tableNames = archiveVersion == 1
           ? legacyV1Tables
+          : archiveVersion == 2
+          ? columnsV2.keys.toList()
           : columns.keys.toList();
+      final archiveColumns = archiveVersion < 3 ? columnsV2 : columns;
       final raw = _object(root['tables'], tableNames);
       final rows = <String, List<ArchiveRow>>{};
       var total = 0;
       for (final table in columns.keys) {
-        final list = archiveVersion == 1 && !raw.containsKey(table)
+        final list = archiveVersion < 3 && !raw.containsKey(table)
             ? const <dynamic>[]
             : _list(raw[table], table == 'canvas_notes' ? maxNotes : maxRows);
         total += list.length;
         if (total > maxRows) _invalid('Too many study records.');
-        rows[table] = [for (final row in list) _object(row, columns[table]!)];
+        rows[table] = [
+          for (final row in list)
+            _normalizeArchiveRow(
+              table,
+              _object(row, archiveColumns[table]!),
+              archiveVersion,
+            ),
+        ];
       }
       _validate(rows);
-      final canonical = archiveVersion == 1
+      final canonical = archiveVersion < version
           ? jsonEncode({'format': format, 'version': version, 'tables': rows})
           : encoded;
       return StudyArchive._(
@@ -238,6 +265,15 @@ class StudyArchive {
     } catch (_) {
       _invalid();
     }
+  }
+
+  static ArchiveRow _normalizeArchiveRow(
+    String table,
+    Map<String, dynamic> row,
+    int archiveVersion,
+  ) {
+    if (table != 'canvas_notes' || archiveVersion >= 3) return row;
+    return {...row, 'recognized_text_source': ''};
   }
 
   static void _validate(Map<String, List<ArchiveRow>> rows) {
@@ -429,6 +465,7 @@ class StudyArchive {
   static void _validateNote(ArchiveRow row) {
     _string(row['title'], 1000);
     _string(row['recognized_text'], 500000);
+    _string(row['recognized_text_source'], 120);
     _time(row['created_at']);
     _time(row['updated_at']);
     final strokes = _list(

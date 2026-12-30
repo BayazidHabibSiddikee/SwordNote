@@ -25,7 +25,8 @@ class StudyArchiveRepository {
     'canvas_notes':
         '''
       SELECT n.id,n.title,n.strokes_json,n.elements_json,n.flashcards_json,
-             n.recognized_text,n.created_at,n.updated_at
+             n.recognized_text,n.recognized_text_source,
+             n.created_at,n.updated_at
       FROM canvas_notes n WHERE $noteAccess
     ''',
     'note_formula_pins':

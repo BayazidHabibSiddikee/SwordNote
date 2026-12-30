@@ -133,6 +133,7 @@ class CanvasNote {
   final List<CanvasDiagram> diagrams;
   final List<CanvasFlashcard> flashcards;
   final String recognizedText;
+  final String recognizedTextSource;
   // Listing projections are read-only; they intentionally omit full canvas data.
   final bool summaryOnly;
   // Local-only typed content. Intentionally excluded from cloud state and base row writes.
@@ -148,6 +149,7 @@ class CanvasNote {
     this.diagrams = const [],
     this.flashcards = const [],
     this.recognizedText = '',
+    this.recognizedTextSource = '',
     this.summaryOnly = false,
     this.studyContent = const StudyContent.empty(),
     required this.createdAt,
@@ -178,6 +180,7 @@ class CanvasNote {
         flashcards.map((card) => card.toJson()).toList(),
       ),
       'recognized_text': recognizedText,
+      'recognized_text_source': recognizedTextSource,
       'created_at': createdAt.millisecondsSinceEpoch,
       'updated_at': updatedAt.millisecondsSinceEpoch,
     };
@@ -214,6 +217,7 @@ class CanvasNote {
       'elements_json': state['diagrams'] ?? const <dynamic>[],
       'flashcards_json': state['flashcards'] ?? const <dynamic>[],
       'recognized_text': state['recognizedText'] ?? '',
+      'recognized_text_source': state['recognizedTextSource'] ?? '',
       'created_at': DateTime.parse(row['created_at'] as String)
           .millisecondsSinceEpoch,
       'updated_at': DateTime.parse(row['updated_at'] as String)
@@ -261,6 +265,7 @@ class CanvasNote {
           .map((card) => CanvasFlashcard.fromJson(card as Map<String, dynamic>))
           .toList(growable: false),
       recognizedText: row['recognized_text'] as String? ?? '',
+      recognizedTextSource: row['recognized_text_source'] as String? ?? '',
       studyContent: StudyContent.decode(row['study_payload']),
       createdAt: DateTime.fromMillisecondsSinceEpoch(row['created_at'] as int),
       updatedAt: DateTime.fromMillisecondsSinceEpoch(row['updated_at'] as int),

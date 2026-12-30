@@ -561,6 +561,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         _recognitionResult = note.recognizedText.isEmpty
             ? null
             : note.recognizedText;
+        _recognitionSource = note.recognizedTextSource.isEmpty
+            ? null
+            : note.recognizedTextSource;
         _detectedCompoundName = ref
             .read(chemistryFeatureProvider)
             .detectCompoundName(note.recognizedText);
@@ -687,6 +690,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
           diagrams: List<CanvasDiagram>.of(_diagrams, growable: false),
           flashcards: List<CanvasFlashcard>.of(_flashcards, growable: false),
           recognizedText: _recognitionResult ?? '',
+          recognizedTextSource: _recognitionSource ?? '',
           createdAt: _createdAt,
           updatedAt: now,
         );

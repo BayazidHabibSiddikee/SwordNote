@@ -782,3 +782,10 @@ Stage 270 updates the handwriting-recognition guide to distinguish temporary
 alternative selection from the explicit action that saves a reviewed
 transcript into the notebook. It records that the original ink is preserved.
 It is on `ui/270-document-reviewed-text-save`.
+
+Stage 271 persists the recognizer label with locally saved reviewed text and
+includes it in portable archive schema 3. SQLite v12 adds the column with an
+empty default; schema 1 and 2 archives normalize to that default. Cloud sync
+continues to exclude this local provenance field so existing conflict digests
+and remote schemas stay unchanged. No migration, archive or runtime checks
+were run. It is on `ui/271-persist-recognition-source`.
