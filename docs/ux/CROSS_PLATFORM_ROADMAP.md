@@ -828,3 +828,12 @@ Stage 278 clears the source label whenever canvas edits clear the recognized
 transcript, preventing saved v12 metadata from retaining a stale recognizer
 beside empty or replaced text. No app checks were run. It is on
 `ui/278-clear-stale-recognition-source`.
+
+Stage 279 puts Google's stroke-based Digital Ink result first in general
+handwriting recognition when its model is ready. Image Text Recognition remains
+available as a separate explicit action and as a fallback/comparison candidate;
+this follows the APIs' intended inputs (strokes for handwriting, images for
+document text). No app checks or handwriting-accuracy measurements were run.
+The Stage 197 higher-capacity RealMath training kernel is still queued on Kaggle,
+so no new checkpoint is available yet. It is on
+`ui/279-handwriting-first-candidates`.

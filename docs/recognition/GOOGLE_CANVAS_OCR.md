@@ -1,17 +1,19 @@
 # Google canvas recognition
 
-For English writing on Android/iOS, the normal canvas result now leads with
-Google ML Kit Text Recognition over a render of the ink. Google's stroke-aware
-ML Kit Digital Ink results are kept as editable alternatives. Both run on
-device. Digital Ink's free language model must be downloaded once; a missing
-model never causes an automatic network download during notebook analysis.
-Settings provides the explicit setup action.
+For English writing on Android/iOS, the normal canvas result leads with Google's
+stroke-aware ML Kit Digital Ink when its on-device handwriting model is ready.
+Google ML Kit Text Recognition over a render of the ink remains an editable
+fallback and comparison candidate for ordinary Latin text. Both run on device.
+Digital Ink's free language model must be downloaded once; a missing model
+never causes an automatic network download during notebook analysis. Settings
+provides the explicit setup action.
 
 For English recognition, the canvas also renders the submitted ink region and
 sends that image to Google ML Kit Text Recognition on Android and iOS. Its text
-is an editable hypothesis intended to read ordinary Latin text. It is the
-leading candidate when available; whole-selection and linewise readings remain
-separate, and Digital Ink stays available for comparison.
+is an editable hypothesis intended to read ordinary Latin text. Whole-selection
+and linewise readings remain separate, and Digital Ink stays available for
+comparison. When the handwriting model is ready, the stroke-based Digital Ink
+result is listed first in the general handwriting flow.
 The image renderer uses each capture's writing-area dimensions. For ink with
 clearly separated writing rows, SwordNote splits the canvas into padded lines
 and recognizes each line independently before joining the text with newlines.
@@ -57,8 +59,10 @@ existing preview image.
 ## Evidence and limits
 
 - Code path: `ModelService.recognizeContent` combines Digital Ink output and
-  image text OCR as editable candidates; math recognition puts those Google
-  candidates ahead of local symbol and formula hypotheses.
+  image text OCR as editable candidates, listing Digital Ink first when the
+  handwriting model is ready. Math recognition keeps its explicit candidate
+  ordering and adds both Google paths alongside local symbol and formula
+  hypotheses.
 - The Android API 36 x86_64 AVD launched the ARM64 debug APK through its ARM
   translation layer and reached Flutter's first-frame and dependency-ready
   callbacks. This was an entrypoint check only; neither native OCR call was

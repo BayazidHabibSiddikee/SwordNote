@@ -277,50 +277,38 @@ class ModelService {
         debugPrint('ML Kit image text OCR failed: $error');
       }
     }
-    // Prefer Google's image-text OCR for ordinary English writing when it is
-    // available, while keeping stroke-aware Digital Ink hypotheses alongside
-    // it for the student to compare. Both remain unverified readings.
+    // Prefer stroke-aware Digital Ink when its handwriting model is ready.
+    // Image Text Recognition is a useful fallback for ordinary Latin text,
+    // but Google's API is designed for text in images rather than handwriting
+    // on a digital surface. Keep both paths visible as editable hypotheses.
     final orderedCandidates = <String>[];
     final orderedCandidateSources = <String?>[];
-    if (imageTextCandidates.isNotEmpty) {
-      orderedCandidates.addAll(imageTextCandidates);
-      orderedCandidateSources.addAll(
-        List<String?>.filled(
-          imageTextCandidates.length,
-          'Google ML Kit Text Recognition',
-        ),
-      );
-      if (digitalInkText != null) {
-        orderedCandidates.add(digitalInkText);
-        orderedCandidateSources.add('Google ML Kit Digital Ink');
-      }
-      orderedCandidates.addAll(digitalInkAlternatives);
-      orderedCandidateSources.addAll(
-        List<String?>.filled(
-          digitalInkAlternatives.length,
-          'Google ML Kit Digital Ink',
-        ),
-      );
-    } else {
-      if (digitalInkText != null) {
-        orderedCandidates.add(digitalInkText);
-        orderedCandidateSources.add('Google ML Kit Digital Ink');
-      }
-      orderedCandidates.addAll(digitalInkAlternatives);
-      orderedCandidateSources.addAll(
-        List<String?>.filled(
-          digitalInkAlternatives.length,
-          'Google ML Kit Digital Ink',
-        ),
-      );
+    if (digitalInkText != null) {
+      orderedCandidates.add(digitalInkText);
+      orderedCandidateSources.add('Google ML Kit Digital Ink');
     }
-    final candidates = RecognitionResult.fromCandidates(orderedCandidates,
+    orderedCandidates.addAll(digitalInkAlternatives);
+    orderedCandidateSources.addAll(
+      List<String?>.filled(
+        digitalInkAlternatives.length,
+        'Google ML Kit Digital Ink',
+      ),
+    );
+    orderedCandidates.addAll(imageTextCandidates);
+    orderedCandidateSources.addAll(
+      List<String?>.filled(
+        imageTextCandidates.length,
+        'Google ML Kit Text Recognition',
+      ),
+    );
+    final candidates = RecognitionResult.fromCandidates(
+      orderedCandidates,
       candidateSources: orderedCandidateSources,
       needsModelSetup: needsModelSetup,
-      source: imageTextCandidates.isNotEmpty
-          ? 'Google ML Kit Text Recognition'
-          : digitalInkText != null
+      source: digitalInkText != null
           ? 'Google ML Kit Digital Ink'
+          : imageTextCandidates.isNotEmpty
+          ? 'Google ML Kit Text Recognition'
           : null,
     );
     if (candidates.error == null) return candidates;
