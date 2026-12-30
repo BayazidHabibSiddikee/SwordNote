@@ -99,13 +99,13 @@ class FormulaInkRasterizer {
   }
 }
 
-/// Bundled, offline image-to-LaTeX candidate from the Stage 170 RealMath run.
+/// Bundled, offline image-to-LaTeX candidate from the Stage 192 RealMath run.
 /// It returns one editable hypothesis; it never replaces the source strokes.
 class RealMathFormulaOcr implements FormulaImageCandidateRecognizer {
   RealMathFormulaOcr({OnnxRuntime? runtime})
     : _runtime = runtime ?? OnnxRuntime();
 
-  static const _assetRoot = 'assets/models/realmath-hmer-v1';
+  static const _assetRoot = 'assets/models/realmath-hmer-v2';
   static const _maxGeneratedTokens = 120;
   static const _beamWidth = 3;
   static const _lengthPenaltyAlpha = 0.6;

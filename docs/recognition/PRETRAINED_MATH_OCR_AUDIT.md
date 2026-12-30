@@ -22,6 +22,16 @@
   the time, while top-one exact match did not improve over width 3 and token
   error rate worsened. This is candidate coverage on the dataset split, not
   measured canvas handwriting accuracy.
+- Stage 192 trained the same compact model with moderate geometric and image
+  augmentation for 20 epochs on Kaggle CPU. On the identical 1,026-expression
+  random test split, exact match rose from 33.14% to 47.17% and token error
+  rate fell from 48.42% to 36.09%. The new checkpoint and metrics are in
+  [`ml/artifacts/realmath-hmer-v2.pt`](../../ml/artifacts/realmath-hmer-v2.pt)
+  and [`realmath-hmer-v2-metrics.json`](../../ml/artifacts/realmath-hmer-v2-metrics.json).
+  It is now the app's bundled offline candidate under
+  [`assets/models/realmath-hmer-v2`](../../assets/models/realmath-hmer-v2/).
+  These are RealMath image results, not writer-disjoint or live-canvas
+  accuracy. A higher-capacity Stage 197 Kaggle TPU run remains queued.
 - Stage 181 screened the public UniMERNet tiny checkpoint on the first 256
   examples of the same seeded test split. Kaggle version 8 completed 256/256
   examples on CPU with 34.38% exact match, 99.08% character error and 0.68

@@ -16,12 +16,25 @@ they do not measure native digital-ink input, arbitrary page OCR, or full
 mathematical correctness. Predictions must remain editable and reviewed.
 
 The script writes only a state-dict checkpoint, vocabulary/configuration,
-aggregate metrics and training history under `/kaggle/working`. A successful
-training run is not yet an app integration: deployment still needs a pinned
-runtime conversion, matching preprocessing, model attribution/license, size
-and latency measurements, and actual offline inference verification on target
-platforms. Until that work is verified, the current local symbol recognizer
-and optional Android/iOS ML Kit candidates remain the app paths.
+aggregate metrics and training history under `/kaggle/working`. Stage 170's
+checkpoint did not establish an app integration; Stage 192 has since produced
+the bundled v2 candidate described below. Actual target runtime verification
+and real-canvas accuracy evidence for v2 remain outstanding.
+
+## Stage 192 trained candidate
+
+The Stage 192 augmentation run completed on Kaggle CPU. It used the same
+seeded split and architecture with mild rotation, translation, contrast and
+brightness augmentation. On 1,026 held-out expressions it reached **47.17%
+exact match** and **36.09% token error rate**, compared with Stage 170's 33.14%
+and 48.42%. The Stage 192 checkpoint is exported as ONNX and bundled by the app
+as `assets/models/realmath-hmer-v2/`. PyTorch/ONNX maximum absolute parity
+error was `7.87e-6` for the export smoke inputs.
+
+The better score is still an image-dataset result on a random expression split.
+It does not prove writer-independent or live-canvas accuracy. The app keeps
+the model output as an editable suggestion. Actual target runtime checks for
+the v2 assets remain outstanding.
 
 ## Attribution
 
@@ -30,7 +43,7 @@ CC BY 4.0. Source project: [valmirf/realmath](https://github.com/valmirf/realmat
 Any model weights released from this run must carry this attribution and the
 CC BY 4.0 terms unless a later legal review establishes otherwise.
 
-## Completed run
+## Completed Stage 170 baseline run
 
 Kaggle kernel [`bayazidhs/swordnote-realmath-ocr-stage170`](https://www.kaggle.com/code/bayazidhs/swordnote-realmath-ocr-stage170)
 completed on 2026-12-30 using CPU because the account's weekly GPU quota was
@@ -58,3 +71,7 @@ Use the adjacent `kernel-metadata.json` and `realmath_ocr_train.py` with Kaggle'
 notebook service. The current run used CPU because the account's weekly GPU
 quota was exhausted. The kernel is private and internet access is disabled.
 No cloud credentials, third-party paid APIs, or client secrets are used.
+
+Stage 192's reproducible source is in `ml/kaggle/stage192/`; its private Kaggle
+kernel completed on CPU and wrote the v2 checkpoint, metrics and history to its
+output. Stage 197 is a separate higher-capacity TPU run and is still queued.

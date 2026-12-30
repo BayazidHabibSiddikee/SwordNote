@@ -81,6 +81,15 @@ separate Android/iOS timestamped-stroke recognizer; the ONNX path handles
 selected-region rendered ink and is available in principle on all bundled
 ONNX targets, subject to each platform's runtime verification.
 
+Stage 192 trained an augmented checkpoint on the same RealMath split. Exact
+match increased from 33.14% to 47.17%, and token error rate decreased from
+48.42% to 36.09%. Stage 198 exports that checkpoint as `realmath-hmer-v2` and
+switches the offline candidate and PWA cache list to the new assets. The
+exporter's maximum absolute PyTorch/ONNX parity difference is `7.87e-6`.
+These results still cover only the random RealMath image split; the v2 app
+assets need actual canvas and per-platform runtime checks before making broader
+recognition claims. The larger Stage 197 TPU training job remains queued.
+
 Stage 181 screened the public UniMERNet tiny checkpoint on a 256-item prefix
 of that seeded test split. It measured 34.38% exact match, 99.08% character
 error and 0.68 seconds per image on Kaggle CPU. This is a small screening run;
