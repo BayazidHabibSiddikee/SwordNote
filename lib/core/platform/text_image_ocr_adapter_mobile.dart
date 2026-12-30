@@ -116,10 +116,9 @@ class MlKitTextImageOcrAdapter
   @override
   Future<String?> recognizePageImage(Uint8List encodedImage) async {
     if (encodedImage.isEmpty) return null;
-    final codec = await ui.instantiateImageCodec(
-      encodedImage,
-      targetWidth: 1536,
-    );
+    // PDF OCR supplies a dedicated 2000 px page render. Keep its native pixel
+    // dimensions so small printed text is not reduced back to preview size.
+    final codec = await ui.instantiateImageCodec(encodedImage);
     try {
       final frame = await codec.getNextFrame();
       final image = frame.image;

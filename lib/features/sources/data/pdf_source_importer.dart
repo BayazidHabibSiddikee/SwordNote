@@ -46,6 +46,12 @@ abstract class PdfStudySession {
   Future<void> close();
 }
 
+/// Optional high-resolution rendering for on-device OCR of scanned pages.
+/// Ordinary reading previews stay smaller to keep page navigation responsive.
+abstract interface class PdfOcrPageRenderer {
+  Future<Uint8List?> renderPageForOcr(int number);
+}
+
 /// Platform seam for local PDF bytes-to-page rendering and text extraction.
 abstract interface class PdfRenderingAdapter {
   bool get isAvailable;
@@ -195,7 +201,7 @@ Future<PdfStudySession> _openStudyPdfBytesWithPdfrx({
   }
 }
 
-class _PdfiumStudySession implements PdfStudySession {
+class _PdfiumStudySession implements PdfStudySession, PdfOcrPageRenderer {
   _PdfiumStudySession(
     this._document,
     this.filename,
@@ -331,6 +337,38 @@ class _PdfiumStudySession implements PdfStudySession {
         textIssue: textIssue,
         previewIssue: previewIssue,
       );
+    } finally {
+      _end();
+    }
+  }
+
+  @override
+  Future<Uint8List?> renderPageForOcr(int number) async {
+    _begin(number);
+    try {
+      final page = _document.pages[number - 1];
+      final longEdge = math.max(page.width, page.height);
+      if (!longEdge.isFinite || longEdge <= 0) {
+        throw const FormatException('Invalid PDF page size.');
+      }
+      final scale = 2000 / longEdge;
+      final width = (page.width * scale).round().clamp(1, 2000);
+      final height = (page.height * scale).round().clamp(1, 2000);
+      final image = await page.renderForDisplay(
+        width: width,
+        height: height,
+        fullWidth: width.toDouble(),
+        fullHeight: height.toDouble(),
+        annotationRenderingMode: PdfAnnotationRenderingMode.none,
+      );
+      if (image == null) return null;
+      try {
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        if (data == null) return null;
+        return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+      } finally {
+        image.dispose();
+      }
     } finally {
       _end();
     }

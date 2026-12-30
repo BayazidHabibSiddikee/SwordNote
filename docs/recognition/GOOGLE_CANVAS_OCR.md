@@ -47,6 +47,13 @@ used by these recognition calls. Google ML Kit runs the image and stroke
 recognizers locally. Model setup for Digital Ink is an explicit one-time
 download.
 
+For scanned PDF pages, the ordinary reader preview remains capped at a 1000 px
+long edge. The explicit OCR action asks the local PDF renderer for a separate
+2000 px page image and passes those original pixel dimensions to ML Kit. This
+retains more small-print detail for OCR without changing the saved PDF or the
+normal reading preview. If the larger render fails, OCR falls back to the
+existing preview image.
+
 ## Evidence and limits
 
 - Code path: `ModelService.recognizeContent` combines Digital Ink output and

@@ -192,7 +192,17 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
       _pageOcrError = null;
     });
     try {
-      final candidate = await recognize(preview);
+      final renderer = widget.session;
+      var image = preview;
+      if (renderer is PdfOcrPageRenderer) {
+        try {
+          image = await renderer.renderPageForOcr(pageNumber) ?? preview;
+        } catch (_) {
+          // Keep OCR available through the existing preview if the larger
+          // render is unsupported or fails for this particular PDF page.
+        }
+      }
+      final candidate = await recognize(image);
       if (!mounted ||
           generation != _pageOcrGeneration ||
           _page?.number != pageNumber) {

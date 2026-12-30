@@ -806,3 +806,9 @@ candidate on Android/iOS, with Digital Ink retained as an editable comparison
 candidate. Whole-selection and linewise image readings remain distinct. Other
 languages and platforms retain their existing explicit capability paths. No
 accuracy or runtime checks were run. It is on `ui/274-image-ocr-first`.
+
+Stage 275 adds a separate 2000 px long-edge PDF page render for the explicit
+on-device OCR action. Normal page navigation keeps the 1000 px preview; ML Kit
+receives the larger PNG at its native dimensions for scanned-page text. No
+OCR quality or platform check was run. It is on
+`ui/275-higher-resolution-pdf-ocr`.
