@@ -36,7 +36,10 @@ download.
 - Code path: `ModelService.recognizeContent` combines Digital Ink output and
   image text OCR as editable candidates; math recognition puts those Google
   candidates ahead of local symbol and formula hypotheses.
-- Android and iOS native runtime behavior has not been verified on this host.
+- The Android API 36 x86_64 AVD launched the ARM64 debug APK through its ARM
+  translation layer and reached Flutter's first-frame and dependency-ready
+  callbacks. This was an entrypoint check only; neither native OCR call was
+  invoked. iOS runtime behavior remains unverified on this host.
 - ML Kit Text Recognition is optimized for image text and its handwritten
   equation quality is not established here. Do not describe it as reliable math
   OCR.

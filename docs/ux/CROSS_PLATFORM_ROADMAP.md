@@ -437,3 +437,12 @@ Wi-Fi. After setup, the canvas reruns recognition locally. Focused model-service
 and canvas widget tests pass; these verify setup signaling and UI behavior, not
 OCR accuracy or native ML Kit runtime behavior. The change is on
 `ui/201-prompt-google-ink-model-setup`.
+
+Follow-up Android runtime evidence on the current source: the API 36 x86_64
+Google APIs AVD installed the ARM64 debug APK through `libndk_translation.so`.
+The actual launcher opened SwordNote, and Flutter logged both first-frame and
+dependency-ready callbacks; the captured screen showed the notebook home. The
+existing emulator note was left untouched. This confirms the Android app entry
+point only. No handwriting or OCR action was invoked, so native ML Kit runtime
+and the setup prompt remain unverified on Android. The evidence update is on
+`ui/202-android-entrypoint-evidence`.
