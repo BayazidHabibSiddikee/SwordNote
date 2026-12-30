@@ -21,7 +21,7 @@ student workflow runs on a platform.
 | Authentication and cloud | Supabase is initialized only with validated public config, and its provider can be null. Secure storage is used for account session storage. | Keep account/sync features disabled without configuration, preserve offline guest notebooks, and ensure no service role key or other privileged secret enters client assets. Avoid paid API dependencies in core flows. |
 | PWA | Chromium install prompt and offline notebook/ink/archive persistence were verified in Stage 193; v9 now also cold-starts offline without the `.env` asset. | Standalone-window launch, screen-reader behavior, browser permission/file-picker coverage and a post-v9 full notebook workflow still need evidence. |
 | Desktop and accessibility | Linux desktop runner has persistence, graph and PDF runtime evidence. Compact diagrams and short-window onboarding have source changes; the web onboarding layout was viewed at 780×438. Canvas undo/redo keyboard shortcuts have focused widget-event coverage. | Full keyboard-only, screen-reader, high-contrast, scaling, stylus, touch-target and desktop runtime checks remain open. Windows/macOS require their hosts. |
-| CI and services | The repository contains a GitHub Actions workflow and optional backend/service code. | This roadmap does not depend on Actions or paid services. Do not invoke Actions as evidence; use local host tools and real target devices. Optional services stay disabled when not configured. |
+| CI and services | Optional backend/service code remains in the repository. No GitHub Actions workflow is tracked. | This roadmap does not depend on Actions or paid services. Use local host tools and real target devices for evidence. Optional services stay disabled when not configured. |
 
 ## Ordered work and evidence gates
 
@@ -690,3 +690,9 @@ corrections to the notebook's existing recognized-text field. The source label
 changes to indicate student-corrected text, and the original ink remains
 untouched. No transcription sample or persistence runtime check was run. It is
 on `ui/254-edit-canvas-transcription`.
+
+Stage 255 removes the repository's GitHub Actions workflow, which automatically
+ran Python tests, Flutter tests, analysis and an Android build on main pushes
+and pull requests. No workflow remains tracked; source branches stay independent
+of Actions. This does not provide replacement CI evidence. It is on
+`ui/255-remove-github-actions`.
