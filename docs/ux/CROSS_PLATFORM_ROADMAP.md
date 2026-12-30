@@ -470,3 +470,10 @@ unavailable because the connected Starter plan is rate-limited and the account
 has a view seat; this code change uses the existing app theme and the requested
 book-readable layout. No visual/runtime checks were run. The source is on
 `ui/208-book-readable-study-layout`.
+
+Stage 211 keeps the smaller formula graph but makes its plot region interactive:
+tap or drag horizontally to update the selected input variable and recompute
+the equation result. The existing shared graph widget now respects a bounded
+parent height, so compact study frames do not overflow. This is source work
+only; no widget, build, or runtime checks were run. It is on
+`ui/210-interactive-formula-graph-probe`.
