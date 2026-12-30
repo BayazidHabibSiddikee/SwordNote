@@ -8,6 +8,8 @@ import 'math_symbol_ocr.dart';
 import 'models.dart';
 import 'realmath_formula_ocr.dart';
 
+const _maxDigitalInkLinesPerRequest = 12;
+
 /// Offline handwriting recognition backed by Google's Digital Ink model.
 ///
 /// English is the default; a separate explicit benchmark can use Bangla.
@@ -116,7 +118,8 @@ class ModelService {
         if (modelReady) {
           final lines = _captureInkLines(strokes, writingHeight);
           String? lineCandidate;
-          if (lines.length > 1) {
+          if (lines.length > 1 &&
+              lines.length <= _maxDigitalInkLinesPerRequest) {
             final recognizedLines = <String>[];
             var lineContext = preContext;
             for (final line in lines) {
