@@ -543,3 +543,10 @@ Stage 229 raises the bounded Google canvas image-text raster from 768×512 to
 change only; no OCR quality, memory, build, or runtime checks were run. The
 Stage 197 training documentation now correctly records GPU/TPU support and the
 CPU rejection. It is on `ui/229-higher-resolution-canvas-ocr`.
+
+Stage 230 replaces the canvas equation OCR action's Mathpix backend request
+with the bundled local math recognizers. It is available for any notebook with
+ink, regardless of Pro status or network configuration; equation solving
+remains a separate Pro action. The recognized equation and alternatives can be
+opened in the editable visualization review. No build, offline runtime, or
+OCR-quality check was run. It is on `ui/230-offline-equation-ocr-action`.

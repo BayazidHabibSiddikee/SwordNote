@@ -386,6 +386,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   String? _recognitionSource;
   String? _recognitionError;
   List<String> _recognitionAlternatives = const [];
+  List<String> _mathOcrAlternatives = const [];
   bool _recognitionNeedsModelSetup = false;
   bool _recognitionModelSetupBusy = false;
   bool _isAnalyzing = false;
@@ -1528,19 +1529,25 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     }
   }
 
-  Future<void> _recognizeMathWithMathpix() async {
+  Future<void> _recognizeMathOffline() async {
     if (_isMathOcrBusy || _strokes.isEmpty) return;
     setState(() => _isMathOcrBusy = true);
     try {
-      final capture = ref.read(mathInkImageCaptureProvider);
-      final image = await (capture?.call() ?? _captureInkPng());
-      final latex = await ref
-          .read(mathpixServiceProvider)
-          .recognizeImage(image);
+      final capture = _notebookInkCapture(_strokes);
+      final result = await ref.read(modelServiceProvider).recognizeMathSymbols(
+        capture.strokes,
+        writingWidth: capture.writingArea.width,
+        writingHeight: capture.writingArea.height,
+        expanded: true,
+      );
+      if (result.error != null || result.text.trim().isEmpty) {
+        throw StateError(result.error ?? 'No equation was recognized.');
+      }
       if (!mounted) return;
-      final graph = ref.read(mathFeatureProvider).graphRecognizedText(latex);
+      final graph = ref.read(mathFeatureProvider).graphRecognizedText(result.text);
       setState(() {
-        _mathOcrResult = latex;
+        _mathOcrResult = result.text;
+        _mathOcrAlternatives = List.unmodifiable(result.alternatives);
         _equationSolution = null;
         _plotSpots = graph?.chart.spots
             .map((spot) => FlSpot(spot.x, spot.y))
@@ -1551,9 +1558,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Math recognition failed. Check your connection and backend setup.',
-          ),
+          content: Text('Offline math recognition could not read this equation.'),
         ),
       );
     } finally {
@@ -1711,6 +1716,25 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _recognitionResult ?? '',
       _recognitionAlternatives,
       recognitionSource: _recognitionSource,
+      inkReference: inkReference,
+    );
+  }
+
+  Future<void> _openMathOcrVisualization() async {
+    final text = _mathOcrResult;
+    if (!_loaded || _loadFailed || text == null || text.trim().isEmpty) return;
+    InkRegionCapture? inkReference;
+    if (_strokes.isNotEmpty) {
+      try {
+        inkReference = _notebookInkCapture(_strokes);
+      } on FormatException {
+        inkReference = null;
+      }
+    }
+    await _openVisualizationText(
+      text,
+      _mathOcrAlternatives,
+      recognitionSource: 'On-device math OCR',
       inkReference: inkReference,
     );
   }
@@ -3202,7 +3226,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                 ),
                               if (_recognitionResult != null ||
                                   _plotSpots != null ||
-                                  (canUseCad && _strokes.isNotEmpty))
+                                  _strokes.isNotEmpty)
                                 _ResultPanel(
                                   result: _recognitionResult,
                                   recognitionSource: _recognitionSource,
@@ -3212,8 +3236,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                   mathOcrBusy: _isMathOcrBusy,
                                   equationSolution: _equationSolution,
                                   solvingEquation: _isSolvingEquation,
-                                  canUseMathOcr: canUseCad,
-                                  onMathOcr: _recognizeMathWithMathpix,
+                                  canUseMathOcr: _strokes.isNotEmpty,
+                                  canSolveEquation: canUseCad,
+                                  onMathOcr: _recognizeMathOffline,
+                                  onVisualizeMathOcr: _openMathOcrVisualization,
                                   onSolveEquation: _solveEquation,
                                   onAskAi: _askAiAboutNote,
                                   onVisualize: _openVisualization,
@@ -3580,7 +3606,9 @@ class _ResultPanel extends StatelessWidget {
   final String? equationSolution;
   final bool solvingEquation;
   final bool canUseMathOcr;
+  final bool canSolveEquation;
   final VoidCallback onMathOcr;
+  final VoidCallback onVisualizeMathOcr;
   final VoidCallback onSolveEquation;
   final VoidCallback onAskAi;
   final VoidCallback onVisualize;
@@ -3596,7 +3624,9 @@ class _ResultPanel extends StatelessWidget {
     this.equationSolution,
     this.solvingEquation = false,
     this.canUseMathOcr = false,
+    this.canSolveEquation = false,
     this.onMathOcr = _noop,
+    this.onVisualizeMathOcr = _noop,
     this.onSolveEquation = _noop,
     this.onAskAi = _noop,
     this.onVisualize = _noop,
@@ -3674,10 +3704,11 @@ class _ResultPanel extends StatelessWidget {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.calculate_outlined),
-                label: const Text('Recognize equation with Pro'),
+                label: const Text('Recognize equation offline'),
               ),
             ),
-            if ((mathOcrResult ?? result)?.contains('=') ?? false) ...[
+            if (canSolveEquation &&
+                ((mathOcrResult ?? result)?.contains('=') ?? false)) ...[
               Align(
                 alignment: Alignment.centerLeft,
                 child: OutlinedButton.icon(
@@ -3707,12 +3738,18 @@ class _ResultPanel extends StatelessWidget {
             if (mathOcrResult != null) ...[
               const SizedBox(height: 8),
               const Text(
-                'Mathpix LaTeX:',
+                'Offline math OCR candidate:',
                 style: TextStyle(fontSize: 12, color: Colors.grey),
               ),
               SelectableText(
                 mathOcrResult!,
                 style: const TextStyle(fontFamily: 'monospace'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: onVisualizeMathOcr,
+                icon: const Icon(Icons.auto_graph),
+                label: const Text('Review and visualize candidate'),
               ),
             ],
           ],

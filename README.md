@@ -16,7 +16,7 @@ STEM smart notebook for students and educators. Write on an infinite canvas and 
 
 - **Infinite canvas** with freehand pen/stylus input
 - **Handwriting recognition** — Google ML Kit Digital Ink recognizes timestamped pen strokes on device after its free English model is downloaded once. On Android/iOS, Google ML Kit Text Recognition also reads a rendered canvas crop and contributes an editable candidate; it is supplementary because image text OCR is not a mathematical layout parser. Both paths are on-device. Web and desktop use the bundled local formula model and explicit capability fallbacks.
-- **Equations → Graphs and solutions** — recognized functions graph locally; Pro users can solve supported equations with the authenticated SymPy service and open the interactive Desmos calculator when a key is configured. Pro Mathpix OCR is available through the authenticated backend proxy.
+- **Equations → Graphs and solutions** — recognize equation candidates with the bundled on-device math OCR and graph locally, including offline. Pro users can solve supported equations with the authenticated SymPy service and open the interactive Desmos calculator when a key is configured.
 - **Chemistry and biology** — recognized molecule names look up PubChem structures; 2D diagrams can be saved with a note, Pro users can view 3D conformers, and bundled biology diagrams can be placed on the canvas.
 - **AI study help** — ask questions or generate flashcards from recognized note text and relevant saved notes. Free accounts have five monthly queries; Pro accounts have unlimited access.
 - **CAD generation** — Pro users can send selected canvas regions and additional views to the authenticated FastAPI service for CadQuery generation and STEP export.
