@@ -374,10 +374,9 @@ or warnings (the command exits nonzero on informational lints). On Dec 28, Headl
 
 Stage 199 adds Google ML Kit Text Recognition over a high-resolution render of
 selected English canvas strokes on Android/iOS, alongside the stroke-aware
-Digital Ink result. Digital Ink stays first in the handwriting candidate
-ranking; Latin image-text OCR follows before local math hypotheses, and every
-result remains an editable candidate. The image recognizer is skipped for
-Bangla because only Latin OCR is configured. The iOS Latin
+Digital Ink result. Latin image-text OCR followed Digital Ink in the original
+candidate ranking; every result remains an editable candidate. The image
+recognizer is skipped for Bangla because only Latin OCR is configured. The iOS Latin
 resource bundle is included in Runner with the linker flags required by the
 Flutter plugin. Android/iOS native OCR runtime behavior is not verified here.
 Flutter 3.50.4 Linux and web release builds completed after the change; these
@@ -526,3 +525,9 @@ Stage 226 ignores stale PDF load/OCR completions after the reader changes pages,
 so an older page result cannot be shown under the new page. This async guard is
 source-only and has not been widget or runtime verified. It is on
 `ui/225-guard-pdf-async-results`.
+
+Stage 227 puts the Google ML Kit image-text candidate first for full canvas
+writing. The stroke-aware Digital Ink and local math candidates remain
+available as alternatives; recognition does not overwrite source ink. This
+changes candidate ordering only and has not been built or checked for OCR
+quality. It is on `ui/227-google-ocr-first-canvas-text`.

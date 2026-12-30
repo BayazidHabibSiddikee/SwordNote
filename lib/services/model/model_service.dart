@@ -201,9 +201,13 @@ class ModelService {
         debugPrint('ML Kit image text OCR failed: $error');
       }
     }
+    // Prefer image text recognition for a full page of natural writing. It
+    // reads the rendered canvas rather than relying on stroke language-model
+    // guesses. Keep Digital Ink candidates immediately behind it for cases
+    // where stroke context works better, especially short handwritten input.
     final candidates = RecognitionResult.fromCandidates([
-      ?digitalInkText,
       ?imageText,
+      ?digitalInkText,
       ...digitalInkAlternatives,
     ], needsModelSetup: needsModelSetup);
     if (candidates.error == null) return candidates;
