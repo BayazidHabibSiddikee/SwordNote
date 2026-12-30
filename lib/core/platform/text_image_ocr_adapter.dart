@@ -19,6 +19,16 @@ abstract interface class TextImageOcrAdapter {
   Future<void> close();
 }
 
+/// Optional adapter capability that preserves distinct image OCR layouts for
+/// the user to review instead of silently choosing one rasterization.
+abstract interface class CandidateTextImageOcrAdapter {
+  Future<List<String>> recognizeCandidates(
+    List<List<InkSample>> strokes, {
+    required double writingWidth,
+    required double writingHeight,
+  });
+}
+
 /// Image OCR support for a rendered PDF or other encoded page image.
 /// Implementations keep image processing local and return unverified text.
 abstract interface class PageImageOcrAdapter {

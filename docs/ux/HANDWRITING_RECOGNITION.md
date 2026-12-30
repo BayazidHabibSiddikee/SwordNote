@@ -11,6 +11,14 @@ model while recognizing. Other targets keep the local candidate path and show
 the existing capability fallback for general ML Kit handwriting. The merged
 math results remain hypotheses, not confidence-calibrated formula parses.
 
+Google image OCR on Android/iOS now retains two separate readings when the
+selection contains multiple writing rows: ML Kit's whole-selection result and
+an independently rasterized line-by-line result. The whole-selection result
+keeps relationships between rows; the line-by-line result gives smaller
+writing more pixels. Both remain editable hypotheses. This is still ML Kit
+Text Recognition over pixels, not a trained mathematical-layout model, and no
+accuracy claim is made for these alternatives.
+
 Stage 171 adds a bundled RealMath image-to-LaTeX candidate on all six native
 targets and web. Selected vector ink is rendered to the model's fixed 64×512
 input and evaluated locally through ONNX Runtime. The model's held-out exact

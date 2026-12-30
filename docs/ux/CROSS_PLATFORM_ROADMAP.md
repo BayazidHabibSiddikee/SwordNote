@@ -741,3 +741,10 @@ Stage 263 reduces fixed plot heights across the STEM study screens from
 explanation content together in a more book-like reading column on phones and
 desktops. No screenshot, responsive or accessibility check was run. It is on
 `ui/263-compact-stem-plots`.
+
+Stage 264 keeps both the full-selection and line-by-line Google ML Kit Text
+Recognition results as editable canvas OCR candidates. The full selection
+preserves cross-row context; per-line rasterization gives smaller writing more
+pixels. No runtime or recognition-quality check was run, and no accuracy claim
+is made. The same stage adds screen-reader descriptions to five compact STEM
+plots. It is on `ui/264-accessible-compact-plots`.

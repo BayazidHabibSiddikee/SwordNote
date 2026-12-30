@@ -274,12 +274,16 @@ class _MatrixStudyScreenState extends State<MatrixStudyScreen> {
               ),
               if (s.operation == MatrixOperation.vector)
                 const Text('Orange: input x. Green: transformed Ax.'),
-              SizedBox(
-                height: 180,
-                child: CustomPaint(
-                  key: const ValueKey('matrix-transform-figure'),
-                  painter: _TransformPainter(s, c),
-                  child: const SizedBox.expand(),
+              Semantics(
+                label:
+                    'Linear transformation by matrix A. Gray shows the original unit square, blue the transformed square and basis vectors.${s.operation == MatrixOperation.vector ? ' Orange shows input x and green shows transformed Ax.' : ''}',
+                child: SizedBox(
+                  height: 180,
+                  child: CustomPaint(
+                    key: const ValueKey('matrix-transform-figure'),
+                    painter: _TransformPainter(s, c),
+                    child: const SizedBox.expand(),
+                  ),
                 ),
               ),
               SelectableText(

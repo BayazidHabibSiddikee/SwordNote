@@ -321,12 +321,16 @@ class _TransferResponseScreenState extends State<TransferResponseScreen> {
                   label: _num(curve.points[_sample].time),
                   onChanged: (v) => setState(() => _sample = v.round()),
                 ),
-              SizedBox(
-                height: 160,
-                child: CustomPaint(
-                  key: const ValueKey('transfer-response-figure'),
-                  painter: _CurvePainter(curve, _sample, c),
-                  child: const SizedBox.expand(),
+              Semantics(
+                label:
+                    'Sampled transfer response. Selected time ${_num(curve.points[_sample].time)} seconds; total response ${_num(curve.points[_sample].total)}.',
+                child: SizedBox(
+                  height: 160,
+                  child: CustomPaint(
+                    key: const ValueKey('transfer-response-figure'),
+                    painter: _CurvePainter(curve, _sample, c),
+                    child: const SizedBox.expand(),
+                  ),
                 ),
               ),
               SelectableText(

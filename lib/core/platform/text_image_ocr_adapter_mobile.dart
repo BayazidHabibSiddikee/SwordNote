@@ -20,7 +20,10 @@ TextImageOcrAdapter createTextImageOcrAdapter() =>
 /// ML Kit does not promise mathematical layout recovery, so callers treat this
 /// as an editable text hypothesis alongside Digital Ink and the formula model.
 class MlKitTextImageOcrAdapter
-    implements TextImageOcrAdapter, PageImageOcrAdapter {
+    implements
+        TextImageOcrAdapter,
+        CandidateTextImageOcrAdapter,
+        PageImageOcrAdapter {
   MlKitTextImageOcrAdapter({TextRecognizer? recognizer})
     : _recognizer = recognizer ?? TextRecognizer();
 
@@ -36,9 +39,37 @@ class MlKitTextImageOcrAdapter
     required double writingWidth,
     required double writingHeight,
   }) async {
-    // Feed each clear writing row to ML Kit at full raster size. Rendering a
-    // whole multi-line page into one bitmap can shrink letters enough to lose
-    // strokes; one-line selections keep their original single-pass behavior.
+    final candidates = await recognizeCandidates(
+      strokes,
+      writingWidth: writingWidth,
+      writingHeight: writingHeight,
+    );
+    return candidates.isEmpty ? null : candidates.first;
+  }
+
+  @override
+  Future<List<String>> recognizeCandidates(
+    List<List<InkSample>> strokes, {
+    required double writingWidth,
+    required double writingHeight,
+  }) async {
+    // Keep Google's whole-selection reading and linewise reading separately.
+    // The full image preserves relationships across rows; per-line images
+    // give small handwriting more pixels. Both are hypotheses for review.
+    final candidates = <String>[];
+    final seen = <String>{};
+    void add(String? candidate) {
+      final value = candidate?.trim();
+      if (value != null && value.isNotEmpty && seen.add(value)) {
+        candidates.add(value);
+      }
+    }
+
+    add(await _recognizeCanvasRegion(
+      strokes,
+      writingWidth: writingWidth,
+      writingHeight: writingHeight,
+    ));
     final lines = InkRegionCapture.splitIntoLines(
       strokes,
       writingHeight: writingHeight,
@@ -53,13 +84,9 @@ class MlKitTextImageOcrAdapter
         );
         if (text != null) recognizedLines.add(text);
       }
-      return recognizedLines.isEmpty ? null : recognizedLines.join('\n');
+      add(recognizedLines.isEmpty ? null : recognizedLines.join('\n'));
     }
-    return _recognizeCanvasRegion(
-      strokes,
-      writingWidth: writingWidth,
-      writingHeight: writingHeight,
-    );
+    return List.unmodifiable(candidates);
   }
 
   Future<String?> _recognizeCanvasRegion(

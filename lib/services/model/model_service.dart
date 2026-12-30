@@ -63,18 +63,29 @@ class ModelService {
       );
     }
     try {
-      final text = await _textImageOcr.recognize(
-        strokes,
-        writingWidth: writingWidth,
-        writingHeight: writingHeight,
-      );
-      if (text == null || text.trim().isEmpty) {
+      final List<String> candidates;
+      if (_textImageOcr is CandidateTextImageOcrAdapter) {
+        candidates = await (_textImageOcr as CandidateTextImageOcrAdapter)
+            .recognizeCandidates(
+              strokes,
+              writingWidth: writingWidth,
+              writingHeight: writingHeight,
+            );
+      } else {
+        final text = await _textImageOcr.recognize(
+          strokes,
+          writingWidth: writingWidth,
+          writingHeight: writingHeight,
+        );
+        candidates = text == null ? const [] : [text];
+      }
+      if (candidates.isEmpty) {
         return const RecognitionResult.failure(
           'Google OCR did not find readable text. Try a clearer or smaller selection.',
         );
       }
       return RecognitionResult.fromCandidates(
-        [text],
+        candidates,
         source: 'Google ML Kit Text Recognition',
       );
     } catch (error) {

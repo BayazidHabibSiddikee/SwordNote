@@ -284,12 +284,16 @@ class _ControlStateScreenState extends State<ControlStateScreen> {
               const Text(
                 'Phase plane x₁ vs x₂. Gray lines: available real eigendirections.',
               ),
-              SizedBox(
-                height: 180,
-                child: CustomPaint(
-                  key: const ValueKey('state-phase-figure'),
-                  painter: _ResponsePainter(s, c, _sample, true),
-                  child: const SizedBox.expand(),
+              Semantics(
+                label:
+                    'Phase plane with state x1 ${_number(tr.states[_sample][0])}, x2 ${_number(tr.states[_sample][1])} at the selected sample. Gray lines are available real eigendirections.',
+                child: SizedBox(
+                  height: 180,
+                  child: CustomPaint(
+                    key: const ValueKey('state-phase-figure'),
+                    painter: _ResponsePainter(s, c, _sample, true),
+                    child: const SizedBox.expand(),
+                  ),
                 ),
               ),
               SelectableText(

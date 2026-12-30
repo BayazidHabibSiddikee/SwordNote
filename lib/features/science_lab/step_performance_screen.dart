@@ -281,12 +281,16 @@ class _StepPerformanceScreenState extends State<StepPerformanceScreen> {
                     divisions: plot.samples.length - 1,
                     onChanged: (v) => setState(() => _sample = v.round()),
                   ),
-                SizedBox(
-                  height: 160,
-                  child: CustomPaint(
-                    key: const ValueKey('performance-figure'),
-                    painter: _PerformancePainter(s, _sample, c),
-                    child: const SizedBox.expand(),
+                Semantics(
+                  label:
+                      'Step response performance plot. Selected time ${performanceNumber(plot.samples[_sample].time)} seconds; ${performanceNumber(100 * plot.samples[_sample].normalized)} percent of final; output approximately ${performanceNumber(MatrixStudy.approximate(s.transfer.stepFinal!) * plot.samples[_sample].normalized)}.',
+                  child: SizedBox(
+                    height: 160,
+                    child: CustomPaint(
+                      key: const ValueKey('performance-figure'),
+                      painter: _PerformancePainter(s, _sample, c),
+                      child: const SizedBox.expand(),
+                    ),
                   ),
                 ),
                 const Text(
