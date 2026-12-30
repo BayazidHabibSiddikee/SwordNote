@@ -2432,6 +2432,53 @@ void main() {
     expect(historyButton('Redo stroke edit').onPressed, isNull);
   });
 
+  testWidgets(
+    'Image OCR candidate offers explicit Google handwriting setup',
+    (tester) async {
+      final model = _FakeModelService(
+        text: 'Image OCR candidate',
+        needsModelSetup: true,
+      );
+      final repository = _FakeCanvasRepository();
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            modelServiceProvider.overrideWithValue(model),
+            canvasRepositoryProvider.overrideWithValue(repository),
+          ],
+          child: const MaterialApp(home: CanvasScreen()),
+        ),
+      );
+      await tester.pump();
+      await tester.dragFrom(const Offset(150, 300), const Offset(80, 30));
+      await tester.pump(const Duration(milliseconds: 901));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Image OCR candidate'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('setup-google-handwriting')),
+        findsOneWidget,
+      );
+      expect(model.loads, 0);
+
+      await tester.ensureVisible(find.text('Set up'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Set up'));
+      await tester.pumpAndSettle();
+      expect(model.loads, 1);
+      expect(model.calls, 2);
+      expect(
+        find.byKey(const ValueKey('setup-google-handwriting')),
+        findsNothing,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
   testWidgets('Canvas eraser edits are undoable', (tester) async {
     final repository = _FakeCanvasRepository();
     tester.view.physicalSize = const Size(390, 844);
@@ -2760,7 +2807,16 @@ class _FakeOnboardingRepository implements OnboardingRepository {
 }
 
 class _FakeModelService implements ModelService {
-  _FakeModelService({this.text = 'y = x^2', this.alternatives = const [], this.error,this.firstResult,this.laterResult,this.laterFuture,this.responsesByCall=const {}});
+  _FakeModelService({
+    this.text = 'y = x^2',
+    this.alternatives = const [],
+    this.error,
+    this.firstResult,
+    this.laterResult,
+    this.laterFuture,
+    this.responsesByCall = const {},
+    this.needsModelSetup = false,
+  });
 
   final String text;
   final List<String> alternatives;
@@ -2769,6 +2825,7 @@ class _FakeModelService implements ModelService {
   final RecognitionResult? laterResult;
   final Completer<RecognitionResult>? laterFuture;
   final Map<int,RecognitionResult> responsesByCall;
+  bool needsModelSetup;
   int mathCalls = 0;
   bool? lastMathExpanded;
   @override
@@ -2784,7 +2841,11 @@ class _FakeModelService implements ModelService {
   }
   int loads = 0;
   @override
-  Future<bool> load() async { loads++; return true; }
+  Future<bool> load() async {
+    loads++;
+    needsModelSetup = false;
+    return true;
+  }
   int calls = 0;
   List<List<InkSample>>? lastStrokes;
   Size? lastWritingArea;
@@ -2803,7 +2864,12 @@ class _FakeModelService implements ModelService {
     if (responsesByCall.containsKey(calls)) return responsesByCall[calls]!;
     if (calls > 1 && laterFuture != null) return laterFuture!.future;
     if (calls > 1 && laterResult != null) return laterResult!;
-    return RecognitionResult(text: text, alternatives: alternatives, error: error);
+    return RecognitionResult(
+      text: text,
+      alternatives: alternatives,
+      error: error,
+      needsModelSetup: needsModelSetup,
+    );
   }
 
   @override

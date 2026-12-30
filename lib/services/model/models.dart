@@ -30,7 +30,10 @@ class RecognitionResult {
        error = message;
 
   /// Preserve the SDK ranking and exact strings; scores are not confidence percentages.
-  factory RecognitionResult.fromCandidates(Iterable<String> candidates) {
+  factory RecognitionResult.fromCandidates(
+    Iterable<String> candidates, {
+    bool needsModelSetup = false,
+  }) {
     final usable = <String>[];
     final seen = <String>{};
     for (final text in candidates) {
@@ -40,12 +43,14 @@ class RecognitionResult {
       if (usable.length == 5) break;
     }
     if (usable.isEmpty)
-      return const RecognitionResult.failure(
+      return RecognitionResult.failure(
         'No usable handwriting was recognized. Try a smaller or clearer sample.',
+        needsModelSetup: needsModelSetup,
       );
     return RecognitionResult(
       text: usable.first,
       alternatives: List.unmodifiable(usable.skip(1)),
+      needsModelSetup: needsModelSetup,
     );
   }
 }

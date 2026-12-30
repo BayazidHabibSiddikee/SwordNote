@@ -104,24 +104,31 @@ class ModelService {
     }
     String? digitalInkText;
     List<String> digitalInkAlternatives = const [];
+    String? recognitionError;
+    var needsModelSetup = false;
     try {
       // Automatic ink analysis must not start a network download. Settings
       // provides an explicit one-time setup action instead.
-      if (_digitalInk.available && await isModelReady()) {
-        final result = await _digitalInk.recognize(
-          strokes,
-          writingWidth: writingWidth,
-          writingHeight: writingHeight,
-          preContext: preContext,
-        );
-        if (result.isNotEmpty) {
-          digitalInkText = result.first;
-          digitalInkAlternatives = result.skip(1).toList(growable: false);
+      if (_digitalInk.available) {
+        final modelReady = await isModelReady();
+        needsModelSetup = !modelReady;
+        if (modelReady) {
+          final result = await _digitalInk.recognize(
+            strokes,
+            writingWidth: writingWidth,
+            writingHeight: writingHeight,
+            preContext: preContext,
+          );
+          if (result.isNotEmpty) {
+            digitalInkText = result.first;
+            digitalInkAlternatives = result.skip(1).toList(growable: false);
+          }
         }
       }
     } catch (error, stackTrace) {
       debugPrint('Digital Ink recognition failed: $error\n$stackTrace');
       _errorMessage = 'Handwriting recognition failed: $error';
+      recognitionError = 'Handwriting recognition failed. Try again.';
     }
 
     String? imageText;
@@ -136,13 +143,19 @@ class ModelService {
       ?digitalInkText,
       ?imageText,
       ...digitalInkAlternatives,
-    ]);
+    ], needsModelSetup: needsModelSetup);
     if (candidates.error == null) return candidates;
-    if (_digitalInk.available && !await isModelReady()) {
-      return const RecognitionResult.failure(
-        'Google handwriting model is not set up yet. Connect once to download it, or review the ML Kit text OCR candidate.',
+    if (needsModelSetup) {
+      final message = imageText == null
+          ? 'Google handwriting model is not set up yet. Connect once over Wi-Fi to download it.'
+          : 'Google handwriting model is not set up yet. Connect once over Wi-Fi to download it, or review the ML Kit text OCR candidate.';
+      return RecognitionResult.failure(
+        message,
         needsModelSetup: true,
       );
+    }
+    if (recognitionError != null) {
+      return RecognitionResult.failure(recognitionError);
     }
     return RecognitionResult.failure(
       PlatformCapabilities.current().handwritingFallback,

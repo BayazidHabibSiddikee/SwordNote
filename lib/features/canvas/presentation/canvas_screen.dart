@@ -385,6 +385,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   String? _recognitionResult;
   String? _recognitionError;
   List<String> _recognitionAlternatives = const [];
+  bool _recognitionNeedsModelSetup = false;
+  bool _recognitionModelSetupBusy = false;
   bool _isAnalyzing = false;
   bool _isMathOcrBusy = false;
   bool _isMoleculeOcrBusy = false;
@@ -939,6 +941,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _recognitionResult = null;
       _recognitionError = null;
       _recognitionAlternatives = const [];
+      _recognitionNeedsModelSetup = false;
       _clearCompoundLookup();
       _plotSpots = null;
       _plotExpression = null;
@@ -1029,6 +1032,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _recognitionResult = null;
       _recognitionError = null;
       _recognitionAlternatives = const [];
+      _recognitionNeedsModelSetup = false;
       _clearCompoundLookup();
       _plotSpots = null;
       _plotExpression = null;
@@ -1331,6 +1335,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _recognitionResult = null;
       _recognitionError = null;
       _recognitionAlternatives = const [];
+      _recognitionNeedsModelSetup = false;
       _clearCompoundLookup();
       _plotSpots = null;
       _plotExpression = null;
@@ -1358,6 +1363,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     if (result.error != null || result.text.trim().isEmpty) {
       setState(() {
         _recognitionError = result.error ?? 'No handwriting was recognized.';
+        _recognitionNeedsModelSetup = result.needsModelSetup;
+        if (result.needsModelSetup) _studyTrayExpanded = true;
         _isAnalyzing = false;
       });
       return;
@@ -1374,6 +1381,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     setState(() {
       _recognitionResult = result.text;
       _recognitionAlternatives = List.unmodifiable(result.alternatives);
+      _recognitionNeedsModelSetup = result.needsModelSetup;
+      if (result.needsModelSetup) _studyTrayExpanded = true;
       _plotSpots = graph?.chart.spots
           .map((spot) => FlSpot(spot.x, spot.y))
           .toList(growable: false);
@@ -1384,6 +1393,25 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _isAnalyzing = false;
     });
     _markDirty();
+  }
+
+  Future<void> _setupGoogleHandwritingModel() async {
+    if (!mounted || _recognitionModelSetupBusy) return;
+    setState(() {
+      _recognitionModelSetupBusy = true;
+      _recognitionError = null;
+    });
+    final service = ref.read(modelServiceProvider);
+    final ready = await service.load();
+    if (!mounted) return;
+    setState(() {
+      _recognitionModelSetupBusy = false;
+      if (!ready) {
+        _recognitionError = service.errorMessage ??
+            'Could not set up the Google handwriting model. Connect to Wi-Fi and try again.';
+      }
+    });
+    if (ready) await _analyze();
   }
 
   // Invalidate enrichment when the recognized ink changes.
@@ -3108,6 +3136,27 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                     icon: const Icon(Icons.edit_outlined),
                                     onPressed: _openVisualization,
                                   ),
+                                ),
+                              if (_recognitionNeedsModelSetup)
+                                ListTile(
+                                  key: const ValueKey('setup-google-handwriting'),
+                                  leading: const Icon(Icons.download_for_offline_outlined),
+                                  title: const Text('Set up Google handwriting'),
+                                  subtitle: Text(
+                                    _recognitionResult == null
+                                        ? 'Download once over Wi-Fi; recognition then runs offline.'
+                                        : 'The text above is an image OCR candidate. Set up the stroke model for handwriting recognition.',
+                                  ),
+                                  trailing: _recognitionModelSetupBusy
+                                      ? const SizedBox(
+                                          width: 20,
+                                          height: 20,
+                                          child: CircularProgressIndicator(strokeWidth: 2),
+                                        )
+                                      : TextButton(
+                                          onPressed: _setupGoogleHandwritingModel,
+                                          child: const Text('Set up'),
+                                        ),
                                 ),
                               if (_recognitionResult != null ||
                                   _plotSpots != null ||

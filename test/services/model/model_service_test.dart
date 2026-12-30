@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:swordnote/core/platform/digital_ink_adapter.dart';
+import 'package:swordnote/core/platform/text_image_ocr_adapter.dart';
 import 'package:swordnote/services/model/model_service.dart';
 import 'package:swordnote/services/model/models.dart';
 
@@ -12,7 +14,7 @@ void main() {
     [InkSample(2, 3, 100), InkSample(4, 5, 120)],
   ];
   late ModelService model;
-  setUp(() => model = ModelService());
+  setUp(() => model = ModelService(textImageOcr: _UnavailableTextImageOcr()));
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
   test(
@@ -78,12 +80,30 @@ void main() {
       writingHeight: 50,
     );
     expect(failed.text, isEmpty);
-    expect(failed.error, contains('set up handwriting'));
+    expect(failed.error, contains('not set up yet'));
     expect(calls.length, 1);
     expect(calls.single.arguments['task'], 'check');
     expect(await model.load(), true);
     expect(calls.last.arguments['task'], 'download');
     expect(calls.last.arguments['wifi'], true);
+  });
+
+  test('keeps image OCR candidate while asking for the stroke model setup', () async {
+    final ink = _NotReadyDigitalInk();
+    final image = _TextImageOcr('Image OCR candidate');
+    final service = ModelService(digitalInk: ink, textImageOcr: image);
+
+    final result = await service.recognizeContent(
+      strokes,
+      writingWidth: 100,
+      writingHeight: 50,
+    );
+
+    expect(result.text, 'Image OCR candidate');
+    expect(result.needsModelSetup, isTrue);
+    expect(image.calls, 1);
+    expect(ink.recognitionCalls, 0);
+    await service.unload();
   });
 
   test('empty/oversize recognition and native failure are separate errors, not text', () async {
@@ -102,4 +122,61 @@ void main() {
     expect(error.text, isEmpty);
     expect(error.error, contains('Try again'));
   });
+}
+
+class _NotReadyDigitalInk implements DigitalInkAdapter {
+  int recognitionCalls = 0;
+
+  @override
+  bool get available => true;
+
+  @override
+  Future<void> close() async {}
+
+  @override
+  Future<bool> isModelReady() async => false;
+
+  @override
+  Future<bool> prepareModel() async => true;
+
+  @override
+  Future<List<String>> recognize(
+    List<List<InkSample>> strokes, {
+    required double writingWidth,
+    required double writingHeight,
+    required String preContext,
+  }) async {
+    recognitionCalls++;
+    return const [];
+  }
+}
+
+class _TextImageOcr implements TextImageOcrAdapter {
+  _TextImageOcr(this.text);
+
+  final String text;
+  int calls = 0;
+
+  @override
+  bool get available => true;
+
+  @override
+  Future<void> close() async {}
+
+  @override
+  Future<String?> recognize(List<List<InkSample>> strokes) async {
+    calls++;
+    return text;
+  }
+}
+
+class _UnavailableTextImageOcr implements TextImageOcrAdapter {
+  @override
+  bool get available => false;
+
+  @override
+  Future<void> close() async {}
+
+  @override
+  Future<String?> recognize(List<List<InkSample>> strokes) async => null;
 }

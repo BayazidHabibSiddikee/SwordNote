@@ -4,11 +4,15 @@ SwordNote sends the original timestamped pen strokes to Google ML Kit Digital
 Ink on Android and iOS. This is the primary handwriting path because it keeps
 stroke order and timing. The free language model must be downloaded once;
 recognition then runs on device. A missing model never causes an automatic
-network download during notebook analysis.
+network download during notebook analysis. The canvas keeps any available image
+OCR candidate and offers an explicit setup action; after setup it reruns
+recognition with timestamped strokes.
 
 For English recognition, the canvas also renders the submitted ink region and
 sends that image to Google ML Kit Text Recognition on Android and iOS. Its text
 is an additional editable hypothesis, useful for reading ordinary Latin text.
+Until Digital Ink is set up, the canvas labels this as an image OCR candidate
+and offers the one-time stroke-model download.
 The adapter does not run for Bangla recognition because this configuration uses
 ML Kit's Latin recognizer. It is not an equation parser and does not guarantee
 handwritten or two-dimensional math recognition.
