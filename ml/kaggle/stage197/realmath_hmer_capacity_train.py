@@ -1,4 +1,4 @@
-"""Train a higher-capacity handwritten math recognizer on Kaggle GPU.
+"""Train a higher-capacity handwritten math recognizer on Kaggle GPU or TPU.
 
 This experiment increases image detail and sequence-model capacity, uses a
 cosine learning-rate schedule and stronger handwriting-preserving augmentation,
@@ -13,6 +13,7 @@ import math
 import os
 import random
 import time
+from contextlib import nullcontext
 from pathlib import Path
 
 import numpy as np
@@ -29,6 +30,11 @@ MODEL_DIM = 256
 BATCH_SIZE = 24
 EPOCHS = int(os.environ.get("SWORDNOTE_EPOCHS", "45"))
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+XLA = None
+if os.environ.get("SWORDNOTE_USE_TPU", "1") == "1":
+    import torch_xla.core.xla_model as XLA
+
+    DEVICE = XLA.xla_device()
 PAD, BOS, EOS, UNK = "<pad>", "<bos>", "<eos>", "<unk>"
 
 
@@ -219,10 +225,16 @@ def normalized_levenshtein(reference: list[str], candidate: list[str]) -> float:
     return previous[-1] / max(1, len(reference))
 
 
+def amp_context():
+    if DEVICE.type == "cuda":
+        return torch.autocast(device_type="cuda", dtype=torch.float16)
+    return nullcontext()
+
+
 def main():
     seed_everything(SEED)
-    if DEVICE.type != "cuda":
-        raise RuntimeError("Stage 197 is a GPU training run; enable a Kaggle GPU accelerator")
+    if DEVICE.type not in {"cuda", "xla"}:
+        raise RuntimeError("Stage 197 requires Kaggle GPU or TPU; local/CPU training is disabled")
     torch.set_num_threads(min(4, os.cpu_count() or 1))
     labels_path, images_dir = locate_data()
     pairs = read_pairs(labels_path, images_dir)
@@ -273,14 +285,17 @@ def main():
             images = images.to(DEVICE, non_blocking=True)
             tokens = tokens.to(DEVICE, non_blocking=True)
             optimizer.zero_grad(set_to_none=True)
-            with torch.autocast(device_type=DEVICE.type, dtype=torch.float16, enabled=DEVICE.type == "cuda"):
+            with amp_context():
                 logits = model(images, tokens[:, :-1])
                 loss = criterion(logits.reshape(-1, logits.shape[-1]), tokens[:, 1:].reshape(-1))
             scaler.scale(loss).backward()
             scaler.unscale_(optimizer)
             nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-            scaler.step(optimizer)
-            scaler.update()
+            if DEVICE.type == "xla":
+                XLA.optimizer_step(optimizer, barrier=True)
+            else:
+                scaler.step(optimizer)
+                scaler.update()
             total_loss += loss.item()
             batches += 1
 
@@ -305,6 +320,8 @@ def main():
         if val_loss < best_val:
             best_val = val_loss
             epochs_without_improvement = 0
+            if DEVICE.type == "xla":
+                XLA.mark_step()
             torch.save({
                 "state_dict": model.state_dict(), "vocabulary": vocab_tokens,
                 "height": HEIGHT, "max_width": MAX_WIDTH,
@@ -316,6 +333,8 @@ def main():
                 print(json.dumps({"early_stopping_epoch": epoch, "patience": 8}), flush=True)
                 break
 
+    if DEVICE.type == "xla":
+        XLA.mark_step()
     checkpoint = torch.load(output_dir / "model.pt", map_location=DEVICE, weights_only=False)
     model.load_state_dict(checkpoint["state_dict"])
     model.eval()
