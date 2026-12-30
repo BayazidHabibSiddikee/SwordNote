@@ -513,3 +513,11 @@ equation/relationship visualization editor. The student can review page text,
 select a supported relationship, and edit it before graphing; scanned pages
 without extracted text keep the existing explicit fallback. The source change
 has no widget or platform verification. It is on `ui/221-visualize-pdf-text`.
+
+Stage 224 adds an explicit scanned-page OCR action where the native ML Kit
+image recognizer is available (Android/iOS). It renders the existing local PDF
+page preview into an OCR candidate, labels the candidate unverified, and offers
+the same visualization editor. Web and desktop keep a visible capability
+fallback. This source change has no OCR, build, or runtime verification; it
+does not establish handwriting or math accuracy. It is on
+`ui/223-pdf-page-image-ocr`.
