@@ -555,5 +555,6 @@ OCR-quality check was run. It is on `ui/230-offline-equation-ocr-action`.
 Stage 231 changes the PDF page image action to save the page into the current
 notebook and return directly to its canvas. The student can immediately write
 over the preserved page image with the existing ink and visual tools. This
-source change has no navigation or persistence runtime check. It is on
-`ui/231-pdf-annotate-handoff`.
+handoff now waits for the notebook save and stays in the reader if saving
+fails. This source change has no navigation or persistence runtime check. It
+is on `ui/231-pdf-annotate-handoff`.

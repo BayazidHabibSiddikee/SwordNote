@@ -832,6 +832,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         _committedPaintRevision++;
       });
       _markDirty();
+      if (!await _saveNote(force: true)) {
+        throw StateError(
+          'PDF page is on the canvas but could not be saved. Return to the canvas and retry save.',
+        );
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
