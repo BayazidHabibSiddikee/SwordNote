@@ -22,6 +22,21 @@ class FormulaInkRasterizer {
   static const height = 64;
 
   Future<Float32List?> rasterize(List<List<InkSample>> strokes) async {
+    final rgba = await rasterizeRgba(strokes);
+    if (rgba == null) return null;
+    final values = Float32List(width * height);
+    for (var i = 0; i < values.length; i++) {
+      values[i] = 1 - rgba[i * 4] / 255.0;
+    }
+    return values;
+  }
+
+  Future<Uint8List?> rasterizeRgba(
+    List<List<InkSample>> strokes, {
+    int targetWidth = width,
+    int targetHeight = height,
+  }) async {
+    if (targetWidth <= 0 || targetHeight <= 0) return null;
     final points = strokes.expand((stroke) => stroke).toList(growable: false);
     if (points.isEmpty ||
         points.any((point) => !point.x.isFinite || !point.y.isFinite)) {
@@ -38,13 +53,13 @@ class FormulaInkRasterizer {
     final sourceWidth = (right - left).abs().clamp(1.0, 1e8).toDouble();
     final sourceHeight = (bottom - top).abs().clamp(1.0, 1e8).toDouble();
     const margin = 4.0;
-    final scale = ((width - margin * 2) / sourceWidth)
-        .clamp(0.001, (height - margin * 2) / sourceHeight)
+    final scale = ((targetWidth - margin * 2) / sourceWidth)
+        .clamp(0.001, (targetHeight - margin * 2) / sourceHeight)
         .toDouble();
     final drawnWidth = sourceWidth * scale;
     final drawnHeight = sourceHeight * scale;
-    final offsetX = (width - drawnWidth) / 2;
-    final offsetY = (height - drawnHeight) / 2;
+    final offsetX = (targetWidth - drawnWidth) / 2;
+    final offsetY = (targetHeight - drawnHeight) / 2;
 
     final recorder = ui.PictureRecorder();
     final canvas = ui.Canvas(recorder);
@@ -82,7 +97,7 @@ class FormulaInkRasterizer {
       }
     }
     final picture = recorder.endRecording();
-    final image = await picture.toImage(width, height);
+    final image = await picture.toImage(targetWidth, targetHeight);
     final byteData = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
     picture.dispose();
     image.dispose();
@@ -91,11 +106,7 @@ class FormulaInkRasterizer {
       byteData.offsetInBytes,
       byteData.lengthInBytes,
     );
-    final values = Float32List(width * height);
-    for (var i = 0; i < values.length; i++) {
-      values[i] = 1 - rgba[i * 4] / 255.0;
-    }
-    return values;
+    return rgba;
   }
 }
 

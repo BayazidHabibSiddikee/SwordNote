@@ -1,0 +1,18 @@
+import '../../services/model/models.dart';
+import 'text_image_ocr_adapter.dart';
+
+TextImageOcrAdapter createTextImageOcrAdapter() =>
+    const UnavailableTextImageOcrAdapter();
+
+class UnavailableTextImageOcrAdapter implements TextImageOcrAdapter {
+  const UnavailableTextImageOcrAdapter();
+
+  @override
+  bool get available => false;
+
+  @override
+  Future<String?> recognize(List<List<InkSample>> strokes) async => null;
+
+  @override
+  Future<void> close() async {}
+}

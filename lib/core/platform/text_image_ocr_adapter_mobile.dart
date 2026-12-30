@@ -1,0 +1,52 @@
+import 'package:flutter/foundation.dart';
+import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
+
+import '../../services/model/models.dart';
+import '../../services/model/realmath_formula_ocr.dart';
+import 'text_image_ocr_adapter.dart';
+import 'text_image_ocr_adapter_stub.dart';
+
+TextImageOcrAdapter createTextImageOcrAdapter() =>
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.android ||
+        !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+    ? MlKitTextImageOcrAdapter()
+    : const UnavailableTextImageOcrAdapter();
+
+/// Google ML Kit image text recognition over the same rendered canvas ink.
+/// ML Kit does not promise mathematical layout recovery, so callers treat this
+/// as an editable text hypothesis alongside Digital Ink and the formula model.
+class MlKitTextImageOcrAdapter implements TextImageOcrAdapter {
+  MlKitTextImageOcrAdapter({TextRecognizer? recognizer})
+    : _recognizer = recognizer ?? TextRecognizer();
+
+  final TextRecognizer _recognizer;
+  final FormulaInkRasterizer _rasterizer = const FormulaInkRasterizer();
+
+  @override
+  bool get available => true;
+
+  @override
+  Future<String?> recognize(List<List<InkSample>> strokes) async {
+    // Use a near-page canvas so ordinary prose and multi-line writing keep
+    // their original proportions. The math model keeps its own 8:1 raster.
+    const width = 768;
+    const height = 512;
+    final rgba = await _rasterizer.rasterizeRgba(
+      strokes,
+      targetWidth: width,
+      targetHeight: height,
+    );
+    if (rgba == null) return null;
+    final input = InputImage.fromBitmap(
+      bitmap: rgba,
+      width: width,
+      height: height,
+    );
+    final result = await _recognizer.processImage(input);
+    final text = result.text.trim();
+    return text.isEmpty ? null : text;
+  }
+
+  @override
+  Future<void> close() => _recognizer.close();
+}

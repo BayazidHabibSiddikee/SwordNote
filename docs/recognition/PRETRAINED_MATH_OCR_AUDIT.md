@@ -9,9 +9,12 @@
 - The pure-Dart math recognizer runs on all targets. It recognizes a bounded
   single-line glyph alphabet and uses baseline geometry. It does not handle
   stacked fractions, matrices, arbitrary pages, or reliable superscripts.
-- Stage 169 lets an already-installed ML Kit model contribute additional
-  review candidates to selected-region math OCR. The local classifier still
-  runs first and no model download is triggered by math recognition.
+- The current canvas flow prioritizes Google Digital Ink candidates, then adds
+  ML Kit Text Recognition image candidates on Android/iOS. See
+  [Google canvas recognition](GOOGLE_CANVAS_OCR.md) for platform packaging and
+  limits. Neither ML Kit API is a two-dimensional equation parser. The local
+  symbol classifier and bundled image model remain editable fallback
+  hypotheses, not sources of ground truth.
 - Stages 170–172 bundle a small RealMath-derived ONNX image recognizer and
   retain ranked beam-search hypotheses as editable alternatives. Its Kaggle
   evaluation is recorded in

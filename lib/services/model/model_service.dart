@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../core/platform/digital_ink_adapter.dart';
 import '../../core/platform/platform_capabilities.dart';
+import '../../core/platform/text_image_ocr_adapter.dart';
 import 'math_symbol_ocr.dart';
 import 'models.dart';
 import 'realmath_formula_ocr.dart';
@@ -15,6 +16,7 @@ class ModelService {
     String languageCode = 'en',
     FormulaImageCandidateRecognizer? formulaOcr,
     DigitalInkAdapter? digitalInk,
+    TextImageOcrAdapter? textImageOcr,
   }) : _languageCode = _validatedLanguage(languageCode),
        _formulaOcr = formulaOcr ?? RealMathFormulaOcr(),
        _digitalInk =
@@ -22,7 +24,8 @@ class ModelService {
            DigitalInkAdapterFactory.create(
              languageCode: _validatedLanguage(languageCode),
              capabilities: PlatformCapabilities.current(),
-           );
+           ),
+       _textImageOcr = textImageOcr ?? TextImageOcrAdapterFactory.create();
 
   static bool get supportsNativeHandwriting =>
       PlatformCapabilities.current().nativeDigitalInk;
@@ -37,6 +40,7 @@ class ModelService {
   final String _languageCode;
   final FormulaImageCandidateRecognizer _formulaOcr;
   final DigitalInkAdapter _digitalInk;
+  final TextImageOcrAdapter _textImageOcr;
 
   bool _closed = false;
   String? _errorMessage;
@@ -98,37 +102,51 @@ class ModelService {
         'Write something before analyzing.',
       );
     }
-    if (!_digitalInk.available) {
-      return RecognitionResult.failure(
-        PlatformCapabilities.current().handwritingFallback,
-      );
-    }
-
+    String? digitalInkText;
+    List<String> digitalInkAlternatives = const [];
     try {
       // Automatic ink analysis must not start a network download. Settings
       // provides an explicit one-time setup action instead.
-      if (!await isModelReady()) {
-        return const RecognitionResult.failure(
-          'Handwriting model unavailable. Please set up handwriting on Wi-Fi once; your ink stays here.',
-          needsModelSetup: true,
-        );
-      }
-
-      return RecognitionResult.fromCandidates(
-        await _digitalInk.recognize(
+      if (_digitalInk.available && await isModelReady()) {
+        final result = await _digitalInk.recognize(
           strokes,
           writingWidth: writingWidth,
           writingHeight: writingHeight,
           preContext: preContext,
-        ),
-      );
+        );
+        if (result.isNotEmpty) {
+          digitalInkText = result.first;
+          digitalInkAlternatives = result.skip(1).toList(growable: false);
+        }
+      }
     } catch (error, stackTrace) {
       debugPrint('Digital Ink recognition failed: $error\n$stackTrace');
       _errorMessage = 'Handwriting recognition failed: $error';
+    }
+
+    String? imageText;
+    if (_textImageOcr.available) {
+      try {
+        imageText = await _textImageOcr.recognize(strokes);
+      } catch (error) {
+        debugPrint('ML Kit image text OCR failed: $error');
+      }
+    }
+    final candidates = RecognitionResult.fromCandidates([
+      ?digitalInkText,
+      ?imageText,
+      ...digitalInkAlternatives,
+    ]);
+    if (candidates.error == null) return candidates;
+    if (_digitalInk.available && !await isModelReady()) {
       return const RecognitionResult.failure(
-        'Handwriting recognition failed. Try again or enter the text manually.',
+        'Google handwriting model is not set up yet. Connect once to download it, or review the ML Kit text OCR candidate.',
+        needsModelSetup: true,
       );
     }
+    return RecognitionResult.failure(
+      PlatformCapabilities.current().handwritingFallback,
+    );
   }
 
   /// Explicit, lightweight maths OCR. Never used for full-page notes or
@@ -152,9 +170,9 @@ class ModelService {
         'Select a valid handwriting region.',
       );
     }
-    // Keep the bounded classifier first. ML Kit is supplementary on Android/
-    // iOS, and the bundled RealMath image model is a review-only candidate on
-    // all targets. None of these paths replaces the source strokes.
+    // Preserve Google Digital Ink's stroke-aware ranking first, then add
+    // image-based Google OCR as an independent editable hypothesis. The local
+    // symbol and formula models remain fallbacks and never replace source ink.
     final local = await compute(_recognizeMathSymbols, (
       strokes: strokes,
       expanded: expanded,
@@ -168,6 +186,14 @@ class ModelService {
       );
       if (result.error == null) native = result;
     }
+    String? textOcr;
+    if (!_digitalInk.available && _textImageOcr.available) {
+      try {
+        textOcr = await _textImageOcr.recognize(strokes);
+      } catch (error) {
+        debugPrint('ML Kit image text OCR unavailable: $error');
+      }
+    }
     List<String> imageCandidates = const [];
     try {
       imageCandidates = await _formulaOcr.recognize(strokes) ?? const [];
@@ -175,8 +201,9 @@ class ModelService {
       debugPrint('Experimental formula OCR unavailable: $error');
     }
     return RecognitionResult.fromCandidates([
-      if (local.error == null) local.text,
       ?native?.text,
+      ?textOcr,
+      if (local.error == null) local.text,
       ...imageCandidates,
       if (local.error == null) ...local.alternatives,
       ...?native?.alternatives,
@@ -187,6 +214,7 @@ class ModelService {
     if (_closed) return;
     _closed = true;
     await _digitalInk.close();
+    await _textImageOcr.close();
     await _formulaOcr.close();
   }
 }

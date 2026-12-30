@@ -1,0 +1,38 @@
+# Google canvas recognition
+
+SwordNote sends the original timestamped pen strokes to Google ML Kit Digital
+Ink on Android and iOS. This is the primary handwriting path because it keeps
+stroke order and timing. The free language model must be downloaded once;
+recognition then runs on device. A missing model never causes an automatic
+network download during notebook analysis.
+
+The canvas also renders the submitted ink region and sends that image to Google
+ML Kit Text Recognition on Android and iOS. Its text is an additional editable
+hypothesis, useful for reading ordinary Latin text. It is not an equation
+parser and does not guarantee handwritten or two-dimensional math recognition.
+The bundled RealMath image model and bounded symbol classifier remain other
+review candidates. Original strokes stay in the notebook.
+
+On Android the plugin bundles Google's Latin text model. On iOS the app includes
+`LatinOCRResources.bundle` from `d-date/google-mlkit-swiftpm` release `9.0.3` in
+the Runner resources, and links `-ObjC -all_load` as required by the plugin.
+The iOS bundle is 0.75 MB. The plugin supports iOS Latin OCR only; its other
+platforms are unavailable. Windows, Linux, macOS and web do not instantiate the
+native text recognizer.
+
+No Google Cloud project, API key, billing account, or network image upload is
+used by these recognition calls. Google ML Kit runs the image and stroke
+recognizers locally. Model setup for Digital Ink is an explicit one-time
+download.
+
+## Evidence and limits
+
+- Code path: `ModelService.recognizeContent` combines Digital Ink output and
+  image text OCR as editable candidates; math recognition retains local symbol
+  and formula hypotheses too.
+- Android and iOS native runtime behavior has not been verified on this host.
+- ML Kit Text Recognition is optimized for image text and its handwritten
+  equation quality is not established here. Do not describe it as reliable math
+  OCR.
+- The iOS SPM resource packaging and linker flags follow the plugin's 1.0.3
+  setup documentation, but require a macOS/Xcode build to validate.
