@@ -1,5 +1,5 @@
 # Project-level configuration.
-cmake_minimum_required(VERSION 3.13)
+cmake_minimum_required(VERSION 3.15)
 project(runner LANGUAGES CXX)
 
 # The name of the executable created for the application. Change this to change
@@ -74,6 +74,30 @@ set_target_properties(${BINARY_NAME}
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# flutter_onnxruntime links against the downloaded ONNX Runtime by absolute
+# build path. Plugin libraries and their dependencies are copied into the same
+# bundle/lib directory, so use a relative RUNPATH in the shipped plugin.
+if(TARGET flutter_onnxruntime_plugin)
+  set_target_properties(flutter_onnxruntime_plugin PROPERTIES
+    INSTALL_RPATH "$ORIGIN"
+    BUILD_WITH_INSTALL_RPATH TRUE
+  )
+  get_target_property(ONNXRUNTIME_PLUGIN_LINK_LIBRARIES
+    flutter_onnxruntime_plugin LINK_LIBRARIES)
+  foreach(linked_library ${ONNXRUNTIME_PLUGIN_LINK_LIBRARIES})
+    if(linked_library MATCHES "libonnxruntime\\.so$")
+      set(ONNXRUNTIME_RUNTIME_LIBRARY "${linked_library}")
+      get_filename_component(onnxruntime_real_library
+        "${linked_library}" REALPATH)
+      set(onnxruntime_plugin_build_dir
+        "${CMAKE_BINARY_DIR}/plugins/flutter_onnxruntime")
+      file(MAKE_DIRECTORY "${onnxruntime_plugin_build_dir}")
+      configure_file("${onnxruntime_real_library}"
+        "${onnxruntime_plugin_build_dir}/libonnxruntime.so.1" COPYONLY)
+    endif()
+  endforeach()
+endif()
+
 
 # === Installation ===
 # By default, "installing" just makes a relocatable bundle in the build
@@ -103,6 +127,14 @@ foreach(bundled_library ${PLUGIN_BUNDLED_LIBRARIES})
     DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
     COMPONENT Runtime)
 endforeach(bundled_library)
+
+# install(FILES) preserves only a source symlink. Copy the ONNX Runtime
+# symlink chain and its versioned target so the plugin remains relocatable.
+if(ONNXRUNTIME_RUNTIME_LIBRARY)
+  install(CODE
+    "file(COPY \"${ONNXRUNTIME_RUNTIME_LIBRARY}\" DESTINATION \"${INSTALL_BUNDLE_LIB_DIR}\" FOLLOW_SYMLINK_CHAIN)"
+    COMPONENT Runtime)
+endif()
 
 # Copy the native assets provided by the build.dart from all packages.
 set(NATIVE_ASSETS_DIR "${PROJECT_BUILD_DIR}native_assets/linux/")

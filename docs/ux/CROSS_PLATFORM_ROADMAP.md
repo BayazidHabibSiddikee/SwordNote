@@ -306,6 +306,19 @@ startup gate suite passed. This checks platform-specific copy selection, not a
 Linux desktop runner or an OCR implementation. The Stage 195 branch is
 `ui/195-onboarding-fallback-regression`.
 
+Stage 196 fixed Linux release-bundle packaging for the downloaded ONNX Runtime.
+The bundle now copies the full `libonnxruntime.so` symlink chain, and the
+runtime plugin uses `$ORIGIN` instead of an absolute checkout build path. The
+Linux release build succeeded. A copy of the bundle launched from `/tmp`, and
+`ldd` resolved ONNX Runtime from that relocated bundle's own `lib/` directory.
+In a fresh XDG profile, the native release entry point showed the Linux
+handwriting fallback; a locally saved notebook and synthetic pen stroke
+survived navigation, app termination, relaunch, and reopening. This verifies
+Linux release startup and local ink persistence in an isolated profile; it does
+not verify Linux OCR accuracy, PDF/file-picker flows in this release build, or
+other operating systems. The Stage 196 branch is
+`ui/196-linux-release-cold-persistence`.
+
 After the Stage 172 changes, `flutter build web --release` succeeded. The
 release bundle contains both ONNX models, the vocabulary, and the vendored
 ONNX Runtime Web files. Chromium 157 loaded the release entry point and
