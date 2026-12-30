@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/pdf_source_importer.dart';
 import '../data/pdf_text_search.dart';
@@ -422,16 +423,29 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
           title: const Text('Read PDF page'),
           actions: [
             IconButton(
-              tooltip: 'Search all PDF pages',
+              tooltip: 'Search all PDF pages (Ctrl/Command+F)',
               onPressed: _busy ? null : _openSearch,
               icon: const Icon(Icons.search),
             ),
           ],
         ),
-        body: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1240),
-            child: ListView(
+        body: CallbackShortcuts(
+          bindings: {
+            const SingleActivator(
+              LogicalKeyboardKey.keyF,
+              control: true,
+            ): _openSearch,
+            const SingleActivator(
+              LogicalKeyboardKey.keyF,
+              meta: true,
+            ): _openSearch,
+          },
+          child: Focus(
+            autofocus: true,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1240),
+                child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 Text(
@@ -564,6 +578,8 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                 ],
                 const SizedBox(height: 24),
               ],
+                ),
+              ),
             ),
           ),
         ),

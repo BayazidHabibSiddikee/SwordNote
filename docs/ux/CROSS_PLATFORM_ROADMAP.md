@@ -652,3 +652,7 @@ page, and PDF digest, and labels its text as OCR so later reading annotations
 do not present it as embedded PDF text. Saving still goes through the existing
 source confirmation step. This source change has not been runtime checked. It
 is on `ui/247-save-pdf-ocr-source`.
+
+Stage 248 adds Ctrl+F and Command+F shortcuts for opening PDF search, while
+keeping the visible search button for touch and mouse users. This keyboard
+path has not been runtime checked. It is on `ui/248-pdf-search-shortcut`.
