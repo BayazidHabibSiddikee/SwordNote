@@ -507,3 +507,9 @@ Stage 220 applies the same book-readable text treatment to saved source lines
 and annotations, with a narrower 680 px reading column on wide layouts. Exact
 line selection and citation behavior are unchanged. This source change has not
 had a visual or runtime check. It is on `ui/219-readable-source-annotations`.
+
+Stage 222 adds a direct path from an extracted PDF page to the notebook's
+equation/relationship visualization editor. The student can review page text,
+select a supported relationship, and edit it before graphing; scanned pages
+without extracted text keep the existing explicit fallback. The source change
+has no widget or platform verification. It is on `ui/221-visualize-pdf-text`.
