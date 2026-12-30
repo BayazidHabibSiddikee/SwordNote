@@ -812,3 +812,8 @@ on-device OCR action. Normal page navigation keeps the 1000 px preview; ML Kit
 receives the larger PNG at its native dimensions for scanned-page text. No
 OCR quality or platform check was run. It is on
 `ui/275-higher-resolution-pdf-ocr`.
+
+Stage 276 labels the scanned-page OCR action and editable candidate as Google
+ML Kit Text Recognition in the PDF reader. Unsupported platforms keep the
+existing explicit unavailable message. No app checks were run. It is on
+`ui/276-label-google-pdf-ocr`.

@@ -313,8 +313,8 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                     : const Icon(Icons.document_scanner_outlined),
                 label: Text(
                   _pageOcrBusy
-                      ? 'Reading page on device…'
-                      : 'Try on-device text OCR',
+                      ? 'Reading page with Google OCR…'
+                      : 'Try Google image OCR',
                 ),
               ),
               const Text(
@@ -338,7 +338,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'On-device OCR candidate',
+                        'Google ML Kit Text Recognition candidate',
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                       const SizedBox(height: 6),
