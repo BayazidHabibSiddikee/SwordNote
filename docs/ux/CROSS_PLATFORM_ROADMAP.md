@@ -386,8 +386,7 @@ ML Kit text plugin included; this was a local build, not a runtime check or
 published APK. The Android build emitted upcoming Gradle, Android Gradle Plugin
 and Kotlin compatibility warnings that need a separate dependency audit. The
 Kaggle Stage 197 TPU kernel is still queued, so no new checkpoint is claimed.
-This stage is on
-`ui/199-google-image-text-recognition`.
+This stage is on `ui/199-google-image-text-recognition`.
 
 Stage 200 reduces shared study-visual frames to 210 px on wider layouts and
 160 px on compact layouts, down from 250 px and 190 px. Formula, vector,
@@ -396,3 +395,16 @@ aspect ratio and remain centered, leaving more room for the worked text around
 them. This is a source-level layout change; no visual acceptance check has been
 run in this stage. It is on the sequential source branch
 `ui/199-google-image-text-recognition`.
+
+Stage 201 removes the ignored `.env` file from Flutter assets and replaces
+runtime asset loading with the fixed public `--dart-define` allowlist. The web
+service worker cache version advances so the old `.env` shell asset is removed
+from an existing PWA cache. The Android APK artifact gate now rejects a bundled
+`.env`. Rebuilt Linux and web releases have no `.env` asset, and the web worker
+no longer lists that path. A rebuilt ARM64 Android debug APK passed the local
+JNI/plugin artifact gate and has no `assets/flutter_assets/.env`. No public
+build defines were supplied, and no APK was published. These checks show the
+local ignored `.env` file is excluded from generated client bundles; any future
+`--dart-define` still ships in the client and must not be a secret. The PWA
+offline workflow was not repeated after the cache version change. This change
+is on `ui/199-google-image-text-recognition`.

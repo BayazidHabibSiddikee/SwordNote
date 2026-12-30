@@ -34,6 +34,7 @@ class AndroidApkGateTest(unittest.TestCase):
                 z.writestr("assets/flutter_assets/.env","")
             errors=audit(path)
             self.assertIn("missing required native library: libdartjni.so",errors)
+            self.assertIn("unexpected bundled .env asset",errors)
             self.assertTrue(any("SharedPreferencesPlugin" in e for e in errors))
 
     def test_arm64_header_requires_machine_and_shared_object(self):

@@ -18,7 +18,6 @@ if [[ -n "$(git ls-files -- .env)" ]]; then
 fi
 git check-ignore -q .env || { echo 'FAIL: .env must be ignored.' >&2; exit 1; }
 "$python_bin" tools/check_client_config.py --template .env.example
-"$python_bin" tools/check_client_config.py .env
 export CI=true FLUTTER_SUPPRESS_ANALYTICS=true
 "$flutter_bin" --no-version-check --suppress-analytics --version --machine |
   "$python_bin" -c 'import json,sys; v=json.load(sys.stdin); sys.exit("FAIL: expected Flutter 3.50.4") if v.get("frameworkVersion")!="3.50.4" else print("PASS: pinned Flutter 3.50.4")'
@@ -30,7 +29,6 @@ export CI=true FLUTTER_SUPPRESS_ANALYTICS=true
   cd backend
   "$python_bin" -m unittest -q test_ai_router test_billing_router test_cad_backend test_mathpix_router test_math_solver_router
 )
-# Catch accidental changes to the tracked lockfile and changes to config while tests ran.
+# Catch accidental changes to the tracked lockfile while tests ran.
 git diff --exit-code -- pubspec.lock
-"$python_bin" tools/check_client_config.py .env
 echo 'PASS: source-only checks. Physical-device, real handwriting and cloud staging gates are not certified.'

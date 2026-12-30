@@ -2474,8 +2474,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Add DESMOS_API_KEY to .env to enable the interactive graph. '
-                    'This offline graph remains available without it.',
+                    'Provide the public DESMOS_API_KEY build setting to enable '
+                    'interactive graphing. This offline graph remains available '
+                    'without it.',
                   ),
                 ],
               ),

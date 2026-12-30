@@ -52,36 +52,35 @@ android/app/src/main/cpp/        # Experimental JNI bridge scaffold; not used by
 
 ## Getting started
 
-Account sign-in uses Supabase. Create a local config file before building:
-
-```bash
-cp .env.example .env
-```
-
-Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env`. The publishable key is
-client-side configuration; never put a Supabase service-role key or other server
-secret in the app. If these values are absent, local notes and canvas tools still
-work and the Account screen explains that sign-in is unavailable.
+Account sign-in is optional. Public client settings can be passed at build time
+with `--dart-define=SUPABASE_URL=...` and
+`--dart-define=SUPABASE_PUBLISHABLE_KEY=...`. The publishable key is visible to
+app users; never pass a service-role key or any server secret to Flutter. The
+ignored `.env` file is not bundled or loaded. Without public settings, local
+notes and canvas tools still work and account access stays disabled.
 
 Before packaging, run the [source release preflight](docs/ux/RELEASE_PREFLIGHT.md).
-It validates the bundled client config and runs the offline source test suite.
+It checks source and dependency readiness without packaging client config.
 
 For Google sign-in, enable Google in Supabase Auth and add
 `com.swordnote.swordnote://auth-callback` to the Supabase redirect allow list.
 
 ### Interactive Pro graphing
 
-Pro users can open recognized functions in the Desmos Graphing Calculator. Set
-`DESMOS_API_KEY` in `.env` to enable interactive editing and zoom controls. The
-Desmos key is supplied to the embedded calculator as required by its API; obtain
-one from [Desmos API keys](https://www.desmos.com/my-api). Without a key, the app
-keeps showing its local `fl_chart` graph, which also works offline.
+Pro users can open recognized functions in the Desmos Graphing Calculator. Pass
+`--dart-define=DESMOS_API_KEY=...` to enable interactive editing and zoom
+controls. The Desmos key is supplied to the embedded calculator as required by
+its API; obtain one from [Desmos API keys](https://www.desmos.com/my-api).
+Without a key, the app keeps showing its local `fl_chart` graph, which also
+works offline.
 
-Then run:
+For example, run with public Supabase settings:
 
 ```bash
 flutter pub get
-flutter run
+flutter run \
+  --dart-define=SUPABASE_URL=https://your-project.supabase.co \
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_public_key
 ```
 
 ## Design philosophy
@@ -99,7 +98,12 @@ flutter run
 
 ### Cloud math recognition (Pro)
 
-Set `SWORDNOTE_API_BASE_URL` to the HTTPS base URL for the proxy in `backend/mathpix_app.py` (see `backend/README.md`). The app sends the image as `image_base64` with the signed-in Supabase access token. The proxy verifies the user through Supabase Auth and checks server-controlled Pro entitlement before calling Mathpix. Keep Mathpix credentials in backend environment variables, never in the Flutter `.env`.
+Set `SWORDNOTE_API_BASE_URL` with `--dart-define` to the HTTPS base URL for the
+proxy in `backend/mathpix_app.py` (see `backend/README.md`). The app sends the
+image as `image_base64` with the signed-in Supabase access token. The proxy
+verifies the user through Supabase Auth and checks server-controlled Pro
+entitlement before calling Mathpix. Keep Mathpix credentials in backend
+environment variables; never pass them to a Flutter build.
 
 ### Pro billing
 

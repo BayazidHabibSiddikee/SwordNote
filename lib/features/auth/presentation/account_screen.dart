@@ -339,8 +339,8 @@ class _ConfigurationNotice extends StatelessWidget {
         ),
         SizedBox(height: 8),
         Text(
-          'Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to your local .env file. '
-          'Your notes continue to work offline.',
+          'Account access is disabled until public Supabase build settings are '
+          'provided. Your notes continue to work offline.',
         ),
       ],
     );

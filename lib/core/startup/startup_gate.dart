@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,7 +14,22 @@ import '../../features/subscription/providers/subscription_providers.dart';
 import '../config/public_service_config.dart';
 import '../theme/theme.dart';
 
-Future<String> _readConfig() => rootBundle.loadString('.env');
+const _publicBuildConfiguration = {
+  'SUPABASE_URL': String.fromEnvironment('SUPABASE_URL'),
+  'SUPABASE_PUBLISHABLE_KEY': String.fromEnvironment(
+    'SUPABASE_PUBLISHABLE_KEY',
+  ),
+  'SWORDNOTE_API_BASE_URL': String.fromEnvironment('SWORDNOTE_API_BASE_URL'),
+  'SWORDNOTE_CAD_BASE_URL': String.fromEnvironment('SWORDNOTE_CAD_BASE_URL'),
+  'DESMOS_API_KEY': String.fromEnvironment('DESMOS_API_KEY'),
+};
+
+Future<String> _readConfig() async => _publicBuildConfiguration.entries
+    .map(
+      (entry) =>
+          '${entry.key}=${entry.value.replaceAll(RegExp(r'[\r\n]'), '')}',
+    )
+    .join('\n');
 
 Future<SupabaseClient?> _initializeAccount(String url, String publicKey) async {
   await Supabase.initialize(

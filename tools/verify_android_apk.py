@@ -13,8 +13,6 @@ import subprocess
 import tempfile
 import zipfile
 
-from check_client_config import validate
-
 ABI = "arm64-v8a"
 REQUIRED_LIBS = {"libflutter.so", "libdartjni.so", "libpdfium.so", "libpdfrx_pdfium_gate.so"}
 REQUIRED_CLASSES = {
@@ -89,6 +87,8 @@ def audit(path, *, readelf="readelf"):
             if any(name.startswith("lib/") and name.endswith(".so")
                    and not name.startswith(f"lib/{ABI}/") for name in names):
                 errors.append("unexpected non-ARM64 native library")
+            if "assets/flutter_assets/.env" in names:
+                errors.append("unexpected bundled .env asset")
             for lib, name in libs.items():
                 with archive.open(name) as binary:
                     if not arm64_shared_object(binary.read(64)):
@@ -99,15 +99,6 @@ def audit(path, *, readelf="readelf"):
                     classes.update(dex_classes(archive.read(name)))
             for descriptor in sorted(REQUIRED_CLASSES - classes):
                 errors.append(f"missing plugin class definition: {descriptor}")
-            try:
-                config = archive.read("assets/flutter_assets/.env")
-                if validate(config):
-                    errors.append("embedded client configuration invalid")
-                elif any(line.partition("=")[2] for line in config.decode("ascii").splitlines()
-                         if line.strip() and not line.strip().startswith("#")):
-                    errors.append("embedded client configuration must be blank for test APK")
-            except (KeyError, UnicodeError):
-                errors.append("embedded client configuration missing/malformed")
             if not missing:
                 with tempfile.TemporaryDirectory() as tmp:
                     # Traverse JNI's packaged native dependency closure.
@@ -145,7 +136,7 @@ def main():
         return 1
     with args.apk.open("rb") as handle:
         print("SHA256:", hashlib.file_digest(handle, "sha256").hexdigest())
-    print("PASS: required Android JNI, plugin classes, ARM64 ELF, config and ZIP gates.")
+    print("PASS: required Android JNI, plugin classes, ARM64 ELF, no bundled .env and ZIP gates.")
     return 0
 
 

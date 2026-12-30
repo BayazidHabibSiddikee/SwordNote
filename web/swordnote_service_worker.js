@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'swordnote-static-';
-const CACHE_NAME = `${CACHE_PREFIX}v8`;
+const CACHE_NAME = `${CACHE_PREFIX}v9`;
 const REQUIRED_APP_SHELL = [
   './',
   './index.html',
@@ -19,7 +19,6 @@ const APP_SHELL = [
   './assets/AssetManifest.bin',
   './assets/AssetManifest.bin.json',
   './assets/FontManifest.json',
-  './assets/.env',
   './assets/NOTICES',
   './assets/assets/images/biology_krebs_cycle.png',
   './assets/assets/images/biology_mitochondrion.png',

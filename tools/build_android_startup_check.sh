@@ -12,8 +12,6 @@ python_bin="${PYTHON_BIN:-python3}"
 sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
 test -n "$sdk"
 build_tools="$sdk/build-tools/36.0.0"
-"$python_bin" tools/check_client_config.py .env
-"$python_bin" -c 'from pathlib import Path; from sys import exit; rows=[x.strip() for x in Path(".env").read_text().splitlines() if x.strip() and not x.strip().startswith("#")]; exit("Diagnostic APK requires blank cloud settings") if any(x.partition("=")[2] for x in rows) else print("PASS: offline diagnostic config")'
 # Flutter (not plain dart pub get) must generate native plugin metadata.
 "$flutter_bin" --no-version-check --suppress-analytics pub get --offline --enforce-lockfile
 "$python_bin" - <<'PY'

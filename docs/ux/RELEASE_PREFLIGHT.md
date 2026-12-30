@@ -24,27 +24,20 @@ reach tests or print a success message. Stage 145 also temporarily introduced
 a real unused-import warning and confirmed the pinned analyzer stops before
 running regressions; the temporary probe is not part of the source tree.
 
-## Bundled client configuration
+## Public build configuration
 
-The entire Flutter `.env` asset is readable from an installed application,
-including comments. Copy `.env.example` only if you do not have a local file.
-Leave optional values blank for offline mode. The validator accepts only the
-five supported public configuration names, literal unquoted values, blank
-lines, and exact template comments. Duplicates, unknown names, interpolation,
-secret/service-role Supabase keys, unpaired Supabase config, credentials or
-query/fragment in URLs, and malformed endpoint syntax are rejected. A legacy
-Supabase JWT must contain an anon role and a known signing-algorithm header.
-The validator does not cryptographically verify keys, prove URL ownership,
-check account entitlement, identify every possible credential, or scan Git
-history. The optional Desmos key must be a browser-public key, not a server
-secret; it cannot be authenticated by the offline checker. Never put
-credentials anywhere in client assets, including comments and URL paths.
-No config values or raw invalid lines appear in its diagnostics.
+The app does not include or read `.env` as a Flutter asset. Optional public
+configuration is supplied through a fixed `String.fromEnvironment` allowlist:
+`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SWORDNOTE_API_BASE_URL`,
+`SWORDNOTE_CAD_BASE_URL`, and `DESMOS_API_KEY`. With no build defines these
+features remain disabled and local notes continue to work. Values passed to
+`--dart-define` are part of the client binary and must be public; never pass a
+service-role key, Mathpix credential, signing secret, or other server secret.
 
-For configuration-only verification run `python3 tools/check_client_config.py`.
-This also fails on missing, unreadable, oversized or symlinked files. A blank
-regular file is valid for the offline application. Do not commit the real
-`.env`; keep server credentials exclusively in server-side secret storage.
+The legacy `tools/check_client_config.py` utility validates a dotenv file's
+syntax and public-key shape for offline review. It cannot prove a value is
+safe, and that file is not a source of runtime app configuration. Keep server
+credentials exclusively in server-side secret storage.
 
 ## Outstanding release gates
 

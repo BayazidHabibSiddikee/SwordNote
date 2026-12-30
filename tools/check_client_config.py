@@ -1,7 +1,8 @@
-"""Fail-closed, redacted preflight for the Flutter-bundled .env asset.
+"""Fail-closed, redacted checker for a local dotenv config file.
 
 This intentionally accepts a small, literal subset of dotenv syntax to avoid
-differences between parsers. It does not authenticate keys or scan Git history.
+differences between parsers. SwordNote does not load this file into client
+builds. It does not authenticate keys or scan Git history.
 """
 import argparse
 import base64
@@ -19,9 +20,9 @@ NAMES = {
     "DESMOS_API_KEY",
 }
 URL_NAMES = NAMES - {"SUPABASE_PUBLISHABLE_KEY", "DESMOS_API_KEY"}
-# Only fixed instructional comments are allowed: comments are bundled too.
+# Only fixed, reviewed reference comments are allowed.
 COMMENTS = {
-    "# Copy this file to .env and add your Supabase project URL and publishable key.",
+    "# Public build-setting names for local reference; this file is not bundled.",
     "# Optional SwordNote backend proxy URL for authenticated Pro math recognition.",
     "# Optional HTTPS CAD server; leave blank for local-only use.",
     "# Optional Desmos API key for interactive Pro graphs; obtain one at desmos.com/my-api.",
