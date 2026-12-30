@@ -82,12 +82,13 @@ Linux D-Bus dependency would have required changing the already tested math
 parser dependency. Linux and Windows use the existing file_selector save
 dialog; Android/iOS/macOS use the direct native picker. macOS has user-selected
 read/write entitlement only. On web, file_selector uses the browser file input
-for import and a browser download for export. Stage 183 opened the release PWA
-in Chromium 157.0.8103.78 and observed a schema 2 empty-archive download; it
-did not verify browser import or a non-empty/PDF archive round trip. The web
-database uses the SQLite WASM adapter; this archive note does not certify its
-full notebook persistence workflow. The destination is selected by the
-student; no default cloud upload, file sharing, or arbitrary path write.
-Native handset/desktop picker acceptance and web import remain open; tests mock
-the OS picker, test real bounded file bytes, and use host SQLite in the
-repository integration tests.
+for import and a browser download for export. Stage 184 exercised schema 2
+export/import with a synthetic notebook containing a PDF in Chromium
+157.0.8103.78, then disabled network access, reloaded the service-worker-
+controlled app, and reopened the copied PDF. The synthetic PDF was supplied
+through the browser input `change` path; native OS file dialog acceptance
+remains untested. The web database uses the SQLite WASM adapter. The
+destination is selected by the student; no default cloud upload, file sharing,
+or arbitrary path write. Native handset/desktop picker acceptance remains
+open; tests mock the OS picker, test real bounded file bytes, and use host
+SQLite in the repository integration tests.
