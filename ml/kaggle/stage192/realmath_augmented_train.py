@@ -300,7 +300,7 @@ def main():
                 print(json.dumps({"early_stopping_epoch": epoch, "patience": 5}), flush=True)
                 break
 
-    checkpoint = torch.load(output_dir / "model.pt", map_location=DEVICE, weights_only=False)
+    checkpoint = torch.load(output_dir / "model.pt", map_location=DEVICE, weights_only=True)
     model.load_state_dict(checkpoint["state_dict"])
     model.eval()
     exact, distance_sum, token_count = 0, 0.0, 0

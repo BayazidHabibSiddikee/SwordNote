@@ -86,7 +86,7 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
+    checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
     if checkpoint.get("height") != HEIGHT or checkpoint.get("max_width") != MAX_WIDTH:
         raise ValueError("Checkpoint dimensions do not match the Stage 197 exporter.")
     vocabulary = checkpoint["vocabulary"]

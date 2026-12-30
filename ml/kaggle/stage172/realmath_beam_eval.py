@@ -206,7 +206,7 @@ def normalized_edit(reference, candidate):
 def main():
     torch.set_num_threads(min(4, __import__("os").cpu_count() or 1))
     checkpoint_path = locate_checkpoint()
-    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
     tokens = checkpoint["vocabulary"]
     vocabulary = {token: index for index, token in enumerate(tokens)}
     model = MathOCR(len(tokens), vocabulary[PAD])

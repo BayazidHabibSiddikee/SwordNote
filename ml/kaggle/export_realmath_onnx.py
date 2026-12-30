@@ -75,7 +75,7 @@ def main():
         default=ROOT / "ml" / "artifacts" / "realmath-hmer-v1-onnx",
     )
     args = parser.parse_args()
-    checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
+    checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
     vocabulary = checkpoint["vocabulary"]
     ids = {token: index for index, token in enumerate(vocabulary)}
     model = MathOCR(len(vocabulary), ids["<pad>"]).eval()

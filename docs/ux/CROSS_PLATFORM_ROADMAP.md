@@ -853,8 +853,22 @@ are hidden. No app checks were run. It is on
 `ui/281-platform-aware-canvas-ocr`.
 
 Stage 282 runs Gitleaks on a snapshot of tracked source: no committed secrets
-were reported. Trivy's vulnerability scan of `pubspec.lock` found no package
-vulnerabilities. Semgrep is not installed, so no general static-code rules scan
-was completed. The scan excluded untracked files and the external Kaggle
-credential; this is partial security evidence, not a complete audit. No app or
-build checks were run. It is on `ui/282-security-scan-evidence`.
+were reported. A bare-clone history scan checked 483 commits and found no
+secrets. A working-tree scan also saw four generic-key matches under the
+existing untracked `third_party/llama.cpp` directory; that user-owned directory
+was excluded from reviewed findings and left untouched. Trivy's vulnerability
+scan of `pubspec.lock` found no package vulnerabilities. Semgrep scanned 631
+tracked files and reported 27 findings, including unsafe PyTorch load calls,
+training performance hints, and generated Dart regex code. No app or build
+checks were run. It is on `ui/282-security-scan-evidence`.
+
+Stage 283 changes all six Kaggle/exporter `torch.load` calls to
+`weights_only=True`. This keeps tensor and primitive checkpoint data while
+rejecting arbitrary pickle globals during checkpoint loading. The training
+scripts still write their own checkpoints with `torch.save`; their own
+consumers now use the restricted loader. Semgrep still reports all 11
+`torch.save`/`torch.load` call sites because its rule does not distinguish the
+restricted loader; it also reports 13 memory-pinning performance hints. Three
+JavaScript rules timed out on the generated `web/sqflite_sw.js`. The generated
+worker needs a separate focused review. Training and export commands were not
+run. It is on `ui/283-safe-hmer-checkpoints`.
