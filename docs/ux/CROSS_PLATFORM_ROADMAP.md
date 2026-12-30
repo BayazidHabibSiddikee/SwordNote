@@ -596,3 +596,8 @@ Stage 238 rebases saved wall-clock canvas point times into elapsed ML Kit ink
 times while preserving point intervals and monotonic order. Notebook data is
 unchanged. This source change has not been built or validated with OCR samples;
 it is on `ui/238-normalize-digital-ink-time`.
+
+Stage 239 reduces the canvas graph preview from 200 px to 160 px and adds a
+screen-reader label with its equation and plotted-sample count. The change has
+not been visually or assistively verified. It is on
+`ui/239-compact-accessible-canvas-graph`.

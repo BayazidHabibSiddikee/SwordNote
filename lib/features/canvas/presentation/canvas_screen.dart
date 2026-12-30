@@ -3811,31 +3811,43 @@ class _ResultPanel extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: Colors.grey),
             ),
             const SizedBox(height: 8),
-            SizedBox(
-              height: 200,
-              child: LineChart(
-                LineChartData(
-                  gridData: const FlGridData(show: false),
-                  titlesData: const FlTitlesData(show: false),
-                  lineBarsData: [
-                    LineChartBarData(
-                      spots: spots!,
-                      isCurved: true,
-                      curveSmoothness: 0.2,
-                      color: Theme.of(context).colorScheme.primary,
-                      barWidth: 2,
-                      dotData: const FlDotData(show: false),
-                      belowBarData: BarAreaData(show: false),
+            Semantics(
+              container: true,
+              label:
+                  'Plot of y equals ${expression ?? 'the recognized expression'}. '
+                  '${spots!.length} plotted samples.',
+              child: ExcludeSemantics(
+                child: SizedBox(
+                  height: 160,
+                  child: LineChart(
+                    LineChartData(
+                      gridData: const FlGridData(show: false),
+                      titlesData: const FlTitlesData(show: false),
+                      lineBarsData: [
+                        LineChartBarData(
+                          spots: spots!,
+                          isCurved: true,
+                          curveSmoothness: 0.2,
+                          color: Theme.of(context).colorScheme.primary,
+                          barWidth: 2,
+                          dotData: const FlDotData(show: false),
+                          belowBarData: BarAreaData(show: false),
+                        ),
+                      ],
+                      minX: -10,
+                      maxX: 10,
+                      minY:
+                          spots!.map((s) => s.y).reduce(
+                            (a, b) => a < b ? a : b,
+                          ) -
+                          2,
+                      maxY:
+                          spots!.map((s) => s.y).reduce(
+                            (a, b) => a > b ? a : b,
+                          ) +
+                          2,
                     ),
-                  ],
-                  minX: -10,
-                  maxX: 10,
-                  minY:
-                      spots!.map((s) => s.y).reduce((a, b) => a < b ? a : b) -
-                      2,
-                  maxY:
-                      spots!.map((s) => s.y).reduce((a, b) => a > b ? a : b) +
-                      2,
+                  ),
                 ),
               ),
             ),
