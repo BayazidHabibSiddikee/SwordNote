@@ -656,3 +656,8 @@ is on `ui/247-save-pdf-ocr-source`.
 Stage 248 adds Ctrl+F and Command+F shortcuts for opening PDF search, while
 keeping the visible search button for touch and mouse users. This keyboard
 path has not been runtime checked. It is on `ui/248-pdf-search-shortcut`.
+
+Stage 249 adds accessible zoom out, reset and zoom in controls with a visible
+zoom percentage to the PDF page preview. Mouse users can inspect page details
+without a pinch gesture; the existing touch and trackpad zoom remains. No
+desktop or touch interaction was run. It is on `ui/249-pdf-zoom-controls`.

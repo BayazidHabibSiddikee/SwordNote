@@ -588,7 +588,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
   }
 }
 
-class PdfPagePreviewScreen extends StatelessWidget {
+class PdfPagePreviewScreen extends StatefulWidget {
   const PdfPagePreviewScreen({
     super.key,
     required this.filename,
@@ -603,14 +603,39 @@ class PdfPagePreviewScreen extends StatelessWidget {
   final Uint8List preview;
 
   @override
+  State<PdfPagePreviewScreen> createState() => _PdfPagePreviewScreenState();
+}
+
+class _PdfPagePreviewScreenState extends State<PdfPagePreviewScreen> {
+  final TransformationController _transform = TransformationController();
+
+  double get _scale => _transform.value.getMaxScaleOnAxis();
+
+  @override
+  void dispose() {
+    _transform.dispose();
+    super.dispose();
+  }
+
+  void _zoomBy(double factor) {
+    final nextScale = (_scale * factor).clamp(1.0, 5.0).toDouble();
+    final matrix = _transform.value.clone()..scale(nextScale / _scale);
+    _transform.value = matrix;
+  }
+
+  void _resetZoom() {
+    _transform.value = _transform.value.clone()..setIdentity();
+  }
+
+  @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('Page $page of $pageCount'),
-          Text(filename, style: Theme.of(context).textTheme.labelSmall),
+          Text('Page ${widget.page} of ${widget.pageCount}'),
+          Text(widget.filename, style: Theme.of(context).textTheme.labelSmall),
         ],
       ),
     ),
@@ -618,25 +643,58 @@ class PdfPagePreviewScreen extends StatelessWidget {
       child: Column(
         children: [
           const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Text(
-              'Pinch or use a trackpad to zoom. Pan to inspect details.',
-            ),
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 2),
+            child: Text('Pinch or use a trackpad to zoom. Pan to inspect details.'),
+          ),
+          AnimatedBuilder(
+            animation: _transform,
+            builder: (context, _) {
+              final scale = _scale;
+              return Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  IconButton(
+                    tooltip: 'Zoom out',
+                    onPressed: scale > 1.001 ? () => _zoomBy(1 / 1.25) : null,
+                    icon: const Icon(Icons.remove),
+                  ),
+                  IconButton(
+                    tooltip: 'Reset zoom',
+                    onPressed: (scale - 1).abs() > 0.001 ? _resetZoom : null,
+                    icon: const Icon(Icons.center_focus_strong),
+                  ),
+                  IconButton(
+                    tooltip: 'Zoom in',
+                    onPressed: scale < 4.999 ? () => _zoomBy(1.25) : null,
+                    icon: const Icon(Icons.add),
+                  ),
+                  SizedBox(
+                    width: 56,
+                    child: Text(
+                      '${(scale * 100).round()}%',
+                      textAlign: TextAlign.center,
+                      semanticsLabel: 'Zoom ${(scale * 100).round()} percent',
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) => InteractiveViewer(
                 key: const ValueKey('pdf-page-zoom-viewer'),
+                transformationController: _transform,
                 minScale: 1,
                 maxScale: 5,
                 boundaryMargin: const EdgeInsets.all(48),
                 child: Image.memory(
-                  preview,
+                  widget.preview,
                   width: constraints.maxWidth,
                   height: constraints.maxHeight,
                   fit: BoxFit.contain,
                   semanticLabel:
-                      'Zoomable PDF page $page of $pageCount from $filename',
+                      'Zoomable PDF page ${widget.page} of ${widget.pageCount} from ${widget.filename}',
                 ),
               ),
             ),
