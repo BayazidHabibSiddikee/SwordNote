@@ -42,3 +42,11 @@ The ONNX encoder and decoder were exported from that checkpoint. The exporter
 measured a maximum absolute PyTorch/ONNX parity difference of `7.87e-6` across
 tested token lengths 1, 3, and 12. This checks export parity, not handwriting
 accuracy on the app canvas.
+
+## Linux canvas observation
+
+The Linux release app loaded the v2 graph on a drawn `x = 2 + 3` selection.
+It suggested `x2+3`; its editable alternatives included `2 + 3` but did not
+include the correct full expression. After relaunch, the test note and its ink
+were still present. This single host sample confirms inference and persistence,
+not reliable equation recognition.

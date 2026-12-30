@@ -38,7 +38,11 @@ the v2 assets remain outstanding.
 
 On Linux, Flutter 3.50.4 built a release bundle containing all three v2 model
 assets, and the bundled app launched through its first-frame callback. The
-model's selected-ink inference was not exercised during that launch.
+app then loaded the v2 graph for a drawn `x = 2 + 3` selection. It suggested
+`x2+3` and included `2 + 3` as an editable alternative, but missed the full
+equation. The test note and ink persisted after closing and reopening the app.
+This one host sample confirms runtime execution and persistence only; it does
+not establish reliable equation recognition.
 
 ## Attribution
 

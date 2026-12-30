@@ -90,8 +90,11 @@ These results still cover only the random RealMath image split; the v2 app
 assets need actual canvas and per-platform runtime checks before making broader
 recognition claims. A Flutter 3.50.4 Linux release bundle contained the v2
 encoder, decoder and vocabulary, and the app reached its first-frame callback;
-that launch did not exercise selected-ink inference. The larger Stage 197 TPU
-training job remains queued.
+the app also ran v2 on a drawn `x = 2 + 3` selection, returning `x2+3` with
+`2 + 3` among editable alternatives. The full equation was not recognized.
+After app relaunch, the test note and its strokes persisted. This confirms one
+Linux runtime path but is not evidence of reliable OCR. The larger Stage 197
+TPU training job remains queued.
 
 Stage 181 screened the public UniMERNet tiny checkpoint on a 256-item prefix
 of that seeded test split. It measured 34.38% exact match, 99.08% character
