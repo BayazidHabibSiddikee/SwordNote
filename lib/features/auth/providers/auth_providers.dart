@@ -10,6 +10,6 @@ final authServiceProvider = Provider<AuthenticationAdapter>(
   (ref) => AuthService(ref.watch(supabaseClientProvider)),
 );
 
-final authUserProvider = StreamProvider<User?>(
+final authUserProvider = StreamProvider<AuthenticatedUser?>(
   (ref) => ref.watch(authServiceProvider).userChanges,
 );

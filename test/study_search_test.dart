@@ -4,7 +4,7 @@ import 'dart:ui' show SemanticsAction;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:swordnote/features/auth/domain/authentication_adapter.dart';
 import 'package:swordnote/features/auth/providers/auth_providers.dart';
 import 'package:swordnote/features/study/presentation/study_search_screen.dart';
 import 'package:swordnote/features/canvas/presentation/canvas_screen.dart';
@@ -293,12 +293,9 @@ void main() {
           ),
         ];
       }
-      const alice = User(
+      const alice = AuthenticatedUser(
         id: 'alice',
         appMetadata: {},
-        userMetadata: {},
-        aud: 'authenticated',
-        createdAt: '2026-01-01',
       );
       await tester.pumpWidget(
         ProviderScope(
@@ -568,7 +565,7 @@ void main() {
     final repo = _Repo()
       ..notes.add(note('private', owner: 'alice', title: 'Secret chapter'))
       ..delayed = Completer();
-    final users = StreamController<User?>();
+    final users = StreamController<AuthenticatedUser?>();
     addTearDown(users.close);
     await tester.pumpWidget(
       ProviderScope(
@@ -580,12 +577,9 @@ void main() {
       ),
     );
     users.add(
-      const User(
+      const AuthenticatedUser(
         id: 'alice',
         appMetadata: {},
-        userMetadata: {},
-        aud: 'authenticated',
-        createdAt: '2026-01-01',
       ),
     );
     await tester.pumpAndSettle();

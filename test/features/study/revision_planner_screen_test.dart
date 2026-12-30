@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:swordnote/features/auth/domain/authentication_adapter.dart';
 import 'package:swordnote/features/auth/providers/auth_providers.dart';
 import 'package:swordnote/features/canvas/models/study_content.dart';
 import 'package:flutter/material.dart';
@@ -339,21 +339,15 @@ void main() {
   testWidgets('switching account mid-session permanently hides old cards', (
     t,
   ) async {
-    final users = StreamController<User?>();
+    final users = StreamController<AuthenticatedUser?>();
     addTearDown(users.close);
-    const alice = User(
+    const alice = AuthenticatedUser(
       id: 'alice',
       appMetadata: {},
-      userMetadata: {},
-      aud: 'authenticated',
-      createdAt: '2026-12-24',
     );
-    const bob = User(
+    const bob = AuthenticatedUser(
       id: 'bob',
       appMetadata: {},
-      userMetadata: {},
-      aud: 'authenticated',
-      createdAt: '2026-12-24',
     );
     final repo = ReviewRepository([
       CanvasNote(

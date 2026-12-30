@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:swordnote/features/auth/domain/authentication_adapter.dart';
 import 'package:swordnote/features/auth/providers/auth_providers.dart';
 import 'package:swordnote/features/canvas/data/cloud_sync_service.dart';
 import 'package:swordnote/features/canvas/data/canvas_repository.dart';
@@ -15,12 +15,9 @@ import 'package:swordnote/providers/canvas_providers.dart';
 import 'package:swordnote/features/canvas/domain/cloud_sync_review.dart';
 import 'package:swordnote/features/canvas/presentation/cloud_sync_review_screen.dart';
 
-User user(String id) => User(
+AuthenticatedUser user(String id) => AuthenticatedUser(
   id: id,
   appMetadata: {},
-  userMetadata: {},
-  aud: 'authenticated',
-  createdAt: '2026-01-01',
 );
 
 class ReviewRepo extends CanvasRepository {
@@ -69,7 +66,7 @@ void main() {
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.resetPhysicalSize);
       addTearDown(t.view.resetDevicePixelRatio);
-      final events = StreamController<User?>.broadcast();
+      final events = StreamController<AuthenticatedUser?>.broadcast();
       addTearDown(events.close);
       final repo = ReviewRepo();
       final service = StubSync(
@@ -137,7 +134,7 @@ void main() {
   testWidgets(
     'cloud recovery asks explicitly, saves once and hides on account switch',
     (t) async {
-      final events = StreamController<User?>.broadcast();
+      final events = StreamController<AuthenticatedUser?>.broadcast();
       addTearDown(events.close);
       const report = CloudSyncResult(
         ownerId: 'alice',
@@ -212,7 +209,7 @@ void main() {
   testWidgets(
     'account switch during open recovery confirmation prevents any read or copy',
     (t) async {
-      final events = StreamController<User?>.broadcast();
+      final events = StreamController<AuthenticatedUser?>.broadcast();
       addTearDown(events.close);
       const report = CloudSyncResult(
         ownerId: 'alice',
@@ -272,7 +269,7 @@ void main() {
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.resetPhysicalSize);
       addTearDown(t.view.resetDevicePixelRatio);
-      final events = StreamController<User?>.broadcast();
+      final events = StreamController<AuthenticatedUser?>.broadcast();
       addTearDown(events.close);
       const report = CloudSyncResult(
         ownerId: 'alice',

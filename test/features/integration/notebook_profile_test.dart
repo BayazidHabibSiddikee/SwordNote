@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:swordnote/features/auth/providers/auth_providers.dart';
 import 'package:swordnote/features/auth/data/auth_service.dart';
+import 'package:swordnote/features/auth/domain/authentication_adapter.dart';
 import 'package:swordnote/features/canvas/data/canvas_repository.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
 import 'package:swordnote/features/canvas/presentation/canvas_screen.dart';
@@ -45,12 +46,9 @@ class ProfileRepo extends CanvasRepository {
   }
 }
 
-User user(String id) => User(
+AuthenticatedUser user(String id) => AuthenticatedUser(
   id: id,
   appMetadata: {},
-  userMetadata: {},
-  aud: 'authenticated',
-  createdAt: '2026-01-01',
 );
 
 void main() {
@@ -63,7 +61,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       final events = StreamController<AuthState>.broadcast();
       addTearDown(events.close);
-      User? current = user('alice');
+      AuthenticatedUser? current = user('alice');
       final repo = ProfileRepo(
         CanvasNote(
           id: 'private-note',
@@ -131,7 +129,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final auth = StreamController<User?>();
+      final auth = StreamController<AuthenticatedUser?>();
       addTearDown(auth.close);
       final repo = ProfileRepo(
         CanvasNote(
@@ -198,7 +196,7 @@ void main() {
         t.view.devicePixelRatio = 1;
         addTearDown(t.view.resetPhysicalSize);
         addTearDown(t.view.resetDevicePixelRatio);
-        final auth = StreamController<User?>();
+        final auth = StreamController<AuthenticatedUser?>();
         addTearDown(auth.close);
         const source = 'solve 2x+3=x+7';
         final repo = ProfileRepo(

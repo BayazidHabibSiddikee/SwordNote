@@ -18,7 +18,7 @@ student workflow runs on a platform.
 | Handwriting and OCR | `DigitalInkAdapter` selects Google ML Kit Digital Ink on Android/iOS. `TextImageOcrAdapter` adds ML Kit Latin image-text candidates on Android/iOS. When Digital Ink is not installed, the candidate remains editable and the canvas offers explicit model setup. Local symbol and bundled RealMath candidates remain offline elsewhere; platform fallbacks are explicit. | Native Text Recognition runtime is not verified yet. Digital Ink and ML Kit image text do not establish reliable two-dimensional math OCR; web/desktop handwriting-to-text is not offered. |
 | Graph and STEM study | `math_expressions`, local visualization models and `fl_chart` support offline equations, graphs, examples and circuit practice. Prior Android, Linux and PWA runtime evidence covers parts of these flows. | Verify complete student workflows on compact and wide layouts, persist/reopen each study result, and keep unsupported inputs explicit. |
 | Web content | `webview_flutter` is used for the optional Desmos view, with an existing local `fl_chart` fallback. | Treat the embedded web view as optional. Local graphing must remain functional if a host has no supported web view or no network. |
-| Authentication and cloud | Supabase is initialized only with validated public config, and its provider can be null. Secure storage is used for account session storage. | Keep account/sync features disabled without configuration, preserve offline guest notebooks, and ensure no service role key or other privileged secret enters client assets. Avoid paid API dependencies in core flows. |
+| Authentication and cloud | Supabase is initialized only with validated public config, and its provider can be null. The UI-facing authentication contract exposes an app-owned account value rather than a Supabase `User`. Secure storage is used for account session storage. | Keep account/sync features disabled without configuration, preserve offline guest notebooks, and ensure no service role key or other privileged secret enters client assets. Avoid paid API dependencies in core flows. |
 | PWA | Chromium install prompt and offline notebook/ink/archive persistence were verified in Stage 193; v9 now also cold-starts offline without the `.env` asset. | Standalone-window launch, screen-reader behavior, browser permission/file-picker coverage and a post-v9 full notebook workflow still need evidence. |
 | Desktop and accessibility | Linux desktop runner has persistence, graph and PDF runtime evidence. Compact diagrams and short-window onboarding have source changes; the web onboarding layout was viewed at 780×438. Canvas undo/redo keyboard shortcuts have focused widget-event coverage. | Full keyboard-only, screen-reader, high-contrast, scaling, stylus, touch-target and desktop runtime checks remain open. Windows/macOS require their hosts. |
 | CI and services | Optional backend/service code remains in the repository. No GitHub Actions workflow is tracked. | This roadmap does not depend on Actions or paid services. Use local host tools and real target devices for evidence. Optional services stay disabled when not configured. |
@@ -728,3 +728,10 @@ per-line candidate. This preserves the default for two-dimensional notation
 such as fractions while retaining row-wise alternatives for multi-line work.
 No candidate-order or layout sample was checked. It is on
 `ui/261-rank-whole-math-first`.
+
+Stage 262 replaces Supabase's `User` type at the authentication interface with
+an app-owned `AuthenticatedUser` carrying only id, email and server-controlled
+app metadata. The Supabase adapter performs that mapping; providers,
+subscription state and screens no longer require the SDK's user class. Auth
+and widget test fixtures were migrated to the app model. No tests or platform
+builds were run. It is on `ui/262-decouple-auth-user-model`.

@@ -3,18 +3,16 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:swordnote/features/auth/data/auth_service.dart';
+import 'package:swordnote/features/auth/domain/authentication_adapter.dart';
 
 void main() {
   test('retryable refresh failure retains only SDK current local user; fatal errors and sign-out remain visible', () async {
     final events = StreamController<AuthState>();
-    const alice = User(
+    const alice = AuthenticatedUser(
       id: 'alice',
       appMetadata: {},
-      userMetadata: {},
-      aud: 'authenticated',
-      createdAt: '2026-01-01',
     );
-    User? current = alice;
+    AuthenticatedUser? current = alice;
     final observed = <String?>[], errors = <Object>[];
     final done = Completer<void>();
     final subscription = localUserChanges(events.stream, () => current).listen(

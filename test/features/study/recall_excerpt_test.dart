@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:swordnote/features/auth/domain/authentication_adapter.dart';
 import 'package:swordnote/features/auth/providers/auth_providers.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
 import 'package:swordnote/features/study/domain/recall_excerpt.dart';
@@ -107,21 +107,15 @@ void main() {
   testWidgets('profile change permanently clears the draft and blocks save', (
     t,
   ) async {
-    final users = StreamController<User?>();
+    final users = StreamController<AuthenticatedUser?>();
     addTearDown(users.close);
-    const alice = User(
+    const alice = AuthenticatedUser(
       id: 'alice',
       appMetadata: {},
-      userMetadata: {},
-      aud: 'authenticated',
-      createdAt: '2026-12-24',
     );
-    const bob = User(
+    const bob = AuthenticatedUser(
       id: 'bob',
       appMetadata: {},
-      userMetadata: {},
-      aud: 'authenticated',
-      createdAt: '2026-12-24',
     );
     int writes = 0;
     await t.pumpWidget(

@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:swordnote/features/auth/domain/authentication_adapter.dart';
 import 'package:swordnote/features/auth/providers/auth_providers.dart';
 import 'package:swordnote/features/canvas/models/study_content.dart';
 import 'package:swordnote/features/study/export/notebook_text_export.dart';
@@ -186,22 +186,16 @@ void main() {
   testWidgets('profile switch invalidates selection even after returning', (
     t,
   ) async {
-    final users = StreamController<User?>();
+    final users = StreamController<AuthenticatedUser?>();
     addTearDown(users.close);
     final files = TestFiles();
-    const alice = User(
+    const alice = AuthenticatedUser(
       id: 'alice',
       appMetadata: {},
-      userMetadata: {},
-      aud: 'authenticated',
-      createdAt: '2026-12-24',
     );
-    const bob = User(
+    const bob = AuthenticatedUser(
       id: 'bob',
       appMetadata: {},
-      userMetadata: {},
-      aud: 'authenticated',
-      createdAt: '2026-12-24',
     );
     await t.pumpWidget(
       ProviderScope(

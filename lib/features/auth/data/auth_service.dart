@@ -22,7 +22,7 @@ class AuthService implements AuthenticationAdapter {
   bool get isConfigured => _client != null;
 
   @override
-  Stream<User?> get userChanges async* {
+  Stream<AuthenticatedUser?> get userChanges async* {
     final client = _client;
     if (client == null) {
       yield null;
@@ -30,7 +30,7 @@ class AuthService implements AuthenticationAdapter {
     }
     yield* localUserChanges(
       client.auth.onAuthStateChange,
-      () => client.auth.currentUser,
+      () => _toAuthenticatedUser(client.auth.currentUser),
     );
   }
 
@@ -80,13 +80,21 @@ class AuthService implements AuthenticationAdapter {
 // current SDK-backed local session, never a separate cached identity.
 // A real sign-out/revocation still emits null; other errors fail closed.
 // Read currentUser rather than replaying an older event's session payload.
-Stream<User?> localUserChanges(
+AuthenticatedUser? _toAuthenticatedUser(User? user) => user == null
+    ? null
+    : AuthenticatedUser(
+        id: user.id,
+        email: user.email,
+        appMetadata: Map.unmodifiable(user.appMetadata),
+      );
+
+Stream<AuthenticatedUser?> localUserChanges(
   Stream<AuthState> events,
-  User? Function() currentUser,
+  AuthenticatedUser? Function() currentUser,
 ) async* {
   yield currentUser();
   yield* events.transform(
-    StreamTransformer<AuthState, User?>.fromHandlers(
+    StreamTransformer<AuthState, AuthenticatedUser?>.fromHandlers(
       handleData: (_, sink) => sink.add(currentUser()),
       handleError: (error, stack, sink) {
         if (error is AuthRetryableFetchException) {

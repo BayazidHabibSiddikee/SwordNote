@@ -6,12 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:swordnote/features/archive/data/archive_files.dart';
 import 'package:swordnote/features/archive/data/study_archive_repository.dart';
 import 'package:swordnote/features/archive/domain/study_archive.dart';
 import 'package:swordnote/features/archive/presentation/archive_screen.dart';
 import 'package:swordnote/features/auth/providers/auth_providers.dart';
+import 'package:swordnote/features/auth/domain/authentication_adapter.dart';
 import 'package:swordnote/features/settings/presentation/student_settings_screen.dart';
 import 'package:swordnote/providers/model_providers.dart';
 import 'package:swordnote/services/model/model_service.dart';
@@ -101,7 +101,7 @@ Widget app(
   FakeStore store,
   FakeFiles files, {
   Widget home = const ArchiveScreen(),
-  Stream<User?>? auth,
+  Stream<AuthenticatedUser?>? auth,
 }) => ProviderScope(
   overrides: [
     archiveStoreProvider.overrideWithValue(store),
@@ -269,7 +269,7 @@ void main() {
     final archive = StudyArchive.capture(fixture());
     final files = FakeFiles()..selected = archive;
     final store = FakeStore(archive);
-    final auth = StreamController<User?>();
+    final auth = StreamController<AuthenticatedUser?>();
     addTearDown(auth.close);
     await tester.pumpWidget(app(store, files, auth: auth.stream));
     auth.add(null);
@@ -277,12 +277,9 @@ void main() {
     await tap(tester, 'Choose backup file');
     expect(find.text('Restore preview'), findsOneWidget);
     auth.add(
-      User(
+      AuthenticatedUser(
         id: 'different',
         appMetadata: {},
-        userMetadata: {},
-        aud: 'authenticated',
-        createdAt: '2026-01-01',
       ),
     );
     await tester.pumpAndSettle();

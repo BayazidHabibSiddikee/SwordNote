@@ -1,4 +1,4 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../auth/domain/authentication_adapter.dart';
 
 class SubscriptionStatus {
   const SubscriptionStatus({
@@ -16,7 +16,10 @@ class SubscriptionStatus {
   final DateTime? expiresAt;
   final bool hasBillingAccount;
 
-  factory SubscriptionStatus.fromUser(User? user, {DateTime? now}) {
+  factory SubscriptionStatus.fromUser(
+    AuthenticatedUser? user, {
+    DateTime? now,
+  }) {
     if (user == null) return const SubscriptionStatus.free();
 
     // app_metadata is controlled by Supabase/server code; user_metadata is editable.

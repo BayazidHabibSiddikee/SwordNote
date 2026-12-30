@@ -36,7 +36,7 @@ import 'package:swordnote/features/sources/domain/study_source.dart';
 import 'package:swordnote/features/canvas/domain/note_library.dart';
 import 'package:swordnote/features/canvas/presentation/selected_ink_preview.dart';
 import 'package:swordnote/features/auth/providers/auth_providers.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show User;
+import 'package:swordnote/features/auth/domain/authentication_adapter.dart';
 import 'package:swordnote/services/api/mathpix_service.dart';
 import 'package:swordnote/services/api/math_solver_service.dart';
 import 'package:swordnote/services/api/ai_tutor_service.dart';
@@ -2018,7 +2018,7 @@ void main() {
   });
 
   testWidgets('Selected recognition rejects an old result after profile changes', (tester) async {
-    final users = StreamController<User?>();
+    final users = StreamController<AuthenticatedUser?>();
     final deferred = Completer<RecognitionResult>();
     final model = _FakeModelService(text:'Whole transcript',laterFuture:deferred);
     final repository = _FakeCanvasRepository();
@@ -2041,7 +2041,7 @@ void main() {
     await tester.dragFrom(const Offset(50,280),const Offset(150,110)); await tester.pump();
     await tester.tap(find.text('Recognize selection')); await tester.pump();
     expect(model.calls,2);
-    users.add(const User(id:'different-profile',appMetadata:{},userMetadata:{},aud:'authenticated',createdAt:'2026-12-24'));
+    users.add(const AuthenticatedUser(id: 'different-profile'));
     await tester.pump();
     deferred.complete(const RecognitionResult(text:'F = mg'));
     await tester.pumpAndSettle();
@@ -2053,7 +2053,7 @@ void main() {
 
   for (final switchProfile in [false, true]) {
     testWidgets('Saved comparison report ${switchProfile ? 'rejects a changed profile' : 'appends to actual notebook flow'}', (tester) async {
-      final users = StreamController<User?>();
+      final users = StreamController<AuthenticatedUser?>();
       final repository = _FakeCanvasRepository();
       addTearDown(users.close);
       tester.view.physicalSize = const Size(390, 844);
@@ -2095,7 +2095,7 @@ void main() {
       await tester.enterText(find.byKey(const ValueKey('report-reflection')), 'Gravity held constant.');
       tester.testTextInput.hide(); await tester.pumpAndSettle();
       if (switchProfile) {
-        users.add(const User(id:'different-profile',appMetadata:{},userMetadata:{},aud:'authenticated',createdAt:'2026-12-25'));
+        users.add(const AuthenticatedUser(id: 'different-profile'));
         await tester.pumpAndSettle();
       }
       await tap('save-study-report');
