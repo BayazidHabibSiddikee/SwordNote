@@ -168,12 +168,25 @@ class ModelService {
         'Select a valid handwriting region.',
       );
     }
-    // Native handwriting/ML Kit availability is intentionally independent.
-    // The bounded pure Dart classifier is run off the UI isolate.
-    return compute(_recognizeMathSymbols, (
+    // The bounded classifier is the cross-platform path. If Android/iOS has
+    // already downloaded ML Kit's on-device ink model, keep its hypotheses as
+    // additional review choices; never download it as a side effect here.
+    final local = await compute(_recognizeMathSymbols, (
       strokes: strokes,
       expanded: expanded,
     ));
+    if (!supportsNativeHandwriting) return local;
+    final native = await recognizeContent(
+      strokes,
+      writingWidth: writingWidth,
+      writingHeight: writingHeight,
+    );
+    if (native.error != null) return local;
+    return RecognitionResult.fromCandidates([
+      if (local.error == null) ...[local.text, ...local.alternatives],
+      native.text,
+      ...native.alternatives,
+    ]);
   }
 
   Future<void> unload() async {

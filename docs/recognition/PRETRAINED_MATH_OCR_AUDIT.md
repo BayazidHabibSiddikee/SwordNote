@@ -1,0 +1,59 @@
+# Pretrained math OCR audit
+
+## Current app paths
+
+- Google ML Kit Digital Ink is already a dependency and is used for timestamped
+  Android/iOS pen strokes after its English model is explicitly downloaded.
+  Recognition itself is local. It recognizes handwriting text; it is not a
+  general two-dimensional equation parser.
+- The pure-Dart math recognizer runs on all targets. It recognizes a bounded
+  single-line glyph alphabet and uses baseline geometry. It does not handle
+  stacked fractions, matrices, arbitrary pages, or reliable superscripts.
+- Stage 169 lets an already-installed ML Kit model contribute additional
+  review candidates to selected-region math OCR. The local classifier still
+  runs first and no model download is triggered by math recognition.
+
+## Candidate examined
+
+[Pleias-OCR](https://huggingface.co/PleIAs/Pleias-OCR) declares an MIT model
+license and publishes an ONNX math-line decoder plus separate Latin handwriting
+recognition modules. Its published math decoder is applied by the page pipeline
+only to lines routed as non-handwriting; handwriting is sent to separate
+recognizers. This makes its math decoder a weak match for freehand equation
+input even before target-runtime integration.
+
+At model revision `62cdc1b3e666d80e03c27183315808670ab22a9c`, CPU inference on the
+model's included scientific-math page completed in 1.4 seconds and produced 9
+structured elements. This checks that the published Python/ONNX package runs;
+it is not a SwordNote benchmark and the included page is printed document
+content.
+
+For a handwriting probe, the ONNX math-line decoder was run directly on
+rendered InkML traces from the 100-item MathWriting excerpt test split. It
+returned 0 exact normalized LaTeX matches and mean normalized edit distance
+1.9184. The renderer was a small local smoke-test script, not the model's full
+page routing pipeline, so this is not a general quality benchmark. It is
+enough to reject this direct decoder integration for the current canvas path.
+No model weights or dataset examples were added to the repository.
+
+## Data and runtime constraints
+
+- Kaggle's `willcsc/mathwriting` metadata declares `CC-BY-SA-4.0`; the original
+  MathWriting source declares `CC BY-NC-SA 4.0`. Do not use it to train weights
+  for the SwordNote app without resolving the noncommercial/share-alike
+  implications.
+- Kaggle's `cutedeadu/hme100k` metadata reports `unknown` license. A converted
+  Hugging Face copy says Apache-2.0, but that does not establish the rights for
+  the original Kaggle images. Do not use it as training data until provenance
+  and rights are verified.
+- The currently documented `flutter_onnxruntime` package supports Android,
+  iOS, Linux, macOS, Windows and web, but lists minimum deployment targets of
+  iOS 16 and macOS 14. It also requires a web ONNX runtime script. Any future
+  integration must check the project minimum OS policy, bundle or cache its
+  web runtime for offline use, pin model/runtime revisions and hashes, and
+  test actual inference on each claimed target.
+
+Training readiness remains governed by the existing writer-separated,
+consented-data process in [the handwriting roadmap](teacher-writing-roadmap.md).
+Model cards and dataset wrapper licenses do not replace an audit of the
+underlying training data.

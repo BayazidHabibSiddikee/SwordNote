@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swordnote/services/model/math_symbol_ocr.dart';
 import 'package:swordnote/services/model/model_service.dart';
@@ -97,6 +99,7 @@ List<List<InkSample>> physicsEquation() => [
 ];
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   test(
     'trained classifier decodes a drawn x and is translation/scale invariant',
     () {
@@ -195,4 +198,38 @@ void main() {
     );
     expect(invalid.error, isNotNull);
   });
+
+  test(
+    'downloaded Android ML Kit model adds a reviewable math candidate',
+    () async {
+      final previousPlatform = debugDefaultTargetPlatformOverride;
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      addTearDown(() => debugDefaultTargetPlatformOverride = previousPlatform);
+      const channel = MethodChannel('google_mlkit_digital_ink_recognizer');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'vision#manageInkModels') return true;
+        if (call.method == 'vision#startDigitalInkRecognizer') {
+          return [
+            {'text': 'X=2+3', 'score': 0.0},
+          ];
+        }
+        return null;
+      });
+
+      final service = ModelService();
+      final result = await service.recognizeMathSymbols(
+        equation(),
+        writingWidth: 100,
+        writingHeight: 30,
+        expanded: false,
+      );
+
+      expect(result.text, 'x=2+3');
+      expect(result.alternatives, contains('X=2+3'));
+      await service.unload();
+    },
+  );
 }
