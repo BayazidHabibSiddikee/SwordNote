@@ -290,6 +290,14 @@ confirm launch in a standalone window, use the OS file picker, or exercise web
 handwriting recognition. The Stage 193 branch is
 `ui/193-web-pwa-install-offline`.
 
+Stage 194 makes onboarding text capability-aware. Android/iOS copy describes
+the one-time English model setup and warns students to review recognition
+suggestions; other targets now say that ML Kit handwriting-to-text is not
+available there and direct students to saved ink, typed equations, and local
+math recognition. The two startup widget suites passed (seven tests total) on
+the Linux host. This is UI copy/test evidence, not a new OCR accuracy result or
+Android/iOS runtime check. The Stage 194 branch is `ui/194-honest-ink-onboarding`.
+
 After the Stage 172 changes, `flutter build web --release` succeeded. The
 release bundle contains both ONNX models, the vocabulary, and the vendored
 ONNX Runtime Web files. Chromium 157 loaded the release entry point and

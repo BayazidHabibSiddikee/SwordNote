@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/onboarding_providers.dart';
+import '../../../core/platform/platform_capabilities.dart';
 import '../../../ui/student_shell.dart';
 
 class OnboardingGate extends ConsumerWidget {
@@ -33,29 +34,34 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   int _page = 0;
   bool _saving = false;
 
-  static const _pages = [
-    _OnboardingPageData(
-      icon: Icons.draw_outlined,
-      eyebrow: 'KEEP THE PEN',
-      title: 'Write it your way.',
-      description:
-          'Use a zoomable canvas for class notes, equations and diagrams. After a one-time English model download, handwriting recognition works on-device.',
-    ),
-    _OnboardingPageData(
-      icon: Icons.auto_awesome,
-      eyebrow: 'MAKE NOTES COMPUTABLE',
-      title: 'Your notes can do more.',
-      description:
-          'Review recognized text and turn supported science problems into real, interactive models. Unsupported questions are never guessed.',
-    ),
-    _OnboardingPageData(
-      icon: Icons.school_outlined,
-      eyebrow: 'START FREE',
-      title: 'Study with your notes.',
-      description:
-          'Local notes and supported visualizations work without an account. Optional account services are separate and not required to begin.',
-    ),
-  ];
+  List<_OnboardingPageData> get _pages {
+    final handwritingAvailable =
+        PlatformCapabilities.current().nativeDigitalInk;
+    return [
+      _OnboardingPageData(
+        icon: Icons.draw_outlined,
+        eyebrow: 'KEEP THE PEN',
+        title: 'Write it your way.',
+        description: handwritingAvailable
+            ? 'Use a zoomable canvas for class notes, equations and diagrams. On Android and iOS, download the English handwriting model once. Recognition runs on-device; review suggestions because equations can be misread.'
+            : 'Use a zoomable canvas for class notes, equations and diagrams. Saved ink and typed equations work here. On-device handwriting-to-text is available on Android and iOS; review recognition suggestions there because equations can be misread.',
+      ),
+      _OnboardingPageData(
+        icon: Icons.auto_awesome,
+        eyebrow: 'MAKE NOTES COMPUTABLE',
+        title: 'Your notes can do more.',
+        description: handwritingAvailable
+            ? 'Review handwriting suggestions, then turn supported science problems into interactive models. Unsupported questions are never guessed.'
+            : 'Enter equations to use local math recognition and turn supported science problems into interactive models. Unsupported questions are never guessed.',
+      ),
+      _OnboardingPageData(
+        icon: Icons.school_outlined,
+        eyebrow: 'START FREE',
+        title: 'Study with your notes.',
+        description: 'Local notes and supported visualizations work without an account. Optional account services are separate and not required to begin.',
+      ),
+    ];
+  }
 
   @override
   void dispose() {
