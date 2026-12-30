@@ -851,3 +851,10 @@ image OCR action. Web and desktop keep local maths OCR and typed input while
 the unavailable handwriting-to-text action and its misleading generic button
 are hidden. No app checks were run. It is on
 `ui/281-platform-aware-canvas-ocr`.
+
+Stage 282 runs Gitleaks on a snapshot of tracked source: no committed secrets
+were reported. Trivy's vulnerability scan of `pubspec.lock` found no package
+vulnerabilities. Semgrep is not installed, so no general static-code rules scan
+was completed. The scan excluded untracked files and the external Kaggle
+credential; this is partial security evidence, not a complete audit. No app or
+build checks were run. It is on `ui/282-security-scan-evidence`.
