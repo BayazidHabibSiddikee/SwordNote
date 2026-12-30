@@ -668,3 +668,8 @@ for the bundled checkpoint. This gives the Stage 197 exporter format a matching
 inference input path when its checkpoint and assets become available. No
 Stage 197 weights have been integrated and no model or app inference was run.
 It is on `ui/250-manifest-driven-math-ocr`.
+
+Stage 251 documents the separate canvas Google OCR action, selected-region
+recognition, scanned PDF OCR saving, and the boundary between image-text,
+stroke, and math recognition in the README. No runtime or accuracy claims were
+added. It is on `ui/251-document-direct-ocr-workflows`.

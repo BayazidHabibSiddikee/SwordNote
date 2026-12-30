@@ -26,6 +26,14 @@ STEM smart notebook for students and educators. Write on an infinite canvas and 
 
 Local notebooks, note writing, local math OCR, graphs, exam practice, and PDF reading/marking do not require an account or cloud service. On Android and iOS, Google ML Kit Digital Ink reads canvas strokes after its selected language model is downloaded through Settings over Wi-Fi; subsequent recognition runs on device. Google ML Kit image-text OCR is a separate editable text candidate for English canvas or PDF-page images, not a guarantee of handwriting or mathematical-layout accuracy. Web and desktop keep local math OCR but do not offer general handwriting-to-text recognition.
 
+### Read handwriting and scanned PDF pages
+
+- On a canvas, **Recognize handwriting** combines available stroke-aware and image-text candidates. On Android/iOS, the document-scanner toolbar button runs English Google ML Kit Text Recognition by itself. Select ink and choose **Google OCR** to run it only on that region. The returned text is an editable hypothesis; it does not verify equations or stacked math layout.
+- For a scanned PDF page with no embedded text, choose **Try on-device text OCR**, compare the result with the rendered page, then choose **Add OCR text to notebook** if it is useful. Confirm the source save, then add line annotations from Reading Sources. The source keeps the PDF filename, physical page and PDF digest, and remains labeled as OCR text.
+- For equations, use **Math OCR** on selected ink. It combines Google's available candidates with the bundled local math recognizers. Review the alternatives before visualizing; none of these recognizers automatically changes the original ink.
+
+Google image-text OCR runs locally on Android/iOS and uses the bundled Latin recognizer; it does not use Google Cloud or upload the page image. Web and desktop do not have this image-text action.
+
 ## Tech stack
 
 | Layer | Technology |
