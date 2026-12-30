@@ -845,6 +845,64 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     }
   }
 
+  Future<void> _insertPdfPageVisual(String title, Uint8List pngBytes) async {
+    try {
+      _currentVisualOwner();
+      if (pngBytes.isEmpty || pngBytes.length > 3 * 1024 * 1024) {
+        throw const FormatException(
+          'This page image is too large to store in a portable notebook archive.',
+        );
+      }
+      final image = await decodeImageFromList(pngBytes);
+      final aspectRatio = image.width / image.height;
+      image.dispose();
+      if (!aspectRatio.isFinite || aspectRatio <= 0) {
+        throw const FormatException('The PDF page image is invalid.');
+      }
+      const maxVisualWidth = 560.0;
+      const maxVisualHeight = 760.0;
+      var visualWidth = maxVisualWidth;
+      var visualHeight = visualWidth / aspectRatio;
+      if (visualHeight > maxVisualHeight) {
+        visualHeight = maxVisualHeight;
+        visualWidth = visualHeight * aspectRatio;
+      }
+      final sceneCenter = _transformController.toScene(
+        Offset(_viewportSize.width / 2, _viewportSize.height / 2),
+      );
+      final diagram = CanvasDiagram(
+        title: title,
+        assetPath: 'local:pdf-page-${CanvasNote.createId()}',
+        imageBase64: base64Encode(pngBytes),
+        x: sceneCenter.dx - visualWidth / 2,
+        y: sceneCenter.dy - visualHeight / 2,
+        width: visualWidth,
+        height: visualHeight,
+      );
+      await _loadDiagramImage(
+        diagram.assetPath,
+        imageBase64: diagram.imageBase64,
+      );
+      if (!mounted) return;
+      if (!_diagramImages.containsKey(diagram.assetPath)) {
+        throw const FormatException('Could not load the rendered PDF page.');
+      }
+      setState(() {
+        _diagrams.add(diagram);
+        _paintRevision++;
+        _committedPaintRevision++;
+      });
+      _markDirty();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not add the PDF page: $error')),
+        );
+      }
+      rethrow;
+    }
+  }
+
   void _markDirty() {
     if (!_loaded || _loadFailed) return;
     setState(() {
@@ -1703,6 +1761,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       MaterialPageRoute<void>(
         builder: (_) => ReadingSourcesScreen(
           noteTitle: _title,
+          onAddPdfPageVisual: _insertPdfPageVisual,
           bookshelf: PdfBookshelfActions(
             load: () async {
               if (!await _saveNote(force: true) || !mounted)

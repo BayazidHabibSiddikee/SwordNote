@@ -20,6 +20,7 @@ class ReadingSourcesScreen extends StatefulWidget {
     required this.onAddToStudy,
     this.importText = pickLocalStudyText,
     this.importPdf = pickLocalStudyPdf,
+    this.onAddPdfPageVisual,
     this.bookshelf,
   });
   final String noteTitle;
@@ -32,6 +33,8 @@ class ReadingSourcesScreen extends StatefulWidget {
   final Future<void> Function(StudySource, SourceAnnotation) onAddToStudy;
   final Future<StudySourceDraft?> Function() importText;
   final Future<PdfStudySession?> Function() importPdf;
+  final Future<void> Function(String title, Uint8List pngBytes)?
+  onAddPdfPageVisual;
   final PdfBookshelfActions? bookshelf;
   @override
   State<ReadingSourcesScreen> createState() => _ReadingSourcesScreenState();
@@ -78,7 +81,10 @@ class _ReadingSourcesScreenState extends State<ReadingSourcesScreen> {
           if (!mounted) return;
           draft = await Navigator.of(context).push<StudySourceDraft>(
             MaterialPageRoute(
-              builder: (_) => PdfStudyReaderScreen(session: session),
+              builder: (_) => PdfStudyReaderScreen(
+                session: session,
+                onAddVisual: widget.onAddPdfPageVisual,
+              ),
             ),
           );
         } finally {

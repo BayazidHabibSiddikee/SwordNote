@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../data/pdf_source_importer.dart';
@@ -12,9 +14,11 @@ class PdfStudyReaderScreen extends StatefulWidget {
     required this.session,
     this.initialPage = 1,
     this.onPageRead,
+    this.onAddVisual,
   });
   final int initialPage;
   final Future<void> Function(int)? onPageRead;
+  final Future<void> Function(String title, Uint8List pngBytes)? onAddVisual;
   final PdfStudySession session;
   @override
   State<PdfStudyReaderScreen> createState() => _PdfStudyReaderScreenState();
@@ -26,6 +30,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
   PdfSearchHit? _hit;
   int _requested = 1;
   bool _busy = true;
+  bool _addingVisual = false;
   String? _error;
   @override
   void initState() {
@@ -110,6 +115,35 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
     }
     FocusScope.of(context).unfocus();
     _read(page);
+  }
+
+  Future<void> _addPageVisual(PdfStudyPage page) async {
+    final addVisual = widget.onAddVisual;
+    final preview = page.preview;
+    if (_addingVisual || addVisual == null || preview == null) return;
+    setState(() => _addingVisual = true);
+    try {
+      await addVisual(
+        '${widget.session.filename} · page ${page.number}',
+        preview,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'PDF page added to the notebook canvas. Close the reader to write over it.',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error = 'Could not add this PDF page to the notebook. The PDF remains open; try again.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _addingVisual = false);
+    }
   }
 
   @override
@@ -278,6 +312,30 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                   icon: const Icon(Icons.bookmark_add_outlined),
                   label: const Text('Add page to notebook'),
                 ),
+                if (widget.onAddVisual != null && page?.preview != null) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    key: const ValueKey('pdf-add-page-visual'),
+                    onPressed: _busy || _addingVisual
+                        ? null
+                        : () => _addPageVisual(page!),
+                    icon: _addingVisual
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.draw_outlined),
+                    label: Text(
+                      _addingVisual
+                          ? 'Adding page to canvas…'
+                          : 'Add page image to canvas',
+                    ),
+                  ),
+                  const Text(
+                    'Keeps a local page image in this notebook. Use the canvas pen to add handwriting and marks.',
+                  ),
+                ],
                 const SizedBox(height: 24),
               ],
             ),
