@@ -544,6 +544,13 @@ change only; no OCR quality, memory, build, or runtime checks were run. The
 Stage 197 training documentation now correctly records GPU/TPU support and the
 CPU rejection. It is on `ui/229-higher-resolution-canvas-ocr`.
 
+Stage 237 restores Google's stroke-aware Digital Ink hypotheses to the top of
+the canvas handwriting candidate list. The image-text recognizer remains an
+editable fallback, since it is primarily intended for printed text. This
+ranking adjustment has not been built or quality-checked; native runtime
+behavior and handwriting accuracy remain unverified. It is on
+`ui/237-stroke-first-handwriting-recognition`.
+
 Stage 230 replaces the canvas equation OCR action's Mathpix backend request
 with the bundled local math recognizers. It is available for any notebook with
 ink, regardless of Pro status or network configuration; equation solving

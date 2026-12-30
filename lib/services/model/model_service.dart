@@ -201,27 +201,26 @@ class ModelService {
         debugPrint('ML Kit image text OCR failed: $error');
       }
     }
-    // Prefer image text recognition for a full page of natural writing. It
-    // reads the rendered canvas rather than relying on stroke language-model
-    // guesses. Keep Digital Ink candidates immediately behind it for cases
-    // where stroke context works better, especially short handwritten input.
+    // Prefer Digital Ink because it recognizes the user's actual timestamped
+    // strokes. Image text recognition is a useful independent fallback, but
+    // is primarily intended for printed text and can misread handwriting.
     final candidates = RecognitionResult.fromCandidates([
-      ?imageText,
       ?digitalInkText,
       ...digitalInkAlternatives,
+      ?imageText,
     ],
       needsModelSetup: needsModelSetup,
-      source: imageText != null
-          ? 'Google ML Kit Text Recognition'
-          : digitalInkText != null
+      source: digitalInkText != null
           ? 'Google ML Kit Digital Ink'
+          : imageText != null
+          ? 'Google ML Kit Text Recognition'
           : null,
     );
     if (candidates.error == null) return candidates;
     if (needsModelSetup) {
       final message = imageText == null
           ? 'Google handwriting model is not set up yet. Connect once over Wi-Fi to download it.'
-          : 'Google handwriting model is not set up yet. Connect once over Wi-Fi to download it, or review the ML Kit text OCR candidate.';
+          : 'Google handwriting model is not set up yet. Connect once over Wi-Fi to download it, or review the image-text OCR fallback.';
       return RecognitionResult.failure(
         message,
         needsModelSetup: true,
