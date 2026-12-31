@@ -213,9 +213,16 @@ def decode(model, images, bos_id, eos_id, max_steps=190):
     model.eval()
     generated = torch.full((images.shape[0], 1), bos_id, dtype=torch.long, device=images.device)
     with torch.no_grad():
+        # Encode each image once; the reference implementation repeated this costly
+        # vision pass for every autoregressive token during long Kaggle evaluations.
+        memory = model.encoder(images)
         for _ in range(max_steps):
-            logits = model(images, generated)
-            next_token = logits[:, -1].argmax(-1, keepdim=True)
+            positions = torch.arange(generated.shape[1], device=images.device).clamp_max(255)
+            x = model.embedding(generated) + model.position(positions)[None, :, :]
+            length = generated.shape[1]
+            causal = torch.triu(torch.ones(length, length, device=images.device, dtype=torch.bool), diagonal=1)
+            decoded = model.decoder(x, memory, tgt_mask=causal, tgt_key_padding_mask=generated.eq(model.pad_id))
+            next_token = model.output(decoded[:, -1]).argmax(-1, keepdim=True)
             generated = torch.cat((generated, next_token), dim=1)
             if torch.all(next_token.eq(eos_id)):
                 break
@@ -368,8 +375,8 @@ def main():
     aida_test_count = max(1, round(len(aida) * 0.1))
     aida_valid_count = max(1, round(len(aida) * 0.1))
     aida_train_all = aida[: len(aida) - aida_test_count - aida_valid_count]
-    aida_valid = aida[len(aida_train_all) : len(aida_train_all) + aida_valid_count]
-    aida_test = aida[-aida_test_count:]
+    aida_valid = aida[len(aida_train_all) : len(aida_train_all) + min(aida_valid_count, 1000)]
+    aida_test = aida[-min(aida_test_count, 1000):]
     # Bound CPU runtime and keep a 1:1 RealMath/Aida training mixture.
     aida_train = aida_train_all[: min(len(real_train), 6000)]
 
