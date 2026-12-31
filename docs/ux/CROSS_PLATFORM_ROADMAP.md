@@ -28,9 +28,10 @@ student workflow runs on a platform.
 1. **Compatibility and roadmap (this stage).** Record dependency/platform gaps and
    host evidence. No target is called supported solely from runner scaffolding.
 2. **Shared offline storage and adapters.** Introduce storage, file, PDF,
-   handwriting and authentication capability interfaces; retain schema v12 and
-   every existing migration. Add cross-platform database and archive fixtures,
-   including upgrade from existing schema versions and independent-copy restore.
+   handwriting and authentication capability interfaces; retain current schema
+   v13 and every existing migration. Add cross-platform database and archive
+   fixtures, including upgrade from existing schema versions and independent-
+   copy restore.
 3. **Android, Linux and web/PWA.** On Android, verify a device/emulator workflow.
    On Linux, launch the desktop runner. On web, install and reload the PWA. For
    each, create a notebook, write and type an equation, run local OCR where

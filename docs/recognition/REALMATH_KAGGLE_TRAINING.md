@@ -143,3 +143,34 @@ test metrics and checkpoint output are still unavailable.
 Epoch 3 completed at 2,765 seconds with training loss `1.0445` and validation
 loss `1.0066`. Validation loss continues to fall; no held-out test result or
 downloadable checkpoint is available while the kernel remains active.
+
+## Corrected Kaggle account and Stage 197 results
+
+The preceding account notes were based on a cached Kaggle OAuth access token,
+which took precedence over `~/Downloads/kaggle.json`. The key file identifies
+the alternate account `pretakumarbinda`. Isolating the CLI with a temporary
+home/config directory and removing inherited `KAGGLE_*` environment values
+made the CLI use that file. Its private Stage 197 kernel,
+[`pretakumarbinda/swordnote-realmath-hmer-stage197-pb`](https://www.kaggle.com/code/pretakumarbinda/swordnote-realmath-hmer-stage197-pb),
+completed and returned its checkpoint and metrics.
+
+Stage 197 used the same 10,265-image RealMath split (8,213 train, 1,026
+validation, 1,026 test), with no writer-disjoint grouping. The best checkpoint
+was epoch 19, with validation loss `0.7122`; held-out exact match was **50.88%**
+and token error rate was **31.61%**. Training used CPU and took about 18,099
+seconds. This improves the expression-random image benchmark over Stage 192,
+but does not establish unseen-writer or canvas-stroke accuracy.
+
+Stage 199 fine-tunes that checkpoint on the same split with a lower learning
+rate and keeps the Stage 197 weights if validation loss does not improve. Its
+private Kaggle kernel (whose slug retains `-tpu` from the first submission) is
+currently reported `RUNNING`; the active metadata disables TPU and uses CPU.
+No Stage 199 metrics or checkpoint are available yet. The first TPU submission
+failed because the Kaggle runtime lacked `torch_xla`; a later CPU submission
+failed because the checkpoint locator was too restrictive. The current
+submission uses CPU and an unrestricted `model.pt` lookup under Kaggle inputs.
+It must finish and
+produce a held-out comparison before any candidate weights are added to the
+app. The kernel source is in
+[`ml/kaggle/stage199_alt_account/`](../../ml/kaggle/stage199_alt_account/).
+No app build or test was run for this training handoff.
