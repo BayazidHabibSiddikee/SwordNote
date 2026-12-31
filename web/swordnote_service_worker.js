@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'swordnote-static-';
-const CACHE_NAME = `${CACHE_PREFIX}v9`;
+const CACHE_NAME = `${CACHE_PREFIX}v10`;
 const REQUIRED_APP_SHELL = [
   './',
   './index.html',

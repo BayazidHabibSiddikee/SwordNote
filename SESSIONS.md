@@ -472,3 +472,9 @@ Verification covered 1,266 passing Flutter tests, then 71 passing tests after li
 **Done:** Added left/right arrow stepping to the interactive equation graph and exposed the current x/y value with screen-reader increase/decrease actions. Pointer and touch probing remains available.
 
 **Verification:** `git diff --check` only. Keyboard and screen-reader interaction was not run in a target app. No build or test was run. Changes are on `ui/293-keyboard-accessible-formula-graphs`.
+
+## 2026-12-31 — Declare the PWA mobile viewport
+
+**Done:** Added an explicit device-width, initial-scale and viewport-fit declaration for mobile web and advanced the service-worker cache to v10 so installed clients refresh the changed entry HTML.
+
+**Verification:** Source diff review and `git diff --check`. PWA installation and safe-area behavior were not run in a browser. No build or test was run. Changes are on `ui/294-pwa-mobile-viewport`.

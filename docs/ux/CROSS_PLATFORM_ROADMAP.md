@@ -958,3 +958,10 @@ screen-reader increase/decrease semantics actions. Pointer interaction remains
 available. This is a source accessibility improvement; keyboard and
 screen-reader behavior has not been exercised in a running target. No build or
 test was run. It is on `ui/293-keyboard-accessible-formula-graphs`.
+
+Stage 294 adds an explicit device-width viewport with safe-area support to the
+web entry and advances the service-worker cache to v10 so installed clients
+refresh the changed HTML. Flutter screens continue to own safe-area padding
+through their existing `SafeArea` layouts. This is a source packaging change;
+PWA installation and notch behavior were not re-run. No build or test was run.
+It is on `ui/294-pwa-mobile-viewport`.
