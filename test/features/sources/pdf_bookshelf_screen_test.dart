@@ -46,6 +46,7 @@ void main() {
       },
       loadPageMarks: (_, __) async => null,
       savePageMarks: (_, __, ___) async {},
+      addVisual: (_, __) async {},
       remove: (_) async {
         stored = null;
       },
@@ -60,7 +61,7 @@ void main() {
           },
           openStored: (_) async {
             opens++;
-            return FakePdfSession();
+            return FakePdfSession(withPreview: true);
           },
         ),
       ),
@@ -83,6 +84,8 @@ void main() {
     await t.tap(find.text('lecture.pdf'));
     await t.pumpAndSettle();
     expect(find.text('Physical page 2 of 3'), findsOneWidget);
+    expect(find.text('Mark page'), findsOneWidget);
+    expect(find.text('Save marked page to canvas'), findsOneWidget);
     expect(picks, 1);
     expect(opens, 1);
     await t.pageBack();

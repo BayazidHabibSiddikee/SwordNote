@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:swordnote/features/sources/data/pdf_source_importer.dart';
 import 'package:swordnote/features/sources/domain/study_source.dart';
@@ -10,6 +12,8 @@ import 'pdf_fixture.dart';
 import 'package:swordnote/features/sources/domain/saved_pdf.dart';
 
 class FakePdfSession implements PdfStudySession {
+  FakePdfSession({this.withPreview = false});
+  final bool withPreview;
   @override
   SavedPdfInput copyForBookshelf() => SavedPdfInput(
     filename: filename,
@@ -60,8 +64,12 @@ class FakePdfSession implements PdfStudySession {
     return PdfStudyPage(
       number: number,
       source: source,
-      preview: null,
-      previewIssue: 'Test preview not provided.',
+      preview: withPreview
+          ? Uint8List.fromList(base64Decode(
+              'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==',
+            ))
+          : null,
+      previewIssue: withPreview ? null : 'Test preview not provided.',
     );
   }
 }
