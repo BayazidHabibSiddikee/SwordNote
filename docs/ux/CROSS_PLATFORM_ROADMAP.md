@@ -1022,3 +1022,10 @@ same 8,213/1,026/1,026 split, validation loss is 0.87964 at epoch 6, down from
 0.88864 at epoch 5, with 5,310 seconds elapsed. Kaggle still reports
 `RUNNING`; no checkpoint or held-out test metrics are available. This remains
 training progress only. It is on `ui/303-track-stage197-epoch-six`.
+
+Stage 304 exposes other Google and offline OCR hypotheses in an expandable
+canvas panel. Students can inspect each candidate's recognizer source and
+choose one without leaving the canvas; the previous top candidate remains
+available as an alternative after selection. The selected reading is marked
+dirty for notebook save. No app checks were run. It is on
+`ui/304-review-canvas-ocr-alternatives`.

@@ -1432,6 +1432,56 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     _markDirty();
   }
 
+  void _useRecognitionAlternative(int index) {
+    if (index < 0 || index >= _recognitionAlternatives.length) return;
+    final selectedText = _recognitionAlternatives[index];
+    final currentText = _recognitionResult;
+    if (selectedText == currentText) return;
+    final selectedSource = index < _recognitionAlternativeSources.length
+        ? _recognitionAlternativeSources[index]
+        : null;
+    final nextAlternatives = List<String>.of(_recognitionAlternatives)
+      ..removeAt(index);
+    final nextSources = <String?>[
+      for (var candidate = 0;
+          candidate < _recognitionAlternatives.length;
+          candidate++)
+        if (candidate != index)
+          candidate < _recognitionAlternativeSources.length
+              ? _recognitionAlternativeSources[candidate]
+              : null,
+    ];
+    if (currentText != null && !nextAlternatives.contains(currentText)) {
+      nextAlternatives.insert(0, currentText);
+      nextSources.insert(0, _recognitionSource);
+    }
+    final graph = ref
+        .read(mathFeatureProvider)
+        .graphRecognizedText(selectedText);
+    final compoundName = ref
+        .read(chemistryFeatureProvider)
+        .detectCompoundName(selectedText);
+    final biologyTopic = ref
+        .read(biologyFeatureProvider)
+        .detectTopic(selectedText);
+    _clearCompoundLookup();
+    setState(() {
+      _recognitionResult = selectedText;
+      _recognitionSource = selectedSource ?? 'Student-selected OCR candidate';
+      _recognitionAlternatives = List.unmodifiable(nextAlternatives);
+      _recognitionAlternativeSources = List.unmodifiable(nextSources);
+      _equationSolution = null;
+      _plotSpots = graph?.chart.spots
+          .map((spot) => FlSpot(spot.x, spot.y))
+          .toList(growable: false);
+      _plotExpression = graph?.expression;
+      _detectedCompoundName = compoundName;
+      _biologyTopic = biologyTopic;
+      _biologyError = null;
+    });
+    _markDirty();
+  }
+
   Future<void> _saveReviewedRecognitionText(
     String text,
     String? source, {
@@ -3141,6 +3191,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                 _ResultPanel(
                                   result: _recognitionResult,
                                   recognitionSource: _recognitionSource,
+                                  alternatives: _recognitionAlternatives,
+                                  alternativeSources:
+                                      _recognitionAlternativeSources,
+                                  onUseAlternative: _useRecognitionAlternative,
                                   onEditRecognitionText: _editRecognitionText,
                                   expression: _plotExpression,
                                   spots: _plotSpots,
@@ -3570,6 +3624,9 @@ class _EditableRecognitionTextState extends State<_EditableRecognitionText> {
 class _ResultPanel extends StatelessWidget {
   final String? result;
   final String? recognitionSource;
+  final List<String> alternatives;
+  final List<String?> alternativeSources;
+  final ValueChanged<int> onUseAlternative;
   final ValueChanged<String> onEditRecognitionText;
   final String? expression;
   final List<FlSpot>? spots;
@@ -3589,6 +3646,9 @@ class _ResultPanel extends StatelessWidget {
   const _ResultPanel({
     this.result,
     this.recognitionSource,
+    this.alternatives = const [],
+    this.alternativeSources = const [],
+    this.onUseAlternative = _noopIndex,
     this.onEditRecognitionText = _noopText,
     this.expression,
     this.spots,
@@ -3608,6 +3668,7 @@ class _ResultPanel extends StatelessWidget {
   });
 
   static void _noop() {}
+  static void _noopIndex(int _) {}
   static void _noopText(String _) {}
 
   @override
@@ -3638,6 +3699,29 @@ class _ResultPanel extends StatelessWidget {
               text: result!,
               onChanged: onEditRecognitionText,
             ),
+            if (alternatives.isNotEmpty)
+              ExpansionTile(
+                key: const ValueKey('canvas-recognition-alternatives'),
+                tilePadding: EdgeInsets.zero,
+                title: Text('Other readings (${alternatives.length})'),
+                children: [
+                  for (final (index, alternative) in alternatives.indexed)
+                    ListTile(
+                      key: ValueKey('canvas-recognition-alternative-$index'),
+                      contentPadding: EdgeInsets.zero,
+                      title: SelectableText(alternative),
+                      subtitle: index < alternativeSources.length &&
+                              alternativeSources[index] != null
+                          ? Text(alternativeSources[index]!)
+                          : const Text('Recognition alternative'),
+                      trailing: IconButton(
+                        tooltip: 'Use this recognition',
+                        onPressed: () => onUseAlternative(index),
+                        icon: const Icon(Icons.check_circle_outline),
+                      ),
+                    ),
+                ],
+              ),
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerLeft,
