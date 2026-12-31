@@ -136,3 +136,6 @@ The supplied-account live log later reported epoch 1 at 1,003 seconds:
 training loss `1.4516`, validation loss `1.2045`. Kaggle still reports
 `RUNNING`; no test metrics or downloadable checkpoint are available. This is
 training progress only and does not establish better canvas recognition.
+The next live record completed epoch 2 at 1,873 seconds with training loss
+`1.1500` and validation loss `1.0888`. Validation loss improved again; held-out
+test metrics and checkpoint output are still unavailable.

@@ -1105,3 +1105,9 @@ live log: at 1,003 seconds, training loss was 1.4516 and validation loss was
 1.2045. Kaggle still reports `RUNNING`; no test metrics or checkpoint artifact
 are available. These losses are not canvas accuracy evidence. It is on
 `ui/318-track-supplied-kaggle-epoch-one`.
+
+Stage 319 records the second supplied-account epoch: at 1,873 seconds,
+training loss was 1.1500 and validation loss was 1.0888. Validation loss fell
+again, but the kernel remains `RUNNING` with no held-out test metrics or
+checkpoint artifact. This is not canvas accuracy evidence. It is on
+`ui/319-track-supplied-kaggle-epoch-two`.
