@@ -161,16 +161,17 @@ and token error rate was **31.61%**. Training used CPU and took about 18,099
 seconds. This improves the expression-random image benchmark over Stage 192,
 but does not establish unseen-writer or canvas-stroke accuracy.
 
-Stage 199 fine-tunes that checkpoint on the same split with a lower learning
-rate and keeps the Stage 197 weights if validation loss does not improve. Its
-private Kaggle kernel (whose slug retains `-tpu` from the first submission) is
-currently reported `RUNNING`; the active metadata disables TPU and uses CPU.
-No Stage 199 metrics or checkpoint are available yet. The first TPU submission
-failed because the Kaggle runtime lacked `torch_xla`; a later CPU submission
-failed because the checkpoint locator was too restrictive. The current
-submission uses CPU and an unrestricted `model.pt` lookup under Kaggle inputs.
-It must finish and
-produce a held-out comparison before any candidate weights are added to the
-app. The kernel source is in
-[`ml/kaggle/stage199_alt_account/`](../../ml/kaggle/stage199_alt_account/).
-No app build or test was run for this training handoff.
+Stage 199 fine-tuned that checkpoint on the same split on Kaggle CPU for ten
+epochs before patience-10 early stopping. It retained the Stage 197 checkpoint
+because validation loss never improved on the baseline. Held-out RealMath exact
+match remained **50.88%**; token error was **31.61%** for both baseline and
+candidate (the small numeric difference is below 0.001 percentage point). This
+run does not establish writer-disjoint or canvas-stroke accuracy. Complete
+counts and epoch history are in
+[`realmath-stage199-evaluation.json`](realmath-stage199-evaluation.json).
+The private kernel is
+[`pretakumarbinda/swordnote-realmath-hmer-stage199-tpu`](https://www.kaggle.com/code/pretakumarbinda/swordnote-realmath-hmer-stage199-tpu).
+The first TPU submission failed because Kaggle lacked `torch_xla`; a later CPU
+submission failed because the checkpoint locator was too restrictive. The
+successful CPU run used an unrestricted `model.pt` lookup. No app build or test
+was run for this training handoff.

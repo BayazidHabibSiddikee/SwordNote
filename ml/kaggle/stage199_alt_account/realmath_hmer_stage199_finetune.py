@@ -418,7 +418,7 @@ def main():
         "validation_pairs": len(valid_pairs), "test_pairs": len(test_pairs),
         "writer_disjoint": False,
         "best_checkpoint_epoch": checkpoint["epoch"], "best_validation_loss": best_val,
-        "training_variant": "Stage 199: Stage 197 fine-tune on Kaggle CPU, 12-epoch cosine schedule at 2e-5 peak LR with patience-4 early stopping and original checkpoint retained if validation loss does not improve; same seeded expression split",
+        "training_variant": "Stage 199: Stage 197 fine-tune on Kaggle CPU, 12-epoch cosine schedule at 2e-5 peak LR with patience-10 early stopping and original checkpoint retained if validation loss does not improve; same seeded expression split",
         "test_exact_match": fine_tuned_test["exact_match"],
         "test_token_error_rate": fine_tuned_test["token_error_rate"],
         "baseline_test_exact_match": baseline_test["exact_match"],

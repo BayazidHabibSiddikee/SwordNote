@@ -1,0 +1,84 @@
+{
+  "dataset": "RealMath - Transcription Subset (Kaggle valmirmacario/realmath-transcription-subset)",
+  "dataset_license": "CC BY 4.0; attribution required",
+  "dataset_pairs": 10265,
+  "train_pairs": 8213,
+  "validation_pairs": 1026,
+  "test_pairs": 1026,
+  "writer_disjoint": false,
+  "best_checkpoint_epoch": 19,
+  "best_validation_loss": 0.7121921826240628,
+  "training_variant": "Stage 199: Stage 197 fine-tune on Kaggle CPU, 12-epoch cosine schedule at 2e-5 peak LR with patience-10 early stopping and original checkpoint retained if validation loss does not improve; same seeded expression split",
+  "test_exact_match": 0.5087719298245614,
+  "test_token_error_rate": 0.31606495772379545,
+  "baseline_test_exact_match": 0.5087719298245614,
+  "baseline_test_token_error_rate": 0.31606495772379545,
+  "vocabulary_size": 39,
+  "device": "cpu",
+  "elapsed_seconds": 8417.802938699722,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.4464922071198333,
+      "validation_loss": 0.7147544067959453,
+      "learning_rate": 1.9693332436601616e-05
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.4418943870171861,
+      "validation_loss": 0.7165750466113867,
+      "learning_rate": 1.879422863405995e-05
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.43823543486372724,
+      "validation_loss": 0.7129582935987517,
+      "learning_rate": 1.736396103067893e-05
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.43392562518661987,
+      "validation_loss": 0.71443102595418,
+      "learning_rate": 1.55e-05
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.43106615161061634,
+      "validation_loss": 0.7144726383131604,
+      "learning_rate": 1.3329371405922688e-05
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.43086720051640326,
+      "validation_loss": 0.7137583050616952,
+      "learning_rate": 1.1000000000000001e-05
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.4245344369995351,
+      "validation_loss": 0.7129017468108687,
+      "learning_rate": 8.670628594077316e-06
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.42377138633074635,
+      "validation_loss": 0.7149243521135907,
+      "learning_rate": 6.500000000000004e-06
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.4178117495410296,
+      "validation_loss": 0.7142505292282548,
+      "learning_rate": 4.636038969321074e-06
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.4183561160682589,
+      "validation_loss": 0.7140927876150885,
+      "learning_rate": 3.2057713659400525e-06
+    }
+  ],
+  "source_kernel": "pretakumarbinda/swordnote-realmath-hmer-stage197-pb",
+  "baseline_validation_loss": 0.7121921826240628,
+  "caveat": "Random expression split only; dataset contains no writer identifiers. Results do not prove cross-writer, canvas-stroke, or arbitrary-formula accuracy."
+}
