@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../data/pdf_source_importer.dart';
@@ -14,6 +16,7 @@ class PdfBookshelfActions {
     required this.loadPageMarks,
     required this.savePageMarks,
     required this.remove,
+    this.addVisual,
   });
   final Future<List<SavedPdf>> Function() load;
   final Future<SavedPdf> Function(SavedPdfInput) save;
@@ -21,6 +24,7 @@ class PdfBookshelfActions {
   final Future<void> Function(String, int) position;
   final Future<String?> Function(String, int) loadPageMarks;
   final Future<void> Function(String, int, String) savePageMarks;
+  final Future<void> Function(String title, Uint8List pngBytes)? addVisual;
   final Future<void> Function(String) remove;
 }
 
@@ -69,6 +73,7 @@ class _PdfBookshelfScreenState extends State<PdfBookshelfScreen> {
             onLoadPageMarks: (page) => widget.actions.loadPageMarks(metadata.id, page),
             onSavePageMarks: (page, marks) =>
                 widget.actions.savePageMarks(metadata.id, page, marks),
+            onAddVisual: widget.actions.addVisual,
           ),
         ),
       );

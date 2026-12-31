@@ -2037,6 +2037,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
               ? modelService.recognizePageImage
               : null,
           bookshelf: PdfBookshelfActions(
+            addVisual: (title, pngBytes) => _insertPdfPageVisual(title, pngBytes),
             load: () async {
               if (!await _saveNote(force: true) || !mounted)
                 throw StateError('Notebook could not be saved.');
