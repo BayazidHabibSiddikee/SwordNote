@@ -53,6 +53,10 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
   Color _markColor = const Color(0xFF2463A6);
   final Map<int, List<_PdfInkPath>> _marksByPage = {};
   _PdfInkPath? _activePageMark;
+  Future<void> _pageMarkSaveTail = Future<void>.value();
+  int _pendingPageMarkSaves = 0;
+  bool _pageMarkSaveFailed = false;
+  bool _pageMarkPopInFlight = false;
   bool _pageOcrBusy = false;
   String? _error;
   String? _pageOcrText;
@@ -206,6 +210,9 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
         imageBytes,
       );
       if (!mounted) return;
+      if (_pageMarkSaveFailed) {
+        setState(() => _pageMarkSaveFailed = false);
+      }
       Navigator.of(context).pop(PdfReaderExitAction.annotateOnCanvas);
     } catch (_) {
       if (mounted) {
@@ -326,11 +333,45 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
   void _persistPageMarks() {
     final save = widget.onSavePageMarks;
     if (save == null) return;
+    final page = _requested;
     final encoded = jsonEncode(_pageMarks.map((mark) => mark.toJson()).toList());
-    save(_requested, encoded).catchError((Object _) {
-      if (mounted) setState(() => _error = 'Could not save PDF marks.');
-    });
+    _pageMarkSaveFailed = false;
+    _pendingPageMarkSaves++;
+    setState(() {});
+    _pageMarkSaveTail = _pageMarkSaveTail
+        .then((_) async {
+          await save(page, encoded);
+          _pageMarkSaveFailed = false;
+        })
+        .catchError((Object _) {
+          _pageMarkSaveFailed = true;
+          if (mounted) setState(() => _error = 'Could not save PDF marks.');
+        })
+        .whenComplete(() {
+          _pendingPageMarkSaves--;
+          if (mounted) setState(() {});
+        });
   }
+
+  Future<void> _finishPendingPageMarkSaves(Object? result) async {
+    await _pageMarkSaveTail;
+    if (!mounted) return;
+    if (_pendingPageMarkSaves != 0 || _pageMarkSaveFailed || _busy) {
+      _pageMarkPopInFlight = false;
+      return;
+    }
+    Navigator.of(context).pop(result);
+  }
+
+  void _handleReaderPop(bool didPop, Object? result) {
+    if (didPop || _busy || _pageMarkPopInFlight || _pageMarkSaveFailed) return;
+    if (_pendingPageMarkSaves == 0) return;
+    _pageMarkPopInFlight = true;
+    _finishPendingPageMarkSaves(result);
+  }
+
+  bool get _canPopReader =>
+      !_busy && _pendingPageMarkSaves == 0 && !_pageMarkSaveFailed;
 
   RenderBox? _pagePreviewRenderBox() {
     final key = _pagePreviewKey;
@@ -541,6 +582,15 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                       color: color,
                     ),
                   ),
+                if (_pageMarkSaveFailed)
+                  OutlinedButton.icon(
+                    key: const ValueKey('pdf-retry-save-page-marks'),
+                    onPressed: _pendingPageMarkSaves == 0
+                        ? _persistPageMarks
+                        : null,
+                    icon: const Icon(Icons.sync),
+                    label: const Text('Retry saving marks'),
+                  ),
                 Text(
                   _markingPage
                       ? 'Draw on the page. Marks save with this PDF.'
@@ -748,7 +798,8 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
     final page = _page;
     final source = page?.source;
     return PopScope(
-      canPop: !_busy,
+      canPop: _canPopReader,
+      onPopInvokedWithResult: _handleReaderPop,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Read PDF page'),

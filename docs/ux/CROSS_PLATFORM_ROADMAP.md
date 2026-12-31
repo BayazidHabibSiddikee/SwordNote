@@ -1135,3 +1135,11 @@ run's status, checkpoint, and metrics have not been collected. This experiment
 uses the same random expression split and cannot establish real canvas
 handwriting accuracy. No local training, build, or test was run. It is on
 `ui/324-submit-kaggle-tpu-hmer`.
+
+Stage 325 serializes PDF page-mark writes and delays reader navigation until
+pending writes finish. A failed write leaves the page open with an explicit
+retry action, avoiding silent loss when a student closes the reader right
+after drawing. A delayed-write widget regression case was added but not run.
+The Stage 198 Kaggle TPU kernel remained `QUEUED` at the latest status query.
+No build or runtime check was performed. It is on
+`ui/325-flush-pdf-mark-saves`.

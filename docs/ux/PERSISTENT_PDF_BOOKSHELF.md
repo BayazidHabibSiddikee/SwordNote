@@ -17,6 +17,8 @@ PDF bytes, reading position and page marks; v1-v3 backups restore without
 marks. No remote upload, automatic document import, or cloud sync. Explicit
 removal deletes the local saved copy and its marks, never existing citations.
 Keep the original documents separately. No encryption/OS security claim.
+Mark writes are serialized. Reader navigation waits for pending writes; a
+failed write keeps the reader open and offers an explicit retry.
 
 Additive v13 SQLite migration, owner-scoped note access and atomic chunk
 writes/removal, explicit guest claim transfers local PDF ownership with
