@@ -1,0 +1,74 @@
+{
+  "stage": 200,
+  "dataset": "Aida synthetic calculus + RealMath transcription subset",
+  "aida_dataset_license": "CDLA-Sharing-1.0 (Kaggle metadata)",
+  "aida_scope": "synthetic handwritten calculus-limit expressions; not real student writing",
+  "realmath_writer_disjoint": false,
+  "aida_writer_disjoint": false,
+  "realmath_counts": {
+    "train": 8213,
+    "validation": 1026,
+    "test": 1026
+  },
+  "aida_counts": {
+    "available": 100000,
+    "train_used": 6000,
+    "validation": 1000,
+    "test": 1000
+  },
+  "base_checkpoint": "Stage 197 RealMath checkpoint",
+  "selected_epoch": 5,
+  "baseline_realmath_test": {
+    "exact_match": 0.5087719298245614,
+    "token_error_rate": 0.315528117031271
+  },
+  "candidate_realmath_test": {
+    "exact_match": 0.5019493177387915,
+    "token_error_rate": 0.423298886055563
+  },
+  "baseline_realmath_validation_loss": 0.7992028961347979,
+  "baseline_aida_test": {
+    "exact_match": 0.0,
+    "token_error_rate": 0.9458833313532138
+  },
+  "candidate_aida_test": {
+    "exact_match": 0.0,
+    "token_error_rate": 1.091867648805988
+  },
+  "vocabulary_size": 81,
+  "device": "cuda",
+  "elapsed_seconds": 813.568078994751,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 2.1550783823553665,
+      "realmath_validation_loss": 0.7873431097629459,
+      "aida_validation_loss": 2.1762926408222745
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.7299289399817661,
+      "realmath_validation_loss": 0.7688293761985246,
+      "aida_validation_loss": 1.9675787772451128
+    },
+    {
+      "epoch": 3,
+      "train_loss": 1.6161937789008347,
+      "realmath_validation_loss": 0.7686921399693156,
+      "aida_validation_loss": 1.8696041674841017
+    },
+    {
+      "epoch": 4,
+      "train_loss": 1.558268461520917,
+      "realmath_validation_loss": 0.7657206883264143,
+      "aida_validation_loss": 1.823774156116304
+    },
+    {
+      "epoch": 5,
+      "train_loss": 1.5355486457705698,
+      "realmath_validation_loss": 0.7613032002781712,
+      "aida_validation_loss": 1.8056136823835827
+    }
+  ],
+  "caveat": "Random expression splits do not prove unseen-writer or live-canvas handwriting accuracy; Aida is synthetic and calculus-focused."
+}

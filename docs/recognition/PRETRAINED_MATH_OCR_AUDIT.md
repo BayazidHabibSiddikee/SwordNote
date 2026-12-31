@@ -220,6 +220,24 @@ test score plus the existing RealMath test score. Any improvement on Aida must
 not be described as better live-writer accuracy. No Aida samples have been
 downloaded or used.
 
+### Stage 200 Aida fine-tune result
+
+The private [Stage 200 Kaggle run](https://www.kaggle.com/code/pretakumarbinda/swordnote-aida-math-ocr-stage200)
+fine-tuned the Stage 197 checkpoint for five CUDA epochs using all 8,213
+RealMath training examples and 6,000 Aida examples. It held out 1,026
+RealMath examples and 1,000 Aida examples using seeded random expression
+splits; neither dataset provides a writer-disjoint split. Validation loss
+improved from 0.7992 to 0.7613, but the selected checkpoint **regressed on
+both test sets**: RealMath exact match fell from 50.88% to 50.19%, and token
+error rose from 31.55% to 42.33%; Aida exact match stayed at 0% and token error
+rose from 94.59% to 109.19%. The candidate checkpoint is not promoted or
+bundled. Full counts and epoch metrics are in
+[`realmath-aida-stage200-evaluation.json`](realmath-aida-stage200-evaluation.json).
+
+The failed experiment is evidence against this Aida/RealMath mixture and
+selection recipe. It does not establish that the Aida corpus is unusable, nor
+does it support any claim of live-canvas handwriting accuracy.
+
 The
 [`shgyg99/arabicmath2latex-hme-dataset` PerMath dataset](https://www.kaggle.com/datasets/shgyg99/arabicmath2latex-hme-dataset)
 lists 6,960 expressions and four handwriting contributors. Its Kaggle
