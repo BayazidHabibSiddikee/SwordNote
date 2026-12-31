@@ -1039,3 +1039,8 @@ Stage 306 adds a widget regression case for selecting a canvas OCR alternative,
 showing the selected ML Kit source, and saving that text and provenance with
 the notebook. The test was not run. It is on
 `ui/306-test-canvas-ocr-alternative-save`.
+
+Stage 307 adds a widget regression case proving the displayed graph expression
+tracks a student's correction of recognized text and that the corrected text
+is saved with the notebook. The test was not run. It is on
+`ui/307-test-graph-refresh-after-ocr-edit`.

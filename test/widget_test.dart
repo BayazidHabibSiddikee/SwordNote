@@ -2390,6 +2390,44 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Canvas graph follows corrected OCR text',
+    (tester) async {
+      final repository = _FakeCanvasRepository();
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            modelServiceProvider.overrideWithValue(
+              _FakeModelService(text: 'y = x^2'),
+            ),
+            canvasRepositoryProvider.overrideWithValue(repository),
+          ],
+          child: const MaterialApp(home: CanvasScreen()),
+        ),
+      );
+      await tester.pump();
+      await tester.dragFrom(const Offset(150, 300), const Offset(80, 30));
+      await tester.pump(const Duration(milliseconds: 901));
+      await tester.pumpAndSettle();
+      await _openStudyTray(tester);
+      expect(find.text('Graph: y = x^2'), findsOneWidget);
+
+      final input = find.byKey(const ValueKey('editable-recognition-text'));
+      await tester.ensureVisible(input);
+      await tester.enterText(input, 'y = x^3');
+      await tester.pumpAndSettle();
+      expect(find.text('Graph: y = x^3'), findsOneWidget);
+      await tester.tap(find.byTooltip('Save note'));
+      await tester.pumpAndSettle();
+      expect(repository.savedNote?.recognizedText, 'y = x^3');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('Canvas eraser edits are undoable', (tester) async {
     final repository = _FakeCanvasRepository();
     tester.view.physicalSize = const Size(390, 844);
