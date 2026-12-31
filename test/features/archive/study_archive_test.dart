@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:swordnote/features/archive/domain/study_archive.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
@@ -288,5 +290,25 @@ void main() {
     expect(restored.counts['canvas_notes'], 2);
     expect(restored.counts['note_pdf_documents'], 0);
     expect(restored.restoreRows(null)['note_pdf_documents'], isEmpty);
+  });
+  test('version 3 saved PDFs import with empty page marks', () {
+    final legacy = rawArchive();
+    legacy['version'] = 3;
+    final pdfBytes = Uint8List.fromList(utf8.encode('%PDF-1.4\n'));
+    final pdfRows = (legacy['tables'] as Map)['note_pdf_documents'] as List;
+    pdfRows.add({
+      'id': 'pdf-old',
+      'note_id': 'n1',
+      'filename': 'lesson.pdf',
+      'digest': sha256.convert(pdfBytes).toString(),
+      'byte_length': pdfBytes.length,
+      'page_count': 1,
+      'last_page': 1,
+      'bytes_base64': base64Encode(pdfBytes),
+      'updated_at': DateTime.utc(2026, 12, 23).millisecondsSinceEpoch,
+    });
+    final restored = StudyArchive.parse(utf8.encode(jsonEncode(legacy)));
+    final pdf = restored.restoreRows(null)['note_pdf_documents']!.single;
+    expect(pdf['page_marks_json'], '[]');
   });
 }
