@@ -1,4 +1,6 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -33,6 +35,7 @@ class PdfStudyReaderScreen extends StatefulWidget {
 }
 
 class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
+  final GlobalKey _pagePreviewKey = GlobalKey();
   late final TextEditingController _jump;
   late final TextEditingController _pageOcrEditor;
   PdfStudyPage? _page;
@@ -40,12 +43,20 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
   int _requested = 1;
   bool _busy = true;
   bool _addingVisual = false;
+  bool _markingPage = false;
+  bool _highlightMode = false;
+  Color _markColor = const Color(0xFF2463A6);
+  final Map<int, List<_PdfInkPath>> _marksByPage = {};
+  _PdfInkPath? _activePageMark;
   bool _pageOcrBusy = false;
   String? _error;
   String? _pageOcrText;
   String? _pageOcrError;
   int _pageReadGeneration = 0;
   int _pageOcrGeneration = 0;
+
+  List<_PdfInkPath> get _pageMarks =>
+      _marksByPage.putIfAbsent(_requested, () => <_PdfInkPath>[]);
   @override
   void initState() {
     super.initState();
@@ -71,6 +82,8 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
       _requested = number;
       _page = null;
       _hit = null;
+      _markingPage = false;
+      _activePageMark = null;
       _error = null;
       _pageOcrText = null;
       _pageOcrEditor.clear();
@@ -162,9 +175,12 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
     if (_addingVisual || addVisual == null || preview == null) return;
     setState(() => _addingVisual = true);
     try {
+      final imageBytes = _pageMarks.isEmpty
+          ? preview
+          : await _renderMarkedPage(preview, _pageMarks);
       await addVisual(
         '${widget.session.filename} · page ${page.number}',
-        preview,
+        imageBytes,
       );
       if (!mounted) return;
       Navigator.of(context).pop(PdfReaderExitAction.annotateOnCanvas);
@@ -177,6 +193,112 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
     } finally {
       if (mounted) setState(() => _addingVisual = false);
     }
+  }
+
+  Future<Uint8List> _renderMarkedPage(
+    Uint8List preview,
+    List<_PdfInkPath> pageMarks,
+  ) async {
+    final codec = await ui.instantiateImageCodec(preview);
+    final frame = await codec.getNextFrame();
+    final source = frame.image;
+    try {
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      canvas.drawImage(source, Offset.zero, Paint());
+      final marks = [
+        ...pageMarks,
+        if (_activePageMark != null) _activePageMark!,
+      ];
+      for (final mark in marks) {
+        if (mark.points.isEmpty) continue;
+        final points = mark.points;
+        final path = Path()
+          ..moveTo(points.first.dx * source.width, points.first.dy * source.height);
+        for (final point in points.skip(1)) {
+          path.lineTo(point.dx * source.width, point.dy * source.height);
+        }
+        canvas.drawPath(
+          path,
+          Paint()
+            ..color = mark.color
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = math.min(source.width, source.height) * mark.widthFactor
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round,
+        );
+      }
+      final picture = recorder.endRecording();
+      try {
+        final output = await picture.toImage(source.width, source.height);
+        try {
+          final data = await output.toByteData(format: ui.ImageByteFormat.png);
+          if (data == null) throw StateError('Could not encode page marks.');
+          final bytes = data.buffer.asUint8List(
+            data.offsetInBytes,
+            data.lengthInBytes,
+          );
+          if (bytes.length > 3 * 1024 * 1024) {
+            throw const FormatException(
+              'This marked page is too large for a portable notebook archive. Clear some marks or use a shorter stroke.',
+            );
+          }
+          return bytes;
+        } finally {
+          output.dispose();
+        }
+      } finally {
+        picture.dispose();
+      }
+    } finally {
+      source.dispose();
+      codec.dispose();
+    }
+  }
+
+  Offset _normalizedMarkPoint(Offset point, Size size) => Offset(
+    (point.dx / size.width).clamp(0.0, 1.0).toDouble(),
+    (point.dy / size.height).clamp(0.0, 1.0).toDouble(),
+  );
+
+  void _startPageMark(DragStartDetails details) {
+    if (!_markingPage || _busy || _addingVisual) return;
+    final previewBox = _pagePreviewRenderBox();
+    if (previewBox == null || previewBox.size.isEmpty) return;
+    setState(() {
+      _activePageMark = _PdfInkPath(
+        color: _highlightMode ? _markColor.withValues(alpha: 0.3) : _markColor,
+        widthFactor: _highlightMode ? 0.022 : 0.0032,
+        points: [_normalizedMarkPoint(previewBox.globalToLocal(details.globalPosition), previewBox.size)],
+      );
+    });
+  }
+
+  void _updatePageMark(DragUpdateDetails details) {
+    final previewBox = _pagePreviewRenderBox();
+    final active = _activePageMark;
+    if (!_markingPage || previewBox == null || active == null) return;
+    setState(() {
+      active.points.add(
+        _normalizedMarkPoint(previewBox.globalToLocal(details.globalPosition), previewBox.size),
+      );
+    });
+  }
+
+  void _finishPageMark(DragEndDetails _) {
+    final active = _activePageMark;
+    if (active == null) return;
+    setState(() {
+      if (active.points.length > 1) _pageMarks.add(active);
+      _activePageMark = null;
+    });
+  }
+
+  RenderBox? _pagePreviewRenderBox() {
+    final key = _pagePreviewKey;
+    final context = key.currentContext;
+    final renderObject = context?.findRenderObject();
+    return renderObject is RenderBox ? renderObject : null;
   }
 
   Future<void> _recognizePageImage(PdfStudyPage page) async {
@@ -255,17 +377,136 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
           ),
           if (page.preview != null)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Image.memory(
-                page.preview!,
-                key: ValueKey('pdf-preview-${page.number}'),
-                fit: BoxFit.contain,
-                semanticLabel:
-                    'PDF physical page ${page.number} rendered preview',
+              padding: const EdgeInsets.only(top: 8, bottom: 4),
+              child: AspectRatio(
+                aspectRatio: _pngAspectRatio(page.preview!),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                    borderRadius: BorderRadius.circular(4),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .shadow
+                            .withValues(alpha: 0.12),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: GestureDetector(
+                      key: _pagePreviewKey,
+                      behavior: HitTestBehavior.opaque,
+                      onPanStart: _markingPage ? _startPageMark : null,
+                      onPanUpdate: _markingPage ? _updatePageMark : null,
+                      onPanEnd: _markingPage ? _finishPageMark : null,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Image.memory(
+                            page.preview!,
+                            key: ValueKey('pdf-preview-${page.number}'),
+                            fit: BoxFit.fill,
+                            semanticLabel:
+                                'PDF physical page ${page.number} rendered preview',
+                          ),
+                          IgnorePointer(
+                            child: CustomPaint(
+                              painter: _PdfMarksPainter([
+                                ..._pageMarks,
+                                if (_activePageMark != null) _activePageMark!,
+                              ]),
+                              child: const SizedBox.expand(),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ),
             )
           else
             Text(page.previewIssue ?? 'Preview unavailable.'),
+          if (page.preview != null && widget.onAddVisual != null) ...[
+            const SizedBox(height: 6),
+            Wrap(
+              alignment: WrapAlignment.start,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                FilledButton.tonalIcon(
+                  key: const ValueKey('pdf-toggle-page-marking'),
+                  onPressed: _busy || _addingVisual
+                      ? null
+                      : () => setState(() => _markingPage = !_markingPage),
+                  icon: Icon(
+                    _markingPage ? Icons.draw : Icons.draw_outlined,
+                  ),
+                  label: Text(_markingPage ? 'Finish marking' : 'Mark page'),
+                ),
+                IconButton(
+                  tooltip: 'Undo last page mark',
+                  onPressed: _pageMarks.isEmpty || _busy
+                      ? null
+                      : () => setState(() => _pageMarks.removeLast()),
+                  icon: const Icon(Icons.undo),
+                ),
+                IconButton(
+                  tooltip: 'Clear page marks',
+                  onPressed: _pageMarks.isEmpty || _busy
+                      ? null
+                      : () => setState(_pageMarks.clear),
+                  icon: const Icon(Icons.delete_sweep_outlined),
+                ),
+                IconButton(
+                  tooltip: _highlightMode ? 'Use pen' : 'Use highlighter',
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() => _highlightMode = !_highlightMode),
+                  icon: Icon(
+                    _highlightMode
+                        ? Icons.edit_outlined
+                        : Icons.highlight_outlined,
+                  ),
+                ),
+                for (final color in const [
+                  Color(0xFF2463A6),
+                  Color(0xFFC23A35),
+                  Color(0xFFB88A13),
+                ])
+                  IconButton(
+                    tooltip: color == const Color(0xFF2463A6)
+                        ? 'Blue ink'
+                        : color == const Color(0xFFC23A35)
+                        ? 'Red ink'
+                        : 'Gold ink',
+                    onPressed: _busy
+                        ? null
+                        : () => setState(() => _markColor = color),
+                    icon: Icon(
+                      _markColor == color
+                          ? Icons.radio_button_checked
+                          : Icons.circle_outlined,
+                      color: color,
+                    ),
+                  ),
+                Text(
+                  _markingPage
+                      ? 'Draw on the page. Marks save with the notebook image.'
+                      : 'Use Mark this page to annotate before saving.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ],
           if (page.preview != null)
             Align(
               alignment: Alignment.centerLeft,
@@ -278,6 +519,20 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
             ),
         ],
       );
+
+  double _pngAspectRatio(Uint8List bytes) {
+    if (bytes.length >= 24 &&
+        bytes[0] == 137 &&
+        bytes[1] == 80 &&
+        bytes[2] == 78 &&
+        bytes[3] == 71) {
+      final header = ByteData.sublistView(bytes);
+      final width = header.getUint32(16, Endian.big);
+      final height = header.getUint32(20, Endian.big);
+      if (width > 0 && height > 0) return width / height;
+    }
+    return 0.707;
+  }
 
   Widget _buildPageTextPane(
     BuildContext context,
@@ -602,11 +857,13 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                     label: Text(
                       _addingVisual
                           ? 'Adding page to canvas…'
-                          : 'Add page and mark',
+                          : _pageMarks.isEmpty
+                          ? 'Add page to notebook'
+                          : 'Save marked page to notebook',
                     ),
                   ),
                   const Text(
-                    'Saves the page and returns to the canvas for handwriting and visuals.',
+                    'Saved page marks are part of the notebook image. The page can be moved and written on from the canvas.',
                   ),
                 ],
                 const SizedBox(height: 24),
@@ -619,6 +876,49 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
       ),
     );
   }
+}
+
+class _PdfInkPath {
+  _PdfInkPath({
+    required this.color,
+    required this.widthFactor,
+    required this.points,
+  });
+
+  final Color color;
+  final double widthFactor;
+  final List<Offset> points;
+}
+
+class _PdfMarksPainter extends CustomPainter {
+  const _PdfMarksPainter(this.marks);
+
+  final List<_PdfInkPath> marks;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final mark in marks) {
+      if (mark.points.length < 2) continue;
+      final path = Path()
+        ..moveTo(mark.points.first.dx * size.width, mark.points.first.dy * size.height);
+      for (final point in mark.points.skip(1)) {
+        path.lineTo(point.dx * size.width, point.dy * size.height);
+      }
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = mark.color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = size.shortestSide * mark.widthFactor
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PdfMarksPainter oldDelegate) =>
+      !identical(marks, oldDelegate.marks) || marks != oldDelegate.marks;
 }
 
 class PdfPagePreviewScreen extends StatefulWidget {

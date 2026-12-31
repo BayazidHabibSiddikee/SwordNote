@@ -882,3 +882,13 @@ them. The Kaggle Stage 197 CPU training job is running under the user's
 alternate account; it has not produced a checkpoint or metrics yet. No app,
 build, or test checks were run. This is source work only and is on
 `ui/284-remove-paid-mathpix`.
+
+Stage 285 adds direct page markup in the in-app PDF reader: pen/highlighter
+strokes, three ink colors, per-page undo/clear, and compositing saved marks into
+the existing notebook page-image visual. Marks persist while navigating pages
+within the current reader session; existing saved PDF and notebook schemas are
+unchanged. The compact page surface keeps its source aspect ratio and marks
+remain editable as a new page image on the canvas. No runtime/build checks were
+run. The available Figma plugin returned its Starter plan tool-call limit while
+searching for design assets, so no Figma reference design was completed. This
+source stage is on `ui/285-pdf-reader-markup`.
