@@ -442,3 +442,9 @@ Verification covered 1,266 passing Flutter tests, then 71 passing tests after li
 **Done:** Updated the Stage 197 and pretrained-model audit to reflect the current alternate-account Kaggle CPU run. Direct Kaggle API status is `RUNNING`; no artifacts are available. Reconciled PLAT-03 with the existing Chromium install/persistence and Linux archive evidence while preserving the outstanding standalone-window, complete-workflow, and OCR accuracy gaps.
 
 **Verification:** Read-only Kaggle status and artifact query; documentation review. No Flutter app, build, or test command was run. Changes are on `ui/288-refresh-ocr-and-platform-evidence`.
+
+## 2026-12-31 — Announce PDF markup state
+
+**Done:** PDF reading controls now include the active pen/highlighter and selected ink color in their accessible tooltip labels. The rendered page description announces the number of saved page marks.
+
+**Verification:** Source inspection and `git diff --check`. No Flutter app, build, or test command was run. Figma MCP remains unavailable because the connected Starter plan has reached its tool-call rate limit. Changes are on `ui/289-accessible-pdf-markup-controls`.

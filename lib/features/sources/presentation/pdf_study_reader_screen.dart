@@ -57,6 +57,16 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
 
   List<_PdfInkPath> get _pageMarks =>
       _marksByPage.putIfAbsent(_requested, () => <_PdfInkPath>[]);
+
+  String _markColorLabel(Color color) {
+    final name = color == const Color(0xFF2463A6)
+        ? 'Blue ink'
+        : color == const Color(0xFFC23A35)
+        ? 'Red ink'
+        : 'Gold ink';
+    return _markColor == color ? '$name, selected' : name;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -413,8 +423,9 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                             page.preview!,
                             key: ValueKey('pdf-preview-${page.number}'),
                             fit: BoxFit.fill,
-                            semanticLabel:
-                                'PDF physical page ${page.number} rendered preview',
+                            semanticLabel: _pageMarks.isEmpty
+                                ? 'PDF physical page ${page.number} rendered preview'
+                                : 'PDF physical page ${page.number} rendered preview with ${_pageMarks.length} annotation marks',
                           ),
                           IgnorePointer(
                             child: CustomPaint(
@@ -467,7 +478,9 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                   icon: const Icon(Icons.delete_sweep_outlined),
                 ),
                 IconButton(
-                  tooltip: _highlightMode ? 'Use pen' : 'Use highlighter',
+                  tooltip: _highlightMode
+                      ? 'Use pen (highlighter selected)'
+                      : 'Use highlighter (pen selected)',
                   onPressed: _busy
                       ? null
                       : () => setState(() => _highlightMode = !_highlightMode),
@@ -483,11 +496,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                   Color(0xFFB88A13),
                 ])
                   IconButton(
-                    tooltip: color == const Color(0xFF2463A6)
-                        ? 'Blue ink'
-                        : color == const Color(0xFFC23A35)
-                        ? 'Red ink'
-                        : 'Gold ink',
+                    tooltip: _markColorLabel(color),
                     onPressed: _busy
                         ? null
                         : () => setState(() => _markColor = color),

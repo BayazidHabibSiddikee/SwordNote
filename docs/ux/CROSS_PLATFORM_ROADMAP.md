@@ -918,3 +918,11 @@ distinguishes Chromium install availability and offline persistence from the
 still-unconfirmed standalone-window launch and complete student workflow. No
 app, build, or test checks were run. This documentation-only stage is on
 `ui/288-refresh-ocr-and-platform-evidence`.
+
+Stage 289 improves PDF markup accessibility by announcing the selected pen or
+highlighter mode and selected ink color in toolbar tooltips. The rendered page
+semantic label also reports the number of saved annotation marks. Figma MCP
+remains unavailable on the connected Starter plan because its tool-call rate
+limit has been reached, so this change has no plugin reference design. No app,
+build, or test checks were run. This source stage is on
+`ui/289-accessible-pdf-markup-controls`.
