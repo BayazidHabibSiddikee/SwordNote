@@ -1,0 +1,23 @@
+{
+  "stage": 206,
+  "candidate": "screen2tex-student-104m INT8 ONNX",
+  "model_revision": "669316ba1d567edcafa84034f6b491aeef4b9f22",
+  "model_license": "CC BY-NC-SA 4.0",
+  "runtime_model_files_bytes": 170776617,
+  "repository_model_size_bytes": 223100000,
+  "dataset": "Google MathWriting 2024 normalized official test split",
+  "dataset_license": "CC BY-NC-SA 4.0",
+  "test_pairs": 7644,
+  "evaluated_pairs": 7644,
+  "errors": 0,
+  "exact_matches": 4679,
+  "exact_match": 0.6121140763997907,
+  "token_error_rate": 0.06224943350183022,
+  "mean_seconds_per_expression": 0.5743225808545347,
+  "elapsed_seconds": 4390.121827363968,
+  "writer_ids_available": false,
+  "writer_disjoint_guaranteed": false,
+  "execution": "Kaggle CPU kernel pretakumarbinda/swordnote-screen2tex-104m-mathwriting-eval version 1",
+  "independent_recalculation": "Recomputed exact match and LaTeX-token error from all 7,644 saved prediction rows; both match the Kaggle metrics file.",
+  "caveat": "Offline image recognition on rendered MathWriting strokes; this is not live SwordNote canvas evidence. The benchmark rendering and tokenization are not identical to the model publisher's evaluation harness, so its published 70.07% ExpRate is not directly comparable."
+}

@@ -205,6 +205,39 @@ Sources: [ink-on repository and benchmark](https://github.com/kimseungdae/ink-on
 [ink-on release](https://github.com/kimseungdae/ink-on/releases/tag/v0.1.0),
 [official CROHME data terms](https://www.isical.ac.in/~crohme/CROHME_data.html).
 
+## Stages 205–206: screen2tex MathWriting evaluation
+
+The two revision-pinned screen2tex student sizes were evaluated on all 7,644
+expressions in Google's official normalized MathWriting test split using the
+same SwordNote harness. Stage 205's 20.9M INT8 model reached 54.49% exact match,
+7.93% LaTeX-token error, and 0.222 seconds mean CPU inference per expression.
+Stage 206's 104.4M INT8 model reached 61.21% exact match (4,679 expressions),
+6.22% token error, and 0.574 seconds mean CPU inference. Recalculation from all
+7,644 saved predictions matched the Kaggle metrics. The larger model improved
+exact match by 6.72 percentage points and lowered token error by 1.71 points,
+at about 2.59 times the latency. Its runtime files (encoder and multi-token
+decoder) total 170,776,617 bytes; the model repository's optional plain decoder
+adds another 52,338,947 bytes.
+
+These are rendered-dataset image results, not live SwordNote-canvas or
+writer-disjoint evidence. The model publisher reports 70.07% MathWriting
+ExpRate under a different rendering and evaluation harness, so that number is
+not directly comparable. The model weights are CC BY-NC-SA 4.0 and the model
+card attributes training data to MathWriting, CROHME, HME100K, UniMER-1M,
+arXiv formula images, and rendered LaTeX. Do not bundle or distribute the
+weights without confirming that the application's use and distribution meet
+the non-commercial and share-alike conditions. The model has not been
+integrated into SwordNote; current local canvas behavior remains the existing
+model candidate path. See the [Stage 205 report](../../ml/kaggle/stage205_screen2tex_eval/README.md),
+[Stage 206 report](../../ml/kaggle/stage206_screen2tex_104m_eval/README.md),
+and their [metrics](../../ml/artifacts/screen2tex-student-mathwriting-stage205-metrics.json)
+and [metrics](../../ml/artifacts/screen2tex-student-104m-mathwriting-stage206-metrics.json).
+
+Model sources: [20.9M screen2tex student](https://huggingface.co/wei2hu0/screen2tex-student),
+[104M screen2tex student](https://huggingface.co/wei2hu0/screen2tex-student-104m),
+[technical report](https://arxiv.org/abs/2612.32425), and
+[Google MathWriting](https://github.com/google-research/google-research/tree/master/mathwriting).
+
 ## Data and runtime constraints
 
 - Kaggle's `willcsc/mathwriting` metadata declares `CC-BY-SA-4.0`; the original

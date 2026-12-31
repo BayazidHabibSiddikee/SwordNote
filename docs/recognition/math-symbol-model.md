@@ -102,10 +102,13 @@ environment. The model does not train on-device.
   [CoMER source](https://github.com/Green-Wood/CoMER) does not list a license,
   and [CROHME 2016](https://tc11.cvc.uab.es/datasets/ICFHR-CROHME-2016_1) lists
   non-commercial share-alike terms. No weights downloaded.
-* [screen2tex 20.9M student](https://huggingface.co/wei2hu0/screen2tex-student)
-  explicitly licenses its 51.4 MB quantized weights under CC BY-NC-SA 4.0.
-  Larger deployment footprint and non-commercial restrictions make bundling
-  inappropriate without an approved licensing decision.
+* [screen2tex students](https://huggingface.co/wei2hu0/screen2tex-student)
+  explicitly license their quantized weights under CC BY-NC-SA 4.0. The 20.9M
+  model scored 54.49% exact match on the complete MathWriting test split in the
+  SwordNote Kaggle harness; the 104.4M model scored 61.21% and was 2.59 times
+  slower. Those image results do not establish live-canvas performance. Do not
+  bundle weights until their non-commercial and share-alike restrictions are
+  confirmed for the app. See the [pretrained OCR audit](PRETRAINED_MATH_OCR_AUDIT.md).
 * [Google MathWriting](https://github.com/google-research/google-research/blob/master/mathwriting/README.md)
   explicitly licenses its expression dataset non-commercial share-alike; its
   Apache-licensed loader is not permission to relicense that data.
