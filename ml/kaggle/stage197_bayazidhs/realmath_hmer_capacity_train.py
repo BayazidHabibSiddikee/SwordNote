@@ -298,6 +298,15 @@ def main():
                 scaler.update()
             total_loss += loss.item()
             batches += 1
+            if batches % 50 == 0 or batches == len(train_loader):
+                print(json.dumps({
+                    "phase": "train",
+                    "epoch": epoch,
+                    "batch": batches,
+                    "batches_per_epoch": len(train_loader),
+                    "train_loss_so_far": total_loss / batches,
+                    "elapsed_seconds": time.time() - started,
+                }), flush=True)
 
         model.eval()
         val_loss = 0.0

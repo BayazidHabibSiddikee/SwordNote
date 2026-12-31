@@ -1093,3 +1093,9 @@ Stage 316 records the seeded split in v2 metrics and derives Stage 197's split
 seed from its checkpoint before comparing metrics. This strengthens the
 same-split promotion gate; no training or exporter command was run. It is on
 `ui/316-record-hmer-split-seed`.
+
+Stage 317 adds training progress records every 50 batches to the Stage 197
+GPU, CPU, and supplied-account source variants. The supplied-account kernel
+was already running an earlier version, so this observability change applies
+to follow-up runs only; it does not restart the active kernel. No training was
+started locally. It is on `ui/317-kaggle-training-heartbeats`.
