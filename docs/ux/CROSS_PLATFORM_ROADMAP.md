@@ -892,3 +892,11 @@ remain editable as a new page image on the canvas. No runtime/build checks were
 run. The available Figma plugin returned its Starter plan tool-call limit while
 searching for design assets, so no Figma reference design was completed. This
 source stage is on `ui/285-pdf-reader-markup`.
+
+Stage 286 removes the Pro entitlement check from canvas-derived equation
+graphing. Local handwriting OCR now feeds the same offline graph parser for
+guest and signed-in notebooks; separately hosted SymPy, CAD, and sync features
+retain their own configuration and entitlement gates. Account copy now states
+that core note-taking, OCR, graphing, labs, and practice stay available
+offline. No app, build, or test checks were run. The change is on
+`ui/286-offline-graphing-free`.

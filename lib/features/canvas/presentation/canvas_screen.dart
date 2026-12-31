@@ -1396,9 +1396,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       });
       return;
     }
-    final graph = ref.read(subscriptionStatusProvider).isPro
-        ? ref.read(mathFeatureProvider).graphRecognizedText(result.text)
-        : null;
+    final graph = ref.read(mathFeatureProvider).graphRecognizedText(
+      result.text,
+    );
     final compoundName = ref
         .read(chemistryFeatureProvider)
         .detectCompoundName(result.text);

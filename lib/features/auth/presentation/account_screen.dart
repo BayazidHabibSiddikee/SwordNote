@@ -272,8 +272,8 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                 const SizedBox(height: 8),
                 Text(
                   subscription.isPro
-                      ? 'Pro features are active on this account.'
-                      : 'Get equation graphs and advanced STEM study tools.',
+                      ? 'Optional account features are active. Notes, local OCR, graphs, labs, and practice remain available offline.'
+                      : 'Notes, local OCR, graphs, labs, and practice are available offline. Optional account features can be configured here.',
                 ),
                 const SizedBox(height: 12),
                 FilledButton(
