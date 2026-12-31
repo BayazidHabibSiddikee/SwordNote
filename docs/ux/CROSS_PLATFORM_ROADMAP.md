@@ -999,3 +999,9 @@ widths from 560–620 to 360 logical pixels and preserves their aspect ratios.
 Students can still zoom the canvas for detail; the initial visual now fits a
 phone-sized reading column more closely. No app checks were run. It is on
 `ui/299-compact-inserted-biology-diagrams`.
+
+Stage 300 sizes the graph dialog to the current viewport instead of requiring
+900×620 logical pixels, and reduces its offline preview to a 200-pixel cap.
+This keeps the graph action within narrow phone and short desktop windows while
+preserving the larger desktop maximum. No app checks were run. It is on
+`ui/300-responsive-graph-dialog`.

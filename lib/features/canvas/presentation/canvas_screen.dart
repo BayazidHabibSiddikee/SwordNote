@@ -2413,7 +2413,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   SizedBox(
-                    height: 260,
+                    height: math.min(
+                      200.0,
+                      MediaQuery.sizeOf(dialogContext).height * 0.32,
+                    ),
                     child: _staticGraph(spots, dialogContext),
                   ),
                   const SizedBox(height: 12),
@@ -2433,8 +2436,14 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
             )
           : Dialog(
               child: SizedBox(
-                width: 900,
-                height: 620,
+                width: math.min(
+                  900.0,
+                  math.max(0.0, MediaQuery.sizeOf(dialogContext).width - 32),
+                ),
+                height: math.min(
+                  620.0,
+                  math.max(0.0, MediaQuery.sizeOf(dialogContext).height - 32),
+                ),
                 child: Column(
                   children: [
                     ListTile(
