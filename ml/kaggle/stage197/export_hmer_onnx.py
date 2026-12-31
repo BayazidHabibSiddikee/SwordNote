@@ -203,6 +203,8 @@ def main() -> None:
         else None
     )
     if metrics is not None:
+        metrics.setdefault("split_seed", checkpoint.get("seed"))
+    if metrics is not None:
         (args.output_dir / "metrics.json").write_text(
             json.dumps(metrics, indent=2), encoding="utf-8"
         )
@@ -234,6 +236,7 @@ def main() -> None:
         "train_pairs",
         "validation_pairs",
         "test_pairs",
+        "split_seed",
         "writer_disjoint",
     )
     same_split = (
@@ -311,6 +314,7 @@ def main() -> None:
         "- Training kernel: [SwordNote Stage 197 HMER](https://www.kaggle.com/code/bayazidhs/swordnote-realmath-hmer-stage197).",
         "- Dataset: RealMath - Transcription Subset, 10,265 expression images.",
         "- Split: 8,213 train / 1,026 validation / 1,026 test, seeded by expression.",
+        f"- Split seed: {None if metrics is None else metrics.get('split_seed', 'not recorded')}.",
         "- Writer IDs are unavailable; this split is not writer-disjoint.",
         f"- Best checkpoint epoch: {checkpoint.get('epoch', 'not recorded')}.",
         f"- Held-out exact match: {metric_percentage('test_exact_match')}",

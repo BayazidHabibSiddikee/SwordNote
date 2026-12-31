@@ -328,6 +328,7 @@ def main():
         "dataset_license": "CC BY 4.0; attribution required",
         "dataset_pairs": len(pairs), "train_pairs": len(train_pairs),
         "validation_pairs": len(valid_pairs), "test_pairs": len(test_pairs),
+        "split_seed": SEED,
         "writer_disjoint": False,
         "best_checkpoint_epoch": checkpoint["epoch"], "best_validation_loss": best_val,
         "training_variant": "stage192 mild rotation, translation, contrast and brightness augmentation; same architecture and seeded expression split",

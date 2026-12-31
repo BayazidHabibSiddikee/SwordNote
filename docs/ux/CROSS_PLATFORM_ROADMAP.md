@@ -1088,3 +1088,8 @@ Stage 315 writes a machine-readable `model_evaluation.json` with split-match
 evidence, candidate/v2 metrics, and the real-canvas promotion blocker. It
 cannot mark a model app-eligible from the image benchmark alone. The exporter
 was not run. It is on `ui/315-machine-readable-hmer-gate`.
+
+Stage 316 records the seeded split in v2 metrics and derives Stage 197's split
+seed from its checkpoint before comparing metrics. This strengthens the
+same-split promotion gate; no training or exporter command was run. It is on
+`ui/316-record-hmer-split-seed`.

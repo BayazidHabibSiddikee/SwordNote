@@ -5,6 +5,7 @@
   "train_pairs": 8213,
   "validation_pairs": 1026,
   "test_pairs": 1026,
+  "split_seed": 1702026,
   "writer_disjoint": false,
   "best_checkpoint_epoch": 19,
   "best_validation_loss": 0.7494648270534746,
