@@ -106,3 +106,16 @@ train, 1,026 validation, and 1,026 test. At elapsed time 3,599 seconds, epoch
 `RUNNING`; no checkpoint artifact or held-out test metrics are available yet.
 These are optimization signals on an expression-random split with no writer
 IDs, not evidence of live-canvas accuracy.
+
+## Stage 197 run under the supplied Kaggle account
+
+The supplied key authenticates as `bayazidhs` and cannot read the separate
+private Stage 197 notebook owned by `pretakumarbinda`. No matching Stage 197
+kernel was listed under `bayazidhs`, so the same source was submitted there as
+[`bayazidhs/swordnote-realmath-hmer-stage197`](https://www.kaggle.com/code/bayazidhs/swordnote-realmath-hmer-stage197).
+Kaggle accepted the submission and reported `RUNNING` on 2026-12-31. The
+reproducible source and metadata are in
+[`ml/kaggle/stage197_bayazidhs/`](../../ml/kaggle/stage197_bayazidhs/). This is
+a separate cloud run; its checkpoint, test metrics, and any real-canvas
+accuracy evidence are not available yet. The account mismatch prevents
+checking or stopping the other private notebook with this key.

@@ -1050,3 +1050,12 @@ screen and save its text into the notebook's existing transcription field.
 Typed entries receive the `Student-entered text` provenance label; saved input
 refreshes its local graph. The widget test was added but not run. It is on
 `ui/308-type-equations-in-notebooks`.
+
+Stage 309 submits the existing Stage 197 HMER training source with the supplied
+Kaggle key, authenticated as `bayazidhs`. The separate private notebook owned
+by `pretakumarbinda` is inaccessible to that account, and no matching Stage
+197 kernel was listed under `bayazidhs`. Kaggle accepted the account-specific
+run and reported `RUNNING`; no checkpoint or new metrics are available. The
+source and metadata are in `ml/kaggle/stage197_bayazidhs/`. This does not
+establish better handwriting recognition. It is on
+`ui/309-run-stage197-under-supplied-kaggle-account`.

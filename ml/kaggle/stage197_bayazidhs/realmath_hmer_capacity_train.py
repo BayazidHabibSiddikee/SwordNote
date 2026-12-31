@@ -1,0 +1,380 @@
+"""Train a higher-capacity handwritten math recognizer on Kaggle.
+
+This experiment increases image detail and sequence-model capacity, uses a
+cosine learning-rate schedule and stronger handwriting-preserving augmentation,
+and keeps the exact Stage 170 random expression split for a fair comparison.
+This CPU fallback runs on Kaggle for 20 epochs when its TPU session limit blocks
+the accelerator run. It never trains on the developer's local computer.
+Only aggregate metrics and the checkpoint are saved.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import random
+import time
+from contextlib import nullcontext
+from pathlib import Path
+
+import numpy as np
+import torch
+from PIL import Image, ImageEnhance, ImageFilter
+from torch import nn
+from torch.utils.data import DataLoader, Dataset
+
+
+SEED = 1702026
+HEIGHT = 96
+MAX_WIDTH = 768
+MODEL_DIM = 256
+BATCH_SIZE = 24
+EPOCHS = int(os.environ.get("SWORDNOTE_EPOCHS", "20"))
+DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+XLA = None
+if os.environ.get("SWORDNOTE_USE_TPU", "0") == "1":
+    import torch_xla.core.xla_model as XLA
+
+    DEVICE = XLA.xla_device()
+PAD, BOS, EOS, UNK = "<pad>", "<bos>", "<eos>", "<unk>"
+
+
+def seed_everything(seed: int) -> None:
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+
+
+def locate_data() -> tuple[Path, Path]:
+    input_root = Path("/kaggle/input")
+    print(f"Kaggle input mounts: {[str(path) for path in input_root.iterdir()]}", flush=True)
+    for labels in input_root.rglob("labels.txt"):
+        images = labels.parent / "images"
+        if images.is_dir():
+            return labels, images
+    raise FileNotFoundError(
+        "Expected a mounted labels.txt beside an images/ directory under /kaggle/input"
+    )
+
+
+def read_pairs(labels_path: Path, images_dir: Path) -> list[tuple[Path, list[str]]]:
+    pairs = []
+    with labels_path.open(encoding="utf-8") as stream:
+        for line_no, row in enumerate(stream, 1):
+            filename, sep, target = row.rstrip("\n\r").partition("\t")
+            if not sep or not filename or not target:
+                raise ValueError(f"Malformed label at {labels_path}:{line_no}")
+            image = images_dir / Path(filename).name
+            if not image.is_file():
+                raise FileNotFoundError(image)
+            tokens = target.split()
+            if tokens:
+                pairs.append((image, tokens))
+    if len(pairs) < 100:
+        raise ValueError(f"Dataset unexpectedly small: {len(pairs)} pairs")
+    return pairs
+
+
+class FormulaDataset(Dataset):
+    def __init__(self, pairs, vocabulary, augment=False):
+        self.pairs = pairs
+        self.vocabulary = vocabulary
+        self.augment = augment
+
+    def __len__(self):
+        return len(self.pairs)
+
+    def __getitem__(self, index):
+        path, tokens = self.pairs[index]
+        image = Image.open(path).convert("L")
+        image.thumbnail((MAX_WIDTH, HEIGHT), Image.Resampling.LANCZOS)
+        canvas = Image.new("L", (max(32, image.width), HEIGHT), color=255)
+        canvas.paste(image, (0, (HEIGHT - image.height) // 2))
+        if self.augment:
+            if random.random() < 0.45:
+                canvas = canvas.rotate(
+                    random.uniform(-1.5, 1.5),
+                    resample=Image.Resampling.BICUBIC,
+                    fillcolor=255,
+                )
+            if random.random() < 0.55:
+                dx, dy = random.uniform(-3, 3), random.uniform(-2, 2)
+                canvas = canvas.transform(
+                    canvas.size,
+                    Image.Transform.AFFINE,
+                    (1, 0, -dx, 0, 1, -dy),
+                    resample=Image.Resampling.BICUBIC,
+                    fillcolor=255,
+                )
+            if random.random() < 0.7:
+                canvas = ImageEnhance.Contrast(canvas).enhance(
+                    random.uniform(0.82, 1.22)
+                )
+            if random.random() < 0.4:
+                canvas = ImageEnhance.Brightness(canvas).enhance(
+                    random.uniform(0.94, 1.06)
+                )
+            if random.random() < 0.22:
+                canvas = canvas.filter(ImageFilter.MinFilter(3))
+            elif random.random() < 0.22:
+                canvas = canvas.filter(ImageFilter.MaxFilter(3))
+            if random.random() < 0.18:
+                canvas = canvas.filter(ImageFilter.GaussianBlur(random.uniform(0.15, 0.45)))
+        pixels = np.asarray(canvas, dtype=np.float32) / 255.0
+        pixels = (1.0 - pixels)[None, :, :]  # ink=1, background=0
+        encoded = [self.vocabulary.get(token, self.vocabulary[UNK]) for token in tokens]
+        target = [self.vocabulary[BOS], *encoded, self.vocabulary[EOS]]
+        return torch.from_numpy(pixels), torch.tensor(target, dtype=torch.long), len(tokens)
+
+
+def collate(rows):
+    images, targets, lengths = zip(*rows)
+    max_width = max(item.shape[-1] for item in images)
+    width = math.ceil(max_width / 8) * 8
+    image_batch = torch.zeros((len(rows), 1, HEIGHT, width), dtype=torch.float32)
+    for index, image in enumerate(images):
+        image_batch[index, :, :, : image.shape[-1]] = image
+    max_target = max(len(target) for target in targets)
+    target_batch = torch.full((len(rows), max_target), fill_value=0, dtype=torch.long)
+    for index, target in enumerate(targets):
+        target_batch[index, : len(target)] = target
+    return image_batch, target_batch, torch.tensor(lengths)
+
+
+class ConvEncoder(nn.Module):
+    """Compact 2-D encoder retaining vertical math layout and horizontal order."""
+
+    def __init__(self, width=MODEL_DIM, max_h=6, max_w=96):
+        super().__init__()
+        blocks = []
+        incoming = 1
+        for outgoing, stride in [(32, 2), (64, 2), (128, 2), (width, (2, 1))]:
+            blocks += [
+                nn.Conv2d(incoming, outgoing, 3, stride=stride, padding=1, bias=False),
+                nn.BatchNorm2d(outgoing),
+                nn.GELU(),
+            ]
+            incoming = outgoing
+        self.conv = nn.Sequential(*blocks)
+        self.row_pos = nn.Parameter(torch.randn(1, max_h, 1, width) * 0.02)
+        self.col_pos = nn.Parameter(torch.randn(1, 1, max_w, width) * 0.02)
+        layer = nn.TransformerEncoderLayer(
+            d_model=width, nhead=4, dim_feedforward=width * 3,
+            dropout=0.1, batch_first=True, norm_first=True,
+        )
+        self.transformer = nn.TransformerEncoder(layer, num_layers=3, enable_nested_tensor=False)
+        self.max_h = max_h
+        self.max_w = max_w
+
+    def forward(self, image):
+        features = self.conv(image).permute(0, 2, 3, 1)
+        h, w = features.shape[1:3]
+        if h > self.max_h or w > self.max_w:
+            raise ValueError(f"Feature map too large: {h}x{w}")
+        features = features + self.row_pos[:, :h] + self.col_pos[:, :, :w]
+        return self.transformer(features.reshape(features.shape[0], h * w, -1))
+
+
+class MathOCR(nn.Module):
+    def __init__(self, vocab_size, pad_id):
+        super().__init__()
+        self.encoder = ConvEncoder()
+        self.embedding = nn.Embedding(vocab_size, MODEL_DIM, padding_idx=pad_id)
+        layer = nn.TransformerDecoderLayer(
+            d_model=MODEL_DIM, nhead=4, dim_feedforward=MODEL_DIM * 3,
+            dropout=0.1, batch_first=True, norm_first=True,
+        )
+        self.decoder = nn.TransformerDecoder(layer, num_layers=3)
+        self.output = nn.Linear(MODEL_DIM, vocab_size)
+        self.position = nn.Embedding(256, MODEL_DIM)
+        self.pad_id = pad_id
+
+    def forward(self, image, tokens):
+        memory = self.encoder(image)
+        positions = torch.arange(tokens.shape[1], device=tokens.device).clamp_max(255)
+        x = self.embedding(tokens) + self.position(positions)[None, :, :]
+        length = tokens.shape[1]
+        causal = torch.triu(torch.ones(length, length, device=tokens.device, dtype=torch.bool), diagonal=1)
+        decoded = self.decoder(
+            x, memory, tgt_mask=causal,
+            tgt_key_padding_mask=tokens.eq(self.pad_id),
+        )
+        return self.output(decoded)
+
+
+def decode(model, images, bos_id, eos_id, max_steps=190):
+    model.eval()
+    generated = torch.full((images.shape[0], 1), bos_id, dtype=torch.long, device=images.device)
+    with torch.no_grad():
+        for _ in range(max_steps):
+            logits = model(images, generated)
+            next_token = logits[:, -1].argmax(-1, keepdim=True)
+            generated = torch.cat((generated, next_token), dim=1)
+            if torch.all(next_token.eq(eos_id)):
+                break
+    return generated[:, 1:]
+
+
+def normalized_levenshtein(reference: list[str], candidate: list[str]) -> float:
+    previous = list(range(len(candidate) + 1))
+    for i, left in enumerate(reference, 1):
+        current = [i]
+        for j, right in enumerate(candidate, 1):
+            current.append(min(current[-1] + 1, previous[j] + 1, previous[j - 1] + (left != right)))
+        previous = current
+    return previous[-1] / max(1, len(reference))
+
+
+def amp_context():
+    if DEVICE.type == "cuda":
+        return torch.autocast(device_type="cuda", dtype=torch.float16)
+    return nullcontext()
+
+
+def main():
+    seed_everything(SEED)
+    torch.set_num_threads(min(4, os.cpu_count() or 1))
+    labels_path, images_dir = locate_data()
+    pairs = read_pairs(labels_path, images_dir)
+    rng = random.Random(SEED)
+    rng.shuffle(pairs)
+    test_count = max(1, round(len(pairs) * 0.1))
+    valid_count = max(1, round(len(pairs) * 0.1))
+    train_pairs = pairs[: len(pairs) - test_count - valid_count]
+    valid_pairs = pairs[len(train_pairs) : len(train_pairs) + valid_count]
+    test_pairs = pairs[-test_count:]
+    token_counts = {}
+    for _, tokens in train_pairs:
+        for token in tokens:
+            token_counts[token] = token_counts.get(token, 0) + 1
+    vocab_tokens = [PAD, BOS, EOS, UNK, *sorted(token_counts)]
+    vocabulary = {token: index for index, token in enumerate(vocab_tokens)}
+    reverse_vocabulary = vocab_tokens
+    train_data = FormulaDataset(train_pairs, vocabulary, augment=True)
+    valid_data = FormulaDataset(valid_pairs, vocabulary)
+    test_data = FormulaDataset(test_pairs, vocabulary)
+    loader_args = dict(batch_size=BATCH_SIZE, num_workers=2, collate_fn=collate, pin_memory=DEVICE.type == "cuda")
+    train_loader = DataLoader(train_data, shuffle=True, **loader_args)
+    valid_loader = DataLoader(valid_data, shuffle=False, **loader_args)
+    test_loader = DataLoader(test_data, shuffle=False, **loader_args)
+    model = MathOCR(len(vocabulary), vocabulary[PAD]).to(DEVICE)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=3e-4, weight_decay=1e-4)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=EPOCHS, eta_min=2e-5)
+    criterion = nn.CrossEntropyLoss(ignore_index=vocabulary[PAD], label_smoothing=0.03)
+    scaler = torch.amp.GradScaler("cuda", enabled=DEVICE.type == "cuda")
+    output_dir = Path("/kaggle/working/swordnote-realmath-hmer197")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    best_val = float("inf")
+    epochs_without_improvement = 0
+    history = []
+    started = time.time()
+
+    print(json.dumps({
+        "device": str(DEVICE), "dataset_pairs": len(pairs),
+        "train": len(train_pairs), "validation": len(valid_pairs), "test": len(test_pairs),
+        "vocabulary": len(vocabulary), "split": "seeded random expression split; dataset has no writer IDs",
+    }), flush=True)
+
+    for epoch in range(1, EPOCHS + 1):
+        model.train()
+        total_loss = 0.0
+        batches = 0
+        for images, tokens, _ in train_loader:
+            images = images.to(DEVICE, non_blocking=True)
+            tokens = tokens.to(DEVICE, non_blocking=True)
+            optimizer.zero_grad(set_to_none=True)
+            with amp_context():
+                logits = model(images, tokens[:, :-1])
+                loss = criterion(logits.reshape(-1, logits.shape[-1]), tokens[:, 1:].reshape(-1))
+            scaler.scale(loss).backward()
+            scaler.unscale_(optimizer)
+            nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            if DEVICE.type == "xla":
+                XLA.optimizer_step(optimizer, barrier=True)
+            else:
+                scaler.step(optimizer)
+                scaler.update()
+            total_loss += loss.item()
+            batches += 1
+
+        model.eval()
+        val_loss = 0.0
+        with torch.no_grad():
+            for images, tokens, _ in valid_loader:
+                images = images.to(DEVICE, non_blocking=True)
+                tokens = tokens.to(DEVICE, non_blocking=True)
+                logits = model(images, tokens[:, :-1])
+                val_loss += criterion(logits.reshape(-1, logits.shape[-1]), tokens[:, 1:].reshape(-1)).item()
+        val_loss /= max(1, len(valid_loader))
+        scheduler.step()
+        epoch_record = {
+            "epoch": epoch,
+            "train_loss": total_loss / max(1, batches),
+            "validation_loss": val_loss,
+            "learning_rate": optimizer.param_groups[0]["lr"],
+        }
+        history.append(epoch_record)
+        print(json.dumps(epoch_record), flush=True)
+        if val_loss < best_val:
+            best_val = val_loss
+            epochs_without_improvement = 0
+            if DEVICE.type == "xla":
+                XLA.mark_step()
+            torch.save({
+                "state_dict": model.state_dict(), "vocabulary": vocab_tokens,
+                "height": HEIGHT, "max_width": MAX_WIDTH,
+                "seed": SEED, "epoch": epoch,
+            }, output_dir / "model.pt")
+        else:
+            epochs_without_improvement += 1
+            if epochs_without_improvement >= 8:
+                print(json.dumps({"early_stopping_epoch": epoch, "patience": 8}), flush=True)
+                break
+
+    if DEVICE.type == "xla":
+        XLA.mark_step()
+    checkpoint = torch.load(output_dir / "model.pt", map_location=DEVICE, weights_only=True)
+    model.load_state_dict(checkpoint["state_dict"])
+    model.eval()
+    exact, distance_sum, token_count = 0, 0.0, 0
+    with torch.no_grad():
+        for images, targets, _ in test_loader:
+            images = images.to(DEVICE, non_blocking=True)
+            outputs = decode(model, images, vocabulary[BOS], vocabulary[EOS])
+            for row, target in zip(outputs.cpu().tolist(), targets.tolist()):
+                reference_ids = target[1:]
+                if vocabulary[EOS] in reference_ids:
+                    reference_ids = reference_ids[: reference_ids.index(vocabulary[EOS])]
+                candidate_ids = []
+                for item in row:
+                    if item == vocabulary[EOS]:
+                        break
+                    candidate_ids.append(item)
+                reference = [reverse_vocabulary[item] for item in reference_ids]
+                candidate = [reverse_vocabulary[item] if item < len(reverse_vocabulary) else UNK for item in candidate_ids]
+                exact += reference == candidate
+                distance_sum += normalized_levenshtein(reference, candidate) * len(reference)
+                token_count += len(reference)
+
+    metrics = {
+        "dataset": "RealMath - Transcription Subset (Kaggle valmirmacario/realmath-transcription-subset)",
+        "dataset_license": "CC BY 4.0; attribution required",
+        "dataset_pairs": len(pairs), "train_pairs": len(train_pairs),
+        "validation_pairs": len(valid_pairs), "test_pairs": len(test_pairs),
+        "writer_disjoint": False,
+        "best_checkpoint_epoch": checkpoint["epoch"], "best_validation_loss": best_val,
+        "training_variant": "Stage 197: 96px input height, 256-dim 3-layer encoder and decoder, cosine schedule, geometric/contrast/brightness/ink-width/blur augmentation; same seeded expression split",
+        "test_exact_match": exact / max(1, len(test_pairs)),
+        "test_token_error_rate": distance_sum / max(1, token_count),
+        "vocabulary_size": len(vocabulary), "device": str(DEVICE),
+        "elapsed_seconds": time.time() - started, "history": history,
+        "caveat": "Random expression split only; dataset contains no writer identifiers. Results do not prove cross-writer, canvas-stroke, or arbitrary-formula accuracy.",
+    }
+    (output_dir / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    print(json.dumps({k: v for k, v in metrics.items() if k != "history"}, indent=2), flush=True)
+
+
+if __name__ == "__main__":
+    main()
