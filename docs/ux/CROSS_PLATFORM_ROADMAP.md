@@ -1175,3 +1175,10 @@ is a two-dimensional math parser. Kaggle Stage 198 was still `QUEUED` at the
 latest status query, with no checkpoint or results available. No training,
 app build, runtime check, or test was run for this documentation update. It is
 on `ui/329-document-realmath-provenance`.
+
+Stage 330 lets the PDF reader show mark controls whenever either a persistent
+page-mark store or a canvas visual action is available. Temporary readers now
+explain that marks are kept by saving the marked page to the canvas; bookshelf
+readers explain that marks are stored with the PDF. This avoids claiming
+persistence in a route without PDF mark storage. No widget test, build, or
+runtime check was run. It is on `ui/330-clarify-pdf-mark-persistence`.
