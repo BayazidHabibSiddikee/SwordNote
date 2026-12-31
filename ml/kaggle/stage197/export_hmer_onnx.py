@@ -224,6 +224,9 @@ def main() -> None:
     def metric_percentage(key: str) -> str:
         return metric_text(key, lambda value: format(float(value), ".2%"))
 
+    def metric_number(key: str) -> str:
+        return metric_text(key, lambda value: format(float(value), ".6g"))
+
     baseline_path = ROOT / "ml" / "artifacts" / "realmath-hmer-v2-metrics.json"
     baseline = (
         json.loads(baseline_path.read_text(encoding="utf-8"))
@@ -312,11 +315,14 @@ def main() -> None:
         "- Architecture: 96 px image height, 256-wide three-layer Transformer",
         "  encoder and decoder, with a two-dimensional convolutional encoder.",
         "- Training kernel: [SwordNote Stage 197 HMER](https://www.kaggle.com/code/bayazidhs/swordnote-realmath-hmer-stage197).",
+        f"- Training variant: {metric_text('training_variant', str)}",
         "- Dataset: RealMath - Transcription Subset, 10,265 expression images.",
         "- Split: 8,213 train / 1,026 validation / 1,026 test, seeded by expression.",
         f"- Split seed: {None if metrics is None else metrics.get('split_seed', 'not recorded')}.",
         "- Writer IDs are unavailable; this split is not writer-disjoint.",
         f"- Best checkpoint epoch: {checkpoint.get('epoch', 'not recorded')}.",
+        f"- Best validation loss: {metric_number('best_validation_loss')}.",
+        f"- Training device: {metric_text('device', str)}.",
         f"- Held-out exact match: {metric_percentage('test_exact_match')}",
         f"- Held-out token error rate: {metric_percentage('test_token_error_rate')}",
         f"- Same-split comparison with v2: {comparison}",

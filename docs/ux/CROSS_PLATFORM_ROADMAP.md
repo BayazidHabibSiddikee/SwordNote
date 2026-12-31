@@ -1111,3 +1111,7 @@ training loss was 1.1500 and validation loss was 1.0888. Validation loss fell
 again, but the kernel remains `RUNNING` with no held-out test metrics or
 checkpoint artifact. This is not canvas accuracy evidence. It is on
 `ui/319-track-supplied-kaggle-epoch-two`.
+
+Stage 320 adds training variant, best validation loss, and execution device to
+the generated Stage 197 model card when metrics are available. The exporter
+has not been run yet. It is on `ui/320-document-hmer-training-context`.

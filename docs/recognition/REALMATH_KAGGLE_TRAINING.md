@@ -107,7 +107,8 @@ with Stage 192 on the same held-out split. Even if both improve, real canvas
 evaluation is still required before changing the app's v2 model selection.
 The `model_evaluation.json` handoff records whether the split matches, both
 versions' available metrics, the split seed, and the outstanding
-app-promotion blocker.
+app-promotion blocker. The generated card also preserves the training variant,
+best validation loss, and execution device when those metrics are available.
 
 ## Stage 197 live training progress
 
