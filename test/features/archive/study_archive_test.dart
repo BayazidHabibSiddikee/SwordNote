@@ -234,7 +234,7 @@ void main() {
   );
   test('reject corruption, foreign records, unsupported versions and dangling links', () {
     final changes = <void Function(Map<String, dynamic>)>[
-      (a) => a['version'] = 3,
+      (a) => a['version'] = 0,
       (a) => a['credentials'] = 'secret',
       (a) => a['tables']['unexpected'] = [],
       (a) => row(a, 'canvas_notes')['owner_user_id'] = 'injected',

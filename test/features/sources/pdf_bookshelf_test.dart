@@ -23,6 +23,9 @@ void main() {
     final shelf = repo.pdfBookshelf;
     final entry = await shelf.save('note', 'alice', input);
     expect((await shelf.save('note', 'alice', input)).id, entry.id);
+    const marks = '[{"color":4280542902,"width":0.0032,"points":[[0.1,0.2],[0.3,0.4]]}]';
+    await shelf.savePageMarks('note', 'alice', entry.id, 2, marks);
+    expect(await shelf.pageMarks('note', 'alice', entry.id, 2), marks);
     await shelf.position('note', 'alice', entry.id, 2);
     final copy = await shelf.read('note', 'alice', entry.id);
     expect(copy.metadata.lastPage, 2);
@@ -75,6 +78,14 @@ void main() {
     expect(copiedPdfs, hasLength(1));
     expect(copiedPdfs.single.lastPage, 2);
     expect(
+      await shelf.pageMarks('note', 'alice', entry.id, 2),
+      marks,
+    );
+    expect(
+      await shelf.pageMarks(copied.id, 'bob', copiedPdfs.single.id, 2),
+      marks,
+    );
+    expect(
       (await shelf.read(copied.id, 'bob', copiedPdfs.single.id)).bytes,
       realStudyPdf(),
     );
@@ -93,6 +104,13 @@ void main() {
     );
     await shelf.remove('note', 'alice', entry.id);
     expect(await shelf.list('note', 'alice'), isEmpty);
+    expect(
+      (await repo.host.rawQuery(
+        'SELECT COUNT(*) AS n FROM note_pdf_page_marks WHERE document_id=?',
+        [entry.id],
+      )).single['n'],
+      0,
+    );
     expect(
       (await repo.listReadingSources('note', 'alice')).single.id,
       source.id,
