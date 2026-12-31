@@ -26,6 +26,17 @@ void main() {
     const marks = '[{"color":4280542902,"width":0.0032,"points":[[0.1,0.2],[0.3,0.4]]}]';
     await shelf.savePageMarks('note', 'alice', entry.id, 2, marks);
     expect(await shelf.pageMarks('note', 'alice', entry.id, 2), marks);
+    await expectLater(
+      shelf.savePageMarks(
+        'note', 'alice', entry.id, 2,
+        '[{"color":1,"width":0.2,"points":[[0,0],[1,1]]}]',
+      ),
+      throwsFormatException,
+    );
+    await expectLater(
+      shelf.savePageMarks('note', 'alice', entry.id, 4, marks),
+      throwsFormatException,
+    );
     await shelf.position('note', 'alice', entry.id, 2);
     final copy = await shelf.read('note', 'alice', entry.id);
     expect(copy.metadata.lastPage, 2);
