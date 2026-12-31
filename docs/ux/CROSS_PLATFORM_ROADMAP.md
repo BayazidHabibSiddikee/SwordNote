@@ -1099,3 +1099,9 @@ GPU, CPU, and supplied-account source variants. The supplied-account kernel
 was already running an earlier version, so this observability change applies
 to follow-up runs only; it does not restart the active kernel. No training was
 started locally. It is on `ui/317-kaggle-training-heartbeats`.
+
+Stage 318 records the first supplied-account Stage 197 epoch from Kaggle's
+live log: at 1,003 seconds, training loss was 1.4516 and validation loss was
+1.2045. Kaggle still reports `RUNNING`; no test metrics or checkpoint artifact
+are available. These losses are not canvas accuracy evidence. It is on
+`ui/318-track-supplied-kaggle-epoch-one`.

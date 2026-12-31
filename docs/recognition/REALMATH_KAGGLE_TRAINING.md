@@ -131,3 +131,8 @@ reproducible source and metadata are in
 a separate cloud run; its checkpoint, test metrics, and any real-canvas
 accuracy evidence are not available yet. The account mismatch prevents
 checking or stopping the other private notebook with this key.
+
+The supplied-account live log later reported epoch 1 at 1,003 seconds:
+training loss `1.4516`, validation loss `1.2045`. Kaggle still reports
+`RUNNING`; no test metrics or downloadable checkpoint are available. This is
+training progress only and does not establish better canvas recognition.
