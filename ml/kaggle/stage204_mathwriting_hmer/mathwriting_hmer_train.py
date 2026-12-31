@@ -1,9 +1,9 @@
 """Train and test SwordNote's compact 2-D formula recognizer on MathWriting.
 
-Training runs only in Kaggle. Training images come from MathWriting's human
-train split; validation and final metrics use the official valid/test InkML
-splits from Google's original archive. The archive's CC BY-NC-SA terms apply
-to data-derived model weights.
+Training runs only in Kaggle. Training, validation and final metrics use the
+official train/valid/test InkML splits from Google's original archive. The
+archive's CC BY-NC-SA terms apply to data-derived model weights. A sequential
+download and local extraction avoids per-sample remote-mounted file reads.
 """
 
 from __future__ import annotations
@@ -51,48 +51,26 @@ def tokenize(label: str) -> list[str]:
     return TOKEN_RE.findall(label)
 
 
-def locate_train_pairs() -> list[tuple[Path, list[str]]]:
-    root = Path("/kaggle/input/datasets")
-    print(json.dumps({"phase": "index_train_started", "root": str(root)}), flush=True)
-    images = sorted(root.rglob("shards/train/**/*.png"))
-    print(json.dumps({"phase": "index_train_images_found", "images": len(images)}), flush=True)
-    if len(images) < 1000:
-        raise FileNotFoundError("Expected the MathWriting shards/train PNG corpus")
-    pairs = []
-    for index, image in enumerate(images, 1):
-        label_path = image.with_suffix(".txt")
-        if not label_path.is_file():
-            continue
-        label = label_path.read_text(encoding="utf-8").strip()
-        tokens = tokenize(label)
-        if tokens and len(tokens) < 190:
-            pairs.append((image, tokens))
-        if index % 10000 == 0:
-            print(json.dumps({"phase": "index_train", "images_scanned": index,
-                              "pairs_kept": len(pairs), "images_total": len(images)}), flush=True)
-    if len(pairs) < 1000:
-        raise ValueError(f"Insufficient labeled training pairs: {len(pairs)}")
-    print(json.dumps({"phase": "index_train", "pairs": len(pairs)}), flush=True)
-    return pairs
-
-
-def ensure_official_splits(root: Path) -> tuple[Path, Path]:
+def ensure_official_splits(root: Path) -> tuple[Path, Path, Path]:
+    train_dir = root / "train"
     valid_dir, test_dir = root / "valid", root / "test"
-    if list(valid_dir.glob("*.inkml")) and list(test_dir.glob("*.inkml")):
-        return valid_dir, test_dir
+    if (list(train_dir.glob("*.inkml")) and list(valid_dir.glob("*.inkml"))
+            and list(test_dir.glob("*.inkml"))):
+        return train_dir, valid_dir, test_dir
     archive = root / "mathwriting-2024.tgz"
     root.mkdir(parents=True, exist_ok=True)
     if not archive.is_file():
         print(json.dumps({"phase": "download_official_archive", "url": ARCHIVE_URL}), flush=True)
         urllib.request.urlretrieve(ARCHIVE_URL, archive)
-    print(json.dumps({"phase": "extract_official_valid_test"}), flush=True)
+    print(json.dumps({"phase": "extract_official_train_valid_test"}), flush=True)
     root_real = root.resolve()
     with tarfile.open(archive, "r:gz") as bundle:
         for member in bundle:
             if not member.isfile():
                 continue
             parts = Path(member.name).parts
-            split_index = next((i for i, part in enumerate(parts) if part in {"valid", "test"}), None)
+            split_index = next((i for i, part in enumerate(parts)
+                                if part in {"train", "valid", "test"}), None)
             if split_index is None:
                 continue
             split_name = parts[split_index]
@@ -107,9 +85,10 @@ def ensure_official_splits(root: Path) -> tuple[Path, Path]:
             if source is not None:
                 destination.write_bytes(source.read())
     archive.unlink(missing_ok=True)
-    if not list(valid_dir.glob("*.inkml")) or not list(test_dir.glob("*.inkml")):
-        raise FileNotFoundError("Official MathWriting valid/test InkML splits were not extracted")
-    return valid_dir, test_dir
+    if (not list(train_dir.glob("*.inkml")) or not list(valid_dir.glob("*.inkml"))
+            or not list(test_dir.glob("*.inkml"))):
+        raise FileNotFoundError("Official MathWriting train/valid/test splits were not extracted")
+    return train_dir, valid_dir, test_dir
 
 
 def parse_inkml(path: Path) -> tuple[list[list[tuple[float, float]]], list[str]]:
@@ -305,9 +284,9 @@ def main():
     if DEVICE.type != "cuda":
         raise RuntimeError("Stage 204 requires Kaggle GPU; local or CPU training is disabled")
     torch.set_num_threads(min(4, os.cpu_count() or 1))
-    train_pairs = locate_train_pairs()
     official_root = Path("/kaggle/working/mathwriting-official")
-    valid_dir, test_dir = ensure_official_splits(official_root)
+    train_dir, valid_dir, test_dir = ensure_official_splits(official_root)
+    train_pairs = materialize_official_split(train_dir, official_root / "rendered-train")
     valid_pairs = materialize_official_split(valid_dir, official_root / "rendered-valid")
     test_pairs = materialize_official_split(test_dir, official_root / "rendered-test")
     if len(test_pairs) < 7000 or len(valid_pairs) < 14000:
