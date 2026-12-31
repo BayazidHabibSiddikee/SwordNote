@@ -20,19 +20,22 @@ class StudyResultSection extends StatelessWidget {
         margin: EdgeInsets.zero,
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleMedium,
+            child: DefaultTextStyle.merge(
+              style: const TextStyle(height: 1.5),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                 ),
+                  const SizedBox(height: 6),
+                  ...children,
+                ],
               ),
-              const SizedBox(height: 6),
-              ...children,
-            ],
           ),
         ),
       ),

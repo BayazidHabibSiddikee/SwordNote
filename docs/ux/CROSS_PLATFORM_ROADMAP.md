@@ -1195,3 +1195,10 @@ Stage 332 narrows the shared graph/equation/explanation result column from
 keeping phone layouts responsive. Existing compact graph-height caps remain
 in place. No widget test or visual runtime check was run. It is on
 `ui/332-book-width-study-results`.
+
+Stage 333 sets a 1.5 body line height inside shared study result cards, making
+multi-line explanations easier to scan while preserving the theme's font,
+color, and explicit equation/title styles. The Figma MCP Starter plan rejected
+further file operations at its call limit after an empty file was created, so
+this refinement was implemented directly in Flutter. No build or visual check
+was run. It is on `ui/333-readable-study-card-text`.
