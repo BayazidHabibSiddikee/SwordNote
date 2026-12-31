@@ -1,6 +1,6 @@
 # SwordNote
 
-STEM smart notebook for students and educators. Write on an infinite canvas and use contextual tools for equations, chemistry, biology, study questions, and CAD.
+STEM smart notebook for students and educators. Write on an infinite canvas and use contextual tools for equations, chemistry, biology, physics, and engineering.
 
 ## Try it offline
 
@@ -16,13 +16,12 @@ STEM smart notebook for students and educators. Write on an infinite canvas and 
 
 - **Infinite canvas** with freehand pen/stylus input
 - **Handwriting recognition** — Google ML Kit Digital Ink recognizes timestamped pen strokes on device after its free English model is downloaded once. On Android/iOS, Google ML Kit Text Recognition also reads a rendered canvas crop and contributes an editable candidate; it is supplementary because image text OCR is not a mathematical layout parser. Both paths are on-device. Web and desktop use the bundled local formula model and explicit capability fallbacks.
-- **Equations → Graphs and solutions** — recognize equation candidates with the bundled on-device math OCR and graph locally, including offline. Pro users can solve supported equations with the authenticated SymPy service and open the interactive Desmos calculator when a key is configured.
-- **Chemistry and biology** — recognized molecule names look up PubChem structures; 2D diagrams can be saved with a note, Pro users can view 3D conformers, and bundled biology diagrams can be placed on the canvas.
-- **AI study help** — when the authenticated service is configured, ask questions or generate flashcards from recognized note text and relevant saved notes. Free accounts have five monthly queries; Pro accounts have unlimited access.
-- **CAD generation** — when its authenticated endpoint is configured, Pro users can send selected canvas regions and additional views to the FastAPI service for CadQuery generation and STEP export.
+- **Equations → Graphs and solutions** — recognize equation candidates with the bundled on-device math OCR and graph locally, including offline. Supported equations can be solved locally with progressive hints; an optional self-hosted SymPy service can add symbolic solving. The optional Desmos calculator requires a public key, while local graphs stay available offline.
+- **Chemistry and biology** — recognized molecule names look up PubChem structures; 2D diagrams can be saved with a note, 3D conformers can be viewed, and bundled biology diagrams can be placed on the canvas.
+- **CAD generation** — when its authenticated endpoint is configured, eligible signed-in users can send selected canvas regions and additional views to the FastAPI service for CadQuery generation and STEP export.
 - **Text to visualize (offline)** — type supported physics questions with units or open recognized note text in an editable input. The parser validates actual projectile speeds and angles, pendulum lengths and amplitudes, four molecular geometries, and simple balanced chemical equations; numerical data drives the animation. Unsupported or unbalanced input returns an explicit error, never a guessed visual.
 - **Offline Science Lab** — animate ideal projectile motion, a small-angle pendulum, rotating molecular geometry (H₂O, CO₂, CH₄, NH₃), and balanced water-formation atom rearrangement. Adjust parameters, pause, scrub and reset. The reaction illustration is not a kinetic or mechanistic simulation.
-- **Contextual tools** — graphing, chemistry, and biology actions appear when the canvas has relevant content. Cloud AI, equation solving, CAD, and molecule OCR actions also require their configured service and a signed-in account.
+- **Contextual tools** — graphing, chemistry, and biology actions appear when the canvas has relevant content. Optional hosted equation solving and CAD require their configured service and a signed-in account.
 
 Local notebooks, note writing, local math OCR, graphs, exam practice, and PDF reading/marking do not require an account or cloud service. On Android and iOS, Google ML Kit Digital Ink reads canvas strokes after its selected language model is downloaded through Settings over Wi-Fi; subsequent recognition runs on device. Google ML Kit image-text OCR is a separate editable text candidate for English canvas or PDF-page images, not a guarantee of handwriting or mathematical-layout accuracy. Web and desktop keep local math OCR but do not offer general handwriting-to-text recognition.
 
@@ -42,21 +41,21 @@ Google image-text OCR runs locally on Android/iOS and uses the bundled Latin rec
 | Canvas | Flutter `CustomPainter`, zoomable world-coordinate canvas, SQLite notes |
 | On-device recognition | Google ML Kit Digital Ink Recognition |
 | Math | `math_expressions`, `fl_chart`, local OCR, optional authenticated SymPy solving, optional Desmos WebView |
-| Chemistry | PubChem PUG REST and Pro-only 3Dmol.js viewer |
-| Backend | Optional FastAPI routes for AI study help, Stripe billing, and Pro CAD generation |
+| Chemistry | PubChem PUG REST and optional 3Dmol.js viewer |
+| Backend | Optional FastAPI routes for SymPy solving and CAD generation |
 | Accounts and cloud notes | Optional Supabase Auth and RLS-protected `canvas_states` |
 
 ## Architecture
 
 ```
 lib/
-├── features/                    # Canvas/CAD presentation, data, AI, auth, math, chemistry, billing
+├── features/                    # Canvas/CAD presentation, data, auth, math, chemistry
 ├── services/model/              # Google ML Kit Digital Ink integration
 ├── services/api/                # Authenticated backend clients
 ├── providers/                   # Riverpod feature providers
 └── ui/screens/                  # Home screen and compatibility exports
-backend/                         # FastAPI AI, billing, and CAD routes
-supabase/migrations/             # Canvas sync and AI query budget/refund schema
+backend/                         # Optional FastAPI math-solving and CAD routes
+supabase/migrations/             # Canvas sync schema (older migration history is retained)
 android/app/src/main/cpp/        # Experimental JNI bridge scaffold; not used by HTR
 ```
 
@@ -75,9 +74,9 @@ It checks source and dependency readiness without packaging client config.
 For Google sign-in, enable Google in Supabase Auth and add
 `com.swordnote.swordnote://auth-callback` to the Supabase redirect allow list.
 
-### Interactive Pro graphing
+### Optional interactive Desmos graphing
 
-Pro users can open recognized functions in the Desmos Graphing Calculator. Pass
+Users can open recognized functions in the Desmos Graphing Calculator when configured. Pass
 `--dart-define=DESMOS_API_KEY=...` to enable interactive editing and zoom
 controls. The Desmos key is supplied to the embedded calculator as required by
 its API; obtain one from [Desmos API keys](https://www.desmos.com/my-api).
@@ -95,10 +94,10 @@ flutter run \
 
 ## Design philosophy
 
-1. **Contextual activation** — tools appear only when AI detects STEM context
+1. **Contextual activation** — local tools appear when the canvas contains supported STEM content
 2. **Handwriting-first** — canvas feels like paper; typing is secondary
 3. **Offline by default** — core features work without internet
-4. **Freemium** — free tier for basic, subscription for advanced
+4. **Local-first** — core study tools remain free and available offline
 
 ## References
 
@@ -108,16 +107,6 @@ flutter run \
 
 ### Handwriting recognition
 
-Canvas handwriting uses the local OCR candidate flow. Android and iOS can use ML Kit Digital Ink when available; other platforms show the supported local image-recognition path and its limits. No paid OCR service is configured.
+Canvas handwriting uses the local OCR candidate flow. Android and iOS can use ML Kit Digital Ink when available; other platforms show the supported local image-recognition path and its limits. Recognition uses local adapters; no paid OCR service is used.
 
-### Pro billing
-
-The Account screen opens Stripe-hosted monthly checkout for free accounts and
-the customer portal for existing Stripe customers. Configure the server-side
-Stripe Price ID, checkout/return URLs, webhook signing secret, and Supabase
-service role key as described in `backend/README.md`. Subscription access is
-updated only after signed Stripe subscription events reach `/billing/webhook`;
-the app’s **Refresh plan status** button refreshes the Supabase session after
-returning from Checkout or the portal.
-
-Optional cloud CAD requires an explicitly configured HTTPS `SWORDNOTE_CAD_BASE_URL` (see backend README). Leave both service URLs blank for local-only use. Never place server secrets, privileged Supabase keys, model-provider credentials or billing keys in the Flutter asset.
+Optional hosted SymPy solving and CAD require explicitly configured HTTPS service URLs (see backend README). Leave them blank for local-only use. Never place server secrets or privileged Supabase keys in the Flutter asset.

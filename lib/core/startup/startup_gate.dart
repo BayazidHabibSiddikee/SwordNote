@@ -9,7 +9,6 @@ import '../../features/auth/data/secure_supabase_storage.dart';
 import '../../features/auth/providers/auth_providers.dart';
 import '../../features/onboarding/data/onboarding_repository.dart';
 import '../../features/onboarding/providers/onboarding_providers.dart';
-import '../../features/subscription/data/query_budget_repository.dart';
 import '../../features/subscription/providers/subscription_providers.dart';
 import '../config/public_service_config.dart';
 import '../theme/theme.dart';
@@ -50,9 +49,6 @@ class StartupDependencies {
   Widget app() => ProviderScope(
     overrides: [
       supabaseClientProvider.overrideWithValue(client),
-      queryBudgetRepositoryProvider.overrideWithValue(
-        QueryBudgetRepository(preferences),
-      ),
       onboardingRepositoryProvider.overrideWithValue(
         SharedPreferencesOnboardingRepository(preferences),
       ),

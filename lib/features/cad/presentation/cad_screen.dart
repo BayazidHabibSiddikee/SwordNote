@@ -182,7 +182,7 @@ class _CadScreenState extends ConsumerState<CadScreen> {
                 ? 'Cloud CAD is unavailable until an HTTPS backend is configured. Local study tools still work.'
                 : isPro
                 ? 'Photograph orthographic projections (1-8 views).'
-                : 'CAD generation and STEP export require SwordNote Pro.',
+                : 'CAD generation and STEP export need an eligible account and configured service.',
             style: TextStyle(color: Colors.grey[400], fontSize: 13),
           ),
           const SizedBox(height: 12),

@@ -67,7 +67,7 @@ class ClientConfigTest(unittest.TestCase):
 
     def test_unknown_duplicate_and_ambiguous_assignments(self):
         for line in (
-            "OPENAI_API_KEY=placeholder",
+            "SUPABASE_SERVICE_ROLE_KEY=placeholder",
             "DESMOS_API_KEY=x\nDESMOS_API_KEY=y",
             "export DESMOS_API_KEY=x", "DESMOS_API_KEY =x",
             "DESMOS_API_KEY=\"x\"", "DESMOS_API_KEY=x # comment",

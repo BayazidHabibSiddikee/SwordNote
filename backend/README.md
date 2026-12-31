@@ -32,6 +32,7 @@ uvicorn app:app --port 8080
 | Endpoint | Method | Description |
 |----------|--------|-------------|
 | `/health` | GET | Liveness + model status |
+| `/math/solve` | POST | Solve a bounded equation with SymPy (verified Pro session required) |
 | `/load` | POST | Warm the model (Pro session required) |
 | `/generate-b64` | POST | Multi-view images → CadQuery code (Pro session required) |
 | `/execute` | POST | Validate generated CadQuery code (Pro session required) |
@@ -49,62 +50,15 @@ uvicorn app:app --port 18765
 
 ## Optional math solving
 
-The `/math/solve` route parses bounded arithmetic, variables, and a small set of math functions with SymPy. It does not perform handwriting recognition. Handwriting recognition is handled in the app by local OCR adapters.
-
-## Stripe subscriptions
-
-The same lightweight app exposes:
-
-| Route | Method | Purpose |
-|---|---|---|
-| `/billing/checkout` | POST | Creates a Stripe-hosted monthly subscription checkout for the signed-in user |
-| `/billing/portal` | POST | Opens the Stripe customer portal for an existing billing account |
-| `/billing/webhook` | POST | Verifies Stripe signatures and updates Supabase `app_metadata` from subscription events |
-| `/ai/ask` | POST | Answers a question using recognized text from the current canvas note |
-| `/math/solve` | POST | Solves a bounded symbolic equation with SymPy (Pro session required) |
-
-Configure the `STRIPE_*` and `SUPABASE_SERVICE_ROLE_KEY` settings from
-`.env.example`. The service role key is used only by the webhook endpoint and
-must never be bundled into the app. Create one recurring monthly Pro price in
-Stripe and set its Price ID as `STRIPE_PRO_PRICE_ID`. Set the webhook to send
-`customer.subscription.created`, `customer.subscription.updated`, and
-`customer.subscription.deleted` events to `/billing/webhook`. The subscription
-metadata maps each event to the user ID supplied by the authenticated checkout
-endpoint. The Stripe webhook signature is checked against the raw body before
-any access is granted or removed.
-
-The mobile account screen opens Checkout and the Portal in the external browser.
-After returning, tap **Refresh plan status** to refresh the Supabase session.
-Stripe webhooks, rather than the browser redirect, determine the Pro entitlement.
-
-## Canvas AI tutor
-
-The canvas result panel provides **Ask AI about this note**. The request sends the
-note title and retrieved recognized text, not raw ink, to the authenticated
-`/ai/ask` route. Retrieval ranks local recognized-text entries from the signed-in
-account by keyword overlap and includes the most relevant saved notes with the
-open note. This keeps retrieval offline and filters the local corpus by stored
-note ownership before any context leaves the device.
-The server calls the OpenAI Responses API with server-only `OPENAI_API_KEY` and
-`OPENAI_MODEL` settings. The canvas AI route answers note-specific questions and
-can generate six schema-constrained study flashcards from recognized text. Pro
-users have no monthly query cap. Other signed-in users consume up to five queries per UTC
-month using the atomic counter in `supabase/migrations/202612220002_ai_query_usage.sql`; migration
-`202612220003_ai_query_refunds.sql` adds the reservation month and refund RPC.
-Apply both migrations before enabling the route. A free query is reserved
-atomically before the OpenAI request and released if that request fails, without
-decrementing a later UTC month's allowance. The Supabase service role key is
-required for both budget RPCs and must remain on the server. Recognition text is stored alongside each local
-note and synced in its JSON state so the same account can retrieve it across
-devices after cloud sync.
+The `/math/solve` route parses bounded arithmetic, variables, and a small set of math functions with SymPy. It does not perform handwriting recognition. Handwriting recognition is handled in the app by local OCR adapters. This route uses no hosted model provider.
 
 ## Cloud note sync
 
 Apply `supabase/migrations/202612220001_canvas_states.sql` to the Supabase
 project before enabling sync. It creates an RLS-protected table that permits
-only the authenticated note owner with an active Pro entitlement to read or
-write cloud notes. The Flutter client keeps SQLite as the local copy and merges
-with last-write-wins timestamps when a Pro user taps **Sync notes to cloud**.
+only the authenticated note owner to read or write cloud notes. The Flutter
+client keeps SQLite as the local copy and merges with last-write-wins timestamps
+when a signed-in user taps **Sync notes to cloud**.
 First sync assigns previously unowned local notes to the signed-in account;
 after that, notes only sync under that account ID.
 

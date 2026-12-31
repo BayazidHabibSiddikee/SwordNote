@@ -9,7 +9,7 @@ class AuthenticatedUser {
   final String id;
   final String? email;
 
-  /// Server-controlled entitlement fields used by optional billing features.
+  /// Server-controlled access fields used by optional cloud features.
   final Map<String, dynamic> appMetadata;
 }
 

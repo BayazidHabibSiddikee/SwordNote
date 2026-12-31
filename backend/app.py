@@ -30,8 +30,6 @@ from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
-from billing_router import router as billing_router
-from ai_router import router as ai_router
 from math_solver_router import router as math_solver_router
 from optional_services import authenticated_pro_user, get_http_client
 
@@ -103,8 +101,6 @@ def _validate_cad_code(code: str) -> None:
                 raise HTTPException(status_code=422, detail="Unsupported CadQuery operation")
 
 app = FastAPI(title="SwordNote STEM Backend", version="0.3.0")
-app.include_router(billing_router)
-app.include_router(ai_router)
 app.include_router(math_solver_router)
 
 

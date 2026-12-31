@@ -900,3 +900,12 @@ retain their own configuration and entitlement gates. Account copy now states
 that core note-taking, OCR, graphing, labs, and practice stay available
 offline. No app, build, or test checks were run. The change is on
 `ui/286-offline-graphing-free`.
+
+Stage 287 removes the OpenAI tutor and Stripe checkout/portal/webhook paths,
+their client services, server configuration, usage-budget code, and user-facing
+upgrade flow. Saved notes, notebook search, and manually authored/reviewed flashcards
+remain on device; Supabase account access and local notebook storage remain
+separate. Historical Supabase migration files were preserved. The optional
+SymPy and CAD server routes are still separately configured and do not call a
+paid model provider. No app, build, or test checks were run. This source stage
+is on `ui/287-remove-paid-cloud-tutor-billing`.

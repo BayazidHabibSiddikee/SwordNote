@@ -14,7 +14,6 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import 'package:swordnote/core/theme/theme.dart';
 import 'package:swordnote/core/platform/platform_capabilities.dart';
-import 'package:swordnote/features/ai/data/note_context_retriever.dart';
 import 'package:swordnote/features/auth/providers/auth_providers.dart';
 import 'package:swordnote/features/biology/biology_feature.dart';
 import 'package:swordnote/features/canvas/domain/note_library.dart';
@@ -2168,224 +2167,6 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     );
   }
 
-  Future<void> _askAiAboutNote() async {
-    final question = TextEditingController();
-    var busy = false;
-    String? answer;
-    var flashcards = List<CanvasFlashcard>.of(_flashcards);
-    String? error;
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, refresh) => AlertDialog(
-          title: const Text('Ask about this note'),
-          content: SizedBox(
-            width: 440,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextField(
-                    controller: question,
-                    enabled: !busy,
-                    minLines: 2,
-                    maxLines: 5,
-                    decoration: const InputDecoration(
-                      labelText: 'Your STEM question',
-                      hintText: 'Explain the equation or concept in my notes…',
-                    ),
-                  ),
-                  if (busy) ...[
-                    const SizedBox(height: 16),
-                    const Center(child: CircularProgressIndicator()),
-                  ],
-                  if (error != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      error!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                  ],
-                  if (answer != null) ...[
-                    const SizedBox(height: 16),
-                    SelectableText(answer!),
-                  ],
-                  if (flashcards.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    for (var index = 0; index < flashcards.length; index++)
-                      Card(
-                        child: ExpansionTile(
-                          title: Text(
-                            '${index + 1}. ${flashcards[index].front}',
-                          ),
-                          childrenPadding: const EdgeInsets.fromLTRB(
-                            16,
-                            0,
-                            16,
-                            16,
-                          ),
-                          children: [
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: SelectableText(flashcards[index].back),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: busy ? null : () => Navigator.of(dialogContext).pop(),
-              child: const Text('Close'),
-            ),
-            FilledButton.icon(
-              onPressed: busy
-                  ? null
-                  : () async {
-                      if (question.text.trim().isEmpty) {
-                        refresh(() => error = 'Write a question first.');
-                        return;
-                      }
-                      refresh(() {
-                        busy = true;
-                        error = null;
-                        answer = null;
-                        flashcards = [];
-                      });
-                      try {
-                        final userId = _currentVisualOwner();
-                        final savedNotes = userId == null
-                            ? const <CanvasNote>[]
-                            : await ref
-                                  .read(canvasRepositoryProvider)
-                                  .listNotesForUser(userId);
-                        if (_currentVisualOwner() != userId) {
-                          throw StateError(
-                            'Profile changed. Reopen the AI study tool.',
-                          );
-                        }
-                        final contextText = const NoteContextRetriever().build(
-                          question: question.text.trim(),
-                          currentNoteId: _noteId,
-                          currentTitle: _title,
-                          currentText: _recognitionResult ?? '',
-                          savedNotes: savedNotes,
-                        );
-                        final result = await ref
-                            .read(aiTutorServiceProvider)
-                            .ask(
-                              question: question.text.trim(),
-                              context: contextText,
-                              title: _title,
-                            );
-                        if (dialogContext.mounted)
-                          refresh(() => answer = result.text);
-                      } catch (failure) {
-                        if (dialogContext.mounted)
-                          refresh(() => error = failure.toString());
-                      } finally {
-                        if (dialogContext.mounted) refresh(() => busy = false);
-                      }
-                    },
-              icon: const Icon(Icons.auto_awesome),
-              label: const Text('Ask AI'),
-            ),
-            OutlinedButton.icon(
-              onPressed: busy
-                  ? null
-                  : () async {
-                      refresh(() {
-                        busy = true;
-                        error = null;
-                        answer = null;
-                        flashcards = [];
-                      });
-                      try {
-                        final userId = _currentVisualOwner();
-                        final savedNotes = userId == null
-                            ? const <CanvasNote>[]
-                            : await ref
-                                  .read(canvasRepositoryProvider)
-                                  .listNotesForUser(userId);
-                        if (_currentVisualOwner() != userId) {
-                          throw StateError(
-                            'Profile changed. Reopen the AI study tool.',
-                          );
-                        }
-                        final contextText = const NoteContextRetriever().build(
-                          question:
-                              'study flashcards $_title ${_recognitionResult ?? ''}',
-                          currentNoteId: _noteId,
-                          currentTitle: _title,
-                          currentText: _recognitionResult ?? '',
-                          savedNotes: savedNotes,
-                        );
-                        final result = await ref
-                            .read(aiTutorServiceProvider)
-                            .generateFlashcards(
-                              context: contextText,
-                              title: _title,
-                            );
-                        if (dialogContext.mounted && mounted) {
-                          final newCards = result.flashcards
-                              .map(
-                                (card) => CanvasFlashcard(
-                                  front: card.front,
-                                  back: card.back,
-                                ),
-                              )
-                              .toList(growable: false);
-                          final savedCards = List<CanvasFlashcard>.of(
-                            _flashcards,
-                          );
-                          for (final card in newCards) {
-                            if (!savedCards.any(
-                              (existing) =>
-                                  existing.front == card.front &&
-                                  existing.back == card.back,
-                            )) {
-                              savedCards.add(card);
-                            }
-                          }
-                          setState(() {
-                            _flashcards
-                              ..clear()
-                              ..addAll(savedCards);
-                          });
-                          refresh(() => flashcards = savedCards);
-                          _markDirty();
-                          if (!await _saveNote(force: true) &&
-                              dialogContext.mounted) {
-                            refresh(
-                              () => error = 'Cards were created, but the note could not be saved.',
-                            );
-                          }
-                        }
-                      } catch (failure) {
-                        if (dialogContext.mounted) {
-                          refresh(() => error = failure.toString());
-                        }
-                      } finally {
-                        if (dialogContext.mounted) refresh(() => busy = false);
-                      }
-                    },
-              icon: const Icon(Icons.style_outlined),
-              label: const Text('Make flashcards'),
-            ),
-          ],
-        ),
-      ),
-    );
-    question.dispose();
-  }
-
   void _sendSketchToCad() => _startRegionSelection(recognition: false);
 
   void _startRegionSelection({required bool recognition}) {
@@ -2705,8 +2486,6 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     final auth = ref.watch(authUserProvider);
     final cloudSessionReady =
         cloudAuthConfigured && auth.asData?.value != null;
-    final canAskCloudAi =
-        cloudSessionReady && ref.watch(aiTutorServiceProvider).isConfigured;
     final canSolveEquation =
         canUseCad &&
         cloudSessionReady &&
@@ -3362,12 +3141,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                   equationSolution: _equationSolution,
                                   solvingEquation: _isSolvingEquation,
                                   canUseMathOcr: _strokes.isNotEmpty,
-                                  canAskAi: canAskCloudAi,
                                   canSolveEquation: canSolveEquation,
                                   onMathOcr: _recognizeMathOffline,
                                   onVisualizeMathOcr: _openMathOcrVisualization,
                                   onSolveEquation: _solveEquation,
-                                  onAskAi: _askAiAboutNote,
                                   onVisualize: _openVisualization,
                                   canGenerateCad:
                                       canGenerateCloudCad && _strokes.isNotEmpty,
@@ -3398,9 +3175,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                 _MoleculePanel(
                                   compound: _compound,
                                   status: _chemistryStatus,
-                                  canView3d: ref
-                                      .watch(subscriptionStatusProvider)
-                                      .isPro,
+                                  canView3d: _compound != null,
                                   isAddingStructure: _isAddingMolecule,
                                   onAddStructure: _compound == null
                                       ? null
@@ -3795,12 +3570,10 @@ class _ResultPanel extends StatelessWidget {
   final String? equationSolution;
   final bool solvingEquation;
   final bool canUseMathOcr;
-  final bool canAskAi;
   final bool canSolveEquation;
   final VoidCallback onMathOcr;
   final VoidCallback onVisualizeMathOcr;
   final VoidCallback onSolveEquation;
-  final VoidCallback onAskAi;
   final VoidCallback onVisualize;
   final bool canGenerateCad;
   final VoidCallback onGenerateCad;
@@ -3816,12 +3589,10 @@ class _ResultPanel extends StatelessWidget {
     this.equationSolution,
     this.solvingEquation = false,
     this.canUseMathOcr = false,
-    this.canAskAi = false,
     this.canSolveEquation = false,
     this.onMathOcr = _noop,
     this.onVisualizeMathOcr = _noop,
     this.onSolveEquation = _noop,
-    this.onAskAi = _noop,
     this.onVisualize = _noop,
     this.canGenerateCad = false,
     this.onGenerateCad = _noop,
@@ -3867,15 +3638,6 @@ class _ResultPanel extends StatelessWidget {
                 label: const Text('Visualize text'),
               ),
             ),
-            if (canAskAi)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: onAskAi,
-                  icon: const Icon(Icons.auto_awesome),
-                  label: const Text('Ask AI about this note'),
-                ),
-              ),
           ],
           if (canGenerateCad) ...[
             Align(
@@ -3915,7 +3677,7 @@ class _ResultPanel extends StatelessWidget {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.functions),
-                  label: const Text('Solve equation with Pro'),
+                  label: const Text('Solve with optional SymPy'),
                 ),
               ),
             ],

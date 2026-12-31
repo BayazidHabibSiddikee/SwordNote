@@ -4,17 +4,14 @@ class SubscriptionStatus {
   const SubscriptionStatus({
     required this.isPro,
     this.expiresAt,
-    this.hasBillingAccount = false,
   });
 
   const SubscriptionStatus.free()
     : isPro = false,
-      expiresAt = null,
-      hasBillingAccount = false;
+      expiresAt = null;
 
   final bool isPro;
   final DateTime? expiresAt;
-  final bool hasBillingAccount;
 
   factory SubscriptionStatus.fromUser(
     AuthenticatedUser? user, {
@@ -30,11 +27,9 @@ class SubscriptionStatus {
     final isPro =
         tier == 'pro' &&
         (expiresAt == null || expiresAt.isAfter(now ?? DateTime.now().toUtc()));
-    final customerId = metadata['stripe_customer_id'];
     return SubscriptionStatus(
       isPro: isPro,
       expiresAt: expiresAt,
-      hasBillingAccount: customerId is String && customerId.isNotEmpty,
     );
   }
 }
