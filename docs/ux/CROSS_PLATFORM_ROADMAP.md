@@ -1064,3 +1064,7 @@ Stage 310 adds `Ctrl+Shift+E` and `Command+Shift+E` shortcuts to open the
 canvas equation editor on desktop. The shortcut is ignored while a text field
 has focus, preserving normal text editing. A widget regression case was added
 but not run. It is on `ui/310-keyboard-shortcut-for-equations`.
+
+Stage 311 exposes the equation-entry shortcut in the canvas action tooltip on
+Windows/Linux and macOS, and keeps the mobile tooltip touch-oriented. No app
+checks were run. It is on `ui/311-show-equation-shortcut`.

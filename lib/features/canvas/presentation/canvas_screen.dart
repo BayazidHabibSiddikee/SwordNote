@@ -986,6 +986,13 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
           ?.findAncestorWidgetOfExactType<EditableText>() !=
       null;
 
+  String get _typeEquationTooltip => switch (defaultTargetPlatform) {
+    TargetPlatform.macOS => 'Type equation (Command+Shift+E)',
+    TargetPlatform.linux || TargetPlatform.windows =>
+      'Type equation (Ctrl+Shift+E)',
+    _ => 'Type equation',
+  };
+
   Map<ShortcutActivator, VoidCallback> get _canvasKeyboardShortcuts => {
     const SingleActivator(LogicalKeyboardKey.keyZ, control: true):
         _undoFromKeyboard,
@@ -3085,7 +3092,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                         final actions = <Widget>[
                           IconButton(
                             key: const ValueKey('type-equation'),
-                            tooltip: 'Type equation',
+                            tooltip: _typeEquationTooltip,
                             icon: const Icon(Icons.keyboard_outlined),
                             onPressed: _typeEquation,
                           ),
