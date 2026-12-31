@@ -7,6 +7,7 @@ Run after downloading the Stage 197 Kaggle checkpoint.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -83,6 +84,11 @@ def main() -> None:
         "--output-dir",
         type=Path,
         default=ROOT / "ml" / "artifacts" / "realmath-hmer-v3-onnx",
+    )
+    parser.add_argument(
+        "--metrics",
+        type=Path,
+        help="Optional metrics.json produced beside the checkpoint.",
     )
     args = parser.parse_args()
 
@@ -184,6 +190,79 @@ def main() -> None:
             indent=2,
         ),
         encoding="utf-8",
+    )
+    metrics_path = args.metrics or args.checkpoint.with_name("metrics.json")
+    if args.metrics is not None and not metrics_path.is_file():
+        raise FileNotFoundError(f"Metrics file not found: {metrics_path}")
+    metrics = (
+        json.loads(metrics_path.read_text(encoding="utf-8"))
+        if metrics_path.is_file()
+        else None
+    )
+    if metrics is not None:
+        (args.output_dir / "metrics.json").write_text(
+            json.dumps(metrics, indent=2), encoding="utf-8"
+        )
+
+    def sha256(path: Path) -> str:
+        digest = hashlib.sha256()
+        with path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+        return digest.hexdigest()
+
+    def metric_text(key: str, formatter) -> str:
+        if metrics is None or key not in metrics:
+            return "Not available in the supplied metrics file."
+        return formatter(metrics[key])
+
+    def metric_percentage(key: str) -> str:
+        return metric_text(key, lambda value: format(float(value), ".2%"))
+
+    model_card = [
+        "# RealMath HMER Stage 197 model card",
+        "",
+        "## Intended use",
+        "",
+        "Experimental offline image-to-token candidate for short handwritten",
+        "mathematical expressions. Use only as editable review output for",
+        "explicitly selected canvas ink. It does not replace source ink,",
+        "automatically trigger calculations, read whole pages, or reliably parse",
+        "arbitrary two-dimensional mathematical layouts.",
+        "",
+        "## Training and evaluation",
+        "",
+        "- Architecture: 96 px image height, 256-wide three-layer Transformer",
+        "  encoder and decoder, with a two-dimensional convolutional encoder.",
+        "- Training kernel: [SwordNote Stage 197 HMER](https://www.kaggle.com/code/bayazidhs/swordnote-realmath-hmer-stage197).",
+        "- Dataset: RealMath - Transcription Subset, 10,265 expression images.",
+        "- Split: 8,213 train / 1,026 validation / 1,026 test, seeded by expression.",
+        "- Writer IDs are unavailable; this split is not writer-disjoint.",
+        f"- Best checkpoint epoch: {checkpoint.get('epoch', 'not recorded')}.",
+        f"- Held-out exact match: {metric_percentage('test_exact_match')}",
+        f"- Held-out token error rate: {metric_percentage('test_token_error_rate')}",
+        "",
+        "These dataset metrics do not establish accuracy on unseen writers, live",
+        "canvas strokes, other scripts, arbitrary formulas, whole pages, or",
+        "mathematical correctness.",
+        "",
+        "## Data attribution and model terms",
+        "",
+        "Training data: RealMath - Transcription Subset, by Valmir Macario and",
+        "Nics04, licensed CC BY 4.0. Source: [valmirf/realmath](https://github.com/valmirf/realmath).",
+        "The checkpoint and derived ONNX files are released under CC BY 4.0.",
+        "Attribution to the dataset authors and source is required.",
+        "",
+        "## Artifact integrity",
+        "",
+        f"- Checkpoint SHA-256: `{sha256(args.checkpoint)}`.",
+        f"- Encoder ONNX SHA-256: `{sha256(encoder_path)}`.",
+        f"- Decoder ONNX SHA-256: `{sha256(decoder_path)}`.",
+        f"- Maximum absolute PyTorch/ONNX parity error: `{max_error:.8g}`.",
+        "- Parity checks verify export consistency, not recognition accuracy.",
+    ]
+    (args.output_dir / "MODEL_CARD.md").write_text(
+        "\n".join(model_card) + "\n", encoding="utf-8"
     )
     print(
         json.dumps(

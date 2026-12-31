@@ -1068,3 +1068,8 @@ but not run. It is on `ui/310-keyboard-shortcut-for-equations`.
 Stage 311 exposes the equation-entry shortcut in the canvas action tooltip on
 Windows/Linux and macOS, and keeps the mobile tooltip touch-oriented. No app
 checks were run. It is on `ui/311-show-equation-shortcut`.
+
+Stage 312 updates the Stage 197 ONNX export handoff to preserve optional
+training metrics, write a CC BY 4.0 model card, and record checkpoint/ONNX
+SHA-256 hashes and measured parity. The exporter was not run because no
+checkpoint artifact is available. It is on `ui/312-stage197-export-provenance`.

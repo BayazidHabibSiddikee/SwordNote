@@ -97,6 +97,12 @@ outside the repository. This CPU fallback was submitted because the second
 account's TPU session was occupied; it does not change the data license or
 the limits of the random expression split.
 
+The Stage 197 ONNX exporter writes a model card with checkpoint and ONNX
+hashes, measured export parity, available held-out metrics, intended use, and
+CC BY 4.0 attribution. It copies the metrics JSON beside the exported graphs
+when that file is supplied. This handoff has source coverage only until a
+Kaggle checkpoint is available and the exporter is run.
+
 ## Stage 197 live training progress
 
 Kaggle's live session log reports CPU training over 10,265 examples: 8,213
