@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:swordnote/features/archive/data/study_archive_repository.dart';
 import 'package:swordnote/features/archive/domain/study_archive.dart';
+import 'package:swordnote/features/sources/data/pdf_bookshelf_repository.dart';
 
 import 'study_archive_test.dart' show fixture;
 
@@ -155,7 +157,13 @@ void main() {
       await repository.restore(StudyArchive.capture(rows), 'alice');
 
       // Exercise the same chunked on-disk shape used by the PDF bookshelf.
-      final pdfBytes = utf8.encode('%PDF-1.4\nSwordNote archive sample\n%%EOF');
+      final pdfBytes = Uint8List.fromList([
+        ...utf8.encode('%PDF-1.4\n'),
+        ...List<int>.generate(
+          PdfBookshelfRepository.chunkBytes + 64,
+          (index) => (index * 31) % 256,
+        ),
+      ]);
       final digest = sha256.convert(pdfBytes).toString();
       final aliceNoteId =
           (await db.rawQuery(
@@ -173,11 +181,23 @@ void main() {
         'last_page': 4,
         'updated_at': DateTime.utc(2026, 12, 23).millisecondsSinceEpoch,
       });
-      await db.insert('note_pdf_chunks', {
-        'document_id': 'pdf1',
-        'part': 0,
-        'encoded': base64Encode(pdfBytes),
-      });
+      for (
+        var offset = 0, part = 0;
+        offset < pdfBytes.length;
+        offset += PdfBookshelfRepository.chunkBytes, part++
+      ) {
+        final end = offset + PdfBookshelfRepository.chunkBytes;
+        await db.insert('note_pdf_chunks', {
+          'document_id': 'pdf1',
+          'part': part,
+          'encoded': base64Encode(
+            pdfBytes.sublist(
+              offset,
+              end > pdfBytes.length ? pdfBytes.length : end,
+            ),
+          ),
+        });
+      }
 
       final exported = await repository.capture('alice');
       final encoded = utf8.decode(exported.bytes);
@@ -192,6 +212,11 @@ void main() {
       expect(savedPdf['filename'], 'lesson.pdf');
       expect(savedPdf['last_page'], 4);
       expect(base64Decode(savedPdf['bytes_base64'] as String), pdfBytes);
+      final restoredChunks = await db.rawQuery(
+        'SELECT COUNT(*) AS n FROM note_pdf_chunks WHERE document_id=?',
+        [savedPdf['id']],
+      );
+      expect(restoredChunks.single['n'], 2);
       final savedNote = (tables['canvas_notes'] as List).singleWhere(
         (row) => (row as Map)['id'] == savedPdf['note_id'],
       ) as Map;
