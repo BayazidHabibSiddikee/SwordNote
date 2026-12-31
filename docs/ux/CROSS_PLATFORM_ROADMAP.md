@@ -1016,3 +1016,9 @@ two storage chunks. The test checks exact PDF byte reconstruction and confirms
 both chunks exist after copy restore, alongside the existing page position and
 OCR-provenance assertions. The test was not run. It is on
 `ui/302-multichunk-pdf-archive-roundtrip`.
+
+Stage 303 reads the live Stage 197 Kaggle log stream through epoch 6. On the
+same 8,213/1,026/1,026 split, validation loss is 0.87964 at epoch 6, down from
+0.88864 at epoch 5, with 5,310 seconds elapsed. Kaggle still reports
+`RUNNING`; no checkpoint or held-out test metrics are available. This remains
+training progress only. It is on `ui/303-track-stage197-epoch-six`.
