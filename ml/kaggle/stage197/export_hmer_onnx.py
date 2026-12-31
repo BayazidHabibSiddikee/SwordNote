@@ -228,22 +228,70 @@ def main() -> None:
         if baseline_path.is_file()
         else None
     )
-    comparison = "No v2 baseline metrics were available for comparison."
-    if metrics is not None and baseline is not None:
-        candidate_exact = float(metrics["test_exact_match"])
-        candidate_error = float(metrics["test_token_error_rate"])
-        baseline_exact = float(baseline["test_exact_match"])
-        baseline_error = float(baseline["test_token_error_rate"])
-        if candidate_exact > baseline_exact and candidate_error < baseline_error:
-            comparison = (
-                "This candidate improves exact match and token error rate over v2 "
-                "on the same held-out split."
+    same_split_keys = (
+        "dataset",
+        "dataset_pairs",
+        "train_pairs",
+        "validation_pairs",
+        "test_pairs",
+        "writer_disjoint",
+    )
+    same_split = (
+        metrics is not None
+        and baseline is not None
+        and all(metrics.get(key) == baseline.get(key) for key in same_split_keys)
+    )
+    comparison = "Candidate held-out metrics were not available."
+    improves_both = None
+    if metrics is not None:
+        if baseline is None:
+            comparison = "No v2 baseline metrics were available for comparison."
+        elif same_split:
+            candidate_exact = float(metrics["test_exact_match"])
+            candidate_error = float(metrics["test_token_error_rate"])
+            baseline_exact = float(baseline["test_exact_match"])
+            baseline_error = float(baseline["test_token_error_rate"])
+            improves_both = (
+                candidate_exact > baseline_exact and candidate_error < baseline_error
             )
+            if improves_both:
+                comparison = (
+                    "This candidate improves exact match and token error rate over v2 "
+                    "on the same held-out split."
+                )
+            else:
+                comparison = (
+                    "This candidate does not improve both exact match and token error "
+                    "rate over v2 on the same held-out split."
+                )
         else:
             comparison = (
-                "This candidate does not improve both exact match and token error "
-                "rate over v2 on the same held-out split."
+                "Metrics are present, but the dataset split does not match v2; "
+                "the comparison is not valid."
             )
+    evaluation = {
+        "candidate": "Stage 197",
+        "baseline": "Bundled Stage 192 v2",
+        "same_dataset_split": same_split,
+        "candidate_improves_exact_match_and_token_error": improves_both,
+        "candidate_test_exact_match": (
+            None if metrics is None else metrics.get("test_exact_match")
+        ),
+        "candidate_test_token_error_rate": (
+            None if metrics is None else metrics.get("test_token_error_rate")
+        ),
+        "baseline_test_exact_match": (
+            None if baseline is None else baseline.get("test_exact_match")
+        ),
+        "baseline_test_token_error_rate": (
+            None if baseline is None else baseline.get("test_token_error_rate")
+        ),
+        "eligible_for_app_promotion": False,
+        "promotion_blocker": "Real canvas evaluation is still required.",
+    }
+    (args.output_dir / "model_evaluation.json").write_text(
+        json.dumps(evaluation, indent=2), encoding="utf-8"
+    )
 
     model_card = [
         "# RealMath HMER Stage 197 model card",
@@ -268,6 +316,7 @@ def main() -> None:
         f"- Held-out exact match: {metric_percentage('test_exact_match')}",
         f"- Held-out token error rate: {metric_percentage('test_token_error_rate')}",
         f"- Same-split comparison with v2: {comparison}",
+        "- App promotion eligibility: no; real canvas evaluation is still needed.",
         "",
         "These dataset metrics do not establish accuracy on unseen writers, live",
         "canvas strokes, other scripts, arbitrary formulas, whole pages, or",

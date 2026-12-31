@@ -105,6 +105,8 @@ handoff has source coverage only until a Kaggle checkpoint is available and
 the exporter is run. Its model card compares exact match and token error rate
 with Stage 192 on the same held-out split. Even if both improve, real canvas
 evaluation is still required before changing the app's v2 model selection.
+The `model_evaluation.json` handoff records whether the split matches, both
+versions' available metrics, and the outstanding app-promotion blocker.
 
 ## Stage 197 live training progress
 

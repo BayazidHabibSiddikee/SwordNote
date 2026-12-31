@@ -1083,3 +1083,8 @@ Stage 314 compares Stage 197 held-out exact match and token error rate with
 the bundled v2 metrics and records that app replacement also requires real
 canvas evaluation. The exporter remains unrun while the Kaggle checkpoint is
 unavailable. It is on `ui/314-gate-hmer-model-promotion`.
+
+Stage 315 writes a machine-readable `model_evaluation.json` with split-match
+evidence, candidate/v2 metrics, and the real-canvas promotion blocker. It
+cannot mark a model app-eligible from the image benchmark alone. The exporter
+was not run. It is on `ui/315-machine-readable-hmer-gate`.
