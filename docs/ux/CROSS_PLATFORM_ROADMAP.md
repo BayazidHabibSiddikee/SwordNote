@@ -1163,3 +1163,15 @@ or have failed, so retry always targets the page whose marks remain unsaved.
 The widget regression source asserts the next-page control stays disabled
 after a failed write. The source test remains unrun. No app build or runtime
 check was performed. It is on `ui/328-keep-pdf-mark-retry-page`.
+
+Stage 329 documents the RealMath training subset as 10,265 transcribed samples
+of children's handwritten activity sheets, under the upstream CC BY 4.0
+dataset terms. This confirms the training source is real handwriting. It does
+not close the evaluation gap: the source does not document writer IDs, and the
+current random expression split cannot establish unseen-writer or live-canvas
+accuracy. Google's ML Kit Digital Ink remains stroke-based text recognition,
+and Google's image Text Recognition remains a separate image-text path; neither
+is a two-dimensional math parser. Kaggle Stage 198 was still `QUEUED` at the
+latest status query, with no checkpoint or results available. No training,
+app build, runtime check, or test was run for this documentation update. It is
+on `ui/329-document-realmath-provenance`.

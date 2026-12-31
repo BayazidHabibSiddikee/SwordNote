@@ -67,6 +67,23 @@
 
 ## Candidate examined
 
+## RealMath data provenance and what the scores mean
+
+The RealMath transcription subset used by Stages 170–198 contains 10,265
+image/LaTeX pairs transcribed from handwritten activity sheets completed by
+children in Brazilian public schools. The upstream project labels the dataset
+CC BY 4.0 and reports 0.7341 expression recognition rate for its SAM system.
+This is relevant real handwriting data, rather than synthetic typeset
+equations. The upstream description does not provide writer IDs, however, and
+the SwordNote experiments use a seeded random expression split. A single
+writer's writing can therefore occur in both training and held-out data.
+Those scores measure image-to-LaTeX performance on that split; they do not
+establish generalization to unseen writers, live stylus strokes, camera pages,
+or the app's canvas capture pipeline. The upstream SAM figure is a separate
+system result and is not directly comparable to the SwordNote runs.
+
+Source: [RealMath project, dataset description and license](https://github.com/valmirf/realmath).
+
 ## Handwritten prose candidate: Microsoft TrOCR
 
 Microsoft's `trocr-base-handwritten` is MIT-licensed and fine-tuned on IAM,
