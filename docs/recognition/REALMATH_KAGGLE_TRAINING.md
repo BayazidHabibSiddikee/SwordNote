@@ -194,3 +194,20 @@ The model card declares AGPL-3.0-only code and weights and lists HME100K among
 its training data. Those terms add independent integration and data-rights
 constraints. The Stage 201 run downloaded the public ONNX graph for private
 benchmarking only; no model files were added to SwordNote.
+
+## Stage 203 official SAM comparison
+
+The private [Stage 203 Kaggle run](https://www.kaggle.com/code/pretakumarbinda/swordnote-official-realmath-sam-stage203)
+evaluated the official RealMath SAM horizontal checkpoint on the same seeded
+1,026-expression test split. It reached **93.18% exact match**, **3.50% token
+error**, and 229 ms mean CPU inference per formula. SwordNote Stage 197 reached
+50.88% exact match and 31.61% token error. This result is a promising same-corpus
+image-to-formula benchmark, but the official checkpoint's example-level split
+is unpublished and may overlap the test records. RealMath has no writer IDs, so
+this does not prove unseen-writer or canvas-stroke accuracy.
+
+The upstream repository declares GPL-3.0. Stage 203 ran privately and did not
+copy its model or upstream implementation into the app. Its Kaggle source is in
+[`ml/kaggle/stage203_official_realmath_sam/`](../../ml/kaggle/stage203_official_realmath_sam/);
+aggregate metrics are in
+[`official-realmath-sam-stage203-evaluation.json`](official-realmath-sam-stage203-evaluation.json).

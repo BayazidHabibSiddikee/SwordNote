@@ -117,8 +117,25 @@ reports `licenseName: Unknown`. A Hugging Face conversion labels itself Apache
 establish permission for the original data. SwordNote has no declared
 repository license. Do not bundle these weights until the project license and
 all source-data terms are reviewed. The model has not been evaluated on the
-app's RealMath split or live canvas ink, so its published score is not evidence
-that it will improve SwordNote's user results.
+live canvas ink. Stage 201 did evaluate it on SwordNote's RealMath split and
+found it substantially worse than the current candidate; neither the published
+score nor that dataset result establishes canvas-writing accuracy.
+
+## Official RealMath SAM benchmark
+
+Stage 203 ran the official [RealMath SAM horizontal checkpoint](https://github.com/valmirf/realmath)
+on the same seeded 1,026-expression test split used by SwordNote Stage 197.
+It reached **93.18% exact match** and **3.50% token error**, compared with
+50.88% and 31.61% for Stage 197. Mean inference time was 229 ms per formula
+on Kaggle CPU. Full metrics and the exact source commit are in
+[`official-realmath-sam-stage203-evaluation.json`](official-realmath-sam-stage203-evaluation.json).
+
+This is promising image-crop evidence, not evidence for live canvas strokes or
+unseen writers. RealMath provides no writer IDs, and the official project says
+its model collection was trained and evaluated on RealMath without publishing
+the checkpoint's example-level split; overlap with this benchmark is unknown.
+The repository declares GPL-3.0. No code or weights from this checkpoint are
+bundled in SwordNote, and no app integration has been made.
 
 Google documents Digital Ink as the offline handwriting path for timestamped
 strokes on Android/iOS. Its writing-area guidance assumes a single line. The

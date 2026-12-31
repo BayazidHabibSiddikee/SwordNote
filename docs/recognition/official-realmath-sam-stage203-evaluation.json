@@ -1,0 +1,31 @@
+{
+  "stage": 203,
+  "candidate": "official RealMath SAM horizontal checkpoint",
+  "source_repository": "https://github.com/valmirf/realmath",
+  "source_commit": "421ad5db4b04aede703ac57388383db6f0aed2df",
+  "source_license": "GPL-3.0",
+  "checkpoint": "SAM_6975778a33344d945017b5b7ecbc56e8_WordRate-0.9408_ExpRate-0.8222_220.pth",
+  "dataset": "RealMath - Transcription Subset",
+  "dataset_license": "CC BY 4.0; attribution required",
+  "split_seed": 1702026,
+  "split": "same seeded random expression split as SwordNote Stage 170/197/199",
+  "dataset_pairs": 10265,
+  "test_pairs": 1026,
+  "writer_disjoint": false,
+  "checkpoint_train_test_overlap": "unknown; the upstream project says the model collection was trained and evaluated on RealMath but does not publish this checkpoint's example-level split",
+  "exact_match": 0.9317738791423001,
+  "token_error_rate": 0.03502885518722319,
+  "mean_inference_seconds": 0.22862364900389828,
+  "device": "Kaggle CPU",
+  "baseline_stage197_exact_match": 0.5087719298245614,
+  "baseline_stage197_token_error_rate": 0.31606495772379545,
+  "decision": "promising benchmark candidate; not promoted because checkpoint overlap and app license compatibility are unresolved",
+  "limitations": [
+    "image-to-formula benchmark, not live-canvas stroke accuracy",
+    "random expression split; RealMath has no writer IDs",
+    "pretrained checkpoint may overlap this dataset split",
+    "GPL-3.0 code; no app integration or redistribution in this stage",
+    "Python inference only; no target-platform runtime evidence"
+  ],
+  "kaggle_kernel": "https://www.kaggle.com/code/pretakumarbinda/swordnote-official-realmath-sam-stage203"
+}
