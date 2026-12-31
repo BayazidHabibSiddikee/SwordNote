@@ -96,4 +96,34 @@ void main() {
       }
     },
   );
+
+  test('v12 to v13 upgrade adds PDF page marks without replacing notes', () async {
+    final name = 'pdf-marks-${DateTime.now().microsecondsSinceEpoch}.db';
+    final repo = CanvasRepository(databaseName: name);
+    const noteId = 'pdf-mark-migration';
+    final now = DateTime.utc(2026, 12, 30);
+    try {
+      await repo.save(CanvasNote(
+        id: noteId,
+        title: 'Saved PDF annotations',
+        strokes: const [],
+        createdAt: now,
+        updatedAt: now,
+      ));
+      final database = await repo.database;
+      await database.execute('DROP TABLE note_pdf_page_marks');
+      await database.execute('PRAGMA user_version = 12');
+      await repo.close();
+
+      expect((await repo.getById(noteId))?.title, 'Saved PDF annotations');
+      final marksTable = await (await repo.database).rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+        ['note_pdf_page_marks'],
+      );
+      expect(marksTable, hasLength(1));
+    } finally {
+      await repo.close();
+      await deleteLocalDatabase(name);
+    }
+  });
 }
