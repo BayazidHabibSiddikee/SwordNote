@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:swordnote/features/archive/data/study_archive_repository.dart';
@@ -138,6 +139,66 @@ class HostDatabase implements Database, Transaction {
 }
 
 void main() {
+  test(
+    'version 3 roundtrip preserves saved PDF bytes, reading position and OCR provenance',
+    () async {
+      final db = HostDatabase(
+        await Process.start('python3', [
+          'test/storage/archive_sqlite_bridge.py',
+        ]),
+      );
+      addTearDown(db.close);
+      final repository = StudyArchiveRepository(Future.value(db));
+      final rows = fixture();
+      rows['canvas_notes']!.first['recognized_text_source'] =
+          'mlkit-digital-ink';
+      await repository.restore(StudyArchive.capture(rows), 'alice');
+
+      // Exercise the same chunked on-disk shape used by the PDF bookshelf.
+      final pdfBytes = utf8.encode('%PDF-1.4\nSwordNote archive sample\n%%EOF');
+      final digest = sha256.convert(pdfBytes).toString();
+      final aliceNoteId =
+          (await db.rawQuery(
+            'SELECT id FROM canvas_notes WHERE owner_user_id=? AND title=?',
+            ['alice', 'Physics'],
+          )).single['id'] as String;
+      await db.insert('note_pdf_documents', {
+        'id': 'pdf1',
+        'note_id': aliceNoteId,
+        'owner_scope': 'account:alice',
+        'filename': 'lesson.pdf',
+        'digest': digest,
+        'byte_length': pdfBytes.length,
+        'page_count': 7,
+        'last_page': 4,
+        'updated_at': DateTime.utc(2026, 12, 23).millisecondsSinceEpoch,
+      });
+      await db.insert('note_pdf_chunks', {
+        'document_id': 'pdf1',
+        'part': 0,
+        'encoded': base64Encode(pdfBytes),
+      });
+
+      final exported = await repository.capture('alice');
+      final encoded = utf8.decode(exported.bytes);
+      expect(jsonDecode(encoded)['version'], StudyArchive.version);
+      expect(encoded, contains('mlkit-digital-ink'));
+      await repository.restore(exported, 'bob');
+
+      final copied = await repository.capture('bob');
+      final tables =
+          (jsonDecode(utf8.decode(copied.bytes)) as Map)['tables'] as Map;
+      final savedPdf = (tables['note_pdf_documents'] as List).single as Map;
+      expect(savedPdf['filename'], 'lesson.pdf');
+      expect(savedPdf['last_page'], 4);
+      expect(base64Decode(savedPdf['bytes_base64'] as String), pdfBytes);
+      final savedNote = (tables['canvas_notes'] as List).singleWhere(
+        (row) => (row as Map)['id'] == savedPdf['note_id'],
+      ) as Map;
+      expect(savedNote['recognized_text_source'], 'mlkit-digital-ink');
+    },
+  );
+
   test(
     'exact export SQL isolates owners, captures all side tables, restore is atomic',
     () async {
