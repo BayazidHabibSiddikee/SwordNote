@@ -1,0 +1,145 @@
+{
+  "dataset": "RealMath - Transcription Subset (Kaggle valmirmacario/realmath-transcription-subset)",
+  "dataset_license": "CC BY 4.0; attribution required",
+  "dataset_pairs": 10265,
+  "train_pairs": 8213,
+  "validation_pairs": 1026,
+  "test_pairs": 1026,
+  "writer_disjoint": false,
+  "best_checkpoint_epoch": 19,
+  "best_validation_loss": 0.7121921826240628,
+  "training_variant": "Stage 197: 96px input height, 256-dim 3-layer encoder and decoder, cosine schedule, geometric/contrast/brightness/ink-width/blur augmentation; same seeded expression split",
+  "test_exact_match": 0.5087719298245614,
+  "test_token_error_rate": 0.31606495772379545,
+  "vocabulary_size": 39,
+  "device": "cpu",
+  "elapsed_seconds": 18098.81939792633,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 1.4516325745916228,
+      "validation_loss": 1.204539368318957,
+      "learning_rate": 0.00029827636768331927
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.1499959157437694,
+      "validation_loss": 1.088781894639481,
+      "learning_rate": 0.0002931479122813215
+    },
+    {
+      "epoch": 3,
+      "train_loss": 1.0444635900047012,
+      "validation_loss": 1.0066182696542074,
+      "learning_rate": 0.0002847409133863715
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.9699047282555361,
+      "validation_loss": 0.9329661103182061,
+      "learning_rate": 0.00027326237921249265
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.9036403164571646,
+      "validation_loss": 0.8886393779932067,
+      "learning_rate": 0.00025899494936611667
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.8462155609019644,
+      "validation_loss": 0.8796413707178693,
+      "learning_rate": 0.00024228993532094626
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.7943426096057058,
+      "validation_loss": 0.8315673595251039,
+      "learning_rate": 0.00022355866996353656
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.7466968796691116,
+      "validation_loss": 0.8095340860444445,
+      "learning_rate": 0.00020326237921249266
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.699644809300976,
+      "validation_loss": 0.7823222695395003,
+      "learning_rate": 0.00018190082510563234
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.661905608701984,
+      "validation_loss": 0.7586978230365488,
+      "learning_rate": 0.00016
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.626301997778367,
+      "validation_loss": 0.747496655514074,
+      "learning_rate": 0.00013809917489436774
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.5948654409747777,
+      "validation_loss": 0.7432059687237407,
+      "learning_rate": 0.0001167376207875074
+    },
+    {
+      "epoch": 13,
+      "train_loss": 0.5637421639250597,
+      "validation_loss": 0.7298226190167804,
+      "learning_rate": 9.644133003646347e-05
+    },
+    {
+      "epoch": 14,
+      "train_loss": 0.5376682461350721,
+      "validation_loss": 0.7203538362369981,
+      "learning_rate": 7.771006467905379e-05
+    },
+    {
+      "epoch": 15,
+      "train_loss": 0.5145101069361406,
+      "validation_loss": 0.714751579733782,
+      "learning_rate": 6.1005050633883374e-05
+    },
+    {
+      "epoch": 16,
+      "train_loss": 0.4915120555603817,
+      "validation_loss": 0.7257581685864648,
+      "learning_rate": 4.673762078750739e-05
+    },
+    {
+      "epoch": 17,
+      "train_loss": 0.47539814090242194,
+      "validation_loss": 0.7146131742832272,
+      "learning_rate": 3.5259086613628524e-05
+    },
+    {
+      "epoch": 18,
+      "train_loss": 0.4639379242245032,
+      "validation_loss": 0.71416470061901,
+      "learning_rate": 2.6852087718678512e-05
+    },
+    {
+      "epoch": 19,
+      "train_loss": 0.4538999732486013,
+      "validation_loss": 0.7121921826240628,
+      "learning_rate": 2.172363231668073e-05
+    },
+    {
+      "epoch": 20,
+      "train_loss": 0.4474204564059789,
+      "validation_loss": 0.7158285788325376,
+      "learning_rate": 2e-05
+    }
+  ],
+  "caveat": "Random expression split only; dataset contains no writer identifiers. Results do not prove cross-writer, canvas-stroke, or arbitrary-formula accuracy.",
+  "split_seed": 1702026,
+  "source_kernel": "bayazidhs/swordnote-realmath-hmer-stage197",
+  "source_account": "bayazidhs",
+  "checkpoint_artifact": "Kaggle kernel output: swordnote-realmath-hmer197/model.pt",
+  "app_promotion": "not yet eligible: held-out expression metrics improved; canvas handwriting/runtime evaluation is still required"
+}
