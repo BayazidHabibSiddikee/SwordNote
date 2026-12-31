@@ -2428,6 +2428,47 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Canvas can type, visualize and save an equation without ink',
+    (tester) async {
+      final repository = _FakeCanvasRepository();
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            modelServiceProvider.overrideWithValue(_FakeModelService()),
+            canvasRepositoryProvider.overrideWithValue(repository),
+          ],
+          child: const MaterialApp(home: CanvasScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('type-equation')));
+      await tester.pumpAndSettle();
+
+      final input = find.byKey(const ValueKey('visualization-input'));
+      await tester.enterText(input, 'y = x^2');
+      await tester.pumpAndSettle();
+      final saveText = find.text('Save text to notebook');
+      await tester.ensureVisible(saveText);
+      await tester.tap(saveText);
+      await tester.pumpAndSettle();
+      expect(repository.savedNote?.recognizedText, 'y = x^2');
+      expect(repository.savedNote?.recognizedTextSource, 'Student-entered text');
+
+      final preview = find.byKey(const ValueKey('smart-visual-preview'));
+      await tester.ensureVisible(preview);
+      await tester.tap(preview);
+      await tester.pumpAndSettle();
+      await _openStudyTray(tester);
+      expect(find.text('Graph: y = x^2'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('Canvas eraser edits are undoable', (tester) async {
     final repository = _FakeCanvasRepository();
     tester.view.physicalSize = const Size(390, 844);

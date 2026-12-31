@@ -1541,14 +1541,17 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                         ),
                     ],
                   ),
-                if (widget.handwritingReference != null &&
-                    widget.onSaveRecognitionText != null) ...[
+                if (widget.onSaveRecognitionText != null) ...[
                   const SizedBox(height: 8),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: OutlinedButton.icon(
                       icon: const Icon(Icons.save_outlined),
-                      label: const Text('Save reviewed text to notebook'),
+                      label: Text(
+                        widget.handwritingReference == null
+                            ? 'Save text to notebook'
+                            : 'Save reviewed text to notebook',
+                      ),
                       onPressed: _text.text.trim().isEmpty
                           ? null
                           : () async {
@@ -1561,7 +1564,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                                           ? widget.recognitionAlternativeSources[
                                               _selectedInterpretation - 1]
                                           : widget.recognitionSource
-                                  : 'Student-corrected transcription';
+                                  : widget.initialText.trim().isEmpty
+                                      ? 'Student-entered text'
+                                      : 'Student-corrected transcription';
                               await widget.onSaveRecognitionText!(
                                 _text.text,
                                 source,

@@ -1044,3 +1044,9 @@ Stage 307 adds a widget regression case proving the displayed graph expression
 tracks a student's correction of recognized text and that the corrected text
 is saved with the notebook. The test was not run. It is on
 `ui/307-test-graph-refresh-after-ocr-edit`.
+
+Stage 308 adds a canvas action to type or edit an equation in the visualization
+screen and save its text into the notebook's existing transcription field.
+Typed entries receive the `Student-entered text` provenance label; saved input
+refreshes its local graph. The widget test was added but not run. It is on
+`ui/308-type-equations-in-notebooks`.

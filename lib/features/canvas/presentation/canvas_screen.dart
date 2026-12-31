@@ -1509,6 +1509,12 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         text.trim().isEmpty) {
       return;
     }
+    final graph = ref.read(mathFeatureProvider).graphRecognizedText(text);
+    final compoundName = ref
+        .read(chemistryFeatureProvider)
+        .detectCompoundName(text);
+    final biologyTopic = ref.read(biologyFeatureProvider).detectTopic(text);
+    _clearCompoundLookup();
     setState(() {
       _recognitionResult = text;
       _recognitionSource = source ?? 'Student-reviewed transcription';
@@ -1516,6 +1522,14 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       _recognitionAlternativeSources = const [];
       _recognitionNeedsModelSetup = false;
       _recognitionError = null;
+      _plotSpots = graph?.chart.spots
+          .map((spot) => FlSpot(spot.x, spot.y))
+          .toList(growable: false);
+      _plotExpression = graph?.expression;
+      _detectedCompoundName = compoundName;
+      _biologyTopic = biologyTopic;
+      _biologyError = null;
+      _equationSolution = null;
     });
     _markDirty();
     final saved = await _saveNote(force: true);
@@ -1523,7 +1537,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          saved
+          source == 'Student-entered text'
+              ? saved
+                    ? 'Text saved to notebook.'
+                    : 'Could not save text. Try Save again.'
+              : saved
               ? 'Reviewed text saved to notebook.'
               : 'Could not save reviewed text. Try Save again.',
         ),
@@ -1813,6 +1831,26 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     );
   }
 
+  Future<void> _typeEquation() async {
+    if (!_loaded || _loadFailed) return;
+    InkRegionCapture? inkReference;
+    if (_strokes.isNotEmpty) {
+      try {
+        inkReference = _notebookInkCapture(_strokes);
+      } on FormatException {
+        inkReference = null;
+      }
+    }
+    await _openVisualizationText(
+      _recognitionResult ?? '',
+      _recognitionAlternatives,
+      recognitionSource: _recognitionSource,
+      recognitionAlternativeSources: _recognitionAlternativeSources,
+      inkReference: inkReference,
+      allowSaveText: true,
+    );
+  }
+
   Future<void> _openMathOcrVisualization() async {
     final text = _mathOcrResult;
     if (!_loaded || _loadFailed || text == null || text.trim().isEmpty) return;
@@ -1838,6 +1876,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     String? recognitionSource,
     List<String?> recognitionAlternativeSources = const [],
     InkRegionCapture? inkReference,
+    bool allowSaveText = false,
   }) async {
     final owner = _currentVisualOwner();
     final revision = _committedPaintRevision;
@@ -1853,7 +1892,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
           recognitionAlternatives: alternatives,
           recognitionAlternativeSources: recognitionAlternativeSources,
           recognitionSource: recognitionSource,
-          onSaveRecognitionText: inkReference == null
+          onSaveRecognitionText: inkReference == null && !allowSaveText
               ? null
               : (text, source) => _saveReviewedRecognitionText(
                   text,
@@ -1861,7 +1900,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                   owner: owner,
                   revision: revision,
                 ),
-          onPreviewFormula: inkReference == null ? null : (source, model) {
+          onPreviewFormula: inkReference == null && !allowSaveText
+              ? null
+              : (source, model) {
             if (!mounted || _activeOwner() != owner ||
                 _committedPaintRevision != revision || _leaving) return;
             setState(() {
@@ -3027,6 +3068,12 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                           () => _studyTrayExpanded = !_studyTrayExpanded,
                         );
                         final actions = <Widget>[
+                          IconButton(
+                            key: const ValueKey('type-equation'),
+                            tooltip: 'Type equation',
+                            icon: const Icon(Icons.keyboard_outlined),
+                            onPressed: _typeEquation,
+                          ),
                           if (_strokes.isNotEmpty)
                             IconButton(
                               key: const ValueKey('recognize-equation-offline'),
