@@ -436,3 +436,9 @@ Students can open Chemistry or Math Solver from Home. The chemistry screen links
 Home also reuses the Visualize tab’s draft, lists the latest note once and starts a review of up to five due cards through the planner’s profile checks. The README includes Flutter widget previews at 360 × 760.
 
 Verification covered 1,266 passing Flutter tests, then 71 passing tests after lint cleanup. Flutter analysis reported informational findings only. The phone previews use Flutter widget rendering. Physical Android hardware remains unverified.
+
+## 2026-12-31 — Refresh OCR and platform evidence
+
+**Done:** Updated the Stage 197 and pretrained-model audit to reflect the current alternate-account Kaggle CPU run. Direct Kaggle API status is `RUNNING`; no artifacts are available. Reconciled PLAT-03 with the existing Chromium install/persistence and Linux archive evidence while preserving the outstanding standalone-window, complete-workflow, and OCR accuracy gaps.
+
+**Verification:** Read-only Kaggle status and artifact query; documentation review. No Flutter app, build, or test command was run. Changes are on `ui/288-refresh-ocr-and-platform-evidence`.

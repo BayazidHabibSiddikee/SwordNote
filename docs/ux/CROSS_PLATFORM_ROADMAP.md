@@ -909,3 +909,12 @@ separate. Historical Supabase migration files were preserved. The optional
 SymPy and CAD server routes are still separately configured and do not call a
 paid model provider. No app, build, or test checks were run. This source stage
 is on `ui/287-remove-paid-cloud-tutor-billing`.
+
+Stage 288 reconciles the OCR training and platform-workflow summaries with
+current evidence. The alternate-account Kaggle CPU kernel for Stage 197 was
+queried directly on Dec 31 2026 and reports `RUNNING` with no artifacts; no
+checkpoint or evaluation result is available to integrate. The backlog now
+distinguishes Chromium install availability and offline persistence from the
+still-unconfirmed standalone-window launch and complete student workflow. No
+app, build, or test checks were run. This documentation-only stage is on
+`ui/288-refresh-ocr-and-platform-evidence`.

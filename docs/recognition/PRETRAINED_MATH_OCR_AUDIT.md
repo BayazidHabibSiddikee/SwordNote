@@ -34,7 +34,8 @@
   It is now the app's bundled offline candidate under
   [`assets/models/realmath-hmer-v2`](../../assets/models/realmath-hmer-v2/).
   These are RealMath image results, not writer-disjoint or live-canvas
-  accuracy. A higher-capacity Stage 197 Kaggle TPU run remains queued.
+  accuracy. The higher-capacity Stage 197 run is active on Kaggle CPU under the
+  user's alternate account; it has not produced a checkpoint or metrics yet.
 - Stage 181 screened the public UniMERNet tiny checkpoint on the first 256
   examples of the same seeded test split. Kaggle version 8 completed 256/256
   examples on CPU with 34.38% exact match, 99.08% character error and 0.68
