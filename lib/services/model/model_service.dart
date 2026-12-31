@@ -459,6 +459,18 @@ class ModelService {
       local: local,
       imageCandidates: imageCandidates,
     );
+    final candidateSources = <String?>[
+      ...List<String?>.filled(
+        nativeCandidates.length,
+        'Google ML Kit Digital Ink',
+      ),
+      if (textOcr != null) 'Google ML Kit Text Recognition',
+      if (local.error == null) 'Local symbol OCR',
+      if (localLineCandidate != null) 'Local symbol OCR',
+      ...List<String?>.filled(imageCandidates.length, 'Bundled RealMath model'),
+      if (local.error == null)
+        ...List<String?>.filled(local.alternatives.length, 'Local symbol OCR'),
+    ];
     return RecognitionResult.fromCandidates([
       ...nativeCandidates,
       ?textOcr,
@@ -466,7 +478,7 @@ class ModelService {
       ?localLineCandidate,
       ...imageCandidates,
       if (local.error == null) ...local.alternatives,
-    ], source: source);
+    ], candidateSources: candidateSources, source: source);
   }
 
   String? _firstMathCandidateSource({

@@ -971,3 +971,11 @@ exports it through schema 3, restores it as a copy, and checks the PDF bytes,
 reading position and reviewed-text recognizer source. The test uses the
 existing host-SQLite bridge and has not been run. This source and test update is
 on `ui/295-schema3-archive-pdf-roundtrip-tests`.
+
+Stage 296 preserves the generating recognizer on each math OCR hypothesis.
+Digital Ink, ML Kit Text Recognition, the local symbol recognizer and the
+bundled RealMath model can all contribute candidates to one result; the
+previous result assigned every alternative the first candidate's source.
+Candidate provenance is now passed alongside the same ordered candidate list.
+No app checks or tests were run. It is on
+`ui/296-math-ocr-candidate-provenance`.
