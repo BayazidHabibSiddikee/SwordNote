@@ -38,7 +38,7 @@ class CanvasRepository {
     return openLocalDatabase(
       databaseName,
       options: OpenDatabaseOptions(
-      version: 12,
+      version: 13,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE canvas_notes (
@@ -91,6 +91,7 @@ class CanvasRepository {
             "ALTER TABLE canvas_notes ADD COLUMN recognized_text_source TEXT NOT NULL DEFAULT ''",
           );
         }
+        if (oldVersion < 13) await PdfBookshelfRepository.createTables(db);
       },
       ),
     );

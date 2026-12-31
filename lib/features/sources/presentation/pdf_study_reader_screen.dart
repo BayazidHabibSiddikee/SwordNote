@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -20,12 +21,16 @@ class PdfStudyReaderScreen extends StatefulWidget {
     required this.session,
     this.initialPage = 1,
     this.onPageRead,
+    this.onLoadPageMarks,
+    this.onSavePageMarks,
     this.onAddVisual,
     this.onVisualizeText,
     this.onRecognizePageImage,
   });
   final int initialPage;
   final Future<void> Function(int)? onPageRead;
+  final Future<String?> Function(int)? onLoadPageMarks;
+  final Future<void> Function(int, String)? onSavePageMarks;
   final Future<void> Function(String title, Uint8List pngBytes)? onAddVisual;
   final Future<void> Function(String text)? onVisualizeText;
   final Future<String?> Function(Uint8List pngBytes)? onRecognizePageImage;
@@ -104,8 +109,16 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
       final page = await widget.session.readPage(number);
       if (!mounted || generation != _pageReadGeneration) return;
       if (page.number != number) throw StateError('Page identity mismatch.');
+      final savedMarks = await widget.onLoadPageMarks?.call(number);
+      final restoredMarks = savedMarks == null
+          ? <_PdfInkPath>[]
+          : (jsonDecode(savedMarks) as List)
+              .map((value) => _PdfInkPath.fromJson(value as Map<String, dynamic>))
+              .toList();
+      if (!mounted || generation != _pageReadGeneration) return;
       setState(() {
         _page = page;
+        _marksByPage[number] = restoredMarks;
         if (hit != null &&
             page.source?.digest == hit.digest &&
             hit.page == number &&
@@ -288,6 +301,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
     final previewBox = _pagePreviewRenderBox();
     final active = _activePageMark;
     if (!_markingPage || previewBox == null || active == null) return;
+    if (active.points.length >= 10000) return;
     setState(() {
       active.points.add(
         _normalizedMarkPoint(previewBox.globalToLocal(details.globalPosition), previewBox.size),
@@ -299,8 +313,22 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
     final active = _activePageMark;
     if (active == null) return;
     setState(() {
-      if (active.points.length > 1) _pageMarks.add(active);
+      if (active.points.length > 1 && _pageMarks.length < 500) {
+        _pageMarks.add(active);
+      } else if (_pageMarks.length >= 500 && mounted) {
+        _error = 'This page already has the maximum of 500 marks.';
+      }
       _activePageMark = null;
+    });
+    _persistPageMarks();
+  }
+
+  void _persistPageMarks() {
+    final save = widget.onSavePageMarks;
+    if (save == null) return;
+    final encoded = jsonEncode(_pageMarks.map((mark) => mark.toJson()).toList());
+    save(_requested, encoded).catchError((Object _) {
+      if (mounted) setState(() => _error = 'Could not save PDF marks.');
     });
   }
 
@@ -467,14 +495,20 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                   tooltip: 'Undo last page mark',
                   onPressed: _pageMarks.isEmpty || _busy
                       ? null
-                      : () => setState(() => _pageMarks.removeLast()),
+                      : () {
+                          setState(() => _pageMarks.removeLast());
+                          _persistPageMarks();
+                        },
                   icon: const Icon(Icons.undo),
                 ),
                 IconButton(
                   tooltip: 'Clear page marks',
                   onPressed: _pageMarks.isEmpty || _busy
                       ? null
-                      : () => setState(_pageMarks.clear),
+                      : () {
+                          setState(_pageMarks.clear);
+                          _persistPageMarks();
+                        },
                   icon: const Icon(Icons.delete_sweep_outlined),
                 ),
                 IconButton(
@@ -897,6 +931,19 @@ class _PdfInkPath {
   final Color color;
   final double widthFactor;
   final List<Offset> points;
+
+  Map<String, Object> toJson() => {
+    'color': color.toARGB32(), 'width': widthFactor,
+    'points': [for (final point in points) [point.dx, point.dy]],
+  };
+
+  factory _PdfInkPath.fromJson(Map<String, dynamic> json) => _PdfInkPath(
+    color: Color(json['color'] as int),
+    widthFactor: (json['width'] as num).toDouble(),
+    points: (json['points'] as List)
+        .map((point) => Offset((point[0] as num).toDouble(), (point[1] as num).toDouble()))
+        .toList(),
+  );
 }
 
 class _PdfMarksPainter extends CustomPainter {

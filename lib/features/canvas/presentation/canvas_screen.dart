@@ -2061,6 +2061,14 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                 .read(canvasRepositoryProvider)
                 .pdfBookshelf
                 .position(_noteId, _currentVisualOwner(), id, page),
+            loadPageMarks: (id, page) => ref
+                .read(canvasRepositoryProvider)
+                .pdfBookshelf
+                .pageMarks(_noteId, _currentVisualOwner(), id, page),
+            savePageMarks: (id, page, encoded) => ref
+                .read(canvasRepositoryProvider)
+                .pdfBookshelf
+                .savePageMarks(_noteId, _currentVisualOwner(), id, page, encoded),
             remove: (id) async => ref
                 .read(canvasRepositoryProvider)
                 .pdfBookshelf

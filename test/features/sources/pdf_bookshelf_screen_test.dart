@@ -44,6 +44,8 @@ void main() {
           old.bytes,
         );
       },
+      loadPageMarks: (_, __) async => null,
+      savePageMarks: (_, __, ___) async {},
       remove: (_) async {
         stored = null;
       },

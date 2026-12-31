@@ -29,6 +29,10 @@ class PdfBookshelfRepository {
       document_id TEXT NOT NULL, part INTEGER NOT NULL, encoded TEXT NOT NULL,
       PRIMARY KEY(document_id,part)
     )''');
+    await db.execute('''CREATE TABLE IF NOT EXISTS note_pdf_page_marks (
+      document_id TEXT NOT NULL, page INTEGER NOT NULL, marks_json TEXT NOT NULL,
+      updated_at INTEGER NOT NULL, PRIMARY KEY(document_id,page)
+    )''');
   }
 
   static Future<void> claimGuest(
@@ -218,13 +222,45 @@ class PdfBookshelfRepository {
     );
   });
 
+  Future<String?> pageMarks(
+    String noteId, String? owner, String id, int page,
+  ) async => (await database).transaction((tx) async {
+    final metadata = await _requireDocument(tx, noteId, owner, id);
+    if (page < 1 || page > metadata.pageCount) {
+      throw const FormatException('Invalid PDF annotation page.');
+    }
+    final rows = await tx.query(
+      'note_pdf_page_marks', columns: ['marks_json'],
+      where: 'document_id=? AND page=?', whereArgs: [id, page], limit: 1,
+    );
+    return rows.isEmpty ? null : rows.single['marks_json'] as String;
+  });
+
+  Future<void> savePageMarks(
+    String noteId, String? owner, String id, int page, String marksJson,
+  ) async => (await database).transaction((tx) async {
+    final metadata = await _requireDocument(tx, noteId, owner, id);
+    if (page < 1 || page > metadata.pageCount || marksJson.length > 262144) {
+      throw const FormatException('Invalid or oversized PDF annotations.');
+    }
+    final decoded = jsonDecode(marksJson);
+    if (decoded is! List || decoded.length > 500) {
+      throw const FormatException('Invalid PDF annotation list.');
+    }
+    await tx.insert('note_pdf_page_marks', {
+      'document_id': id, 'page': page, 'marks_json': marksJson,
+      'updated_at': DateTime.now().millisecondsSinceEpoch,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  });
+
   Future<void> remove(String noteId, String? owner, String id) async =>
       (await database).transaction((tx) async {
         await _requireDocument(tx, noteId, owner, id);
         await tx.delete(
-          'note_pdf_chunks',
-          where: 'document_id=?',
-          whereArgs: [id],
+          'note_pdf_page_marks', where: 'document_id=?', whereArgs: [id],
+        );
+        await tx.delete(
+          'note_pdf_chunks', where: 'document_id=?', whereArgs: [id],
         );
         await tx.delete('note_pdf_documents', where: 'id=?', whereArgs: [id]);
       });

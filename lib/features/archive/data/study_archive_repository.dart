@@ -142,6 +142,12 @@ class StudyArchiveRepository {
         snapshot['note_pdf_documents']!.add({
           ...row,
           'bytes_base64': base64Encode(bytes),
+          'page_marks_json': jsonEncode(await tx.query(
+            'note_pdf_page_marks',
+            columns: ['page', 'marks_json', 'updated_at'],
+            where: 'document_id=?', whereArgs: [metadata.id],
+            orderBy: 'page',
+          )),
         });
       }
       return StudyArchive.capture(snapshot);
@@ -178,7 +184,8 @@ class StudyArchiveRepository {
             final bytes = base64Decode(row['bytes_base64'] as String);
             final document = <String, Object?>{
               for (final entry in row.entries)
-                if (entry.key != 'bytes_base64') entry.key: entry.value,
+                if (entry.key != 'bytes_base64' &&
+                    entry.key != 'page_marks_json') entry.key: entry.value,
               'owner_scope': ownerId == null ? 'guest' : 'account:$ownerId',
             };
             await tx.insert(
@@ -203,6 +210,12 @@ class StudyArchiveRepository {
                     ),
                   ),
                 ),
+              });
+            }
+            for (final mark in jsonDecode(row['page_marks_json'] as String) as List) {
+              await tx.insert('note_pdf_page_marks', {
+                'document_id': row['id'],
+                ...Map<String, Object?>.from(mark as Map),
               });
             }
             continue;

@@ -11,12 +11,16 @@ class PdfBookshelfActions {
     required this.save,
     required this.read,
     required this.position,
+    required this.loadPageMarks,
+    required this.savePageMarks,
     required this.remove,
   });
   final Future<List<SavedPdf>> Function() load;
   final Future<SavedPdf> Function(SavedPdfInput) save;
   final Future<StoredPdf> Function(String) read;
   final Future<void> Function(String, int) position;
+  final Future<String?> Function(String, int) loadPageMarks;
+  final Future<void> Function(String, int, String) savePageMarks;
   final Future<void> Function(String) remove;
 }
 
@@ -62,6 +66,9 @@ class _PdfBookshelfScreenState extends State<PdfBookshelfScreen> {
             session: session,
             initialPage: metadata.lastPage,
             onPageRead: (page) => widget.actions.position(metadata.id, page),
+            onLoadPageMarks: (page) => widget.actions.loadPageMarks(metadata.id, page),
+            onSavePageMarks: (page, marks) =>
+                widget.actions.savePageMarks(metadata.id, page, marks),
           ),
         ),
       );

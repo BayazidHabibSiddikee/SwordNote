@@ -22,7 +22,7 @@ class StudyArchive {
   StudyArchive._(this._encoded, this.counts, this.byteLength);
 
   static const format = 'swordnote-study-archive';
-  static const version = 3;
+  static const version = 4;
   static const maxBytes = 80 * 1024 * 1024;
   static const maxRows = 20000;
   static const maxNotes = 500;
@@ -76,7 +76,8 @@ class StudyArchive {
   };
   static final Map<String, List<String>> columns = Map.unmodifiable({
     for (final entry in columnsV2.entries)
-      if (entry.key != 'canvas_notes') entry.key: entry.value,
+      if (entry.key != 'canvas_notes' && entry.key != 'note_pdf_documents')
+        entry.key: entry.value,
     'canvas_notes': [
       'id',
       'title',
@@ -88,6 +89,15 @@ class StudyArchive {
       'created_at',
       'updated_at',
     ],
+    'note_pdf_documents': [
+      ...columnsV2['note_pdf_documents']!,
+      'page_marks_json',
+    ],
+  });
+  static final Map<String, List<String>> columnsV3 = Map.unmodifiable({
+    for (final entry in columns.entries)
+      if (entry.key != 'note_pdf_documents') entry.key: entry.value,
+    'note_pdf_documents': columnsV2['note_pdf_documents']!,
   });
   static const legacyV1Tables = <String>[
     'canvas_notes',
@@ -220,7 +230,7 @@ class StudyArchive {
       final archiveVersion = root['version'];
       if (root['format'] != format ||
           (archiveVersion != 1 &&
-              archiveVersion != 2 &&
+              archiveVersion != 2 && archiveVersion != 3 &&
               archiveVersion != version) ||
           archiveVersion is! int) {
         _invalid('Unsupported study archive version.');
@@ -229,8 +239,12 @@ class StudyArchive {
           ? legacyV1Tables
           : archiveVersion == 2
           ? columnsV2.keys.toList()
+          : archiveVersion == 3
+          ? columnsV3.keys.toList()
           : columns.keys.toList();
-      final archiveColumns = archiveVersion < 3 ? columnsV2 : columns;
+      final archiveColumns = archiveVersion < 3
+          ? columnsV2
+          : archiveVersion == 3 ? columnsV3 : columns;
       final raw = _object(root['tables'], tableNames);
       final rows = <String, List<ArchiveRow>>{};
       var total = 0;
@@ -272,8 +286,13 @@ class StudyArchive {
     Map<String, dynamic> row,
     int archiveVersion,
   ) {
-    if (table != 'canvas_notes' || archiveVersion >= 3) return row;
-    return {...row, 'recognized_text_source': ''};
+    if (table == 'canvas_notes' && archiveVersion < 3) {
+      return {...row, 'recognized_text_source': ''};
+    }
+    if (table == 'note_pdf_documents' && archiveVersion < 4) {
+      return {...row, 'page_marks_json': '[]'};
+    }
+    return row;
   }
 
   static void _validate(Map<String, List<ArchiveRow>> rows) {
@@ -430,6 +449,29 @@ class StudyArchive {
       final byteLength = _integer(r['byte_length'], 5, savedPdfMaxBytes);
       final pageCount = _integer(r['page_count'], 1, savedPdfMaxPages);
       final lastPage = _integer(r['last_page'], 1, pageCount);
+      final pageMarks = _list(jsonDecode(_string(r['page_marks_json'], 4 * 1024 * 1024)), pageCount);
+      final markedPages = <int>{};
+      for (final rawMark in pageMarks) {
+        final mark = _object(rawMark, ['page', 'marks_json', 'updated_at']);
+        final page = _integer(mark['page'], 1, pageCount);
+        if (!markedPages.add(page)) _invalid('Duplicate PDF page marks.');
+        _time(mark['updated_at']);
+        final encodedMarks = _string(mark['marks_json'], 262144);
+        final paths = _list(jsonDecode(encodedMarks), 500);
+        for (final rawPath in paths) {
+          final path = _object(rawPath, ['color', 'width', 'points']);
+          _integer(path['color'], 0, 0xffffffff);
+          _number(path['width'], 0.001, 0.1);
+          final points = _list(path['points'], 10000);
+          if (points.length < 2) _invalid('Invalid PDF mark path.');
+          for (final rawPoint in points) {
+            final point = _list(rawPoint, 2);
+            if (point.length != 2) _invalid('Invalid PDF mark point.');
+            _number(point[0], 0, 1);
+            _number(point[1], 0, 1);
+          }
+        }
+      }
       final encoded = _string(r['bytes_base64'], savedPdfMaxBytes * 4 ~/ 3 + 8);
       final bytes = base64Decode(encoded);
       if (bytes.length != byteLength ||
