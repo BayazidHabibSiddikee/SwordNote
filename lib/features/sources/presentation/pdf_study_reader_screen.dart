@@ -93,6 +93,12 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
 
   Future<void> _read(int number, {PdfSearchHit? hit}) async {
     if (number < 1 || number > widget.session.pageCount) return;
+    if (_pageChangeBlocked) {
+      setState(() {
+        _error = 'Save or retry this page’s marks before changing pages.';
+      });
+      return;
+    }
     final generation = ++_pageReadGeneration;
     _pageOcrGeneration++;
     setState(() {
@@ -158,7 +164,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
   }
 
   Future<void> _openSearch() async {
-    if (_busy) return;
+    if (_busy || _pageChangeBlocked) return;
     final hit = await Navigator.of(context).push<PdfSearchHit>(
       MaterialPageRoute(
         builder: (_) => PdfSearchScreen(session: widget.session),
@@ -184,6 +190,12 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
 
   void _go() {
     if (_busy) return;
+    if (_pageChangeBlocked) {
+      setState(() {
+        _error = 'Save or retry this page’s marks before changing pages.';
+      });
+      return;
+    }
     final page = int.tryParse(_jump.text.trim());
     if (page == null || page < 1 || page > widget.session.pageCount) {
       setState(
@@ -342,7 +354,10 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
         .then((_) async {
           await save(page, encoded);
           _pageMarkSaveFailed = false;
-          if (mounted && _error == 'Could not save PDF marks.') {
+          if (mounted &&
+              (_error == 'Could not save PDF marks.' ||
+                  _error ==
+                      'Save or retry this page’s marks before changing pages.')) {
             setState(() => _error = null);
           }
         })
@@ -375,6 +390,9 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
 
   bool get _canPopReader =>
       !_busy && _pendingPageMarkSaves == 0 && !_pageMarkSaveFailed;
+  bool get _pageChangeBlocked =>
+      _pendingPageMarkSaves != 0 || _pageMarkSaveFailed;
+  bool get _canChangePage => !_busy && !_pageChangeBlocked;
 
   RenderBox? _pagePreviewRenderBox() {
     final key = _pagePreviewKey;
@@ -809,7 +827,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
           actions: [
             IconButton(
               tooltip: 'Search all PDF pages (Ctrl/Command+F)',
-              onPressed: _busy ? null : _openSearch,
+              onPressed: _canChangePage ? _openSearch : null,
               icon: const Icon(Icons.search),
             ),
           ],
@@ -847,14 +865,15 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                   runSpacing: 8,
                   children: [
                     OutlinedButton.icon(
-                      onPressed: !_busy && _requested > 1
+                      onPressed: _canChangePage && _requested > 1
                           ? () => _read(_requested - 1)
                           : null,
                       icon: const Icon(Icons.chevron_left),
                       label: const Text('Previous'),
                     ),
                     OutlinedButton.icon(
-                      onPressed: !_busy && _requested < widget.session.pageCount
+                      onPressed: _canChangePage &&
+                              _requested < widget.session.pageCount
                           ? () => _read(_requested + 1)
                           : null,
                       icon: const Icon(Icons.chevron_right),
@@ -869,7 +888,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                       child: TextField(
                         key: const ValueKey('pdf-page-jump'),
                         controller: _jump,
-                        enabled: !_busy,
+                        enabled: _canChangePage,
                         keyboardType: TextInputType.number,
                         decoration: const InputDecoration(
                           labelText: 'Physical page number',

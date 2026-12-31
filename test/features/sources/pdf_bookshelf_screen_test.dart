@@ -114,6 +114,11 @@ void main() {
     await t.pageBack();
     await t.pump();
     expect(find.text('Physical page 2 of 3'), findsOneWidget);
+    expect(
+      t.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Next'))
+          .onPressed,
+      isNull,
+    );
     delayMarkSave = true;
     await t.ensureVisible(retry);
     await t.tap(retry);

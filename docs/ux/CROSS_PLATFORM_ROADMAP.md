@@ -1157,3 +1157,9 @@ extends the widget regression source to cover a failed write, a blocked exit,
 and a delayed successful retry before exit. The regression remains unrun.
 No app build or runtime check was performed. It is on
 `ui/327-test-pdf-mark-retry`.
+
+Stage 328 also blocks PDF page changes and search while mark writes are pending
+or have failed, so retry always targets the page whose marks remain unsaved.
+The widget regression source asserts the next-page control stays disabled
+after a failed write. The source test remains unrun. No app build or runtime
+check was performed. It is on `ui/328-keep-pdf-mark-retry-page`.
