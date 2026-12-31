@@ -363,14 +363,13 @@ def main():
     real_test = real_pairs[-real_test_count:]
 
     input_root = Path("/kaggle/input")
-    aida_root = None
-    for candidate in input_root.iterdir():
-        if candidate.is_dir() and any(candidate.rglob("*.json")):
-            aida_root = candidate
-            break
-    if aida_root is None:
-        raise FileNotFoundError("Aida JSON dataset mount was not found")
-    aida = aida_records(aida_root)
+    # Kaggle mounts sources under /kaggle/input/datasets and attached
+    # notebooks under /kaggle/input/notebooks. Do not mistake notebook
+    # metadata JSON for the Aida dataset.
+    datasets_root = input_root / "datasets"
+    if not datasets_root.is_dir():
+        raise FileNotFoundError("Kaggle dataset mount /kaggle/input/datasets was not found")
+    aida = aida_records(datasets_root)
     rng.shuffle(aida)
     aida_test_count = max(1, round(len(aida) * 0.1))
     aida_valid_count = max(1, round(len(aida) * 0.1))
