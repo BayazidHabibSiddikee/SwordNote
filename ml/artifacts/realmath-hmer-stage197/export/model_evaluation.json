@@ -1,0 +1,12 @@
+{
+  "candidate": "Stage 197",
+  "baseline": "Bundled Stage 192 v2",
+  "same_dataset_split": true,
+  "candidate_improves_exact_match_and_token_error": true,
+  "candidate_test_exact_match": 0.5087719298245614,
+  "candidate_test_token_error_rate": 0.31606495772379545,
+  "baseline_test_exact_match": 0.47173489278752434,
+  "baseline_test_token_error_rate": 0.36089115554959067,
+  "eligible_for_app_promotion": false,
+  "promotion_blocker": "Real canvas evaluation is still required."
+}
