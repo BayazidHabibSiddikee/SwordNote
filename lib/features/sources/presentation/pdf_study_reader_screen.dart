@@ -535,7 +535,8 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
             )
           else
             Text(page.previewIssue ?? 'Preview unavailable.'),
-          if (page.preview != null && widget.onAddVisual != null) ...[
+          if (page.preview != null &&
+              (widget.onSavePageMarks != null || widget.onAddVisual != null)) ...[
             const SizedBox(height: 6),
             Wrap(
               alignment: WrapAlignment.start,
@@ -614,8 +615,12 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                   ),
                 Text(
                   _markingPage
-                      ? 'Draw on the page. Marks save with this PDF.'
-                      : 'Mark this page to save annotations with the PDF.',
+                      ? widget.onSavePageMarks != null
+                            ? 'Draw on the page. Marks save with this PDF.'
+                            : 'Draw on the page. Save the marked page to canvas to keep these marks.'
+                      : widget.onSavePageMarks != null
+                            ? 'Mark this page to save annotations with the PDF.'
+                            : 'Mark this page, then save it to canvas to keep the annotations.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
