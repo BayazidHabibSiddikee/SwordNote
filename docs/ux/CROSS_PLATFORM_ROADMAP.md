@@ -1059,3 +1059,8 @@ run and reported `RUNNING`; no checkpoint or new metrics are available. The
 source and metadata are in `ml/kaggle/stage197_bayazidhs/`. This does not
 establish better handwriting recognition. It is on
 `ui/309-run-stage197-under-supplied-kaggle-account`.
+
+Stage 310 adds `Ctrl+Shift+E` and `Command+Shift+E` shortcuts to open the
+canvas equation editor on desktop. The shortcut is ignored while a text field
+has focus, preserving normal text editing. A widget regression case was added
+but not run. It is on `ui/310-keyboard-shortcut-for-equations`.

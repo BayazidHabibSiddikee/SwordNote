@@ -997,6 +997,16 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         _redoFromKeyboard,
     const SingleActivator(LogicalKeyboardKey.keyY, control: true):
         _redoFromKeyboard,
+    const SingleActivator(
+      LogicalKeyboardKey.keyE,
+      control: true,
+      shift: true,
+    ): _typeEquationFromKeyboard,
+    const SingleActivator(
+      LogicalKeyboardKey.keyE,
+      meta: true,
+      shift: true,
+    ): _typeEquationFromKeyboard,
   };
 
   void _undoFromKeyboard() {
@@ -1007,6 +1017,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   void _redoFromKeyboard() {
     if (_isTextInputFocused) return;
     _redoStrokeEdit();
+  }
+
+  void _typeEquationFromKeyboard() {
+    if (_isTextInputFocused) return;
+    unawaited(_typeEquation());
   }
 
   Future<void> _confirmClear() async {
