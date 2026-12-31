@@ -1121,3 +1121,17 @@ This is training progress, not canvas accuracy evidence. It is on
 Stage 320 adds training variant, best validation loss, and execution device to
 the generated Stage 197 model card when metrics are available. The exporter
 has not been run yet. It is on `ui/320-document-hmer-training-context`.
+
+Stage 322 persists PDF page annotations with saved bookshelf documents and
+includes the marks in portable archive schema 4. Stage 323 adds source-level
+coverage for restoring marks and reopening the saved reader. The widget and
+archive tests have not been run because Flutter tooling is unavailable in this
+workspace. These changes are on `ui/323-persist-pdf-page-marks`.
+
+Stage 324 submits a 50-epoch Stage 198 follow-up to Kaggle TPU on the licensed
+RealMath subset. Kaggle rejected the GPU request because the supplied account
+had exhausted its weekly GPU quota, then accepted TPU kernel version 1. The
+run's status, checkpoint, and metrics have not been collected. This experiment
+uses the same random expression split and cannot establish real canvas
+handwriting accuracy. No local training, build, or test was run. It is on
+`ui/324-submit-kaggle-tpu-hmer`.

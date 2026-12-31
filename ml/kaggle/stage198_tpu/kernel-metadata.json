@@ -1,0 +1,16 @@
+{
+  "id": "bayazidhs/swordnote-realmath-hmer-stage198-tpu",
+  "title": "swordnote-realmath-hmer-stage198-tpu",
+  "code_file": "realmath_hmer_stage198_train.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "false",
+  "enable_tpu": "true",
+  "enable_internet": "false",
+  "machine_shape": "",
+  "dataset_sources": ["valmirmacario/realmath-transcription-subset"],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

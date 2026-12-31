@@ -34,8 +34,18 @@
   It is now the app's bundled offline candidate under
   [`assets/models/realmath-hmer-v2`](../../assets/models/realmath-hmer-v2/).
   These are RealMath image results, not writer-disjoint or live-canvas
-  accuracy. The higher-capacity Stage 197 run is active on Kaggle CPU under the
-  user's alternate account; it has not produced a checkpoint or metrics yet.
+  accuracy. The higher-capacity Stage 197 run completed on Kaggle CPU under
+  the supplied account. Its held-out exact match is 50.88% and token error
+  rate is 31.61% on the same random expression split. The checkpoint and
+  evaluation are packaged under
+  [`ml/artifacts/realmath-hmer-stage197/export`](../../ml/artifacts/realmath-hmer-stage197/export/).
+  This remains a dataset benchmark, not evidence of real canvas handwriting
+  accuracy, and it has not been promoted as a reliable user-facing recognizer.
+- Stage 198 submits a 50-epoch, patience-10 follow-up against the same licensed
+  RealMath split, using Kaggle TPU because the supplied account's weekly GPU
+  quota was exhausted. Kaggle accepted version 1 of the private kernel on
+  2026-12-31. Its result and checkpoint have not yet been collected. This is
+  still an image benchmark; it cannot establish accuracy on live canvas ink.
 - Stage 181 screened the public UniMERNet tiny checkpoint on the first 256
   examples of the same seeded test split. Kaggle version 8 completed 256/256
   examples on CPU with 34.38% exact match, 99.08% character error and 0.68
