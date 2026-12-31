@@ -15,7 +15,7 @@ class StudyResultSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 680),
+      constraints: const BoxConstraints(maxWidth: 600),
       child: Card(
         margin: EdgeInsets.zero,
         child: Padding(

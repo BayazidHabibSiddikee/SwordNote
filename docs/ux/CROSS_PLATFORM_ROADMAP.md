@@ -1189,3 +1189,9 @@ use the same controls, while visual tooltips remain available. This improves
 screen-reader feedback without changing mark data or drawing behavior. No
 widget test, build, or assistive-technology runtime check was run. It is on
 `ui/331-pdf-mark-accessible-selection`.
+
+Stage 332 narrows the shared graph/equation/explanation result column from
+680 px to 600 px on wide layouts, reducing long explanation lines while
+keeping phone layouts responsive. Existing compact graph-height caps remain
+in place. No widget test or visual runtime check was run. It is on
+`ui/332-book-width-study-results`.
