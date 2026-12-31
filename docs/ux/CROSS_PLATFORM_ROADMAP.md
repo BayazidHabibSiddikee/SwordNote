@@ -1182,3 +1182,10 @@ explain that marks are kept by saving the marked page to the canvas; bookshelf
 readers explain that marks are stored with the PDF. This avoids claiming
 persistence in a route without PDF mark storage. No widget test, build, or
 runtime check was run. It is on `ui/330-clarify-pdf-mark-persistence`.
+
+Stage 331 exposes PDF pen/highlighter mode and mark-color selection as
+selected, actionable semantic controls. Pointer and keyboard activation still
+use the same controls, while visual tooltips remain available. This improves
+screen-reader feedback without changing mark data or drawing behavior. No
+widget test, build, or assistive-technology runtime check was run. It is on
+`ui/331-pdf-mark-accessible-selection`.

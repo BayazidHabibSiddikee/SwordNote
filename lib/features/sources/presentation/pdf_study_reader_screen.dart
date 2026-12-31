@@ -68,12 +68,11 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
       _marksByPage.putIfAbsent(_requested, () => <_PdfInkPath>[]);
 
   String _markColorLabel(Color color) {
-    final name = color == const Color(0xFF2463A6)
+    return color == const Color(0xFF2463A6)
         ? 'Blue ink'
         : color == const Color(0xFFC23A35)
         ? 'Red ink'
         : 'Gold ink';
-    return _markColor == color ? '$name, selected' : name;
   }
 
   @override
@@ -574,17 +573,29 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                         },
                   icon: const Icon(Icons.delete_sweep_outlined),
                 ),
-                IconButton(
-                  tooltip: _highlightMode
-                      ? 'Use pen (highlighter selected)'
-                      : 'Use highlighter (pen selected)',
-                  onPressed: _busy
+                Semantics(
+                  button: true,
+                  selected: _highlightMode,
+                  label: _highlightMode ? 'Highlighter' : 'Pen',
+                  onTap: _busy
                       ? null
                       : () => setState(() => _highlightMode = !_highlightMode),
-                  icon: Icon(
-                    _highlightMode
-                        ? Icons.edit_outlined
-                        : Icons.highlight_outlined,
+                  child: ExcludeSemantics(
+                    child: IconButton(
+                      tooltip: _highlightMode
+                          ? 'Use pen (highlighter selected)'
+                          : 'Use highlighter (pen selected)',
+                      onPressed: _busy
+                          ? null
+                          : () => setState(
+                              () => _highlightMode = !_highlightMode,
+                            ),
+                      icon: Icon(
+                        _highlightMode
+                            ? Icons.edit_outlined
+                            : Icons.highlight_outlined,
+                      ),
+                    ),
                   ),
                 ),
                 for (final color in const [
@@ -592,16 +603,26 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                   Color(0xFFC23A35),
                   Color(0xFFB88A13),
                 ])
-                  IconButton(
-                    tooltip: _markColorLabel(color),
-                    onPressed: _busy
+                  Semantics(
+                    button: true,
+                    selected: _markColor == color,
+                    label: _markColorLabel(color),
+                    onTap: _busy
                         ? null
                         : () => setState(() => _markColor = color),
-                    icon: Icon(
-                      _markColor == color
-                          ? Icons.radio_button_checked
-                          : Icons.circle_outlined,
-                      color: color,
+                    child: ExcludeSemantics(
+                      child: IconButton(
+                        tooltip: _markColorLabel(color),
+                        onPressed: _busy
+                            ? null
+                            : () => setState(() => _markColor = color),
+                        icon: Icon(
+                          _markColor == color
+                              ? Icons.radio_button_checked
+                              : Icons.circle_outlined,
+                          color: color,
+                        ),
+                      ),
                     ),
                   ),
                 if (_pageMarkSaveFailed)
