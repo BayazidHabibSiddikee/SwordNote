@@ -1,0 +1,27 @@
+{
+  "stage": 202,
+  "candidate": "mathnote-ocr 0.2.1 bundled CPU stroke recognizer",
+  "dataset": "MathWriting synthetic InkML mirror (lowelltan/mathwriting-synthetic-and-train-data)",
+  "dataset_license": "Kaggle metadata unknown; private evaluation only",
+  "source_split": "synthetic random sample; no writer identities",
+  "seed": 20261231,
+  "available_records": 396014,
+  "requested_test_records": 100,
+  "evaluated_records": 96,
+  "invalid_records": 4,
+  "per_expression_timeout_seconds": 20,
+  "exact_match": 0.0,
+  "character_error_rate": 1.0165553296543712,
+  "mean_inference_seconds": 1.5521168577395865,
+  "device": "Kaggle CPU",
+  "decision": "rejected; not integrated",
+  "limitations": [
+    "synthetic traces only; no real-student or physical-device handwriting evidence",
+    "random sample from a generated corpus; repeated templates may cross the sample",
+    "Kaggle mirror reports unknown dataset license; data and results remained private",
+    "MathNote package is Apache-2.0, but bundled-weight training-data provenance is unresolved",
+    "Python candidate was not integrated or evaluated in Flutter"
+  ],
+  "kaggle_kernel": "https://www.kaggle.com/code/pretakumarbinda/swordnote-mathnote-strokes-stage202",
+  "kaggle_version": 2
+}

@@ -137,6 +137,20 @@ the checkpoint's example-level split; overlap with this benchmark is unknown.
 The repository declares GPL-3.0. No code or weights from this checkpoint are
 bundled in SwordNote, and no app integration has been made.
 
+## Stage 202 stroke-recognizer screen
+
+Stage 202 screened the published MathNote OCR 0.2.1 stroke API on 100
+seeded synthetic MathWriting traces using Kaggle CPU. Inference completed on
+96 inputs; four exceeded the 20-second per-expression timeout or otherwise
+failed. The candidate reached **0% exact match** and **101.66% character error
+rate**. It is rejected and is not integrated. The 100-item screen is small,
+synthetic only, and the Kaggle mirror reports an unknown dataset license; it
+does not measure handwriting by students or performance on the SwordNote
+canvas. The package is Apache-2.0, but the provenance of its bundled weights
+is unresolved. See
+[`mathnote-stage202-evaluation.json`](mathnote-stage202-evaluation.json) and
+[`ml/kaggle/stage202_mathnote_strokes/`](../../ml/kaggle/stage202_mathnote_strokes/).
+
 Google documents Digital Ink as the offline handwriting path for timestamped
 strokes on Android/iOS. Its writing-area guidance assumes a single line. The
 canvas now heuristically splits clearly separated rows for general handwriting

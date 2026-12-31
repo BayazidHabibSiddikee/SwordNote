@@ -211,3 +211,17 @@ copy its model or upstream implementation into the app. Its Kaggle source is in
 [`ml/kaggle/stage203_official_realmath_sam/`](../../ml/kaggle/stage203_official_realmath_sam/);
 aggregate metrics are in
 [`official-realmath-sam-stage203-evaluation.json`](official-realmath-sam-stage203-evaluation.json).
+
+## Stage 202 stroke-recognizer screen
+
+The [Stage 202 Kaggle kernel](https://www.kaggle.com/code/pretakumarbinda/swordnote-mathnote-strokes-stage202)
+screened MathNote OCR 0.2.1 on a seeded 100-expression sample from synthetic
+MathWriting InkML. It completed 96 samples and recorded four inference errors
+or timeouts. Exact match was **0%**, character error rate **101.66%**, and mean
+CPU inference time was 1.55 seconds per valid sample. The result rejects this
+candidate for integration. This is not an app or real-writer evaluation.
+Kaggle's dataset mirror reports an unknown license, so the source and output
+remain private. The package is Apache-2.0, but the bundled weights' training
+data provenance is unresolved. See
+[`mathnote-stage202-evaluation.json`](mathnote-stage202-evaluation.json) and
+[`ml/kaggle/stage202_mathnote_strokes/`](../../ml/kaggle/stage202_mathnote_strokes/).
