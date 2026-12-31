@@ -1151,3 +1151,9 @@ remain unclear against CROHME's non-commercial research restriction. The
 weights were not downloaded or integrated. A SwordNote canvas benchmark and
 rights evidence are still required before promotion. This documentation-only
 stage is on `ui/326-audit-comer-hmer-candidate`.
+
+Stage 327 clears the stale save error after a successful PDF-mark retry and
+extends the widget regression source to cover a failed write, a blocked exit,
+and a delayed successful retry before exit. The regression remains unrun.
+No app build or runtime check was performed. It is on
+`ui/327-test-pdf-mark-retry`.

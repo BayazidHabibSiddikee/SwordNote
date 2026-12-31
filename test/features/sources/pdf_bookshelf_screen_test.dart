@@ -19,6 +19,7 @@ void main() {
     StoredPdf? stored;
     final savedMarks = <int, String>{};
     final markSaveGate = Completer<void>();
+    var failNextMarkSave = false;
     var delayMarkSave = false;
     var picks = 0, opens = 0;
     final actions = PdfBookshelfActions(
@@ -52,6 +53,10 @@ void main() {
       },
       loadPageMarks: (_, page) async => savedMarks[page],
       savePageMarks: (_, page, encoded) async {
+        if (failNextMarkSave) {
+          failNextMarkSave = false;
+          throw StateError('simulated storage failure');
+        }
         if (delayMarkSave) await markSaveGate.future;
         savedMarks[page] = encoded;
       },
@@ -95,7 +100,7 @@ void main() {
     expect(find.text('Physical page 2 of 3'), findsOneWidget);
     expect(find.text('Mark page'), findsOneWidget);
     expect(find.text('Save marked page to canvas'), findsOneWidget);
-    delayMarkSave = true;
+    failNextMarkSave = true;
     await t.tap(find.text('Mark page'));
     await t.pumpAndSettle();
     await t.drag(
@@ -103,6 +108,16 @@ void main() {
       const Offset(48, 36),
     );
     await t.pumpAndSettle();
+    expect(savedMarks[2], isNull);
+    final retry = find.byKey(const ValueKey('pdf-retry-save-page-marks'));
+    expect(retry, findsOneWidget);
+    await t.pageBack();
+    await t.pump();
+    expect(find.text('Physical page 2 of 3'), findsOneWidget);
+    delayMarkSave = true;
+    await t.ensureVisible(retry);
+    await t.tap(retry);
+    await t.pump();
     expect(savedMarks[2], isNull);
     await t.pageBack();
     await t.pump();

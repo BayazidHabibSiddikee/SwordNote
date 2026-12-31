@@ -342,6 +342,9 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
         .then((_) async {
           await save(page, encoded);
           _pageMarkSaveFailed = false;
+          if (mounted && _error == 'Could not save PDF marks.') {
+            setState(() => _error = null);
+          }
         })
         .catchError((Object _) {
           _pageMarkSaveFailed = true;
