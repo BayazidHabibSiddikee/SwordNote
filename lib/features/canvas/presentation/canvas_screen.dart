@@ -1427,8 +1427,22 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
 
   void _editRecognitionText(String text) {
     if (text == _recognitionResult) return;
+    final graph = ref.read(mathFeatureProvider).graphRecognizedText(text);
+    final compoundName = ref
+        .read(chemistryFeatureProvider)
+        .detectCompoundName(text);
+    final biologyTopic = ref.read(biologyFeatureProvider).detectTopic(text);
+    _clearCompoundLookup();
     _recognitionResult = text;
     _recognitionSource = 'Student-corrected transcription';
+    _plotSpots = graph?.chart.spots
+        .map((spot) => FlSpot(spot.x, spot.y))
+        .toList(growable: false);
+    _plotExpression = graph?.expression;
+    _detectedCompoundName = compoundName;
+    _biologyTopic = biologyTopic;
+    _biologyError = null;
+    _equationSolution = null;
     _markDirty();
   }
 

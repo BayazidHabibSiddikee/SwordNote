@@ -1029,3 +1029,8 @@ choose one without leaving the canvas; the previous top candidate remains
 available as an alternative after selection. The selected reading is marked
 dirty for notebook save. No app checks were run. It is on
 `ui/304-review-canvas-ocr-alternatives`.
+
+Stage 305 recomputes local graph, chemistry and biology interpretations when
+the student edits recognized text, and clears a solution derived from the
+previous text. The canvas visual now follows the corrected equation or term.
+No app checks were run. It is on `ui/305-refresh-visuals-after-ocr-edit`.
