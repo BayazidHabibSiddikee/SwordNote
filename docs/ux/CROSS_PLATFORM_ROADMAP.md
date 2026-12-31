@@ -1034,3 +1034,8 @@ Stage 305 recomputes local graph, chemistry and biology interpretations when
 the student edits recognized text, and clears a solution derived from the
 previous text. The canvas visual now follows the corrected equation or term.
 No app checks were run. It is on `ui/305-refresh-visuals-after-ocr-edit`.
+
+Stage 306 adds a widget regression case for selecting a canvas OCR alternative,
+showing the selected ML Kit source, and saving that text and provenance with
+the notebook. The test was not run. It is on
+`ui/306-test-canvas-ocr-alternative-save`.

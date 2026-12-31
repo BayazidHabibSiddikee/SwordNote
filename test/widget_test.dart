@@ -2321,6 +2321,75 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Canvas can select and save an alternate OCR reading with its source',
+    (tester) async {
+      final model = _FakeModelService(
+        responsesByCall: const {
+          1: RecognitionResult(
+            text: 'F = ma',
+            source: 'Google ML Kit Text Recognition',
+            alternatives: ['F = mg'],
+            alternativeSources: ['Google ML Kit Digital Ink'],
+          ),
+        },
+      );
+      final repository = _FakeCanvasRepository();
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            modelServiceProvider.overrideWithValue(model),
+            canvasRepositoryProvider.overrideWithValue(repository),
+          ],
+          child: const MaterialApp(home: CanvasScreen()),
+        ),
+      );
+      await tester.pump();
+      await tester.dragFrom(const Offset(150, 300), const Offset(80, 30));
+      await tester.pump(const Duration(milliseconds: 901));
+      await tester.pumpAndSettle();
+      await _openStudyTray(tester);
+
+      final alternatives = find.byKey(
+        const ValueKey('canvas-recognition-alternatives'),
+      );
+      await tester.ensureVisible(alternatives);
+      await tester.tap(alternatives);
+      await tester.pumpAndSettle();
+      final alternative = find.byKey(
+        const ValueKey('canvas-recognition-alternative-0'),
+      );
+      await tester.ensureVisible(alternative);
+      await tester.tap(find.byTooltip('Use this recognition'));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester
+            .widget<TextField>(
+              find.byKey(const ValueKey('editable-recognition-text')),
+            )
+            .controller!
+            .text,
+        'F = mg',
+      );
+      expect(find.text('Google ML Kit Digital Ink'), findsOneWidget);
+      final save = find.byTooltip('Save note');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(repository.savedNote?.recognizedText, 'F = mg');
+      expect(
+        repository.savedNote?.recognizedTextSource,
+        'Google ML Kit Digital Ink',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('Canvas eraser edits are undoable', (tester) async {
     final repository = _FakeCanvasRepository();
     tester.view.physicalSize = const Size(390, 844);
