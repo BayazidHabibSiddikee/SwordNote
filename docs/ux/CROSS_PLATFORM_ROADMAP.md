@@ -1202,3 +1202,9 @@ color, and explicit equation/title styles. The Figma MCP Starter plan rejected
 further file operations at its call limit after an empty file was created, so
 this refinement was implemented directly in Flutter. No build or visual check
 was run. It is on `ui/333-readable-study-card-text`.
+
+Stage 334 separates service-worker network failures from cache failures. If an
+online request succeeds but Cache Storage cannot write the response, the
+browser now receives the successful network response. Offline requests still
+use the cached resource or app shell when available. No browser runtime check
+was run. It is on `ui/334-serve-pwa-response-when-cache-fails`.

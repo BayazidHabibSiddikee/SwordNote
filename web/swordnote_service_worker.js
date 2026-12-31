@@ -150,23 +150,45 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(
     (async () => {
-      const cache = await caches.open(CACHE_NAME);
+      let cache;
       try {
-        const response = await fetch(request);
-        if (response.ok) await cacheResponse(cache, request, response);
-        return response;
+        cache = await caches.open(CACHE_NAME);
       } catch (_) {
-        const cached = await cache.match(request);
-        if (cached) return cached;
-        if (request.mode === 'navigate') {
-          const appShell = await cache.match('./index.html');
-          if (appShell) return appShell;
+        cache = null;
+      }
+
+      let response;
+      try {
+        response = await fetch(request);
+      } catch (_) {
+        if (cache) {
+          try {
+            const cached = await cache.match(request);
+            if (cached) return cached;
+            if (request.mode === 'navigate') {
+              const appShell = await cache.match('./index.html');
+              if (appShell) return appShell;
+            }
+          } catch (_) {
+            // Cache reads can fail under storage pressure too; preserve the
+            // ordinary offline fallback instead of rejecting the fetch event.
+          }
         }
         return new Response('This SwordNote resource is not available offline.', {
           status: 503,
           headers: { 'Content-Type': 'text/plain; charset=utf-8' },
         });
       }
+
+      if (response.ok && cache) {
+        try {
+          await cacheResponse(cache, request, response);
+        } catch (_) {
+          // A successful network response remains usable if the browser
+          // refuses to cache it, for example because its quota is full.
+        }
+      }
+      return response;
     })(),
   );
 });
