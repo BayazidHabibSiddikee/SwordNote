@@ -1143,3 +1143,11 @@ after drawing. A delayed-write widget regression case was added but not run.
 The Stage 198 Kaggle TPU kernel remained `QUEUED` at the latest status query.
 No build or runtime check was performed. It is on
 `ui/325-flush-pdf-mark-saves`.
+
+Stage 326 audits ink-on/CoMER as a compact handwritten equation recognizer.
+Its published 36.41% CROHME 2014 expression rate is not comparable with
+SwordNote's RealMath split, and the model's training-data redistribution terms
+remain unclear against CROHME's non-commercial research restriction. The
+weights were not downloaded or integrated. A SwordNote canvas benchmark and
+rights evidence are still required before promotion. This documentation-only
+stage is on `ui/326-audit-comer-hmer-candidate`.

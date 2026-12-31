@@ -135,6 +135,24 @@ page routing pipeline, so this is not a general quality benchmark. It is
 enough to reject this direct decoder integration for the current canvas path.
 No model weights or dataset examples were added to the repository.
 
+## Compact handwritten model candidate: ink-on / CoMER
+
+The `kimseungdae/ink-on` project publishes a 7.2 MB INT8 CoMER encoder and
+decoder for browser inference and reports 36.41% expression rate on 986
+CROHME 2014 test expressions with beam width 3. This is a useful handwritten
+math candidate, but its CROHME score cannot be compared with SwordNote's
+50.88% exact match on the separate random RealMath expression split. The
+project declares Apache-2.0 for its repository and model release, while the
+official CROHME page restricts its data and tools to non-commercial research.
+The release does not separately document the model weights' training-data
+rights. Keep it unevaluated and out of the app bundle until weight provenance
+and redistribution terms are established and it is measured on SwordNote's
+canvas input path.
+
+Sources: [ink-on repository and benchmark](https://github.com/kimseungdae/ink-on),
+[ink-on release](https://github.com/kimseungdae/ink-on/releases/tag/v0.1.0),
+[official CROHME data terms](https://www.isical.ac.in/~crohme/CROHME_data.html).
+
 ## Data and runtime constraints
 
 - Kaggle's `willcsc/mathwriting` metadata declares `CC-BY-SA-4.0`; the original
