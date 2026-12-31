@@ -926,3 +926,12 @@ remains unavailable on the connected Starter plan because its tool-call rate
 limit has been reached, so this change has no plugin reference design. No app,
 build, or test checks were run. This source stage is on
 `ui/289-accessible-pdf-markup-controls`.
+
+Stage 290 audits TeXlet as a possible stronger offline equation OCR model. Its
+small ONNX package and published HWE score are promising, but those results
+use a different benchmark; the model is AGPL-3.0-only and the source dataset
+terms are not fully established for app redistribution. It remains an
+unevaluated candidate and is not bundled. No training, app, build, or test
+command was run. The active Stage 197 Kaggle job remains the app's current
+training experiment. This source-audit stage is on
+`ui/290-audit-alternative-offline-hmer`.

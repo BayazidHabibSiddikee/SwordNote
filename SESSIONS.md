@@ -448,3 +448,9 @@ Verification covered 1,266 passing Flutter tests, then 71 passing tests after li
 **Done:** PDF reading controls now include the active pen/highlighter and selected ink color in their accessible tooltip labels. The rendered page description announces the number of saved page marks.
 
 **Verification:** Source inspection and `git diff --check`. No Flutter app, build, or test command was run. Figma MCP remains unavailable because the connected Starter plan has reached its tool-call rate limit. Changes are on `ui/289-accessible-pdf-markup-controls`.
+
+## 2026-12-31 — Audit a compact alternative math recognizer
+
+**Done:** Reviewed TeXlet as an alternative offline formula OCR model. Its 21.6 MB int8 ONNX asset and published HWE score make it a candidate for later evaluation, but the score is not comparable with RealMath. The model is AGPL-3.0-only, the project has no declared license, and HME100K source-data terms remain uncertain. Documented it as unbundled pending licensing review and a compatible evaluation.
+
+**Verification:** Reviewed the model card and upstream MathWriting license. No model was downloaded or run; no Flutter app, build, or test command was run. The last Stage 197 Kaggle status query returned `RUNNING` with no artifacts. Changes are on `ui/290-audit-alternative-offline-hmer`.
