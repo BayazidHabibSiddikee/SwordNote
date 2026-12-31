@@ -67,6 +67,11 @@ table joins, additive restore and an injected failing last insert with rollback.
 That verifies the repository logic, **not** Android sqflite plugin execution.
 The schema 4 PDF page-mark migration and archive round trip have not yet been
 run through those tests or a native runtime.
+Before treating schema 4 as verified, check on a supported runtime that a
+student can mark a saved PDF page, leave and reopen the reader, undo/clear a
+mark, export and restore the notebook as a copy, and reopen the restored PDF
+with its marks. Also import schema 1, 2 and 3 fixtures and confirm they restore
+without marks and preserve the existing notebook/PDF content.
 The export destination and import preview use strict size checking and explicit
 confirmation. This stage adds PDF bytes and reading positions to the archive;
 native file-picker acceptance and Android database runtime remain separate
