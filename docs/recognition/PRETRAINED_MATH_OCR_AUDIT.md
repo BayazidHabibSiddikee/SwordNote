@@ -196,3 +196,33 @@ Training readiness remains governed by the existing writer-separated,
 consented-data process in [the handwriting roadmap](teacher-writing-roadmap.md).
 Model cards and dataset wrapper licenses do not replace an audit of the
 underlying training data.
+
+## Additional Kaggle corpus screen
+
+Metadata-only review of additional Kaggle math-expression datasets found one
+candidate for a later cloud experiment. The
+[`aidapearson/ocr-data` dataset](https://www.kaggle.com/datasets/aidapearson/ocr-data)
+describes 100,000 **synthetically generated** handwritten calculus-limit
+images with LaTeX ground truth, boxes, and masks. Kaggle metadata labels it
+CDLA-Sharing-1.0. The [CDLA FAQ](https://cdla.dev/faq-resources/faq/) says a
+trained ML model is normally a computational “Result” and carries no
+CDLA-Sharing obligation for the model's use or distribution. The dataset is
+large (about 10.8 GB) and focused on limits, so it is a possible supplementary
+training source, not a substitute for diverse real student handwriting or a
+writer-separated benchmark. No Aida samples have been downloaded or used.
+
+The
+[`shgyg99/arabicmath2latex-hme-dataset` PerMath dataset](https://www.kaggle.com/datasets/shgyg99/arabicmath2latex-hme-dataset)
+lists 6,960 expressions and four handwriting contributors. Its Kaggle
+metadata says CC BY 4.0, but the dataset's own description says CC BY-SA 4.0
+and notes separate third-party terms. Do not use it until that license
+conflict and upstream material terms are resolved.
+
+The
+[`mssjss/fastmathxassumption-2025-handwritten-math-to-latex` dataset](https://www.kaggle.com/datasets/mssjss/fastmathxassumption-2025-handwritten-math-to-latex)
+has a Kaggle MIT metadata label and includes handwritten work from a 2025
+contest. The [official competition rulebook](https://fastmath.io/files/%E0%B8%AB%E0%B8%99%E0%B8%B1%E0%B8%87%E0%B8%AA%E0%B8%B7%E0%B8%AD%E0%B9%82%E0%B8%84%E0%B8%A3%E0%B8%87%E0%B8%81%E0%B8%B2%E0%B8%A3-Fastmath-x-AC-Championship-2025.pdf)
+describes contest participation but does not grant dataset or model-training
+rights. The Kaggle metadata alone does not establish the uploader's authority
+over participants' handwriting, so this corpus remains unused pending
+provenance and reuse-rights evidence.
