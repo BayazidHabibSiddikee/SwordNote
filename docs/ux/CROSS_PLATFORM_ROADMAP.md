@@ -986,3 +986,10 @@ fixture preserves note text and confirms that the new provenance field
 defaults to empty through archive restore. The test was not run, so migration
 and runtime evidence remain open. It is on
 `ui/297-genuine-v11-to-v12-migration-fixture`.
+
+Stage 298 reads the live Stage 197 Kaggle log stream. Five CPU epochs have
+completed on the 8,213/1,026/1,026 expression split; validation loss decreased
+from 1.20454 at epoch 1 to 0.88864 at epoch 5 over 4,454 seconds. The kernel
+still reports `RUNNING`, and no checkpoint or held-out test metrics are
+available. This is training progress only, not proof of canvas handwriting
+accuracy. It is on `ui/298-track-stage197-epoch-five`.
