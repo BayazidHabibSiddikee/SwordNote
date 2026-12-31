@@ -8,7 +8,7 @@ This Kaggle CPU benchmark compares the publisher's 104.4M-parameter INT8 screen2
 - Exact match: 61.21% (4,679 exact expressions).
 - LaTeX-token error rate: 6.22%.
 - Mean CPU inference time: 0.574 seconds per expression in this Kaggle run.
-- Runtime model files used by the benchmark: 170,776,617 bytes (encoder and multi-token decoder; the separate plain decoder is not used).
+- Runtime ONNX weights used by the benchmark: 170,746,981 bytes (encoder and multi-token decoder; the separate plain decoder is not used). The pinned manifest, vocabulary and license add 29,636 bytes.
 
 The 104M model improved exact match by 6.72 percentage points and reduced token error by 1.71 percentage points compared with Stage 205's 20.9M model on the same local harness. It was about 2.59 times slower. Both results measure rendered MathWriting strokes, not the live SwordNote canvas. The publisher's complete three-model-file repository is about 223.1 MB; the benchmark needs 170.8 MB of model files. The publisher reports 70.07% MathWriting ExpRate in its own harness; that figure is not directly comparable until rendering and metric parity are established.
 

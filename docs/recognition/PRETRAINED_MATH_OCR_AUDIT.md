@@ -215,9 +215,10 @@ Stage 206's 104.4M INT8 model reached 61.21% exact match (4,679 expressions),
 6.22% token error, and 0.574 seconds mean CPU inference. Recalculation from all
 7,644 saved predictions matched the Kaggle metrics. The larger model improved
 exact match by 6.72 percentage points and lowered token error by 1.71 points,
-at about 2.59 times the latency. Its runtime files (encoder and multi-token
-decoder) total 170,776,617 bytes; the model repository's optional plain decoder
-adds another 52,338,947 bytes.
+at about 2.59 times the latency. Its runtime ONNX weights (encoder and
+multi-token decoder) total 170,746,981 bytes; manifest, vocabulary and license
+files add 29,636 bytes. The separate plain decoder adds 52,338,947 bytes, for
+223,085,928 bytes across all three ONNX files in the model repository.
 
 These are rendered-dataset image results, not live SwordNote-canvas or
 writer-disjoint evidence. The model publisher reports 70.07% MathWriting
