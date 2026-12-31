@@ -543,8 +543,8 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                   ),
                 Text(
                   _markingPage
-                      ? 'Draw on the page. Marks save with the notebook image.'
-                      : 'Use Mark this page to annotate before saving.',
+                      ? 'Draw on the page. Marks save with this PDF.'
+                      : 'Mark this page to save annotations with the PDF.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
