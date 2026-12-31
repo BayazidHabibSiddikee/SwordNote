@@ -96,3 +96,13 @@ The exact CPU source and private kernel metadata are in
 outside the repository. This CPU fallback was submitted because the second
 account's TPU session was occupied; it does not change the data license or
 the limits of the random expression split.
+
+## Stage 197 live training progress
+
+Kaggle's live session log reports CPU training over 10,265 examples: 8,213
+train, 1,026 validation, and 1,026 test. At elapsed time 3,599 seconds, epoch
+4 completed. Validation loss fell each epoch: 1.2045, 1.0888, 1.0066, then
+0.9330; training loss at epoch 4 was 0.9699. The session still reports
+`RUNNING`; no checkpoint artifact or held-out test metrics are available yet.
+These are optimization signals on an expression-random split with no writer
+IDs, not evidence of live-canvas accuracy.

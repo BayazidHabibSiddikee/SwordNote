@@ -460,3 +460,9 @@ Verification covered 1,266 passing Flutter tests, then 71 passing tests after li
 **Done:** Queried Kaggle's dataset API for `cutedeadu/hme100k`; official metadata returns `licenseName: Unknown`. Updated the OCR audit to distinguish this from a Hugging Face conversion's Apache label, which does not prove the original dataset's license. TeXlet remains unbundled.
 
 **Verification:** Authenticated Kaggle metadata query with the user's alternate account; no dataset files were downloaded. No training, app, build, or test command was run. Changes are on `ui/291-verify-hme100k-license-provenance`.
+
+## 2026-12-31 — Track Kaggle OCR training progress
+
+**Done:** Read the live Kaggle log stream for the active Stage 197 CPU run. It has completed four epochs; validation loss decreased from 1.2045 to 0.9330. The expected train/validation/test counts are 8,213/1,026/1,026.
+
+**Verification:** Kaggle reports `RUNNING`; no checkpoint artifact or test metrics are available. The random expression split has no writer IDs and is not canvas-accuracy evidence. No local training, app, build, or test command was run. Changes are on `ui/292-track-kaggle-training-progress`.

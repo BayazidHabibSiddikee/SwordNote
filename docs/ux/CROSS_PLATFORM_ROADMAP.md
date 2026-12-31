@@ -943,3 +943,11 @@ resolve the source dataset terms. TeXlet therefore remains excluded from the
 app bundle pending rights review. No training, app, build, or test command was
 run. This license-evidence update is on
 `ui/291-verify-hme100k-license-provenance`.
+
+Stage 292 reads the Kaggle live log stream for the active Stage 197 CPU run.
+The kernel has progressed through four epochs over the expected 8,213/1,026/
+1,026 train/validation/test split. Validation loss decreased at each epoch
+from 1.2045 to 0.9330. Kaggle still reports `RUNNING`, with no exported
+checkpoint or held-out test metrics. This is training progress, not proof of
+improved canvas recognition. No local training, app, build, or test command
+was run. This evidence update is on `ui/292-track-kaggle-training-progress`.
