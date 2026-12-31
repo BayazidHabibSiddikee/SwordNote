@@ -140,3 +140,6 @@ training progress only and does not establish better canvas recognition.
 The next live record completed epoch 2 at 1,873 seconds with training loss
 `1.1500` and validation loss `1.0888`. Validation loss improved again; held-out
 test metrics and checkpoint output are still unavailable.
+Epoch 3 completed at 2,765 seconds with training loss `1.0445` and validation
+loss `1.0066`. Validation loss continues to fall; no held-out test result or
+downloadable checkpoint is available while the kernel remains active.

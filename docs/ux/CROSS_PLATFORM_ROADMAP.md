@@ -1112,6 +1112,12 @@ again, but the kernel remains `RUNNING` with no held-out test metrics or
 checkpoint artifact. This is not canvas accuracy evidence. It is on
 `ui/319-track-supplied-kaggle-epoch-two`.
 
+Stage 321 records epoch 3 at 2,765 seconds: training loss 1.0445 and
+validation loss 1.0066. The validation loss continues to decrease, but the
+kernel is still `RUNNING` without test metrics or a downloadable checkpoint.
+This is training progress, not canvas accuracy evidence. It is on
+`ui/321-track-supplied-kaggle-epoch-three`.
+
 Stage 320 adds training variant, best validation loss, and execution device to
 the generated Stage 197 model card when metrics are available. The exporter
 has not been run yet. It is on `ui/320-document-hmer-training-context`.
