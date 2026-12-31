@@ -247,6 +247,28 @@ class PdfBookshelfRepository {
     if (decoded is! List || decoded.length > 500) {
       throw const FormatException('Invalid PDF annotation list.');
     }
+    for (final rawPath in decoded) {
+      if (rawPath is! Map ||
+          rawPath.keys.toSet().difference({'color', 'width', 'points'}).isNotEmpty ||
+          !rawPath.keys.toSet().containsAll({'color', 'width', 'points'})) {
+        throw const FormatException('Invalid PDF annotation path.');
+      }
+      final color = rawPath['color'];
+      final width = rawPath['width'];
+      final points = rawPath['points'];
+      if (color is! int || color < 0 || color > 0xffffffff ||
+          width is! num || !width.isFinite || width < 0.001 || width > 0.1 ||
+          points is! List || points.length < 2 || points.length > 10000) {
+        throw const FormatException('Invalid PDF annotation path.');
+      }
+      for (final point in points) {
+        if (point is! List || point.length != 2 ||
+            point.any((coordinate) => coordinate is! num ||
+                !coordinate.isFinite || coordinate < 0 || coordinate > 1)) {
+          throw const FormatException('Invalid PDF annotation point.');
+        }
+      }
+    }
     await tx.insert('note_pdf_page_marks', {
       'document_id': id, 'page': page, 'marks_json': marksJson,
       'updated_at': DateTime.now().millisecondsSinceEpoch,
