@@ -454,3 +454,9 @@ Verification covered 1,266 passing Flutter tests, then 71 passing tests after li
 **Done:** Reviewed TeXlet as an alternative offline formula OCR model. Its 21.6 MB int8 ONNX asset and published HWE score make it a candidate for later evaluation, but the score is not comparable with RealMath. The model is AGPL-3.0-only, the project has no declared license, and HME100K source-data terms remain uncertain. Documented it as unbundled pending licensing review and a compatible evaluation.
 
 **Verification:** Reviewed the model card and upstream MathWriting license. No model was downloaded or run; no Flutter app, build, or test command was run. The last Stage 197 Kaggle status query returned `RUNNING` with no artifacts. Changes are on `ui/290-audit-alternative-offline-hmer`.
+
+## 2026-12-31 — Verify HME100K license metadata
+
+**Done:** Queried Kaggle's dataset API for `cutedeadu/hme100k`; official metadata returns `licenseName: Unknown`. Updated the OCR audit to distinguish this from a Hugging Face conversion's Apache label, which does not prove the original dataset's license. TeXlet remains unbundled.
+
+**Verification:** Authenticated Kaggle metadata query with the user's alternate account; no dataset files were downloaded. No training, app, build, or test command was run. Changes are on `ui/291-verify-hme100k-license-provenance`.

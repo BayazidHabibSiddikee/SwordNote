@@ -79,11 +79,15 @@ image and does not recognize surrounding prose.
 
 The model and code are AGPL-3.0-only. Its weights were trained using HME100K
 and UniMER-1M; the model card says the source dataset terms continue to apply.
-SwordNote has no declared repository license, and HME100K's original license
-provenance has not been established here. Do not bundle these weights until
-the project license and all source-data terms are reviewed. The model has not
-been evaluated on the app's RealMath split or live canvas ink, so its published
-score is not evidence that it will improve SwordNote's user results.
+Kaggle's official dataset metadata for
+[`cutedeadu/hme100k`](https://www.kaggle.com/datasets/cutedeadu/hme100k)
+reports `licenseName: Unknown`. A Hugging Face conversion labels itself Apache
+2.0, but its `dataset_info.json` has an empty license field and does not
+establish permission for the original data. SwordNote has no declared
+repository license. Do not bundle these weights until the project license and
+all source-data terms are reviewed. The model has not been evaluated on the
+app's RealMath split or live canvas ink, so its published score is not evidence
+that it will improve SwordNote's user results.
 
 Google documents Digital Ink as the offline handwriting path for timestamped
 strokes on Android/iOS. Its writing-area guidance assumes a single line. The

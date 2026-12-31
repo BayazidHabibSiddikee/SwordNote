@@ -935,3 +935,11 @@ unevaluated candidate and is not bundled. No training, app, build, or test
 command was run. The active Stage 197 Kaggle job remains the app's current
 training experiment. This source-audit stage is on
 `ui/290-audit-alternative-offline-hmer`.
+
+Stage 291 checks HME100K license provenance through Kaggle's authenticated
+dataset metadata. Kaggle reports `licenseName: Unknown` for
+`cutedeadu/hme100k`; the Hugging Face conversion's Apache label does not
+resolve the source dataset terms. TeXlet therefore remains excluded from the
+app bundle pending rights review. No training, app, build, or test command was
+run. This license-evidence update is on
+`ui/291-verify-hme100k-license-provenance`.
