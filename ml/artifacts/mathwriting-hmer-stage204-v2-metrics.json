@@ -1,0 +1,59 @@
+{
+  "stage": 204,
+  "run_version": 2,
+  "candidate": "SwordNote compact 2-D encoder/transformer decoder trained on MathWriting human train split",
+  "dataset": "Google MathWriting 2024",
+  "dataset_license": "CC BY-NC-SA 4.0",
+  "train_data_source": "willcsc/mathwriting Kaggle FUSE dataset scan",
+  "validation_test_source": "official Google MathWriting 2024 archive InkML splits",
+  "train_pairs": 229864,
+  "validation_pairs": 15674,
+  "test_pairs": 7644,
+  "official_test_split": true,
+  "writer_ids_available": false,
+  "writer_disjoint_guaranteed": false,
+  "vocabulary_size": 231,
+  "device": "cuda",
+  "epochs_completed": 5,
+  "best_epoch": 1,
+  "best_validation_loss": 2.30981901373182,
+  "history": [
+    {
+      "epoch": 1,
+      "training_loss": 1.2692550025332745,
+      "validation_loss": 2.30981901373182,
+      "learning_rate": 0.00029522961568046954
+    },
+    {
+      "epoch": 2,
+      "training_loss": 0.6329754174112411,
+      "validation_loss": 2.3533168933829485,
+      "learning_rate": 0.00028124355652982144
+    },
+    {
+      "epoch": 3,
+      "training_loss": 0.5267726353479587,
+      "validation_loss": 2.351004185968516,
+      "learning_rate": 0.00025899494936611667
+    },
+    {
+      "epoch": 4,
+      "training_loss": 0.4787343397346597,
+      "validation_loss": 2.5005408221361587,
+      "learning_rate": 0.00023000000000000003
+    },
+    {
+      "epoch": 5,
+      "training_loss": 0.44810990088998875,
+      "validation_loss": 2.3467959557260785,
+      "learning_rate": 0.00019623466631435294
+    }
+  ],
+  "exact_matches": 4,
+  "exact_match": 0.0005232862375719519,
+  "token_error_rate": 0.7096261112079484,
+  "test_oov_tokens": 0,
+  "test_oov_rate": 0.0,
+  "elapsed_seconds": 11392.15651345253,
+  "caveat": "This is an image OCR benchmark, not live SwordNote canvas ink. The training images came from a Kaggle dataset mirror while validation and test images were rendered from the official InkML archive, so their rendering pipelines were not matched. The poor held-out result is not a valid basis for app integration. Writer IDs are unavailable and writer disjointness is not guaranteed."
+}

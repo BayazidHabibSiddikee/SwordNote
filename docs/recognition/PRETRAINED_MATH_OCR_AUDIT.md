@@ -239,6 +239,25 @@ Model sources: [20.9M screen2tex student](https://huggingface.co/wei2hu0/screen2
 [technical report](https://arxiv.org/abs/2612.32425), and
 [Google MathWriting](https://github.com/google-research/google-research/tree/master/mathwriting).
 
+## Stage 204: MathWriting training attempt
+
+Kaggle GPU version 2 trained on 229,864 MathWriting image/label pairs from a
+Kaggle mirror and used the official archive's rendered validation/test splits.
+The best checkpoint was epoch 1; validation loss worsened from 2.3098 to
+2.3468 by epoch 5 while training loss fell to 0.4481. On all 7,644 official
+test expressions it reached **0.0523% exact match (4 expressions)** and
+**70.96% token error**. The result is not suitable for integration. Full
+metrics and caveats are in
+[`mathwriting-hmer-stage204-v2-metrics.json`](../../ml/artifacts/mathwriting-hmer-stage204-v2-metrics.json).
+
+The train mirror and official InkML validation/test data had different image
+rendering paths, so this run does not distinguish model weakness from input
+domain mismatch. The prepared follow-up renders all three official InkML
+splits with one implementation, but Kaggle currently rejects its submission
+because two earlier GPU sessions still occupy the account's session limit.
+MathWriting's CC BY-NC-SA 4.0 terms apply; no weights from this failed run are
+integrated or bundled.
+
 ## Data and runtime constraints
 
 - Kaggle's `willcsc/mathwriting` metadata declares `CC-BY-SA-4.0`; the original
