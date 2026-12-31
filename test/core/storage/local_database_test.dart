@@ -40,7 +40,7 @@ void main() {
   });
 
   test(
-    'persists a notebook through v10 to v11 upgrade and archive restore',
+    'persists a notebook through v11 to v12 upgrade and archive restore',
     () async {
       final sourceName = 'source-${DateTime.now().microsecondsSinceEpoch}.db';
       final restoredName =
@@ -54,6 +54,7 @@ void main() {
         title: 'Offline circuit notes',
         strokes: const [],
         recognizedText: 'V = IR',
+        recognizedTextSource: 'Google ML Kit Digital Ink',
         createdAt: now,
         updatedAt: now,
       );
@@ -61,13 +62,19 @@ void main() {
       try {
         await source.save(note);
         final database = await source.database;
+        // Simulate a real v11 table layout: the migration-added column is
+        // absent, while all notebook rows and the earlier schema remain.
+        await database.execute(
+          'ALTER TABLE canvas_notes DROP COLUMN recognized_text_source',
+        );
         await database.execute('DROP TABLE note_sync_baselines');
-        await database.execute('PRAGMA user_version = 10');
+        await database.execute('PRAGMA user_version = 11');
         await source.close();
 
         final migratedNote = await source.getById(noteId);
         expect(migratedNote?.title, note.title);
         expect(migratedNote?.recognizedText, note.recognizedText);
+        expect(migratedNote?.recognizedTextSource, isEmpty);
         final tables = await (await source.database).rawQuery(
           "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
           ['note_sync_baselines'],
@@ -80,6 +87,7 @@ void main() {
         expect(restoredNotes, hasLength(1));
         expect(restoredNotes.single.title, note.title);
         expect(restoredNotes.single.recognizedText, note.recognizedText);
+        expect(restoredNotes.single.recognizedTextSource, isEmpty);
       } finally {
         await source.close();
         await restored.close();
