@@ -102,7 +102,9 @@ hashes, measured export parity, available held-out metrics, intended use, and
 CC BY 4.0 attribution. It packages the original checkpoint and copies the
 metrics JSON beside the exported graphs when that file is supplied. This
 handoff has source coverage only until a Kaggle checkpoint is available and
-the exporter is run.
+the exporter is run. Its model card compares exact match and token error rate
+with Stage 192 on the same held-out split. Even if both improve, real canvas
+evaluation is still required before changing the app's v2 model selection.
 
 ## Stage 197 live training progress
 

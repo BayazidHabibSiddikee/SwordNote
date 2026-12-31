@@ -1078,3 +1078,8 @@ Stage 313 packages the source checkpoint beside the Stage 197 ONNX graphs so
 the model card's checkpoint hash identifies an artifact in the export. No
 checkpoint is available yet, so this source change was not exercised. It is
 on `ui/313-package-hmer-checkpoint`.
+
+Stage 314 compares Stage 197 held-out exact match and token error rate with
+the bundled v2 metrics and records that app replacement also requires real
+canvas evaluation. The exporter remains unrun while the Kaggle checkpoint is
+unavailable. It is on `ui/314-gate-hmer-model-promotion`.

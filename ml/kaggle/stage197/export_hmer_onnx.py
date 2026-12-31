@@ -222,6 +222,29 @@ def main() -> None:
     def metric_percentage(key: str) -> str:
         return metric_text(key, lambda value: format(float(value), ".2%"))
 
+    baseline_path = ROOT / "ml" / "artifacts" / "realmath-hmer-v2-metrics.json"
+    baseline = (
+        json.loads(baseline_path.read_text(encoding="utf-8"))
+        if baseline_path.is_file()
+        else None
+    )
+    comparison = "No v2 baseline metrics were available for comparison."
+    if metrics is not None and baseline is not None:
+        candidate_exact = float(metrics["test_exact_match"])
+        candidate_error = float(metrics["test_token_error_rate"])
+        baseline_exact = float(baseline["test_exact_match"])
+        baseline_error = float(baseline["test_token_error_rate"])
+        if candidate_exact > baseline_exact and candidate_error < baseline_error:
+            comparison = (
+                "This candidate improves exact match and token error rate over v2 "
+                "on the same held-out split."
+            )
+        else:
+            comparison = (
+                "This candidate does not improve both exact match and token error "
+                "rate over v2 on the same held-out split."
+            )
+
     model_card = [
         "# RealMath HMER Stage 197 model card",
         "",
@@ -244,10 +267,12 @@ def main() -> None:
         f"- Best checkpoint epoch: {checkpoint.get('epoch', 'not recorded')}.",
         f"- Held-out exact match: {metric_percentage('test_exact_match')}",
         f"- Held-out token error rate: {metric_percentage('test_token_error_rate')}",
+        f"- Same-split comparison with v2: {comparison}",
         "",
         "These dataset metrics do not establish accuracy on unseen writers, live",
         "canvas strokes, other scripts, arbitrary formulas, whole pages, or",
-        "mathematical correctness.",
+        "mathematical correctness. A candidate needs better same-split metrics",
+        "and real canvas evaluation before replacing v2 in the app.",
         "",
         "## Data attribution and model terms",
         "",
