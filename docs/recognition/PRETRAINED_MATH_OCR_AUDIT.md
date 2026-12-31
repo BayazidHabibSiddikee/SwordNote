@@ -212,7 +212,9 @@ training source, not a substitute for diverse real student handwriting or a
 writer-separated benchmark. Pearson's
 [public annotation notebook](https://www.kaggle.com/code/aidapearson/visualizing-ground-truth-jsons)
 documents per-example `filename`, `latex`, and `unicode_str` fields inside the
-batch JSON files, alongside character boxes and masks. A future run can use
+batch JSON files, alongside character boxes and masks. The source has ten
+10,000-image batches, with each batch's images and JSON annotations in
+separate `background_images/` and `JSON/` directories. A future run can use
 the image/LaTeX pairs for training and report a separate held-out synthetic
 test score plus the existing RealMath test score. Any improvement on Aida must
 not be described as better live-writer accuracy. No Aida samples have been
