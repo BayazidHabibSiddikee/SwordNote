@@ -32,8 +32,8 @@ class BiologyFeature {
       sourceUrl: 'https://commons.wikimedia.org/wiki/File:Krebs_cycle.png',
       license: 'CC BY 4.0',
       licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
-      width: 560,
-      height: 547,
+      width: 360,
+      height: 352,
     ),
     BiologyTopic(
       title: 'Mitochondrion',
@@ -43,8 +43,8 @@ class BiologyFeature {
       sourceUrl: 'https://commons.wikimedia.org/wiki/File:Diagram_of_a_human_mitochondrion.png',
       license: 'CC BY-SA 3.0',
       licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
-      width: 620,
-      height: 460,
+      width: 360,
+      height: 267,
     ),
   ];
 

@@ -993,3 +993,9 @@ from 1.20454 at epoch 1 to 0.88864 at epoch 5 over 4,454 seconds. The kernel
 still reports `RUNNING`, and no checkpoint or held-out test metrics are
 available. This is training progress only, not proof of canvas handwriting
 accuracy. It is on `ui/298-track-stage197-epoch-five`.
+
+Stage 299 reduces the default inserted Krebs-cycle and mitochondrion diagram
+widths from 560–620 to 360 logical pixels and preserves their aspect ratios.
+Students can still zoom the canvas for detail; the initial visual now fits a
+phone-sized reading column more closely. No app checks were run. It is on
+`ui/299-compact-inserted-biology-diagrams`.
