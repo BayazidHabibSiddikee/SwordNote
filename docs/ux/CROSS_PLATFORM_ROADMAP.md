@@ -1005,3 +1005,8 @@ Stage 300 sizes the graph dialog to the current viewport instead of requiring
 This keeps the graph action within narrow phone and short desktop windows while
 preserving the larger desktop maximum. No app checks were run. It is on
 `ui/300-responsive-graph-dialog`.
+
+Stage 301 distinguishes adding extracted PDF text to a notebook from adding a
+page image to the canvas. The image action now says when page marks will be
+saved with that image. No app checks were run. It is on
+`ui/301-clarify-pdf-canvas-save-action`.

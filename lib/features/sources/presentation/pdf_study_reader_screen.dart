@@ -867,12 +867,12 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                       _addingVisual
                           ? 'Adding page to canvas…'
                           : _pageMarks.isEmpty
-                          ? 'Add page to notebook'
-                          : 'Save marked page to notebook',
+                          ? 'Add page image to canvas'
+                          : 'Save marked page to canvas',
                     ),
                   ),
                   const Text(
-                    'Saved page marks are part of the notebook image. The page can be moved and written on from the canvas.',
+                    'Page marks are included in the saved image. Move it or add more ink from the canvas.',
                   ),
                 ],
                 const SizedBox(height: 24),
