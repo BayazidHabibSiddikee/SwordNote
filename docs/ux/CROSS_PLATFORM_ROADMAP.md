@@ -951,3 +951,10 @@ from 1.2045 to 0.9330. Kaggle still reports `RUNNING`, with no exported
 checkpoint or held-out test metrics. This is training progress, not proof of
 improved canvas recognition. No local training, app, build, or test command
 was run. This evidence update is on `ui/292-track-kaggle-training-progress`.
+
+Stage 293 makes interactive formula graphs keyboard-operable with left/right
+arrow keys in 1% domain steps and exposes the current x/y value with
+screen-reader increase/decrease semantics actions. Pointer interaction remains
+available. This is a source accessibility improvement; keyboard and
+screen-reader behavior has not been exercised in a running target. No build or
+test was run. It is on `ui/293-keyboard-accessible-formula-graphs`.

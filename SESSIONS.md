@@ -466,3 +466,9 @@ Verification covered 1,266 passing Flutter tests, then 71 passing tests after li
 **Done:** Read the live Kaggle log stream for the active Stage 197 CPU run. It has completed four epochs; validation loss decreased from 1.2045 to 0.9330. The expected train/validation/test counts are 8,213/1,026/1,026.
 
 **Verification:** Kaggle reports `RUNNING`; no checkpoint artifact or test metrics are available. The random expression split has no writer IDs and is not canvas-accuracy evidence. No local training, app, build, or test command was run. Changes are on `ui/292-track-kaggle-training-progress`.
+
+## 2026-12-31 — Make formula graph probing keyboard accessible
+
+**Done:** Added left/right arrow stepping to the interactive equation graph and exposed the current x/y value with screen-reader increase/decrease actions. Pointer and touch probing remains available.
+
+**Verification:** `git diff --check` only. Keyboard and screen-reader interaction was not run in a target app. No build or test was run. Changes are on `ui/293-keyboard-accessible-formula-graphs`.

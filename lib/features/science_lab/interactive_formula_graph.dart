@@ -29,30 +29,63 @@ class InteractiveFormulaGraph extends StatelessWidget {
         height: graphHeight,
         child: LayoutBuilder(
           builder: (context, constraints) {
-        final rect = FormulaGraphPainter.plotRect(
-          Size(constraints.maxWidth, constraints.maxHeight),
-        );
-        void probe(Offset position) {
-          if (rect.width <= 0 || !rect.contains(position)) return;
-          final fraction = (position.dx - rect.left) / rect.width;
-          onProbe(
-            painter.plot.minX +
-                fraction * (painter.plot.maxX - painter.plot.minX),
-          );
-        }
+            final rect = FormulaGraphPainter.plotRect(
+              Size(constraints.maxWidth, constraints.maxHeight),
+            );
+            final minX = painter.plot.minX;
+            final maxX = painter.plot.maxX;
+            final step = (maxX - minX) / 100;
 
-        return Semantics(
-          label: '$label. Tap or drag horizontally to explore.',
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (details) => probe(details.localPosition),
-            onHorizontalDragUpdate: (details) => probe(details.localPosition),
-            child: CustomPaint(key: paintKey, painter: painter),
-          ),
-        );
+            void probe(Offset position) {
+              if (rect.width <= 0 || !rect.contains(position)) return;
+              final fraction = (position.dx - rect.left) / rect.width;
+              onProbe(minX + fraction * (maxX - minX));
+            }
+
+            void nudge(int direction) {
+              final current = painter.x.clamp(minX, maxX).toDouble();
+              onProbe((current + direction * step).clamp(minX, maxX).toDouble());
+            }
+
+            return FocusableActionDetector(
+              shortcuts: const {
+                SingleActivator(LogicalKeyboardKey.arrowLeft):
+                    _GraphProbeIntent(-1),
+                SingleActivator(LogicalKeyboardKey.arrowRight):
+                    _GraphProbeIntent(1),
+              },
+              actions: {
+                _GraphProbeIntent: CallbackAction<_GraphProbeIntent>(
+                  onInvoke: (intent) {
+                    nudge(intent.direction);
+                    return null;
+                  },
+                ),
+              },
+              child: Semantics(
+                label: '$label. Tap or drag horizontally to explore.',
+                value:
+                    'x ${painter.x.toStringAsPrecision(4)}, y ${painter.result?.toStringAsPrecision(4) ?? 'undefined'}',
+                hint: 'Use left and right arrow keys to move in one percent steps.',
+                onIncrease: () => nudge(1),
+                onDecrease: () => nudge(-1),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: (details) => probe(details.localPosition),
+                  onHorizontalDragUpdate: (details) =>
+                      probe(details.localPosition),
+                  child: CustomPaint(key: paintKey, painter: painter),
+                ),
+              ),
+            );
           },
         ),
       );
     },
   );
+}
+
+class _GraphProbeIntent extends Intent {
+  const _GraphProbeIntent(this.direction);
+  final int direction;
 }
