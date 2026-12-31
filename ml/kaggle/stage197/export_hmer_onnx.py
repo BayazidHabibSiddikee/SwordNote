@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -191,6 +192,8 @@ def main() -> None:
         ),
         encoding="utf-8",
     )
+    packaged_checkpoint = args.output_dir / "model.pt"
+    shutil.copy2(args.checkpoint, packaged_checkpoint)
     metrics_path = args.metrics or args.checkpoint.with_name("metrics.json")
     if args.metrics is not None and not metrics_path.is_file():
         raise FileNotFoundError(f"Metrics file not found: {metrics_path}")
@@ -255,7 +258,7 @@ def main() -> None:
         "",
         "## Artifact integrity",
         "",
-        f"- Checkpoint SHA-256: `{sha256(args.checkpoint)}`.",
+        f"- Packaged checkpoint SHA-256: `{sha256(packaged_checkpoint)}`.",
         f"- Encoder ONNX SHA-256: `{sha256(encoder_path)}`.",
         f"- Decoder ONNX SHA-256: `{sha256(decoder_path)}`.",
         f"- Maximum absolute PyTorch/ONNX parity error: `{max_error:.8g}`.",

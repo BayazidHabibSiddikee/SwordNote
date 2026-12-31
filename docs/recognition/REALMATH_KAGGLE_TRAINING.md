@@ -99,9 +99,10 @@ the limits of the random expression split.
 
 The Stage 197 ONNX exporter writes a model card with checkpoint and ONNX
 hashes, measured export parity, available held-out metrics, intended use, and
-CC BY 4.0 attribution. It copies the metrics JSON beside the exported graphs
-when that file is supplied. This handoff has source coverage only until a
-Kaggle checkpoint is available and the exporter is run.
+CC BY 4.0 attribution. It packages the original checkpoint and copies the
+metrics JSON beside the exported graphs when that file is supplied. This
+handoff has source coverage only until a Kaggle checkpoint is available and
+the exporter is run.
 
 ## Stage 197 live training progress
 

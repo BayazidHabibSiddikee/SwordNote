@@ -1073,3 +1073,8 @@ Stage 312 updates the Stage 197 ONNX export handoff to preserve optional
 training metrics, write a CC BY 4.0 model card, and record checkpoint/ONNX
 SHA-256 hashes and measured parity. The exporter was not run because no
 checkpoint artifact is available. It is on `ui/312-stage197-export-provenance`.
+
+Stage 313 packages the source checkpoint beside the Stage 197 ONNX graphs so
+the model card's checkpoint hash identifies an artifact in the export. No
+checkpoint is available yet, so this source change was not exercised. It is
+on `ui/313-package-hmer-checkpoint`.
