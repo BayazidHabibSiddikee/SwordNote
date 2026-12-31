@@ -175,3 +175,22 @@ The first TPU submission failed because Kaggle lacked `torch_xla`; a later CPU
 submission failed because the checkpoint locator was too restrictive. The
 successful CPU run used an unrestricted `model.pt` lookup. No app build or test
 was run for this training handoff.
+
+## Stage 201 pretrained-model comparison
+
+The private [Stage 201 Kaggle run](https://www.kaggle.com/code/pretakumarbinda/swordnote-texlet-realmath-stage201)
+evaluated TeXlet's published int8 ONNX graph on the same seeded 1,026-example
+RealMath test split used by Stage 197. The candidate reached **20.27% exact
+match**, **79.92% token error**, and 307 ms mean CPU inference per formula.
+Stage 197 reached 50.88% exact match and 31.61% token error. TeXlet is therefore
+rejected for this corpus and was not integrated. This result is image-to-formula
+OCR on an expression-random split, not live canvas or unseen-writer evidence.
+The reproducible Kaggle source is in
+[`ml/kaggle/stage201_texlet/`](../../ml/kaggle/stage201_texlet/), and full
+aggregate metrics are in
+[`texlet-stage201-evaluation.json`](texlet-stage201-evaluation.json).
+
+The model card declares AGPL-3.0-only code and weights and lists HME100K among
+its training data. Those terms add independent integration and data-rights
+constraints. The Stage 201 run downloaded the public ONNX graph for private
+benchmarking only; no model files were added to SwordNote.

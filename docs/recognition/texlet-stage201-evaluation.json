@@ -1,0 +1,26 @@
+{
+  "stage": 201,
+  "candidate": "aloudreader/texlet (published ONNX int8 CPU graph)",
+  "dataset": "RealMath - Transcription Subset",
+  "dataset_license": "CC BY 4.0; attribution required",
+  "split_seed": 1702026,
+  "split": "same seeded random expression split as SwordNote Stage 170/197/199",
+  "dataset_pairs": 10265,
+  "test_pairs": 1026,
+  "writer_disjoint": false,
+  "exact_match": 0.20272904483430798,
+  "token_error_rate": 0.7992215809958395,
+  "mean_inference_seconds": 0.30742783240740706,
+  "model_load_seconds": 4.151881691999961,
+  "device": "Kaggle CPU",
+  "baseline_stage197_exact_match": 0.5087719298245614,
+  "baseline_stage197_token_error_rate": 0.31606495772379545,
+  "decision": "rejected; no weights or inference code promoted into SwordNote",
+  "limitations": [
+    "random expression split; RealMath has no writer IDs",
+    "image-to-formula benchmark, not live canvas stroke accuracy",
+    "candidate has AGPL-3.0-only code and weights",
+    "candidate training includes HME100K whose original data terms remain unresolved for SwordNote"
+  ],
+  "kaggle_kernel": "https://www.kaggle.com/code/pretakumarbinda/swordnote-texlet-realmath-stage201"
+}

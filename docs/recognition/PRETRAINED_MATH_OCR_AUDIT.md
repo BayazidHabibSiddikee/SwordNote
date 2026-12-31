@@ -99,10 +99,14 @@ Digital Ink and is not added to SwordNote's offline bundle.
 
 [TeXlet](https://huggingface.co/aloudreader/texlet) publishes a 20M-parameter,
 21.6 MB int8 ONNX model for CPU and browser inference. Its model card reports
-51.7% exact match on the HWE portion of UniMER-Test. That result cannot be
-compared directly with SwordNote's RealMath score because the dataset,
-normalization, and evaluation setup differ. TeXlet recognizes one formula per
-image and does not recognize surrounding prose.
+51.7% exact match on the HWE portion of UniMER-Test. Stage 201 evaluated its
+published ONNX graph on the same 1,026-expression RealMath test split used by
+SwordNote Stage 197. It reached **20.27% exact match** and **79.92% token error
+rate**, below the current candidate's **50.88%** and **31.61%**. Mean inference
+time was 307 ms per formula on Kaggle CPU. The candidate is rejected; its
+weights and inference code are not promoted. This is an image-to-formula
+benchmark, not a live canvas stroke score. Full metrics are in
+[`texlet-stage201-evaluation.json`](texlet-stage201-evaluation.json).
 
 The model and code are AGPL-3.0-only. Its weights were trained using HME100K
 and UniMER-1M; the model card says the source dataset terms continue to apply.

@@ -1,0 +1,16 @@
+{
+  "id": "pretakumarbinda/swordnote-texlet-realmath-stage201",
+  "title": "swordnote-texlet-realmath-stage201",
+  "code_file": "texlet_realmath_benchmark.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "false",
+  "enable_tpu": "false",
+  "enable_internet": "true",
+  "machine_shape": "",
+  "dataset_sources": ["valmirmacario/realmath-transcription-subset"],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
