@@ -1282,3 +1282,8 @@ produce a usable result, the canvas says so and keeps the built-in offline
 recognizer available; if another local candidate is shown, its actual source
 is named. This is source-only and was not run in SwordNote. It is on
 `ui/354-explicit-ocr-fallback`.
+
+Stage 355 adds a one-tap clear search action to the saved-notes list and shows
+the filtered count when a search or subject filter is active. Clearing text
+preserves the chosen subject filter. This is source-only; phone layout and
+interaction remain unverified. It is on `ui/355-mobile-notes-search-controls`.

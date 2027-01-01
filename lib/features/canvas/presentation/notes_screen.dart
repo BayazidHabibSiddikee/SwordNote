@@ -191,7 +191,9 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            '${items.length} saved locally',
+                            _search.text.trim().isNotEmpty || active != null
+                                ? '${visible.length} of ${items.length} notes'
+                                : '${items.length} saved locally',
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                         ),
@@ -216,9 +218,19 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                       key: const ValueKey('note-search'),
                       controller: _search,
                       onChanged: (_) => setState(() {}),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         prefixIcon: Icon(Icons.search),
                         hintText: 'Search notes, text, subjects',
+                        suffixIcon: _search.text.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Clear search',
+                                icon: const Icon(Icons.close),
+                                onPressed: () {
+                                  setState(_search.clear);
+                                  FocusScope.of(context).unfocus();
+                                },
+                              ),
                       ),
                     ),
                   ),
