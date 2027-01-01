@@ -1437,3 +1437,10 @@ making the natural equation input wider while keeping the field prominent.
 Larger layouts retain their previous dimensions. This is source-only; phone
 keyboard behavior, long-equation entry, and solver actions remain unverified.
 It is on `ui/380-mobile-math-solver`.
+
+Stage 381 adapts the main visualization composer to phone width with tighter
+padding, shorter notebook-save labels, and more compact recognized-line
+previews. The natural equation entry remains multiline and selectable. Larger
+layouts keep the full labels and previews. This is source-only; phone keyboard,
+OCR review, and graph launch remain unverified. It is on
+`ui/381-mobile-equation-composer`.

@@ -164,6 +164,8 @@ class TextVisualizationScreen extends StatefulWidget {
 }
 
 class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
+  bool get _phoneLayout => MediaQuery.sizeOf(context).shortestSide < 600;
+
   late final TextEditingController _text;
   final _composerKey = GlobalKey();
   final _candidateHeadingKey = GlobalKey();
@@ -1477,7 +1479,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(_phoneLayout ? 12 : 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -1485,7 +1487,9 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                   widget.handwritingReference != null
                       ? 'Review handwriting'
                       : 'Enter an equation or question',
-                  style: Theme.of(context).textTheme.titleLarge,
+                  style: _phoneLayout
+                      ? Theme.of(context).textTheme.titleMedium
+                      : Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 4),
                 Text(widget.handwritingReference != null
@@ -1557,8 +1561,12 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                       icon: const Icon(Icons.save_outlined),
                       label: Text(
                         widget.handwritingReference == null
-                            ? 'Save text to notebook'
-                            : 'Save reviewed text to notebook',
+                            ? _phoneLayout
+                                  ? 'Save text'
+                                  : 'Save text to notebook'
+                            : _phoneLayout
+                                  ? 'Save reviewed text'
+                                  : 'Save reviewed text to notebook',
                       ),
                       onPressed: _text.text.trim().isEmpty
                           ? null
@@ -1609,7 +1617,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                         ),
                         title: Text(
                           candidate.text,
-                          maxLines: 3,
+                          maxLines: _phoneLayout ? 2 : 3,
                           overflow: TextOverflow.ellipsis,
                         ),
                         subtitle: Text('Line ${candidate.lineNumber}'),
@@ -1622,7 +1630,7 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
                 Card(
                   key: _composerKey,
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: EdgeInsets.all(_phoneLayout ? 12 : 16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
