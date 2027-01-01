@@ -1233,5 +1233,17 @@ runtime failed to import `torch_xla`. All 50 epochs completed on the same
 establish unseen-writer or live-canvas accuracy. The 20 MB checkpoint is
 stored with its epoch history and CC BY 4.0 attribution under
 [`ml/artifacts/realmath-hmer-stage198-gpu`](../../ml/artifacts/realmath-hmer-stage198-gpu/).
-It is not exported to ONNX or bundled into SwordNote. No app build, runtime,
-or test was run. This stage is on `ui/349-realmath-hmer-stage198-gpu`.
+It was not exported to ONNX or bundled into SwordNote at Stage 349. Stage 352
+later exported the checkpoint to an unbundled ONNX candidate with numerical
+parity evidence. No app build, runtime, or test was run. This stage is on
+`ui/349-realmath-hmer-stage198-gpu`.
+
+Stage 352 exports the Stage 198 GPU checkpoint in a private Kaggle CPU kernel
+to the split encoder/decoder ONNX format used by the app candidate interface.
+The graphs passed ONNX checking and CPU inference parity at decoder lengths 1,
+3, and 12; maximum absolute difference from PyTorch was `2.002716e-5`. The
+9.61 MB encoder and 11.86 MB decoder, vocabulary, and export metrics are stored
+under [`ml/artifacts/realmath-hmer-stage198-onnx`](../../ml/artifacts/realmath-hmer-stage198-onnx/).
+No training occurred in this stage. It is an experimental, unbundled candidate:
+no SwordNote build, runtime, live-canvas accuracy check, or platform latency
+check was run. It is on `ui/352-realmath-stage198-onnx-export`.
