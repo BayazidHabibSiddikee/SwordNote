@@ -1412,3 +1412,9 @@ model. The complete values remain available after loading the example. Wider
 layouts retain the full card text. This is source-only; phone scanning,
 truncation, and model loading remain unverified. It is on
 `ui/376-mobile-model-catalog`.
+
+Stage 377 applies the compact onboarding hero to phone widths as well as short
+screens, reducing the illustration and heading size and using narrower side
+margins. Desktop retains the larger welcome layout. This is source-only;
+small-screen onboarding, text scaling, and navigation remain unverified. It is
+on `ui/377-mobile-onboarding`.
