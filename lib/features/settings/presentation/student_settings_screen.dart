@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:swordnote/core/theme/theme.dart';
 import 'package:swordnote/core/platform/platform_capabilities.dart';
 import 'package:swordnote/features/auth/providers/auth_providers.dart';
+import 'package:swordnote/features/auth/presentation/hall_session_panel.dart';
 import 'package:swordnote/providers/model_providers.dart';
 
 import '../../archive/presentation/archive_screen.dart';
@@ -245,6 +246,7 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).pushNamed('/account'),
                 ),
+                const HallSessionPanel(),
               ],
             ),
           ),

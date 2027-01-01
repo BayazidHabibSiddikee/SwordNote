@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'swordnote-static-';
-const CACHE_NAME = `${CACHE_PREFIX}v11`;
+const CACHE_NAME = `${CACHE_PREFIX}v12`;
 const REQUIRED_APP_SHELL = [
   './',
   './index.html',
@@ -80,6 +80,28 @@ const APP_SHELL = [
   './favicon.png',
 ];
 
+// Private product hosts must never service an authenticated response from CacheStorage.
+const PRIVATE_ORIGIN = 'https://hall-note-staging.swordhall.tech';
+const privateHost = self.location.origin === PRIVATE_ORIGIN;
+const staticUrls = new Set(APP_SHELL.map(path => new URL(path, self.registration.scope).href));
+
+function publicStaticRequest(request) {
+  return !privateHost && request.method === 'GET' &&
+    staticUrls.has(request.url) && !request.headers.has('Authorization') &&
+    !request.headers.has('Range') && request.cache !== 'no-store';
+}
+
+function safeStaticResponse(request, response) {
+  if (response.status !== 200 || response.redirected || response.url !== request.url) return false;
+  const cacheControl = response.headers.get('Cache-Control') || '';
+  const vary = response.headers.get('Vary') || '';
+  if (/\b(?:private|no-store)\b/i.test(cacheControl) || /(?:^|,)\s*(?:cookie|authorization|\*)\s*(?:,|$)/i.test(vary)) return false;
+  const path = new URL(request.url).pathname;
+  const type = response.headers.get('Content-Type') || '';
+  // A login/error page returned with status 200 must never replace an asset.
+  return !/text\/html/i.test(type) || path.endsWith('/') || path.endsWith('/index.html');
+}
+
 async function cacheResponse(cache, request, response) {
   const isWasm = new URL(request.url).pathname.endsWith('.wasm');
   // Chromium can reject Cache.put on a large streamed WASM response.
@@ -94,16 +116,22 @@ async function cacheResponse(cache, request, response) {
 }
 
 self.addEventListener('install', (event) => {
+  if (privateHost) {
+    event.waitUntil(self.skipWaiting());
+    return;
+  }
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
       await Promise.all(
         APP_SHELL.map(async (url) => {
           try {
             const request = new Request(new URL(url, self.registration.scope), {
-              cache: 'no-store',
+              cache: 'no-store', credentials: 'omit', redirect: 'error',
             });
-            const response = await fetch(request);
-            if (response.ok) {
+            const response = await fetch(new Request(request.url, {
+          cache: 'no-store', credentials: 'omit', redirect: 'error',
+        }));
+            if (safeStaticResponse(request, response)) {
               await cacheResponse(cache, request, response);
             } else if (REQUIRED_APP_SHELL.includes(url)) {
               throw new Error(`Required offline app resource failed: ${url}`);
@@ -138,7 +166,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then(async (keys) => {
       await Promise.all(
         keys
-          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+          .filter((key) => key.startsWith(CACHE_PREFIX) && (privateHost || key !== CACHE_NAME))
           .map((key) => caches.delete(key)),
       );
       await self.clients.claim();
@@ -148,8 +176,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-  const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (!publicStaticRequest(request)) return;
 
   event.respondWith(
     (async () => {
@@ -162,14 +189,16 @@ self.addEventListener('fetch', (event) => {
 
       let response;
       try {
-        response = await fetch(request);
+        response = await fetch(new Request(request.url, {
+          cache: 'no-store', credentials: 'omit', redirect: 'error',
+        }));
       } catch (_) {
         if (cache) {
           try {
             const cached = await cache.match(request);
             if (cached) return cached;
             if (request.mode === 'navigate') {
-              const appShell = await cache.match('./index.html');
+              const appShell = await cache.match(new URL('./index.html', self.registration.scope).href);
               if (appShell) return appShell;
             }
           } catch (_) {
@@ -183,7 +212,7 @@ self.addEventListener('fetch', (event) => {
         });
       }
 
-      if (response.ok && cache) {
+      if (safeStaticResponse(request, response) && cache) {
         try {
           await cacheResponse(cache, request, response);
         } catch (_) {
