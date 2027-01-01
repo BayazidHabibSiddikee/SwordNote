@@ -1499,3 +1499,10 @@ existing saved stroke colors continue to use display-only contrast adaptation.
 This is source-only; persistence across Android, iOS, desktop, browser restart,
 and profile changes remains unverified. It is on
 `ui/389-persist-paper-preference`.
+
+Stage 390 lowers the shared phone/tablet study illustration cap from 132 to
+120 logical pixels across formula, physics, chemistry, vector, and other
+framed plots. Wider layouts keep the 160 px cap. Labels, equations, and
+explanations remain in the same graph-first reading order. This is
+source-only; phone chart legibility, probe targets, and accessibility scaling
+remain unverified. It is on `ui/390-compact-study-illustrations`.
