@@ -1,6 +1,7 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 
 class PubChemCompound {
   final int cid;
@@ -24,8 +25,17 @@ class PubChemService {
   static const _host = 'pubchem.ncbi.nlm.nih.gov';
   static const _timeout = Duration(seconds: 15);
 
-  final HttpClient _client = HttpClient()
-    ..connectionTimeout = const Duration(seconds: 8);
+  PubChemService({Dio? client})
+    : _client = client ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 8),
+              sendTimeout: _timeout,
+              receiveTimeout: _timeout,
+            ),
+          );
+
+  final Dio _client;
   final Map<String, Future<PubChemCompound?>> _cache = {};
 
   Future<PubChemCompound?> lookup(String compoundName) async {
@@ -67,17 +77,24 @@ class PubChemService {
       '/rest/pug/compound/smiles/property/Title,MolecularFormula,SMILES,IUPACName/JSON',
     );
     try {
-      final request = await _client.postUrl(uri).timeout(_timeout);
-      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      request.headers.set(HttpHeaders.contentTypeHeader, 'application/x-www-form-urlencoded');
-      request.write('smiles=${Uri.encodeQueryComponent(smiles)}');
-      final response = await request.close().timeout(_timeout);
-      if (response.statusCode == HttpStatus.notFound) return null;
-      if (response.statusCode != HttpStatus.ok) {
-        throw PubChemException('PubChem returned HTTP ${response.statusCode}.');
+      final response = await _client
+          .postUri<String>(
+            uri,
+            data: 'smiles=${Uri.encodeQueryComponent(smiles)}',
+            options: Options(
+              responseType: ResponseType.plain,
+              contentType: 'application/x-www-form-urlencoded',
+              headers: {'Accept': 'application/json'},
+              validateStatus: (_) => true,
+            ),
+          )
+          .timeout(_timeout);
+      final status = response.statusCode ?? 0;
+      if (status == 404) return null;
+      if (status != 200) {
+        throw PubChemException('PubChem returned HTTP $status.');
       }
-      final body = await utf8.decoder.bind(response).join().timeout(_timeout);
-      final json = jsonDecode(body);
+      final json = jsonDecode(response.data ?? '');
       if (json is! Map<String, dynamic>) return null;
       final properties = (json['PropertyTable'] as Map?)?['Properties'];
       if (properties is! List || properties.isEmpty || properties.first is! Map) return null;
@@ -108,16 +125,23 @@ class PubChemService {
     );
 
     try {
-      final request = await _client.getUrl(uri).timeout(_timeout);
-      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      final response = await request.close().timeout(_timeout);
-      if (response.statusCode == HttpStatus.notFound) return null;
-      if (response.statusCode != HttpStatus.ok) {
-        throw PubChemException('PubChem returned HTTP ${response.statusCode}.');
+      final response = await _client
+          .getUri<String>(
+            uri,
+            options: Options(
+              responseType: ResponseType.plain,
+              headers: {'Accept': 'application/json'},
+              validateStatus: (_) => true,
+            ),
+          )
+          .timeout(_timeout);
+      final status = response.statusCode ?? 0;
+      if (status == 404) return null;
+      if (status != 200) {
+        throw PubChemException('PubChem returned HTTP $status.');
       }
 
-      final body = await utf8.decoder.bind(response).join().timeout(_timeout);
-      final json = jsonDecode(body);
+      final json = jsonDecode(response.data ?? '');
       if (json is! Map<String, dynamic>) {
         throw const PubChemException('PubChem returned an invalid response.');
       }
@@ -163,16 +187,24 @@ class PubChemService {
       'record_type': '3d',
     });
     try {
-      final request = await _client.getUrl(uri).timeout(_timeout);
-      request.headers.set(HttpHeaders.acceptHeader, 'chemical/x-mdl-sdfile');
-      final response = await request.close().timeout(_timeout);
-      if (response.statusCode == HttpStatus.notFound) return null;
-      if (response.statusCode != HttpStatus.ok) {
+      final response = await _client
+          .getUri<String>(
+            uri,
+            options: Options(
+              responseType: ResponseType.plain,
+              headers: {'Accept': 'chemical/x-mdl-sdfile'},
+              validateStatus: (_) => true,
+            ),
+          )
+          .timeout(_timeout);
+      final status = response.statusCode ?? 0;
+      if (status == 404) return null;
+      if (status != 200) {
         throw PubChemException(
-          'PubChem 3D structure returned HTTP ${response.statusCode}.',
+          'PubChem 3D structure returned HTTP $status.',
         );
       }
-      final sdf = await utf8.decoder.bind(response).join().timeout(_timeout);
+      final sdf = response.data ?? '';
       return sdf.contains(r'$$$$') ? sdf : null;
     } on PubChemException {
       rethrow;
@@ -186,26 +218,29 @@ class PubChemService {
       'image_size': '300x300',
     });
     try {
-      final request = await _client.getUrl(uri).timeout(_timeout);
-      request.headers.set(HttpHeaders.acceptHeader, 'image/png');
-      final response = await request.close().timeout(_timeout);
-      if (response.statusCode != HttpStatus.ok) {
-        throw PubChemException(
-          'PubChem 2D structure returned HTTP ${response.statusCode}.',
-        );
-      }
-      final bytes = await response
-          .fold<BytesBuilder>(
-            BytesBuilder(copy: false),
-            (builder, chunk) => builder..add(chunk),
+      final response = await _client
+          .getUri<List<int>>(
+            uri,
+            options: Options(
+              responseType: ResponseType.bytes,
+              headers: {'Accept': 'image/png'},
+              validateStatus: (_) => true,
+            ),
           )
           .timeout(_timeout);
-      if (bytes.length == 0) {
+      final status = response.statusCode ?? 0;
+      if (status != 200) {
+        throw PubChemException(
+          'PubChem 2D structure returned HTTP $status.',
+        );
+      }
+      final bytes = response.data;
+      if (bytes == null || bytes.isEmpty) {
         throw const PubChemException(
           'PubChem returned an empty structure image.',
         );
       }
-      return bytes.takeBytes();
+      return Uint8List.fromList(bytes);
     } on PubChemException {
       rethrow;
     } on Object catch (error) {

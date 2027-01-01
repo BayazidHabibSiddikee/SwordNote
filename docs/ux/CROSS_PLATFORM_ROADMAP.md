@@ -18,6 +18,7 @@ student workflow runs on a platform.
 | Handwriting and OCR | `DigitalInkAdapter` selects Google ML Kit Digital Ink on Android/iOS. `TextImageOcrAdapter` adds ML Kit Latin image-text candidates on Android/iOS. When Digital Ink is not installed, the candidate remains editable and the canvas offers explicit model setup. Local symbol and bundled RealMath candidates remain offline elsewhere; platform fallbacks are explicit. | Native Text Recognition runtime is not verified yet. Digital Ink and ML Kit image text do not establish reliable two-dimensional math OCR; web/desktop handwriting-to-text is not offered. |
 | Graph and STEM study | `math_expressions`, local visualization models and `fl_chart` support offline equations, graphs, examples and circuit practice. Prior Android, Linux and PWA runtime evidence covers parts of these flows. | Verify complete student workflows on compact and wide layouts, persist/reopen each study result, and keep unsupported inputs explicit. |
 | Web content | `webview_flutter` is used for the optional Desmos view, with an existing local `fl_chart` fallback. | Treat the embedded web view as optional. Local graphing must remain functional if a host has no supported web view or no network. |
+| Optional chemistry lookup | PubChem compound and structure lookup remains an online enrichment feature. `PubChemService` now uses Dio instead of `dart:io` `HttpClient`, allowing the default platform HTTP adapter to serve native and browser clients. | Browser CORS, offline failure messaging, and lookup behavior still need runtime evidence. The offline chemistry lessons and locally entered structures must remain usable without PubChem. |
 | Authentication and cloud | Supabase is initialized only with validated public config, and its provider can be null. The UI-facing authentication contract exposes an app-owned account value rather than a Supabase `User`. Secure storage is used for account session storage. | Keep account/sync features disabled without configuration, preserve offline guest notebooks, and ensure no service role key or other privileged secret enters client assets. Avoid paid API dependencies in core flows. |
 | PWA | Chromium install prompt and offline notebook/ink/archive persistence were verified in Stage 193; v9 now also cold-starts offline without the `.env` asset. | Standalone-window launch, screen-reader behavior, browser permission/file-picker coverage and a post-v9 full notebook workflow still need evidence. |
 | Desktop and accessibility | Linux desktop runner has persistence, graph and PDF runtime evidence. Compact diagrams and short-window onboarding have source changes; the web onboarding layout was viewed at 780×438. Canvas undo/redo keyboard shortcuts have focused widget-event coverage. | Full keyboard-only, screen-reader, high-contrast, scaling, stylus, touch-target and desktop runtime checks remain open. Windows/macOS require their hosts. |
@@ -351,7 +352,7 @@ target-device workflows.
 
 The dependencies requiring adapter review are declared in `pubspec.yaml`:
 `sqflite`, `path_provider`, `shared_preferences`, `flutter_secure_storage`,
-`file_selector`, `android_file_picker`, `file_picker_darwin`, `pdfrx`,
+`file_selector`, `android_file_picker`, `file_picker_darwin`, `pdfrx`, `dio`,
 `google_mlkit_digital_ink_recognition`, and `webview_flutter`. Their presence in
 the lockfile does not establish a supported backend on every target.
 
@@ -1247,3 +1248,11 @@ source-only; no app, build, or test was run, so phone layout acceptance remains
 unverified. Figma component discovery hit the Starter plan's MCP call limit
 after the design file was created; no Figma mockup was completed. It is on
 `ui/350-mobile-phone-home-and-canvas`.
+
+Stage 351 replaces the chemistry PubChem service's direct `dart:io`
+`HttpClient` calls with the existing Dio dependency. Compound name and SMILES
+lookup, 2D PNG, and 3D SDF requests retain their endpoints, status handling,
+timeouts, and response parsing while using Dio's platform-selected HTTP
+adapter. This is a source-level portability change; no app, build, test, or
+live PubChem request was run. Browser CORS and offline failure behavior remain
+unverified. It is on `ui/351-cross-platform-pubchem-http`.
