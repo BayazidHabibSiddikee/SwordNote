@@ -1449,3 +1449,9 @@ Stage 382 isolates Android and Apple native save-panel imports behind a
 conditional platform adapter, leaving browser compilation on the file-selector
 path. This is source-only; browser export and native save panels remain
 unverified. It is on `ui/382-conditional-file-save-adapters`.
+
+Stage 383 gives the phone home screen full-width New note and Visualize
+actions, and stacks Math Solver and Chemistry shortcuts so their labels and
+tap targets do not compete for half-width columns. Wider layouts keep the
+paired controls. This is source-only; phone rendering, accessibility scaling,
+and navigation remain unverified. It is on `ui/383-phone-home-actions`.

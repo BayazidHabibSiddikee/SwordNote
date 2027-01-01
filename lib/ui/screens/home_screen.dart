@@ -149,6 +149,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final compact = constraints.maxWidth < 600;
+                    if (compact) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          FilledButton.icon(
+                            onPressed: () => _route('/canvas'),
+                            icon: const Icon(Icons.add),
+                            label: const Text('New note'),
+                          ),
+                          const SizedBox(height: 8),
+                          OutlinedButton.icon(
+                            onPressed: widget.onVisualize ??
+                                () => _route('/visualize'),
+                            icon: const Icon(Icons.auto_graph),
+                            label: const Text('Visualize an equation'),
+                          ),
+                        ],
+                      );
+                    }
                     return Row(
                       children: [
                         Expanded(
@@ -264,27 +283,47 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   },
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _SubjectTile(
+                if (phoneLayout)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _SubjectTile(
                         title: 'Math Solver',
                         icon: Icons.functions,
                         color: AppTheme.mathColor,
                         onTap: () => _route('/solve'),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _SubjectTile(
+                      const SizedBox(height: 8),
+                      _SubjectTile(
                         title: 'Chemistry',
                         icon: Icons.science_outlined,
                         color: AppTheme.chemColor,
                         onTap: () => _route('/chemistry'),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  )
+                else
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _SubjectTile(
+                          title: 'Math Solver',
+                          icon: Icons.functions,
+                          color: AppTheme.mathColor,
+                          onTap: () => _route('/solve'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _SubjectTile(
+                          title: 'Chemistry',
+                          icon: Icons.science_outlined,
+                          color: AppTheme.chemColor,
+                          onTap: () => _route('/chemistry'),
+                        ),
+                      ),
+                    ],
+                  ),
                 const SizedBox(height: 12),
                 Card(
                   child: Column(
