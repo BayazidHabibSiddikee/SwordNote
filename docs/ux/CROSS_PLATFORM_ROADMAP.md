@@ -1235,3 +1235,15 @@ stored with its epoch history and CC BY 4.0 attribution under
 [`ml/artifacts/realmath-hmer-stage198-gpu`](../../ml/artifacts/realmath-hmer-stage198-gpu/).
 It is not exported to ONNX or bundled into SwordNote. No app build, runtime,
 or test was run. This stage is on `ui/349-realmath-hmer-stage198-gpu`.
+
+Stage 350 reshapes phone home, notebook, and PDF reader controls: the home app
+bar keeps only search, local status moves into a readable body banner, subject
+actions use bounded single-line labels, and notebook recognition/graph actions
+move into menus while scan and equation entry stay directly reachable. The PDF
+reader pins its page-save and marked-page-to-canvas actions to a phone-only
+bottom bar instead of leaving them after the full reading content. Wider
+layouts keep their in-flow PDF actions and direct notebook controls. This is
+source-only; no app, build, or test was run, so phone layout acceptance remains
+unverified. Figma component discovery hit the Starter plan's MCP call limit
+after the design file was created; no Figma mockup was completed. It is on
+`ui/350-mobile-phone-home-and-canvas`.

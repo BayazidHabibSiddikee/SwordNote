@@ -56,6 +56,15 @@ import 'package:swordnote/services/model/models.dart';
 
 enum ToolMode { pen, eraser, pan }
 
+enum _CanvasAppBarAction { recognizeHandwriting, googleImageText, openGraph }
+
+enum _CanvasStudyAction {
+  recognizeEquationOffline,
+  studyCards,
+  savedVisualizations,
+  visualizeRecognizedText,
+}
+
 class PenStroke {
   final List<Offset> points;
   final List<double> pressures;
@@ -2639,6 +2648,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         canUseCad &&
         cloudSessionReady &&
         ref.watch(cadApiClientProvider).isConfigured;
+    final phoneLayout = MediaQuery.sizeOf(context).width < 600;
     if (_ownerUserId != null && auth.asData?.value?.id != _ownerUserId) {
       return _guardedExit(
         Scaffold(
@@ -2702,33 +2712,86 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                   ? () => _saveNote(force: true)
                   : null,
             ),
-            const SizedBox(width: 8),
-            IconButton(
-              icon: _isAnalyzing
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.auto_awesome),
-              tooltip: 'Recognize handwriting',
-              onPressed: _isAnalyzing ? null : _analyze,
-            ),
-            if (supportsImageTextOcr && _strokes.isNotEmpty)
+            if (phoneLayout)
+              PopupMenuButton<_CanvasAppBarAction>(
+                key: const ValueKey('canvas-more-actions'),
+                tooltip: 'More note actions',
+                onSelected: (action) {
+                  switch (action) {
+                    case _CanvasAppBarAction.recognizeHandwriting:
+                      _analyze();
+                      break;
+                    case _CanvasAppBarAction.googleImageText:
+                      _analyze(googleImageTextOnly: true);
+                      break;
+                    case _CanvasAppBarAction.openGraph:
+                      _showGraphDialog();
+                      break;
+                  }
+                },
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: _CanvasAppBarAction.recognizeHandwriting,
+                    enabled: !_isAnalyzing,
+                    child: const Row(
+                      children: [
+                        Icon(Icons.auto_awesome),
+                        SizedBox(width: 12),
+                        Text('Recognize handwriting'),
+                      ],
+                    ),
+                  ),
+                  if (supportsImageTextOcr && _strokes.isNotEmpty)
+                    const PopupMenuItem(
+                      value: _CanvasAppBarAction.googleImageText,
+                      child: Row(
+                        children: const [
+                          Icon(Icons.document_scanner_outlined),
+                          SizedBox(width: 12),
+                          Text('Google image OCR'),
+                        ],
+                      ),
+                    ),
+                  if (_plotSpots != null)
+                    const PopupMenuItem(
+                      value: _CanvasAppBarAction.openGraph,
+                      child: Row(
+                        children: const [
+                          Icon(Icons.show_chart),
+                          SizedBox(width: 12),
+                          Text('Open graph'),
+                        ],
+                      ),
+                    ),
+                ],
+              )
+            else ...[
               IconButton(
-                icon: const Icon(Icons.document_scanner_outlined),
-                tooltip: 'Read writing with Google image OCR',
-                onPressed: _isAnalyzing
-                    ? null
-                    : () => _analyze(googleImageTextOnly: true),
+                icon: _isAnalyzing
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.auto_awesome),
+                tooltip: 'Recognize handwriting',
+                onPressed: _isAnalyzing ? null : _analyze,
               ),
-            if (_plotSpots != null)
-              IconButton(
-                icon: const Icon(Icons.show_chart),
-                tooltip: 'Open graph',
-                onPressed: _showGraphDialog,
-              ),
-            const SizedBox(width: 8),
+              if (supportsImageTextOcr && _strokes.isNotEmpty)
+                IconButton(
+                  icon: const Icon(Icons.document_scanner_outlined),
+                  tooltip: 'Read writing with Google image OCR',
+                  onPressed: _isAnalyzing
+                      ? null
+                      : () => _analyze(googleImageTextOnly: true),
+                ),
+              if (_plotSpots != null)
+                IconButton(
+                  icon: const Icon(Icons.show_chart),
+                  tooltip: 'Open graph',
+                  onPressed: _showGraphDialog,
+                ),
+            ],
           ],
         ),
         body: CallbackShortcuts(
@@ -3085,19 +3148,147 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                   children: [
                     LayoutBuilder(
                       builder: (context, constraints) {
-                        final compact = constraints.maxWidth < 360 ||
-                            MediaQuery.textScalerOf(context).scale(14) > 20;
-                        final title = _strokes.isNotEmpty
-                            ? FilledButton.icon(
-                                key: const ValueKey('recognize-selected-ink'),
-                                onPressed: () => _startRegionSelection(recognition: true),
-                                icon: const Icon(Icons.select_all, size: 18),
-                                label: const Text('Scan ink'),
-                              )
-                            : Text('Study tools', style: Theme.of(context).textTheme.titleMedium);
                         void toggle() => setState(
                           () => _studyTrayExpanded = !_studyTrayExpanded,
                         );
+                        final title = _strokes.isNotEmpty
+                            ? FilledButton.icon(
+                                key: const ValueKey('recognize-selected-ink'),
+                                onPressed: () =>
+                                    _startRegionSelection(recognition: true),
+                                icon: const Icon(Icons.select_all, size: 18),
+                                label: const Text('Scan ink'),
+                              )
+                            : Text(
+                                'Study tools',
+                                style: Theme.of(context).textTheme.titleMedium,
+                              );
+                        final compact = constraints.maxWidth < 600 ||
+                            MediaQuery.textScalerOf(context).scale(14) > 20;
+                        if (compact) {
+                          return Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+                            child: Row(
+                              children: [
+                                if (_strokes.isNotEmpty)
+                                  Expanded(
+                                    child: FilledButton.icon(
+                                      key: const ValueKey(
+                                        'recognize-selected-ink',
+                                      ),
+                                      onPressed: () =>
+                                          _startRegionSelection(recognition: true),
+                                      icon: const Icon(
+                                        Icons.select_all,
+                                        size: 18,
+                                      ),
+                                      label: const Text('Scan ink'),
+                                    ),
+                                  )
+                                else
+                                  const Expanded(
+                                    child: Text(
+                                      'Study tools',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                IconButton(
+                                  key: const ValueKey('type-equation'),
+                                  tooltip: _typeEquationTooltip,
+                                  icon: const Icon(Icons.keyboard_outlined),
+                                  onPressed: _typeEquation,
+                                ),
+                                PopupMenuButton<_CanvasStudyAction>(
+                                  key: const ValueKey('study-actions-menu'),
+                                  tooltip: 'More study actions',
+                                  onSelected: (action) {
+                                    switch (action) {
+                                      case _CanvasStudyAction
+                                            .recognizeEquationOffline:
+                                        _recognizeMathOffline();
+                                        break;
+                                      case _CanvasStudyAction.studyCards:
+                                        _openStudyCards();
+                                        break;
+                                      case _CanvasStudyAction
+                                            .savedVisualizations:
+                                        _openVisualStudyLibrary();
+                                        break;
+                                      case _CanvasStudyAction
+                                            .visualizeRecognizedText:
+                                        _openVisualization();
+                                        break;
+                                    }
+                                  },
+                                  itemBuilder: (context) => [
+                                    if (_strokes.isNotEmpty)
+                                      PopupMenuItem(
+                                        value: _CanvasStudyAction
+                                            .recognizeEquationOffline,
+                                        enabled: !_isMathOcrBusy,
+                                        child: const Row(
+                                          children: [
+                                            Icon(Icons.calculate_outlined),
+                                            SizedBox(width: 12),
+                                            Text('Recognize equation offline'),
+                                          ],
+                                        ),
+                                      ),
+                                    const PopupMenuItem(
+                                      value: _CanvasStudyAction.studyCards,
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.style_outlined),
+                                          SizedBox(width: 12),
+                                          Text('Study cards'),
+                                        ],
+                                      ),
+                                    ),
+                                    const PopupMenuItem(
+                                      value: _CanvasStudyAction
+                                          .savedVisualizations,
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.bookmarks_outlined),
+                                          SizedBox(width: 12),
+                                          Text('Saved visualizations'),
+                                        ],
+                                      ),
+                                    ),
+                                    if ((_recognitionResult ?? '')
+                                        .trim()
+                                        .isNotEmpty)
+                                      const PopupMenuItem(
+                                        value: _CanvasStudyAction
+                                            .visualizeRecognizedText,
+                                        child: Row(
+                                          children: [
+                                            Icon(Icons.auto_graph),
+                                            SizedBox(width: 12),
+                                            Text('Visualize recognized text'),
+                                          ],
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                IconButton(
+                                  key: const ValueKey('study-tray-toggle'),
+                                  tooltip: _studyTrayExpanded
+                                      ? 'Collapse study tools'
+                                      : 'Expand study tools',
+                                  icon: Icon(
+                                    _studyTrayExpanded
+                                        ? Icons.expand_more
+                                        : Icons.expand_less,
+                                  ),
+                                  onPressed: toggle,
+                                ),
+                              ],
+                            ),
+                          );
+                        }
                         final actions = <Widget>[
                           IconButton(
                             key: const ValueKey('type-equation'),
@@ -3154,7 +3345,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                               child: Text(_studyTrayExpanded ? 'Collapse' : 'Expand'),
                             ),
                         ];
-                        if (compact || _strokes.isNotEmpty) {
+                        if (_strokes.isNotEmpty) {
                           return Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             child: Wrap(

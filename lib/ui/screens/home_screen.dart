@@ -93,19 +93,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               if (mounted) ref.invalidate(savedNotesProvider);
             },
           ),
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: Chip(
-              label: Text(_modelReady ? 'Offline ink ready' : 'Local notes'),
-              avatar: Icon(
-                _modelReady
-                    ? Icons.check_circle_outline
-                    : Icons.sd_storage_outlined,
-                size: 16,
-                color: AppTheme.success,
-              ),
-            ),
-          ),
         ],
       ),
       body: Center(
@@ -116,6 +103,45 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Text(
+                  'Your study desk',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppTheme.border),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _modelReady
+                            ? Icons.check_circle_outline
+                            : Icons.phone_android_outlined,
+                        size: 20,
+                        color: _modelReady
+                            ? AppTheme.success
+                            : AppTheme.accentText,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _modelReady
+                              ? 'Handwriting model ready offline'
+                              : 'Notes save on this device',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
                 notes.when(
                   skipLoadingOnRefresh: false,
                   skipLoadingOnReload: false,
@@ -438,15 +464,20 @@ class _SubjectTile extends StatelessWidget {
     child: InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-        child: Wrap(
-          spacing: 6,
-          runSpacing: 4,
-          alignment: WrapAlignment.center,
-          crossAxisAlignment: WrapCrossAlignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon, color: color),
-            Text(title, style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
           ],
         ),
       ),

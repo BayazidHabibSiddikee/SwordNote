@@ -844,6 +844,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
   Widget build(BuildContext context) {
     final page = _page;
     final source = page?.source;
+    final phoneLayout = MediaQuery.sizeOf(context).width < 600;
     return PopScope(
       canPop: _canPopReader,
       onPopInvokedWithResult: _handleReaderPop,
@@ -858,6 +859,62 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
             ),
           ],
         ),
+        bottomNavigationBar: phoneLayout && page != null
+            ? SafeArea(
+                top: false,
+                child: Material(
+                  color: Theme.of(context).colorScheme.surface,
+                  elevation: 8,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            key: const ValueKey('pdf-select-page'),
+                            onPressed: !_busy && source != null
+                                ? () => Navigator.of(context).pop(source)
+                                : null,
+                            icon: const Icon(Icons.bookmark_add_outlined),
+                            label: const Text('Add page to notebook'),
+                          ),
+                        ),
+                        if (widget.onAddVisual != null && page.preview != null) ...[
+                          const SizedBox(height: 6),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              key: const ValueKey('pdf-add-page-visual'),
+                              onPressed: _busy || _addingVisual
+                                  ? null
+                                  : () => _addPageVisual(page),
+                              icon: _addingVisual
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(Icons.draw_outlined),
+                              label: Text(
+                                _addingVisual
+                                    ? 'Adding page to canvas…'
+                                    : _pageMarks.isEmpty
+                                    ? 'Add page image to canvas'
+                                    : 'Save marked page to canvas',
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              )
+            : null,
         body: CallbackShortcuts(
           bindings: {
             const SingleActivator(
@@ -974,39 +1031,41 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                   _buildResponsivePageContent(context, page, source),
                 ],
                 const SizedBox(height: 16),
-                FilledButton.icon(
-                  key: const ValueKey('pdf-select-page'),
-                  onPressed: !_busy && source != null
-                      ? () => Navigator.of(context).pop(source)
-                      : null,
-                  icon: const Icon(Icons.bookmark_add_outlined),
-                  label: const Text('Add page to notebook'),
-                ),
-                if (widget.onAddVisual != null && page?.preview != null) ...[
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    key: const ValueKey('pdf-add-page-visual'),
-                    onPressed: _busy || _addingVisual
-                        ? null
-                        : () => _addPageVisual(page!),
-                    icon: _addingVisual
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.draw_outlined),
-                    label: Text(
-                      _addingVisual
-                          ? 'Adding page to canvas…'
-                          : _pageMarks.isEmpty
-                          ? 'Add page image to canvas'
-                          : 'Save marked page to canvas',
+                if (!phoneLayout) ...[
+                  FilledButton.icon(
+                    key: const ValueKey('pdf-select-page'),
+                    onPressed: !_busy && source != null
+                        ? () => Navigator.of(context).pop(source)
+                        : null,
+                    icon: const Icon(Icons.bookmark_add_outlined),
+                    label: const Text('Add page to notebook'),
+                  ),
+                  if (widget.onAddVisual != null && page?.preview != null) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      key: const ValueKey('pdf-add-page-visual'),
+                      onPressed: _busy || _addingVisual
+                          ? null
+                          : () => _addPageVisual(page!),
+                      icon: _addingVisual
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.draw_outlined),
+                      label: Text(
+                        _addingVisual
+                            ? 'Adding page to canvas…'
+                            : _pageMarks.isEmpty
+                            ? 'Add page image to canvas'
+                            : 'Save marked page to canvas',
+                      ),
                     ),
-                  ),
-                  const Text(
-                    'Page marks are included in the saved image. Move it or add more ink from the canvas.',
-                  ),
+                    const Text(
+                      'Page marks are included in the saved image. Move it or add more ink from the canvas.',
+                    ),
+                  ],
                 ],
                 const SizedBox(height: 24),
               ],
