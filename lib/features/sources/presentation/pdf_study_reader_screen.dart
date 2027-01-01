@@ -13,6 +13,7 @@ import 'pdf_search_screen.dart';
 
 enum PdfReaderExitAction { annotateOnCanvas }
 enum _PdfPageMarkAction { toggleHighlighter, blue, red, gold, clear, retrySave }
+enum _PdfReadingPane { page, text }
 
 /// Temporary page workspace. Only the explicitly selected extracted page
 /// becomes a normal immutable notebook source after the caller confirms.
@@ -54,6 +55,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
   bool _markingPage = false;
   bool _pageZoomMode = false;
   bool _pageZoomed = false;
+  _PdfReadingPane _readingPane = _PdfReadingPane.page;
   bool _highlightMode = false;
   Color _markColor = const Color(0xFF2463A6);
   final Map<int, List<_PdfInkPath>> _marksByPage = {};
@@ -1001,6 +1003,35 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
         builder: (context, constraints) {
           final preview = _buildPagePreviewPane(context, page);
           final text = _buildPageTextPane(context, page, source);
+          final phoneLayout = MediaQuery.sizeOf(context).shortestSide < 600;
+          if (phoneLayout) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SegmentedButton<_PdfReadingPane>(
+                  key: const ValueKey('pdf-reading-pane-switch'),
+                  segments: const [
+                    ButtonSegment(
+                      value: _PdfReadingPane.page,
+                      icon: Icon(Icons.menu_book_outlined),
+                      label: Text('Page'),
+                    ),
+                    ButtonSegment(
+                      value: _PdfReadingPane.text,
+                      icon: Icon(Icons.text_snippet_outlined),
+                      label: Text('Text / OCR'),
+                    ),
+                  ],
+                  selected: {_readingPane},
+                  onSelectionChanged: (selected) => setState(
+                    () => _readingPane = selected.first,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (_readingPane == _PdfReadingPane.page) preview else text,
+              ],
+            );
+          }
           if (constraints.maxWidth < 900) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,

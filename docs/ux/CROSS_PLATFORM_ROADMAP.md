@@ -1485,3 +1485,10 @@ The writing options still let students switch to dark paper. Tablets and
 computers keep the existing dark canvas default. This is source-only; phone
 contrast, color choices, and reopened-note appearance remain unverified. It is
 on `ui/387-phone-paper-canvas`.
+
+Stage 388 adds a phone Page / Text-OCR switch to the PDF reader, so students
+can focus on the rendered page or its extracted text and OCR review without
+stacking both full panes in one scroll. Mark controls stay with the page pane;
+notebook and visual actions remain in the sticky bottom row. This is
+source-only; phone switching, OCR editing, and annotation continuity remain
+unverified. It is on `ui/388-phone-pdf-reading-modes`.
