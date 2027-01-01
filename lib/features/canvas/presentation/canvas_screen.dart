@@ -388,6 +388,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   int? _tapTimestamp;
   bool _showGrid = true;
   bool _lightPaper = false;
+  bool _paperModeInitialized = false;
   bool _studyTrayExpanded = false;
   ({String source, FormulaModel model, int revision, String? owner})? _smartVisual;
 
@@ -439,6 +440,14 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   String? _saveError;
   Timer? _saveTimer;
   Timer? _recognitionTimer;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_paperModeInitialized) return;
+    _lightPaper = MediaQuery.sizeOf(context).shortestSide < 600;
+    _paperModeInitialized = true;
+  }
 
   double get _activeOpacity =>
       _brushType == BrushType.watercolor || _brushType == BrushType.airbrush

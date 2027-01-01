@@ -1478,3 +1478,10 @@ explicit zoom mode supports pinch and pan, and exits by fitting the page back
 to screen; mark mode continues to use drags for annotation. This is
 source-only; phone gesture arbitration and page-mark alignment remain
 unverified. It is on `ui/386-phone-pdf-zoom-gesture-mode`.
+
+Stage 387 opens phone canvases on light paper, using the existing display-only
+ink contrast adaptation so saved stroke colors remain unchanged and readable.
+The writing options still let students switch to dark paper. Tablets and
+computers keep the existing dark canvas default. This is source-only; phone
+contrast, color choices, and reopened-note appearance remain unverified. It is
+on `ui/387-phone-paper-canvas`.
