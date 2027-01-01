@@ -752,13 +752,18 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
   );
 
   Widget _pinTile(SavedStudyEntry entry) {
+    final phoneLayout = MediaQuery.sizeOf(context).shortestSide < 600;
     final tile = Card(
       key: ValueKey('saved-study-${entry.pin.id}'),
       child: ListTile(
-        title: Text(entry.title),
+        title: Text(
+          entry.title,
+          maxLines: phoneLayout ? 2 : null,
+          overflow: phoneLayout ? TextOverflow.ellipsis : null,
+        ),
         subtitle: Text(
           '${entry.subject.label} · ${entry.subtitle}',
-          maxLines: 4,
+          maxLines: phoneLayout ? 2 : 4,
           overflow: TextOverflow.ellipsis,
         ),
         onTap: !entry.available
@@ -774,14 +779,46 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
                   _open(entry.formula!);
                 }
               },
-        trailing: IconButton(
-          tooltip: 'Remove saved visualization',
-          onPressed: _removing ? null : () => _remove(entry.pin.id),
-          icon: const Icon(Icons.delete_outline),
-        ),
+        trailing: phoneLayout && widget.onAddReport != null && entry.available
+            ? PopupMenuButton<String>(
+                tooltip: 'Saved visualization actions',
+                onSelected: (action) {
+                  if (action == 'report') _createReport(entry);
+                  if (action == 'remove') _remove(entry.pin.id);
+                },
+                itemBuilder: (context) => [
+                  const PopupMenuItem(
+                    value: 'report',
+                    child: Row(
+                      children: [
+                        Icon(Icons.description_outlined),
+                        SizedBox(width: 12),
+                        Text('Create study report'),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'remove',
+                    enabled: !_removing,
+                    child: const Row(
+                      children: [
+                        Icon(Icons.delete_outline),
+                        SizedBox(width: 12),
+                        Text('Remove visualization'),
+                      ],
+                    ),
+                  ),
+                ],
+              )
+            : IconButton(
+                tooltip: 'Remove saved visualization',
+                onPressed: _removing ? null : () => _remove(entry.pin.id),
+                icon: const Icon(Icons.delete_outline),
+              ),
       ),
     );
     if (widget.onAddReport == null || !entry.available) return tile;
+    if (phoneLayout) return tile;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -790,29 +827,29 @@ class _VisualStudyLibraryScreenState extends State<VisualStudyLibraryScreen> {
           alignment: AlignmentDirectional.centerEnd,
           child: TextButton.icon(
             key: ValueKey('study-report-${entry.pin.id}'),
-            onPressed: () async {
-              final report = StudyReport.fromEntry(entry);
-              if (report == null) return;
-              final added = await Navigator.of(context).push<bool>(
-                MaterialPageRoute(
-                  builder: (_) => StudyReportScreen(
-                    report: report,
-                    onSave: widget.onAddReport!,
-                  ),
-                ),
-              );
-              if (mounted && added == true)
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Report added to typed study sections.'),
-                  ),
-                );
-            },
+            onPressed: () => _createReport(entry),
             icon: const Icon(Icons.description_outlined),
             label: const Text('Create study report'),
           ),
         ),
       ],
     );
+  }
+
+  Future<void> _createReport(SavedStudyEntry entry) async {
+    final report = StudyReport.fromEntry(entry);
+    if (report == null || widget.onAddReport == null) return;
+    final added = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => StudyReportScreen(
+          report: report,
+          onSave: widget.onAddReport!,
+        ),
+      ),
+    );
+    if (mounted && added == true)
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Report added to typed study sections.')),
+      );
   }
 }

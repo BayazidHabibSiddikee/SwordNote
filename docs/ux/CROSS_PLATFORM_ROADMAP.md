@@ -1374,3 +1374,9 @@ intro above saved files, so the list starts closer to the top of the screen.
 Larger layouts retain the labeled import button and full explanation. This is
 source-only; phone sizing, screen-reader labeling, and saved-PDF interactions
 remain unverified. It is on `ui/370-mobile-pdf-bookshelf`.
+
+Stage 371 shortens saved-visualization card previews on phones and puts report
+creation and removal in one labeled overflow menu, avoiding a separate action
+row on every card. Larger layouts keep the visible report button. This is
+source-only; menu accessibility and phone interaction remain unverified. It is
+on `ui/371-mobile-visualization-cards`.
