@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -195,14 +197,17 @@ class _InkTrainingScreenState extends ConsumerState<InkTrainingScreen> {
     if (!_consented || _locked || _samples.isEmpty || !files.available) return;
     final batch = InkTrainingBatch(writerId: _writer.text, samples: _samples);
     final json = batch.encode();
+    final dialogSize = MediaQuery.sizeOf(context);
     setState(() => _busy = true);
     final accepted = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        scrollable: true,
         title: const Text('Review private ink export'),
         content: SizedBox(
-          width: 420,
-          height: 350,
+          width: math.max(0.0, math.min(420.0, dialogSize.width - 80)),
+          height: math.max(160.0, math.min(350.0, dialogSize.height - 200)),
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

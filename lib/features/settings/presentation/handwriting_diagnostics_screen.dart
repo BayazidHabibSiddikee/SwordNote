@@ -213,12 +213,18 @@ class _HandwritingDiagnosticsScreenState
         !ref.read(diagnosticFilesProvider).canUseFiles)
       return;
     final json = _session.exportJson();
+    final dialogWidth = math.max(
+      0.0,
+      math.min(440.0, MediaQuery.sizeOf(context).width - 80),
+    );
     final approved = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        scrollable: true,
         title: const Text('Review diagnostics export'),
         content: SizedBox(
-          width: 440,
+          width: dialogWidth,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

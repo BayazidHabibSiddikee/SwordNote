@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:swordnote/features/canvas/models/canvas_note.dart';
 import 'package:swordnote/features/canvas/domain/note_library.dart';
@@ -22,11 +24,14 @@ class _NotePickerState extends State<_NotePicker> {
   @override
   Widget build(BuildContext context) {
     final results = filterNotes(widget.notes, query: query);
+    final size = MediaQuery.sizeOf(context);
     return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      scrollable: true,
       title: const Text('Choose notebook'),
       content: SizedBox(
-        width: 420,
-        height: 360,
+        width: math.min(420.0, size.width - 80),
+        height: math.max(160.0, math.min(360.0, size.height - 200)),
         child: Column(
           children: [
             TextField(

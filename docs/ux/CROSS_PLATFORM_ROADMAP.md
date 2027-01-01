@@ -1356,3 +1356,9 @@ platform database and file boundaries. A tracked client-source scan found no
 common service-role, live-key, cloud credential, or access-key markers. This
 is a bounded static scan, not a proof against unknown secret formats and not a
 build-artifact or runtime audit. It is on `ui/367-source-portability-audit`.
+
+Stage 368 constrains the notebook picker, handwriting export reviews, CSV
+preview, and enlarged-ink dialogs to the available viewport instead of forcing
+420–500 px widths. Dialog content can scroll on short screens. This is
+source-only; phone, landscape, and large-text dialog behavior remains
+unverified. It is on `ui/368-phone-dialog-widths`.

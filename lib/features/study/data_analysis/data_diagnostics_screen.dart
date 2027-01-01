@@ -53,12 +53,18 @@ class DataDiagnosticsScreen extends StatelessWidget {
   );
   Future<void> _previewCsv(BuildContext context) async {
     final csv = study.diagnostics.toCsv();
+    final dialogWidth = math.max(
+      0.0,
+      math.min(500.0, MediaQuery.sizeOf(context).width - 80),
+    );
     final approved = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        scrollable: true,
         title: const Text('Preview analysis CSV'),
         content: SizedBox(
-          width: 500,
+          width: dialogWidth,
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

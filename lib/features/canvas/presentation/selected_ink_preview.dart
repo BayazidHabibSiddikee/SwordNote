@@ -46,9 +46,19 @@ class SelectedInkPreview extends StatelessWidget {
             onPressed: () => showDialog<void>(
               context: context,
               builder: (dialogContext) => AlertDialog(
+                insetPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 24,
+                ),
                 title: const Text('Selected handwriting'),
                 content: SizedBox(
-                  width: 480,
+                  width: math.max(
+                    0.0,
+                    math.min(
+                      480.0,
+                      MediaQuery.sizeOf(dialogContext).width - 80,
+                    ),
+                  ),
                   child: InteractiveViewer(
                     maxScale: 5,
                     child: _drawing(dialogContext, 220),
