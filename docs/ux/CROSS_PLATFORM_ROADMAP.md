@@ -1380,3 +1380,10 @@ creation and removal in one labeled overflow menu, avoiding a separate action
 row on every card. Larger layouts keep the visible report button. This is
 source-only; menu accessibility and phone interaction remain unverified. It is
 on `ui/371-mobile-visualization-cards`.
+
+Stage 372 keeps the worked-example search visible on phones while collapsing
+level, subject, and interactive-model filters behind a summary row. It shortens
+the introductory copy and example previews so students reach the questions
+faster. Larger layouts keep the full filter controls and guidance. This is
+source-only; phone scrolling, large-text behavior, and filter interaction
+remain unverified. It is on `ui/372-mobile-worked-examples`.

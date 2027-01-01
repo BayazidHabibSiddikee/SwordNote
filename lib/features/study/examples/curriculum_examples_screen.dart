@@ -72,6 +72,12 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final phoneLayout = MediaQuery.sizeOf(context).shortestSide < 600;
+    final hasFilters =
+        _query.text.trim().isNotEmpty ||
+        _level != null ||
+        _subject != null ||
+        _modelOnly;
     final matches = CurriculumExamples.search(
       _query.text,
       level: _level,
@@ -86,7 +92,7 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
             constraints: const BoxConstraints(maxWidth: 680),
             child: ListView.builder(
               controller: _scroll,
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.all(phoneLayout ? 12 : 16),
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               itemCount: matches.isEmpty ? 2 : matches.length + 1,
               itemBuilder: (context, i) {
@@ -95,11 +101,17 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'Find a worked example',
+                        phoneLayout
+                            ? 'Worked examples'
+                            : 'Find a worked example',
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
-                      const Text(
-                        'Original examples across Grade 1 to introductory college. Levels are approximate international learning stages, not a school-specific syllabus.',
+                      Text(
+                        phoneLayout
+                            ? 'Original STEM questions with clear worked steps.'
+                            : 'Original examples across Grade 1 to introductory college. '
+                                'Levels are approximate international learning stages, '
+                                'not a school-specific syllabus.',
                       ),
                       const SizedBox(height: 8),
                       TextField(
@@ -118,9 +130,9 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                         ),
                         onChanged: (_) => _change(() {}),
                       ),
-                      const SizedBox(height: 10),
-                      LayoutBuilder(
-                        builder: (context, c) {
+                      const SizedBox(height: 4),
+                      Builder(
+                        builder: (context) {
                           final level = _filter<ExampleLevel>(
                             key: 'example-level',
                             label: 'Learning level',
@@ -137,36 +149,68 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                             format: (v) => v.label,
                             choose: (v) => _change(() => _subject = v),
                           );
-                          return c.maxWidth >= 500
-                              ? Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Expanded(child: level),
-                                    const SizedBox(width: 8),
-                                    Expanded(child: subject),
-                                  ],
-                                )
-                              : Column(
-                                  children: [
-                                    level,
-                                    const SizedBox(height: 8),
-                                    subject,
-                                  ],
-                                );
+                          final modelOnly = CheckboxListTile(
+                            key: const ValueKey('examples-model-only'),
+                            title: const Text(
+                              'Only examples with an interactive model',
+                            ),
+                            contentPadding: EdgeInsets.zero,
+                            value: _modelOnly,
+                            onChanged: (v) =>
+                                _change(() => _modelOnly = v ?? false),
+                          );
+                          final guidance = const Text(
+                            'A matching question is the same bank question; a matching model may use different example values. Related practice is a suggestion, not an answer to your writing.',
+                          );
+                          if (phoneLayout) {
+                            return ExpansionTile(
+                              key: const ValueKey('examples-mobile-filters'),
+                              initiallyExpanded: hasFilters,
+                              maintainState: true,
+                              tilePadding: EdgeInsets.zero,
+                              title: const Text('Filters'),
+                              subtitle: Text(
+                                '${_level?.label ?? 'All levels'} · ${_subject?.label ?? 'All subjects'}${_modelOnly ? ' · Interactive models' : ''}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              childrenPadding: const EdgeInsets.only(bottom: 8),
+                              children: [
+                                level,
+                                const SizedBox(height: 8),
+                                subject,
+                                modelOnly,
+                                guidance,
+                              ],
+                            );
+                          }
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              LayoutBuilder(
+                                builder: (context, c) => c.maxWidth >= 500
+                                    ? Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Expanded(child: level),
+                                          const SizedBox(width: 8),
+                                          Expanded(child: subject),
+                                        ],
+                                      )
+                                    : Column(
+                                        children: [
+                                          level,
+                                          const SizedBox(height: 8),
+                                          subject,
+                                        ],
+                                      ),
+                              ),
+                              modelOnly,
+                              guidance,
+                            ],
+                          );
                         },
-                      ),
-                      CheckboxListTile(
-                        key: const ValueKey('examples-model-only'),
-                        title: const Text(
-                          'Only examples with an interactive model',
-                        ),
-                        contentPadding: EdgeInsets.zero,
-                        value: _modelOnly,
-                        onChanged: (v) =>
-                            _change(() => _modelOnly = v ?? false),
-                      ),
-                      const Text(
-                        'A matching question is the same bank question; a matching model may use different example values. Related practice is a suggestion, not an answer to your writing.',
                       ),
                       const SizedBox(height: 8),
                       Semantics(
@@ -186,13 +230,14 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                             key: const ValueKey('example-match-summary'),
                           ),
                         ),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton(
-                          onPressed: _clear,
-                          child: const Text('Clear filters'),
+                      if (!phoneLayout || hasFilters)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            onPressed: _clear,
+                            child: const Text('Clear filters'),
+                          ),
                         ),
-                      ),
                     ],
                   );
                 if (matches.isEmpty)
@@ -210,7 +255,11 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                 return Card(
                   child: ListTile(
                     key: ValueKey('example-${e.id}'),
-                    title: Text(e.title),
+                    title: Text(
+                      e.title,
+                      maxLines: phoneLayout ? 2 : null,
+                      overflow: phoneLayout ? TextOverflow.ellipsis : null,
+                    ),
                     subtitle: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -223,7 +272,7 @@ class _CurriculumExamplesScreenState extends State<CurriculumExamplesScreen> {
                           ),
                         Text(
                           e.problem,
-                          maxLines: 3,
+                          maxLines: phoneLayout ? 2 : 3,
                           overflow: TextOverflow.ellipsis,
                         ),
                         Text(
