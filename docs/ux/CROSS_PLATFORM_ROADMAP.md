@@ -1349,3 +1349,10 @@ with a publishable or anonymous key. This does not prove that arbitrary build
 inputs are secret-free or inspect built artifacts. APK, web, Linux, and other
 client artifact scans remain required. It is on
 `ui/366-static-client-config-audit`.
+
+Stage 367's source scan found direct `dart:io` confined to the IO-specific
+SQLite adapter; shared screens and feature import/export paths use the
+platform database and file boundaries. A tracked client-source scan found no
+common service-role, live-key, cloud credential, or access-key markers. This
+is a bounded static scan, not a proof against unknown secret formats and not a
+build-artifact or runtime audit. It is on `ui/367-source-portability-audit`.
