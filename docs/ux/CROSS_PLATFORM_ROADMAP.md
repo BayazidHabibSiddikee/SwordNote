@@ -1425,3 +1425,9 @@ guidance is shorter while preserving key caveats, and progressive hint actions
 use concise labels. Wider layouts keep their existing copy and sizing. This is
 source-only; answer entry, keyboard behavior, and hint progression remain
 unverified. It is on `ui/378-mobile-exam-practice`.
+
+Stage 379 shortens the answer tolerance instruction on phones and separates
+each revealed circuit-practice hint into a compact labeled surface. Hints still
+appear progressively and desktop keeps the inline text treatment. This is
+source-only; phone answer entry, hint readability, and practice progression
+remain unverified. It is on `ui/379-mobile-circuit-hints`.

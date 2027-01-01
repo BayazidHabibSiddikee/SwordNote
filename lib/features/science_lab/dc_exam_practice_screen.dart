@@ -52,6 +52,9 @@ class _DcExamPracticeScreenState extends State<DcExamPracticeScreen> {
   @override
   Widget build(BuildContext context) {
     final s = _session;
+    final phoneLayout = MediaQuery.sizeOf(context).shortestSide < 600;
+    final hintButtonLabel =
+        phoneLayout && s.hintsShown == 0 ? 'Show hint' : 'Show next hint';
     return Scaffold(
       appBar: AppBar(title: const Text('Circuit exam practice')),
       body: SafeArea(
@@ -60,7 +63,7 @@ class _DcExamPracticeScreenState extends State<DcExamPracticeScreen> {
             constraints: const BoxConstraints(maxWidth: 680),
             child: ListView(
               controller: _scroll,
-              padding: const EdgeInsets.all(14),
+              padding: EdgeInsets.all(phoneLayout ? 12 : 14),
               children: s.finished
                   ? [
                       StudyResultSection(
@@ -98,8 +101,10 @@ class _DcExamPracticeScreenState extends State<DcExamPracticeScreen> {
                             s.question.prompt,
                             key: const ValueKey('dc-exam-question'),
                           ),
-                          const Text(
-                            'Give your answer within 1% of the exact value. Fractions are accepted.',
+                          Text(
+                            phoneLayout
+                                ? 'Within 1% of the exact value; fractions accepted.'
+                                : 'Give your answer within 1% of the exact value. Fractions are accepted.',
                           ),
                           const SizedBox(height: 8),
                           TextField(
@@ -130,10 +135,46 @@ class _DcExamPracticeScreenState extends State<DcExamPracticeScreen> {
                               onPressed: s.hintsShown < s.question.hints.length
                                   ? () => setState(s.hint)
                                   : null,
-                              child: const Text('Show next hint'),
+                              child: Text(hintButtonLabel),
                             ),
                             for (var i = 0; i < s.hintsShown; i++)
-                              Text('Hint ${i + 1}: ${s.question.hints[i]}'),
+                              if (phoneLayout)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .surfaceContainerHighest,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(10),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Hint ${i + 1}',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelLarge
+                                                ?.copyWith(
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .primary,
+                                                ),
+                                          ),
+                                          Text(s.question.hints[i]),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              else
+                                Text(
+                                  'Hint ${i + 1}: ${s.question.hints[i]}',
+                                ),
                             TextButton(
                               onPressed: () => setState(() {
                                 s.reveal();
