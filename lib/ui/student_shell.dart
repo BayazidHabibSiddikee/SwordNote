@@ -58,7 +58,8 @@ class _StudentShellState extends State<StudentShell> {
       },
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final wide = constraints.maxWidth >= 720;
+          final phoneLayout = MediaQuery.sizeOf(context).shortestSide < 600;
+          final wide = !phoneLayout && constraints.maxWidth >= 720;
           if (wide) {
             return Scaffold(
               body: SafeArea(

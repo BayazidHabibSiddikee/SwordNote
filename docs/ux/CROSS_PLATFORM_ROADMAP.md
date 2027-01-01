@@ -1327,3 +1327,9 @@ creation into the app bar, replacing the repeated intro with a short profile
 scope note, and using a compact empty state. Wider layouts retain the labeled
 create button and full explanation. This is source-only and was not launched
 or built. It is on `ui/362-mobile-project-list`.
+
+Stage 363 keeps the phone shell on bottom navigation after rotation. The
+NavigationRail now requires both a wide viewport and a device short side of at
+least 600 logical pixels, so landscape phones do not enter the tablet layout.
+This is source-only; orientation behavior remains unverified on-device. It is
+on `ui/363-phone-shell-navigation`.
