@@ -211,6 +211,7 @@ class _FormulaVisualizationScreenState
           )
         : null;
     final axis = model.variables.firstWhere((v) => v.symbol == _axis);
+    final phoneLayout = MediaQuery.sizeOf(context).width < 600;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Formula visualization'),
@@ -240,7 +241,10 @@ class _FormulaVisualizationScreenState
             child: SingleChildScrollView(
               controller: _scrollController,
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.all(12),
+              padding: EdgeInsets.symmetric(
+                horizontal: phoneLayout ? 10 : 12,
+                vertical: phoneLayout ? 8 : 12,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -259,7 +263,7 @@ class _FormulaVisualizationScreenState
                         )
                       else ...[
                         StudyVisualFrame(
-                          aspectRatio: 1.4,
+                          aspectRatio: phoneLayout ? 2.25 : 1.4,
                           child: InteractiveFormulaGraph(
                             label:
                                 'Graph of ${model.output} versus $_axis; ${plot.hasGaps ? 'undefined or clipped samples are not joined' : 'sampled relationship'}',
@@ -272,7 +276,7 @@ class _FormulaVisualizationScreenState
                               _values[_axis]!,
                             ),
                             onProbe: (value) => _slide(axis, value),
-                            height: 160,
+                            height: phoneLayout ? 132 : 160,
                             paintKey: const ValueKey('formula-graph-plot'),
                           ),
                         ),
@@ -313,7 +317,9 @@ class _FormulaVisualizationScreenState
                       const SizedBox(height: 4),
                       SelectableText(
                         model.equation,
-                        style: Theme.of(context).textTheme.headlineSmall,
+                        style: phoneLayout
+                            ? Theme.of(context).textTheme.titleLarge
+                            : Theme.of(context).textTheme.headlineSmall,
                       ),
                       const Divider(height: 20),
                       if (result == null)
@@ -351,9 +357,10 @@ class _FormulaVisualizationScreenState
                     children: [
                       Text(
                         formulaStudyExplanation(model, _axis),
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          height: 1.5,
-                        ),
+                        style: (phoneLayout
+                                ? Theme.of(context).textTheme.bodyMedium
+                                : Theme.of(context).textTheme.bodyLarge)
+                            ?.copyWith(height: 1.5),
                       ),
                       if (model.variables.length > 1) ...[
                         const SizedBox(height: 6),

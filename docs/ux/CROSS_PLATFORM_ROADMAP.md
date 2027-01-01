@@ -1301,3 +1301,10 @@ two large stacked buttons below the continue-note card. The empty notebook card
 no longer repeats the New Note action. This is source-only; it was not launched
 or built, so phone sizing and accessibility scaling remain unverified. It is
 on `ui/357-mobile-home-hierarchy`.
+
+Stage 358 adjusts the formula study page for phones: the graph uses a wide,
+short frame, the equation uses a smaller display style, and explanations use
+body-sized text while preserving graph → equation → explanation order and
+scrolling. Wider layouts retain their existing sizing. This is source-only and
+was not run or built; phone rendering and text scaling remain unverified. It is
+on `ui/358-mobile-study-reading-layout`.
