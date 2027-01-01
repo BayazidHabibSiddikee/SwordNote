@@ -1370,84 +1370,92 @@ class _TextVisualizationScreenState extends State<TextVisualizationScreen> {
     );
   }
 
-  Widget _mathSolver() => Scaffold(
-    appBar: AppBar(title: const Text('Math Solver')),
-    body: SafeArea(
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            child: Column(
-              key: _composerKey,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'What equation are you solving?',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 8),
-                const Text('Enter a linear or quadratic equation with one unknown.'),
-                const SizedBox(height: 20),
-                TextField(
-                  key: const ValueKey('visualization-input'),
-                  controller: _text,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  maxLength: 256,
-                  maxLengthEnforcement: MaxLengthEnforcement.none,
-                  style: const TextStyle(fontFamily: 'monospace', fontSize: 18),
-                  decoration: InputDecoration(
-                    labelText: 'Equation',
-                    hintText: '2x + 3 = 11',
-                    errorText: _error,
-                    errorMaxLines: 4,
-                    suffixIcon: _text.text.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: 'Clear equation',
-                            icon: const Icon(Icons.clear),
-                            onPressed: () => _choose(''),
-                          ),
-                  ),
-                  onChanged: (_) => setState(_validate),
-                  onSubmitted: (_) {
-                    if (_writtenSolve != null) _visualize(acceptWritten: true);
-                  },
-                ),
-                if (_text.text.trim().isEmpty) ...[
-                  const Text('Try an example'),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      for (final example in const [
-                        '2x + 3 = 11',
-                        'x² = 9',
-                        '2x + 3 = x + 7',
-                      ])
-                        ActionChip(
-                          label: Text(example),
-                          onPressed: () => _loadExample(example),
-                        ),
-                    ],
-                  ),
-                ],
-                if (_writtenSolve case final problem?) ...[
+  Widget _mathSolver() {
+    final phoneLayout = MediaQuery.sizeOf(context).shortestSide < 600;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Math Solver')),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(phoneLayout ? 12 : 20),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              child: Column(
+                key: _composerKey,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   Text(
-                    'Graph range for ${problem.unknown} is ${problem.lower} to ${problem.upper}.',
+                    'What equation are you solving?',
+                    style: phoneLayout
+                        ? Theme.of(context).textTheme.titleMedium
+                        : Theme.of(context).textTheme.titleLarge,
                   ),
-                  const SizedBox(height: 12),
-                  _solveActions(problem),
+                  const SizedBox(height: 8),
+                  const Text('Enter a linear or quadratic equation with one unknown.'),
+                  SizedBox(height: phoneLayout ? 14 : 20),
+                  TextField(
+                    key: const ValueKey('visualization-input'),
+                    controller: _text,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    maxLength: 256,
+                    maxLengthEnforcement: MaxLengthEnforcement.none,
+                    style: TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: phoneLayout ? 16 : 18,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: 'Equation',
+                      hintText: '2x + 3 = 11',
+                      errorText: _error,
+                      errorMaxLines: 4,
+                      suffixIcon: _text.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Clear equation',
+                              icon: const Icon(Icons.clear),
+                              onPressed: () => _choose(''),
+                            ),
+                    ),
+                    onChanged: (_) => setState(_validate),
+                    onSubmitted: (_) {
+                      if (_writtenSolve != null) _visualize(acceptWritten: true);
+                    },
+                  ),
+                  if (_text.text.trim().isEmpty) ...[
+                    const Text('Try an example'),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final example in const [
+                          '2x + 3 = 11',
+                          'x² = 9',
+                          '2x + 3 = x + 7',
+                        ])
+                          ActionChip(
+                            label: Text(example),
+                            onPressed: () => _loadExample(example),
+                          ),
+                      ],
+                    ),
+                  ],
+                  if (_writtenSolve case final problem?) ...[
+                    Text(
+                      'Graph range for ${problem.unknown} is ${problem.lower} to ${problem.upper}.',
+                    ),
+                    const SizedBox(height: 12),
+                    _solveActions(problem),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   @override
   Widget build(BuildContext context) =>

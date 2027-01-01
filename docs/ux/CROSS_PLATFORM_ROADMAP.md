@@ -1431,3 +1431,9 @@ each revealed circuit-practice hint into a compact labeled surface. Hints still
 appear progressively and desktop keeps the inline text treatment. This is
 source-only; phone answer entry, hint readability, and practice progression
 remain unverified. It is on `ui/379-mobile-circuit-hints`.
+
+Stage 380 adapts Math Solver padding and equation type size to phone widths,
+making the natural equation input wider while keeping the field prominent.
+Larger layouts retain their previous dimensions. This is source-only; phone
+keyboard behavior, long-equation entry, and solver actions remain unverified.
+It is on `ui/380-mobile-math-solver`.
