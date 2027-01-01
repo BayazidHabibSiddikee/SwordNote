@@ -151,39 +151,41 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 ),
                 SizedBox(height: phoneLayout ? 10 : 14),
                 if (phoneLayout)
-                  GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 7,
-                    crossAxisSpacing: 7,
-                    childAspectRatio: 2.15,
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _HomeActionTile(
-                        title: 'New note',
-                        icon: Icons.add,
-                        color: AppTheme.primary,
-                        prominent: true,
-                        onTap: () => _route('/canvas'),
+                      FilledButton.icon(
+                        key: const ValueKey('home-new-note'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 52),
+                          alignment: Alignment.centerLeft,
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
+                        ),
+                        onPressed: () => _route('/canvas'),
+                        icon: const Icon(Icons.add),
+                        label: const Text('New note'),
                       ),
-                      _HomeActionTile(
-                        title: 'Visualize',
-                        icon: Icons.auto_graph,
-                        color: AppTheme.accentText,
-                        onTap: widget.onVisualize ??
-                            () => _route('/visualize'),
-                      ),
-                      _HomeActionTile(
-                        title: 'Math Solver',
-                        icon: Icons.functions,
-                        color: AppTheme.mathColor,
-                        onTap: () => _route('/solve'),
-                      ),
-                      _HomeActionTile(
-                        title: 'Chemistry',
-                        icon: Icons.science_outlined,
-                        color: AppTheme.chemColor,
-                        onTap: () => _route('/chemistry'),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _HomeActionTile(
+                              title: 'Math Solver',
+                              icon: Icons.functions,
+                              color: AppTheme.mathColor,
+                              onTap: () => _route('/solve'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _HomeActionTile(
+                              title: 'Chemistry',
+                              icon: Icons.science_outlined,
+                              color: AppTheme.chemColor,
+                              onTap: () => _route('/chemistry'),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   )
