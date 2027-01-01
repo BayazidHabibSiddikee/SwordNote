@@ -47,7 +47,13 @@
   checkpoint, full epoch history, and promotion gate are in
   [`ml/artifacts/realmath-hmer-stage198-gpu`](../../ml/artifacts/realmath-hmer-stage198-gpu/).
   This is image benchmark evidence only; no live-canvas evaluation has been
-  run and the checkpoint is not bundled in the app.
+  run and the checkpoint is not bundled in the app. Stage 352 exported the
+  checkpoint to split encoder/decoder ONNX graphs and measured a maximum
+  PyTorch/ONNX Runtime difference of `2.002716e-5` at token lengths 1, 3, and
+  12. The export is stored under
+  [`ml/artifacts/realmath-hmer-stage198-onnx`](../../ml/artifacts/realmath-hmer-stage198-onnx/).
+  Parity is not canvas accuracy or platform runtime evidence; these 20 MB
+  graphs are not bundled.
 - Stage 181 screened the public UniMERNet tiny checkpoint on the first 256
   examples of the same seeded test split. Kaggle version 8 completed 256/256
   examples on CPU with 34.38% exact match, 99.08% character error and 0.68

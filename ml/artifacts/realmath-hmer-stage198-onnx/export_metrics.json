@@ -1,0 +1,19 @@
+{
+  "stage": 352,
+  "source_checkpoint": "/kaggle/input/notebooks/pretakumarbinda/swordnote-realmath-hmer-stage-198-gpu/swordnote-realmath-hmer-stage198-gpu/model.pt",
+  "source_epoch": 50,
+  "vocabulary_size": 39,
+  "max_abs_parity_error": 2.002716064453125e-05,
+  "tested_token_lengths": [
+    1,
+    3,
+    12
+  ],
+  "onnx_sha256_combined": "07a62ae9e4b398d0eaca4452fd9c54786c6a704aa4efe2106872dc56fa99fe9e",
+  "files": {
+    "decoder.onnx": 11860957,
+    "encoder.onnx": 9612667,
+    "vocabulary.json": 578
+  },
+  "training_performed": false
+}

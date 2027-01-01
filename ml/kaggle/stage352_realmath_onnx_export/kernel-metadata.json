@@ -1,0 +1,18 @@
+{
+  "id": "pretakumarbinda/swordnote-realmath-hmer-stage198-onnx-export",
+  "title": "swordnote-realmath-hmer-stage198-onnx-export",
+  "code_file": "realmath_stage198_export.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "false",
+  "enable_tpu": "false",
+  "enable_internet": "true",
+  "machine_shape": "",
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": [
+    "pretakumarbinda/swordnote-realmath-hmer-stage-198-gpu"
+  ],
+  "model_sources": []
+}
