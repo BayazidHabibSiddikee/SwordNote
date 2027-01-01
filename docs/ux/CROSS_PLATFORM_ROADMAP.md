@@ -1471,3 +1471,10 @@ single-finger panning after zoom. Mark mode keeps drag gestures for pen and
 highlighter strokes; a Fit page to screen action resets the view. This is
 source-only; zoom, mark-coordinate alignment, and touch scrolling remain
 unverified on phones. It is on `ui/385-phone-pdf-zoom`.
+
+Stage 386 keeps the phone reader's normal page scrolling gesture-free at fit
+scale by mounting the zoom viewer only after the student taps Zoom. The
+explicit zoom mode supports pinch and pan, and exits by fitting the page back
+to screen; mark mode continues to use drags for annotation. This is
+source-only; phone gesture arbitration and page-mark alignment remain
+unverified. It is on `ui/386-phone-pdf-zoom-gesture-mode`.
