@@ -1393,3 +1393,9 @@ count, search, and subject chips to use less vertical space before the note
 list. Larger layouts retain the labeled New button. This is source-only; small
 phone, landscape, and accessibility-scaled layouts remain unverified. It is on
 `ui/373-mobile-saved-notes`.
+
+Stage 374 places the PDF filename in the phone app bar and combines previous,
+current, and next page controls into one compact row. The page-jump field and
+bottom notebook actions remain available. Larger layouts keep their labeled
+navigation buttons. This is source-only; phone reading, search, and annotation
+flows remain unverified. It is on `ui/374-mobile-pdf-navigation`.

@@ -981,7 +981,11 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
       onPopInvokedWithResult: _handleReaderPop,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Read PDF page'),
+          title: Text(
+            phoneLayout ? widget.session.filename : 'Read PDF page',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           actions: [
             IconButton(
               tooltip: 'Search all PDF pages (Ctrl/Command+F)',
@@ -1070,38 +1074,67 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1240),
                 child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.all(phoneLayout ? 12 : 16),
               children: [
-                Text(
-                  widget.session.filename,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                Text(
-                  'Physical page $_requested of ${widget.session.pageCount}',
-                  key: const ValueKey('pdf-page-index'),
-                ),
+                if (!phoneLayout) ...[
+                  Text(
+                    widget.session.filename,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  Text(
+                    'Physical page $_requested of ${widget.session.pageCount}',
+                    key: const ValueKey('pdf-page-index'),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: _canChangePage && _requested > 1
+                            ? () => _read(_requested - 1)
+                            : null,
+                        icon: const Icon(Icons.chevron_left),
+                        label: const Text('Previous'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _canChangePage &&
+                                _requested < widget.session.pageCount
+                            ? () => _read(_requested + 1)
+                            : null,
+                        icon: const Icon(Icons.chevron_right),
+                        label: const Text('Next'),
+                      ),
+                    ],
+                  ),
+                ] else
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Previous page',
+                        onPressed: _canChangePage && _requested > 1
+                            ? () => _read(_requested - 1)
+                            : null,
+                        icon: const Icon(Icons.chevron_left),
+                      ),
+                      Expanded(
+                        child: Text(
+                          'Page $_requested of ${widget.session.pageCount}',
+                          key: const ValueKey('pdf-page-index'),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Next page',
+                        onPressed: _canChangePage &&
+                                _requested < widget.session.pageCount
+                            ? () => _read(_requested + 1)
+                            : null,
+                        icon: const Icon(Icons.chevron_right),
+                      ),
+                    ],
+                  ),
                 const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: _canChangePage && _requested > 1
-                          ? () => _read(_requested - 1)
-                          : null,
-                      icon: const Icon(Icons.chevron_left),
-                      label: const Text('Previous'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: _canChangePage &&
-                              _requested < widget.session.pageCount
-                          ? () => _read(_requested + 1)
-                          : null,
-                      icon: const Icon(Icons.chevron_right),
-                      label: const Text('Next'),
-                    ),
-                  ],
-                ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
