@@ -1,9 +1,9 @@
-import 'package:android_file_picker/android_file_picker.dart';
-import 'package:file_picker_darwin/file_picker_darwin.dart';
 import 'package:file_selector/file_selector.dart' as file_selector;
 import 'package:flutter/foundation.dart';
 
 import 'platform_capabilities.dart';
+import 'native_file_save_stub.dart'
+    if (dart.library.io) 'native_file_save_io.dart' as native;
 
 /// User initiated file access. The browser implementation uses the file input
 /// and download behavior supplied by file_selector and cross_file.
@@ -32,27 +32,13 @@ class PlatformFileAdapter {
     if (!canExport) throw UnsupportedError('File export is unavailable.');
 
     if (!capabilities.isWeb) {
-      switch (capabilities.platform) {
-        case TargetPlatform.android:
-          return await FilePickerAndroid().saveFile(
-                fileName: fileName,
-                bytes: bytes,
-                mimeType: mimeType,
-              ) !=
-              null;
-        case TargetPlatform.iOS:
-        case TargetPlatform.macOS:
-          return await FilePickerDarwin().saveFile(
-                fileName: fileName,
-                bytes: bytes,
-                mimeType: mimeType,
-              ) !=
-              null;
-        case TargetPlatform.windows:
-        case TargetPlatform.linux:
-        case TargetPlatform.fuchsia:
-          break;
-      }
+      final saved = await native.saveNativeFile(
+        platform: capabilities.platform,
+        fileName: fileName,
+        bytes: bytes,
+        mimeType: mimeType,
+      );
+      if (saved != null) return saved;
     }
 
     final destination = await file_selector.getSaveLocation(

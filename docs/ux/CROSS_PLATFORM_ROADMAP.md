@@ -1444,3 +1444,8 @@ previews. The natural equation entry remains multiline and selectable. Larger
 layouts keep the full labels and previews. This is source-only; phone keyboard,
 OCR review, and graph launch remain unverified. It is on
 `ui/381-mobile-equation-composer`.
+
+Stage 382 isolates Android and Apple native save-panel imports behind a
+conditional platform adapter, leaving browser compilation on the file-selector
+path. This is source-only; browser export and native save panels remain
+unverified. It is on `ui/382-conditional-file-save-adapters`.
