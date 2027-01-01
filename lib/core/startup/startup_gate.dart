@@ -20,7 +20,6 @@ const _publicBuildConfiguration = {
   ),
   'SWORDNOTE_API_BASE_URL': String.fromEnvironment('SWORDNOTE_API_BASE_URL'),
   'SWORDNOTE_CAD_BASE_URL': String.fromEnvironment('SWORDNOTE_CAD_BASE_URL'),
-  'DESMOS_API_KEY': String.fromEnvironment('DESMOS_API_KEY'),
 };
 
 Future<String> _readConfig() async => _publicBuildConfiguration.entries

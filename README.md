@@ -16,7 +16,7 @@ STEM smart notebook for students and educators. Write on an infinite canvas and 
 
 - **Infinite canvas** with freehand pen/stylus input
 - **Handwriting recognition** — Google ML Kit Digital Ink recognizes timestamped pen strokes on device after its free English model is downloaded once. On Android/iOS, Google ML Kit Text Recognition also reads a rendered canvas crop and contributes an editable candidate; it is supplementary because image text OCR is not a mathematical layout parser. Both paths are on-device. Web and desktop use the bundled local formula model and explicit capability fallbacks.
-- **Equations → Graphs and solutions** — recognize equation candidates with the bundled on-device math OCR and graph locally, including offline. Supported equations can be solved locally with progressive hints; an optional self-hosted SymPy service can add symbolic solving. The optional Desmos calculator requires a public key, while local graphs stay available offline.
+- **Equations → Graphs and solutions** — recognize equation candidates with the bundled on-device math OCR and graph locally, including offline. Supported equations can be solved locally with progressive hints; an optional self-hosted SymPy service can add symbolic solving.
 - **Chemistry and biology** — recognized molecule names look up PubChem structures; 2D diagrams can be saved with a note, 3D conformers can be viewed, and bundled biology diagrams can be placed on the canvas.
 - **CAD generation** — when its authenticated endpoint is configured, eligible signed-in users can send selected canvas regions and additional views to the FastAPI service for CadQuery generation and STEP export.
 - **Text to visualize (offline)** — type supported physics questions with units or open recognized note text in an editable input. The parser validates actual projectile speeds and angles, pendulum lengths and amplitudes, four molecular geometries, and simple balanced chemical equations; numerical data drives the animation. Unsupported or unbalanced input returns an explicit error, never a guessed visual.
@@ -40,7 +40,7 @@ Google image-text OCR runs locally on Android/iOS and uses the bundled Latin rec
 | Frontend | Flutter (Dart) + Riverpod |
 | Canvas | Flutter `CustomPainter`, zoomable world-coordinate canvas, SQLite notes |
 | On-device recognition | Google ML Kit Digital Ink Recognition |
-| Math | `math_expressions`, `fl_chart`, local OCR, optional authenticated SymPy solving, optional Desmos WebView |
+| Math | `math_expressions`, `fl_chart`, local OCR, optional authenticated SymPy solving |
 | Chemistry | PubChem PUG REST and optional 3Dmol.js viewer |
 | Backend | Optional FastAPI routes for SymPy solving and CAD generation |
 | Accounts and cloud notes | Optional Supabase Auth and RLS-protected `canvas_states` |
@@ -73,15 +73,6 @@ It checks source and dependency readiness without packaging client config.
 
 For Google sign-in, enable Google in Supabase Auth and add
 `com.swordnote.swordnote://auth-callback` to the Supabase redirect allow list.
-
-### Optional interactive Desmos graphing
-
-Users can open recognized functions in the Desmos Graphing Calculator when configured. Pass
-`--dart-define=DESMOS_API_KEY=...` to enable interactive editing and zoom
-controls. The Desmos key is supplied to the embedded calculator as required by
-its API; obtain one from [Desmos API keys](https://www.desmos.com/my-api).
-Without a key, the app keeps showing its local `fl_chart` graph, which also
-works offline.
 
 For example, run with public Supabase settings:
 

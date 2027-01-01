@@ -28,8 +28,8 @@ running regressions; the temporary probe is not part of the source tree.
 
 The app does not include or read `.env` as a Flutter asset. Optional public
 configuration is supplied through a fixed `String.fromEnvironment` allowlist:
-`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SWORDNOTE_API_BASE_URL`,
-`SWORDNOTE_CAD_BASE_URL`, and `DESMOS_API_KEY`. With no build defines these
+`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SWORDNOTE_API_BASE_URL`, and
+`SWORDNOTE_CAD_BASE_URL`. With no build defines these
 features remain disabled and local notes continue to work. Values passed to
 `--dart-define` are part of the client binary and must be public; never pass a
 service-role key, Mathpix credential, signing secret, or other server secret.

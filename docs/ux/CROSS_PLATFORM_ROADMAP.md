@@ -17,7 +17,7 @@ student workflow runs on a platform.
 | PDF | The local `pdfrx` adapter renders and extracts text; a per-notebook bookshelf stores source PDF bytes, reading position, and per-page pen/highlighter marks. Students can add a rendered page image to the notebook canvas and mark it with the existing ink tools. Android, Linux and web PDF flows and prior archive preservation have evidence below; the new persisted PDF-mark path has not been runtime checked. | Fresh native iOS/macOS/Windows PDF entry-point checks, page-mark reopen/archive round trip and large-document performance remain open. |
 | Handwriting and OCR | `DigitalInkAdapter` selects Google ML Kit Digital Ink on Android/iOS. `TextImageOcrAdapter` adds ML Kit Latin image-text candidates on Android/iOS. When Digital Ink is not installed, the candidate remains editable and the canvas offers explicit model setup. Local symbol OCR and the Stage 198 RealMath model remain offline on all configured targets; Stage 198 leads explicit math OCR and Stage 192 remains available as a compact alternate. | Native Text Recognition runtime is not verified yet. Digital Ink and ML Kit image text do not establish reliable two-dimensional math OCR; Stage 198 live-canvas accuracy and platform runtime are unverified; web/desktop handwriting-to-text is not offered. |
 | Graph and STEM study | `math_expressions`, local visualization models and `fl_chart` support offline equations, graphs, examples and circuit practice. Prior Android, Linux and PWA runtime evidence covers parts of these flows. | Verify complete student workflows on compact and wide layouts, persist/reopen each study result, and keep unsupported inputs explicit. |
-| Web content | `webview_flutter` is used for the optional Desmos view, with an existing local `fl_chart` fallback. | Treat the embedded web view as optional. Local graphing must remain functional if a host has no supported web view or no network. |
+| Web content | `webview_flutter` is used for the optional 3D molecule viewer. Graph visualization uses local `fl_chart` on every platform and does not need a web view or network. | Keep the molecule viewer optional and show an explicit fallback when its online library is unavailable. |
 | Optional chemistry lookup | PubChem compound and structure lookup remains an online enrichment feature. `PubChemService` now uses Dio instead of `dart:io` `HttpClient`, allowing the default platform HTTP adapter to serve native and browser clients. | Browser CORS, offline failure messaging, and lookup behavior still need runtime evidence. The offline chemistry lessons and locally entered structures must remain usable without PubChem. |
 | Authentication and cloud | Supabase is initialized only with validated public config, and its provider can be null. The UI-facing authentication contract exposes an app-owned account value rather than a Supabase `User`. Secure storage is used for account session storage. | Keep account/sync features disabled without configuration, preserve offline guest notebooks, and ensure no service role key or other privileged secret enters client assets. Avoid paid API dependencies in core flows. |
 | PWA | Chromium install prompt and offline notebook/ink/archive persistence were verified in Stage 193; v9 now also cold-starts offline without the `.env` asset. | Standalone-window launch, screen-reader behavior, browser permission/file-picker coverage and a post-v9 full notebook workflow still need evidence. |
@@ -1536,3 +1536,17 @@ used by the app. The MIT license is tracked and included in the service worker
 cache list. The `--check` path verified the current vendor files without
 changing them; a clean-checkout web build and offline browser inference remain
 unverified. It is on `ui/394-reproducible-pwa-ort-vendor`.
+
+Stage 395 reduces visual density on phone home: the local-save status and
+shortcut grid are smaller, the latest notebook is a single continue row, and
+revision, recent-note, and project tiles use compact spacing. Desktop keeps its
+larger treatment. This is source-only; no phone preview or app check was run.
+It is on `ui/395-phone-home-layout`.
+
+Stage 396 removes the client-side Desmos calculator integration and its build
+key. Desmos API terms require confidential key handling and place production
+end-user use in its commercial tier, which does not fit this project's
+no-paid-API and no-client-secrets constraints. The canvas graph action now opens
+the existing offline `fl_chart` visualization directly; the molecule viewer's
+separate WebView remains. This is source and documentation work only. It has
+not been launched or built.

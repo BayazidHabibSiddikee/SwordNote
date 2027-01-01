@@ -36,7 +36,6 @@ class ClientConfigTest(unittest.TestCase):
                     f"SUPABASE_PUBLISHABLE_KEY={key}\n"
                     "SWORDNOTE_API_BASE_URL=https://api.example.test:8443/v1\n"
                     "SWORDNOTE_CAD_BASE_URL=https://cad.example.test\n"
-                    "DESMOS_API_KEY=syntheticBrowserKey\n"
                 ), [])
 
     def test_incomplete_supabase_pair(self):
@@ -68,19 +67,20 @@ class ClientConfigTest(unittest.TestCase):
     def test_unknown_duplicate_and_ambiguous_assignments(self):
         for line in (
             "SUPABASE_SERVICE_ROLE_KEY=placeholder",
-            "DESMOS_API_KEY=x\nDESMOS_API_KEY=y",
-            "export DESMOS_API_KEY=x", "DESMOS_API_KEY =x",
-            "DESMOS_API_KEY=\"x\"", "DESMOS_API_KEY=x # comment",
-            "DESMOS_API_KEY=$OTHER", "DESMOS_API_KEY=x\\n",
-            "DESMOS_API_KEY=sk-private", "DESMOS_API_KEY=AIzaexample",
-            "# unapproved comment", "not an assignment", "DESMOS_API_KEY=é",
-            "DESMOS_API_KEY=x\x00", "DESMOS_API_KEY=x\x7f",
+            "export UNSUPPORTED_KEY=x", "UNSUPPORTED_KEY =x",
+            "UNSUPPORTED_KEY=\"x\"", "UNSUPPORTED_KEY=x # comment",
+            "UNSUPPORTED_KEY=$OTHER", "UNSUPPORTED_KEY=x\\n",
+            "UNSUPPORTED_KEY=sk-private", "UNSUPPORTED_KEY=AIzaexample",
+            "# unapproved comment", "not an assignment", "UNSUPPORTED_KEY=é",
+            "UNSUPPORTED_KEY=x\x00", "UNSUPPORTED_KEY=x\x7f",
         ):
             self.assertTrue(self.check(line), line)
         self.assertTrue(config.validate(b"x" * (config.MAX_BYTES + 1)))
 
     def test_example_cannot_contain_values(self):
-        self.assertTrue(config.validate(b"DESMOS_API_KEY=browser", template=True))
+        self.assertTrue(
+            config.validate(b"UNSUPPORTED_KEY=browser", template=True)
+        )
 
     def test_cli_failure_is_redacted_and_nonzero(self):
         with tempfile.TemporaryDirectory() as directory:

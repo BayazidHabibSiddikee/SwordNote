@@ -9,7 +9,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -33,7 +32,6 @@ import 'package:swordnote/features/sources/presentation/reading_sources_screen.d
 import 'package:swordnote/features/sources/domain/pdf_page_visual_size.dart';
 import 'package:swordnote/features/sources/presentation/pdf_bookshelf_screen.dart';
 import 'package:swordnote/features/chemistry/pubchem_service.dart';
-import 'package:swordnote/features/math/desmos_graph_embed.dart';
 import 'package:swordnote/features/subscription/providers/subscription_providers.dart';
 import 'package:swordnote/features/study/presentation/study_cards_screen.dart';
 import 'package:swordnote/providers/revision_providers.dart';
@@ -2613,69 +2611,28 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   void _showGraphDialog() {
     final spots = _plotSpots;
     if (spots == null || spots.isEmpty) return;
-    final desmosApiKey = dotenv.env['DESMOS_API_KEY']?.trim() ?? '';
     showDialog(
       context: context,
-      builder: (dialogContext) => desmosApiKey.isEmpty
-          ? AlertDialog(
-              title: const Text('Graph Visualization'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    height: math.min(
-                      200.0,
-                      MediaQuery.sizeOf(dialogContext).height * 0.32,
-                    ),
-                    child: _staticGraph(spots, dialogContext),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Provide the public DESMOS_API_KEY build setting to enable '
-                    'interactive graphing. This offline graph remains available '
-                    'without it.',
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Close'),
-                ),
-              ],
-            )
-          : Dialog(
-              child: SizedBox(
-                width: math.min(
-                  900.0,
-                  math.max(0.0, MediaQuery.sizeOf(dialogContext).width - 32),
-                ),
-                height: math.min(
-                  620.0,
-                  math.max(0.0, MediaQuery.sizeOf(dialogContext).height - 32),
-                ),
-                child: Column(
-                  children: [
-                    ListTile(
-                      title: const Text('Interactive graph'),
-                      subtitle: Text('y = ${_plotExpression ?? ''}'),
-                      trailing: IconButton(
-                        tooltip: 'Close graph',
-                        onPressed: () => Navigator.of(dialogContext).pop(),
-                        icon: const Icon(Icons.close),
-                      ),
-                    ),
-                    Expanded(
-                      child: _DesmosGraphView(
-                        apiKey: desmosApiKey,
-                        expression: _plotExpression ?? '',
-                        spots: spots,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Graph visualization'),
+        content: SizedBox(
+          width: math.min(
+            720.0,
+            math.max(0.0, MediaQuery.sizeOf(dialogContext).width - 48),
+          ),
+          height: math.min(
+            360.0,
+            math.max(180.0, MediaQuery.sizeOf(dialogContext).height * 0.42),
+          ),
+          child: _staticGraph(spots, dialogContext),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
     );
   }
 
@@ -4609,78 +4566,6 @@ class _Molecule3DView extends StatefulWidget {
 
   @override
   State<_Molecule3DView> createState() => _Molecule3DViewState();
-}
-
-class _DesmosGraphView extends StatefulWidget {
-  const _DesmosGraphView({
-    required this.apiKey,
-    required this.expression,
-    required this.spots,
-  });
-
-  final String apiKey;
-  final String expression;
-  final List<FlSpot> spots;
-
-  @override
-  State<_DesmosGraphView> createState() => _DesmosGraphViewState();
-}
-
-class _DesmosGraphViewState extends State<_DesmosGraphView> {
-  late final WebViewController _controller;
-  bool _loadFailed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(const Color(0xFF0B1220))
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onWebResourceError: (_) {
-            if (mounted && !_loadFailed) setState(() => _loadFailed = true);
-          },
-          onPageFinished: (_) async {
-            try {
-              final isAvailable = await _controller
-                  .runJavaScriptReturningResult(
-                    "typeof Desmos !== 'undefined'",
-                  );
-              if (mounted && isAvailable != true) {
-                setState(() => _loadFailed = true);
-              }
-            } on Object {
-              if (mounted) setState(() => _loadFailed = true);
-            }
-          },
-        ),
-      );
-    _controller.loadHtmlString(
-      DesmosGraphEmbed.buildHtml(
-        apiKey: widget.apiKey,
-        expression: widget.expression,
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) => _loadFailed
-      ? Column(
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: Text(
-                'Interactive graph unavailable. Showing the offline graph.',
-              ),
-            ),
-            Expanded(child: _staticGraph(widget.spots, context)),
-          ],
-        )
-      : ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: WebViewWidget(controller: _controller),
-        );
 }
 
 class _Molecule3DViewState extends State<_Molecule3DView> {

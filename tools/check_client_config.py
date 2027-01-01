@@ -17,15 +17,13 @@ NAMES = {
     "SUPABASE_PUBLISHABLE_KEY",
     "SWORDNOTE_API_BASE_URL",
     "SWORDNOTE_CAD_BASE_URL",
-    "DESMOS_API_KEY",
 }
-URL_NAMES = NAMES - {"SUPABASE_PUBLISHABLE_KEY", "DESMOS_API_KEY"}
+URL_NAMES = NAMES - {"SUPABASE_PUBLISHABLE_KEY"}
 # Only fixed, reviewed reference comments are allowed.
 COMMENTS = {
     "# Public build-setting names for local reference; this file is not bundled.",
     "# Optional SwordNote backend proxy URL for authenticated Pro math recognition.",
     "# Optional HTTPS CAD server; leave blank for local-only use.",
-    "# Optional Desmos API key for interactive Pro graphs; obtain one at desmos.com/my-api.",
 }
 MAX_BYTES = 16_384
 TOKEN = re.compile(r"[A-Za-z0-9_-]+")
