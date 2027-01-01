@@ -1744,11 +1744,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         _plotExpression = graph?.expression;
       });
       if (experimentalModel &&
-          result.source != 'Experimental RealMath Stage 198') {
+          result.source != 'Compact RealMath Stage 192') {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Stage 198 was unavailable; showing ${result.source ?? 'another local candidate'} instead.',
+              'The compact OCR model was unavailable; showing ${result.source ?? 'another local candidate'} instead.',
             ),
           ),
         );
@@ -1759,7 +1759,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         SnackBar(
           content: Text(
             experimentalModel
-                ? 'Experimental Stage 198 OCR did not return a usable candidate. The built-in offline math OCR remains available.'
+                ? 'Compact math OCR did not return a usable candidate. The default offline recognizer remains available.'
                 : 'Offline math recognition could not read this equation.',
           ),
         ),
@@ -2811,7 +2811,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                       children: [
                         Icon(Icons.science_outlined),
                         SizedBox(width: 12),
-                        Text('Try larger math OCR (experimental)'),
+                        Text('Try compact math OCR'),
                       ],
                     ),
                   ),
@@ -2869,7 +2869,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                       children: [
                         Icon(Icons.science_outlined),
                         SizedBox(width: 12),
-                        Text('Try larger math OCR (experimental)'),
+                        Text('Try compact math OCR'),
                       ],
                     ),
                   ),
@@ -3332,7 +3332,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                             Icon(Icons.science_outlined),
                                             SizedBox(width: 12),
                                             Text(
-                                              'Try larger math OCR (experimental)',
+                                              'Try compact math OCR',
                                             ),
                                           ],
                                         ),

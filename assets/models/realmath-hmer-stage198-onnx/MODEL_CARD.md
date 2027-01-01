@@ -2,12 +2,12 @@
 
 ## Intended use
 
-Experimental offline image-to-token candidate for short handwritten
-mathematical expressions. These ONNX graphs are bundled as an explicitly
-selected alternative; Stage 192 v2 remains the default. The Stage 198 path has
-not been checked against live canvas strokes or target platforms. Keep it
-experimental until platform-specific inference and handwriting evaluation
-supports promotion.
+Offline image-to-token candidate for short handwritten mathematical
+expressions. SwordNote uses these ONNX graphs first in explicit math OCR; the
+smaller Stage 192 v2 remains available as an alternate candidate. Results are
+editable hypotheses and never replace source ink. The Stage 198 path has not
+been checked against live canvas strokes or target platforms, so its dataset
+benchmark does not establish real-phone handwriting accuracy.
 
 ## Training and benchmark source
 

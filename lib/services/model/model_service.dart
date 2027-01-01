@@ -23,12 +23,14 @@ class ModelService {
     DigitalInkAdapter? digitalInk,
     TextImageOcrAdapter? textImageOcr,
   }) : _languageCode = _validatedLanguage(languageCode),
-       _formulaOcr = formulaOcr ?? RealMathFormulaOcr(),
-       _experimentalFormulaOcr =
-           experimentalFormulaOcr ??
+       _formulaOcr =
+           formulaOcr ??
            RealMathFormulaOcr(
              assetRoot: 'assets/models/realmath-hmer-stage198-onnx',
            ),
+       _experimentalFormulaOcr =
+           experimentalFormulaOcr ??
+           RealMathFormulaOcr(),
        _digitalInk =
            digitalInk ??
            DigitalInkAdapterFactory.create(
@@ -440,8 +442,8 @@ class ModelService {
         ? _experimentalFormulaOcr
         : _formulaOcr;
     final formulaSource = useExperimentalFormulaModel
-        ? 'Experimental RealMath Stage 198'
-        : 'Bundled RealMath model';
+        ? 'Compact RealMath Stage 192'
+        : 'RealMath Stage 198';
     List<String> imageCandidates = const [];
     try {
       final wholeRegion = await formulaOcr.recognize(strokes) ?? const [];
@@ -466,16 +468,17 @@ class ModelService {
     } catch (error) {
       debugPrint('Experimental formula OCR unavailable: $error');
     }
-    final source = useExperimentalFormulaModel && imageCandidates.isNotEmpty
+    final source =
+        imageCandidates.any((candidate) => candidate.trim().isNotEmpty)
         ? formulaSource
         : _firstMathCandidateSource(
-      nativeCandidates: nativeCandidates,
-      textOcr: textOcr,
-      localLineCandidate: localLineCandidate,
-      local: local,
-      imageCandidates: imageCandidates,
-      formulaSource: formulaSource,
-    );
+            nativeCandidates: nativeCandidates,
+            textOcr: textOcr,
+            localLineCandidate: localLineCandidate,
+            local: local,
+            imageCandidates: imageCandidates,
+            formulaSource: formulaSource,
+          );
     final candidateSources = <String?>[
       ...List<String?>.filled(
         nativeCandidates.length,
@@ -488,38 +491,29 @@ class ModelService {
       if (local.error == null)
         ...List<String?>.filled(local.alternatives.length, 'Local symbol OCR'),
     ];
-    final candidates = <String?>[
+    // For explicit math OCR, lead with the image-to-LaTeX candidate. Digital
+    // Ink and ML Kit text remain reviewable alternatives, but they are not
+    // equation-layout parsers and should not hide the math-specific result.
+    final orderedCandidates = [
+      ...imageCandidates,
       ...nativeCandidates,
       ?textOcr,
       if (local.error == null) local.text,
       ?localLineCandidate,
-      ...imageCandidates,
       if (local.error == null) ...local.alternatives,
     ];
-    final orderedCandidates = useExperimentalFormulaModel
-        ? [
-            ...imageCandidates,
-            ...nativeCandidates,
-            ?textOcr,
-            if (local.error == null) local.text,
-            ?localLineCandidate,
-            if (local.error == null) ...local.alternatives,
-          ]
-        : candidates;
-    final orderedSources = useExperimentalFormulaModel
-        ? [
-            ...List<String?>.filled(imageCandidates.length, formulaSource),
-            ...candidateSources.take(nativeCandidates.length),
-            if (textOcr != null) 'Google ML Kit Text Recognition',
-            if (local.error == null) 'Local symbol OCR',
-            if (localLineCandidate != null) 'Local symbol OCR',
-            if (local.error == null)
-              ...List<String?>.filled(
-                local.alternatives.length,
-                'Local symbol OCR',
-              ),
-          ]
-        : candidateSources;
+    final orderedSources = [
+      ...List<String?>.filled(imageCandidates.length, formulaSource),
+      ...candidateSources.take(nativeCandidates.length),
+      if (textOcr != null) 'Google ML Kit Text Recognition',
+      if (local.error == null) 'Local symbol OCR',
+      if (localLineCandidate != null) 'Local symbol OCR',
+      if (local.error == null)
+        ...List<String?>.filled(
+          local.alternatives.length,
+          'Local symbol OCR',
+        ),
+    ];
     return RecognitionResult.fromCandidates(
       orderedCandidates,
       candidateSources: orderedSources,
@@ -535,6 +529,9 @@ class ModelService {
     required List<String> imageCandidates,
     required String formulaSource,
   }) {
+    if (imageCandidates.any((candidate) => candidate.trim().isNotEmpty)) {
+      return formulaSource;
+    }
     if (nativeCandidates.any((candidate) => candidate.trim().isNotEmpty)) {
       return 'Google ML Kit Digital Ink';
     }
@@ -546,9 +543,6 @@ class ModelService {
     }
     if (local.error == null && local.text.trim().isNotEmpty) {
       return 'Local symbol OCR';
-    }
-    if (imageCandidates.any((candidate) => candidate.trim().isNotEmpty)) {
-      return formulaSource;
     }
     return null;
   }
