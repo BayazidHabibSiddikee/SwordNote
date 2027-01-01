@@ -1578,3 +1578,21 @@ contract. The UI no longer reads Supabase auth state directly for those
 decisions; backend-specific cloud clients remain isolated in their data
 providers. The adapter test now covers the unconfigured current-user fallback,
 but tests were not run. It is on `arch/400-auth-adapter-boundary`.
+
+Stage 401 records a pinned dependency and host-requirement audit.
+[`file_selector` 1.1.0](https://pub.dev/packages/file_selector/versions/1.1.0)
+lists Android, iOS, Linux, macOS, web, and Windows; the app adds native
+Android/Apple save plugins and uses browser downloads on web. The macOS debug
+and release sandboxes both grant user-selected read/write access. `pdfrx`
+[`pdfrx` 2.13.1](https://pub.dev/packages/pdfrx/versions/2.13.1) lists all six
+targets; its documented iOS 15 and macOS 12 minimums are
+below the repository's iOS 16 and macOS 14 targets. Its Windows build requires
+Developer Mode. [`sqflite_common_ffi_web` 1.3.2](https://pub.dev/packages/sqflite_common_ffi_web/versions/1.3.2)
+uses SQLite WASM and IndexedDB;
+the required worker and WASM files are tracked and cached by the PWA shell.
+[`google_mlkit_text_recognition` 1.0.3](https://pub.dev/packages/google_mlkit_text_recognition/versions/1.0.3)
+is Android/iOS only; the native adapter is guarded to those targets and other
+platforms retain their local OCR fallback.
+The iOS Latin OCR resource bundle is tracked. This is source/configuration
+evidence, not runtime verification. No dependencies changed. It is on
+`arch/400-auth-adapter-boundary`.
