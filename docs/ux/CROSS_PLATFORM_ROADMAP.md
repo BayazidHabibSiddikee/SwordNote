@@ -1287,3 +1287,10 @@ Stage 355 adds a one-tap clear search action to the saved-notes list and shows
 the filtered count when a search or subject filter is active. Clearing text
 preserves the chosen subject filter. This is source-only; phone layout and
 interaction remain unverified. It is on `ui/355-mobile-notes-search-controls`.
+
+Stage 356 moves the phone canvas writing controls into a floating surface over
+the canvas, giving the page more vertical writing space while keeping the pen,
+eraser, undo, redo, pan, and writing options in reach. Wider layouts keep the
+toolbar above the canvas. This is a source change only; it was not launched or
+built, so touch layout, safe-area behavior, and handwriting use remain
+unverified. It is on `ui/356-mobile-canvas-workspace`.

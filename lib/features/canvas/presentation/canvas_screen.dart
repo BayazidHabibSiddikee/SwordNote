@@ -2670,6 +2670,34 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         cloudSessionReady &&
         ref.watch(cadApiClientProvider).isConfigured;
     final phoneLayout = MediaQuery.sizeOf(context).width < 600;
+    final styleBar = _StyleBar(
+      expanded: _styleToolsExpanded,
+      penSelected: _mode == ToolMode.pen,
+      eraserSelected: _mode == ToolMode.eraser,
+      onToggleExpanded: () =>
+          setState(() => _styleToolsExpanded = !_styleToolsExpanded),
+      color: _currentColor,
+      width: _strokeWidth,
+      brushType: _brushType,
+      opacity: _opacity,
+      showGrid: _showGrid,
+      lightPaper: _lightPaper,
+      panAction: _modeBtn(Icons.open_with, ToolMode.pan),
+      onTogglePaper: () => setState(() => _lightPaper = !_lightPaper),
+      onToggleGrid: () => setState(() => _showGrid = !_showGrid),
+      canUndo: _undoHistory.isNotEmpty && _loaded && !_loadFailed,
+      canRedo: _redoHistory.isNotEmpty && _loaded && !_loadFailed,
+      onColorChanged: (c) => setState(() => _currentColor = c),
+      onWidthChanged: (w) => setState(() => _strokeWidth = w),
+      onOpacityChanged: (opacity) => setState(() => _opacity = opacity),
+      onUndo: _undoStrokeEdit,
+      onRedo: _redoStrokeEdit,
+      onBrushChanged: (brush) => setState(() {
+        _brushType = brush;
+        _mode = brush == BrushType.eraser ? ToolMode.eraser : ToolMode.pen;
+      }),
+      onClear: _loadFailed ? () {} : _confirmClear,
+    );
     if (_ownerUserId != null && auth.asData?.value?.id != _ownerUserId) {
       return _guardedExit(
         Scaffold(
@@ -2856,36 +2884,10 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
             autofocus: true,
             child: Column(
           children: [
-            _StyleBar(
-              expanded: _styleToolsExpanded,
-              penSelected: _mode == ToolMode.pen,
-              eraserSelected: _mode == ToolMode.eraser,
-              onToggleExpanded: () => setState(() => _styleToolsExpanded = !_styleToolsExpanded),
-              color: _currentColor,
-              width: _strokeWidth,
-              brushType: _brushType,
-              opacity: _opacity,
-              showGrid: _showGrid,
-              lightPaper: _lightPaper,
-              panAction: _modeBtn(Icons.open_with, ToolMode.pan),
-              onTogglePaper: () => setState(() => _lightPaper = !_lightPaper),
-              onToggleGrid: () => setState(() => _showGrid = !_showGrid),
-              canUndo: _undoHistory.isNotEmpty && _loaded && !_loadFailed,
-              canRedo: _redoHistory.isNotEmpty && _loaded && !_loadFailed,
-              onColorChanged: (c) => setState(() => _currentColor = c),
-              onWidthChanged: (w) => setState(() => _strokeWidth = w),
-              onOpacityChanged: (opacity) => setState(() => _opacity = opacity),
-              onUndo: _undoStrokeEdit,
-              onRedo: _redoStrokeEdit,
-              onBrushChanged: (brush) => setState(() {
-                _brushType = brush;
-                _mode = brush == BrushType.eraser
-                    ? ToolMode.eraser
-                    : ToolMode.pen;
-              }),
-              onClear: _loadFailed ? () {} : _confirmClear,
-            ),
-            const Divider(height: 1),
+            if (!phoneLayout) ...[
+              styleBar,
+              const Divider(height: 1),
+            ],
             if (_loadFailed)
               const Padding(
                 padding: EdgeInsets.all(16),
@@ -2910,6 +2912,29 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                   }
                   return Stack(
                     children: [
+                      if (phoneLayout)
+                        Positioned(
+                          top: 8,
+                          left: 8,
+                          right: 8,
+                          child: Material(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHigh
+                                .withValues(alpha: .96),
+                            elevation: 3,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
+                              side: BorderSide(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .outlineVariant,
+                              ),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: styleBar,
+                          ),
+                        ),
                       Positioned.fill(
                         child: IgnorePointer(
                           child: RepaintBoundary(
