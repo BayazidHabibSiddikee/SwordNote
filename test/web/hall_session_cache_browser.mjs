@@ -40,7 +40,7 @@ try {
   await page.reload();
   assert.equal(await page.evaluate(async()=>await (await fetch('/main.dart.js')).text()),'/* fixture */');
   assert.equal(await page.evaluate(async()=> (await (await fetch('/api/hall-session/status')).json()).status),'connected');
-  const keys=await page.evaluate(async()=> (await (await caches.open('swordnote-static-v12')).keys()).map(r=>new URL(r.url).pathname));
+  const keys=await page.evaluate(async()=> (await (await caches.open('swordnote-static-v13')).keys()).map(r=>new URL(r.url).pathname));
   assert(keys.includes('/main.dart.js'));
   assert(!keys.includes('/api/hall-session/status'));
   assert(requests.some(r=>r.path==='/api/hall-session/status'&&r.cookie?.includes('fixture_session')));

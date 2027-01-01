@@ -39,3 +39,28 @@ tests, exact private product deployment, real browser UI and controller
 enforcement in the full app remain release gates. Do not claim this is a
 production sign-in migration or turn on billing. Stage 393 and production
 remain untouched.
+
+## Free-plan OCR runtime adjustment
+
+Cloudflare Workers Static Assets enforce a 25 MiB per-file limit
+(https://developers.cloudflare.com/workers/platform/limits/#static-assets).
+The existing universal ONNX Runtime Web 1.30.0 bundle requests its 28 MiB
+JSEP WASM even with the CPU execution provider, so it cannot be uploaded as-is.
+The official MIT-licensed `ort.wasm.min.js` from the exact same npm release
+uses the already vendored, byte-identical 14 MiB CPU-only WASM and module.
+No weights or OCR preprocessing were changed. Removed only the unused
+universal and JSEP variants from this candidate web bundle; native apps are
+unaffected.
+
+Verified in Chromium: both runtimes executed the Stage 198 encoder and
+decoder on the same deterministic ink fixture, producing shapes
+`[1,576,256]` and `[1,1,39]`, with maximum absolute logit difference 0.
+The new runtime never requested JSEP. This proves the tested CPU inference
+path, not real-classroom OCR accuracy. The MIT notice is retained.
+SHA-256 of official `ort.wasm.min.js`:
+`faece07e84faa9001f5104bbe4e5c70861d06cb2376a0dea1fa0ad33a67adc81`.
+The public offline cache is bumped to v13, while the private host bypasses
+all service-worker caching.
+
+Full build assets must still be checked individually against the hosting
+limit. Do not delete or substitute any required model to make a deployment fit.

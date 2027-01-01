@@ -34,7 +34,7 @@
   <title>SwordNote</title>
   <link rel="manifest" href="manifest.json">
   <!-- Vendored ONNX Runtime Web keeps OCR available without a CDN request. -->
-  <script src="vendor/onnxruntime-web/ort.min.js"></script>
+  <script src="vendor/onnxruntime-web/ort.wasm.min.js"></script>
   <script>
     if (window.ort?.env?.wasm) {
       window.ort.env.wasm.wasmPaths = new URL(

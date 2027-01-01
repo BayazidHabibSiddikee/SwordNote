@@ -23,7 +23,7 @@ function harness(origin) {
     self: { location: {origin}, registration: {scope: origin+'/'},
       addEventListener: (event, fn) => { handlers[event] = fn; },
       skipWaiting: async()=>{}, clients:{claim: async()=>{} } },
-    caches: {open:async()=>cache,keys:async()=>['swordnote-static-v11','other-app','swordnote-static-v12'],delete:async name=>deleted.push(name)},
+    caches: {open:async()=>cache,keys:async()=>['swordnote-static-v11','other-app','swordnote-static-v13'],delete:async name=>deleted.push(name)},
     fetch: async req => {
       if (offline) throw Error('offline');
       const r = new Response('asset', {headers});
@@ -44,7 +44,7 @@ test('private staging bypasses every GET, including static assets, and purges le
   const h=harness(privateOrigin);
   for(const path of ['/', '/main.dart.js','/api/hall-session/status','/client/note/callback','/auth/sign-in','/private/notebook']) assert.equal(h.request(path),undefined);
   await h.activate();
-  assert.deepEqual(h.deleted,['swordnote-static-v11','swordnote-static-v12']);
+  assert.deepEqual(h.deleted,['swordnote-static-v11','swordnote-static-v13']);
 });
 test('public worker never intercepts arbitrary account, API, file, query, range or authorized requests',()=>{
   const h=harness(publicOrigin);

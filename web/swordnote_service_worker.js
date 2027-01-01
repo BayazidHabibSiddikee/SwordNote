@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'swordnote-static-';
-const CACHE_NAME = `${CACHE_PREFIX}v12`;
+const CACHE_NAME = `${CACHE_PREFIX}v13`;
 const REQUIRED_APP_SHELL = [
   './',
   './index.html',
@@ -62,11 +62,9 @@ const APP_SHELL = [
   './sqflite_sw.js',
   './sqlite3.wasm',
   './swordnote_service_worker.js',
-  './vendor/onnxruntime-web/ort.min.js',
+  './vendor/onnxruntime-web/ort.wasm.min.js',
   './vendor/onnxruntime-web/ort-wasm-simd-threaded.mjs',
   './vendor/onnxruntime-web/ort-wasm-simd-threaded.wasm',
-  './vendor/onnxruntime-web/ort-wasm-simd-threaded.jsep.mjs',
-  './vendor/onnxruntime-web/ort-wasm-simd-threaded.jsep.wasm',
   './assets/assets/models/realmath-hmer-v2/encoder.onnx',
   './assets/assets/models/realmath-hmer-v2/decoder.onnx',
   './assets/assets/models/realmath-hmer-v2/vocabulary.json',
