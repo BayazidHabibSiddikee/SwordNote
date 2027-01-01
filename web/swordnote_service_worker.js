@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'swordnote-static-';
-const CACHE_NAME = `${CACHE_PREFIX}v10`;
+const CACHE_NAME = `${CACHE_PREFIX}v11`;
 const REQUIRED_APP_SHELL = [
   './',
   './index.html',
@@ -70,6 +70,9 @@ const APP_SHELL = [
   './assets/assets/models/realmath-hmer-v2/encoder.onnx',
   './assets/assets/models/realmath-hmer-v2/decoder.onnx',
   './assets/assets/models/realmath-hmer-v2/vocabulary.json',
+  './assets/assets/models/realmath-hmer-stage198-onnx/encoder.onnx',
+  './assets/assets/models/realmath-hmer-stage198-onnx/decoder.onnx',
+  './assets/assets/models/realmath-hmer-stage198-onnx/vocabulary.json',
   './icons/Icon-192.png',
   './icons/Icon-512.png',
   './icons/Icon-maskable-192.png',

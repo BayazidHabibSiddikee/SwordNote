@@ -1520,3 +1520,11 @@ controls and the jump action remain available, while wider layouts retain the
 direct field. The PDF reader widget test was updated for the dialog, but tests
 and phone interaction remain unrun. It is on
 `ui/392-compact-pdf-page-navigation`.
+
+Stage 393 adds the current default Stage 198 math OCR encoder, decoder, and
+vocabulary to the PWA service worker's app-shell cache list and advances the
+cache version to v11. The smaller Stage 192 alternate remains cached. The
+Stage 198 files are optional cache entries so storage pressure or a missing
+asset does not prevent the rest of the PWA from installing. This is source-only;
+service-worker installation and offline OCR remain unverified. It is on
+`ui/393-cache-stage198-pwa`.
