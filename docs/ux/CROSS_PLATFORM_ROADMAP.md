@@ -1321,3 +1321,9 @@ after rotation by selecting them from the viewport's shorter side instead of
 its current width. This avoids switching a landscape phone to desktop controls.
 It is source-only; no rotated phone runtime or build was checked. It is on
 `ui/361-phone-orientation-layout`.
+
+Stage 362 gives the phone study-project list more room for projects by moving
+creation into the app bar, replacing the repeated intro with a short profile
+scope note, and using a compact empty state. Wider layouts retain the labeled
+create button and full explanation. This is source-only and was not launched
+or built. It is on `ui/362-mobile-project-list`.

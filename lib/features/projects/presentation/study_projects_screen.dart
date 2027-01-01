@@ -108,29 +108,52 @@ class _StudyProjectsScreenState extends ConsumerState<StudyProjectsScreen> {
   @override
   Widget build(BuildContext context) {
     final projects = ref.watch(studyProjectsProvider);
+    final phoneLayout = MediaQuery.sizeOf(context).shortestSide < 600;
     return Scaffold(
-      appBar: AppBar(title: const Text('Study projects')),
+      appBar: AppBar(
+        title: const Text('Study projects'),
+        actions: [
+          if (phoneLayout)
+            IconButton(
+              tooltip: 'New project',
+              onPressed: _busy ? null : _create,
+              icon: const Icon(Icons.create_new_folder_outlined),
+            ),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.symmetric(
+                horizontal: phoneLayout ? 14 : 16,
+                vertical: phoneLayout ? 8 : 16,
+              ),
               children: [
-                Text(
-                  'Connect ideas across subjects',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Group existing notebooks for a project. Projects stay on this device in the current guest or account profile.',
-                ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: _busy ? null : _create,
-                  icon: const Icon(Icons.add),
-                  label: const Text('New project'),
-                ),
+                if (!phoneLayout) ...[
+                  Text(
+                    'Connect ideas across subjects',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Group existing notebooks for a project. Projects stay on this device in the current guest or account profile.',
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: _busy ? null : _create,
+                    icon: const Icon(Icons.add),
+                    label: const Text('New project'),
+                  ),
+                ] else
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(2, 4, 2, 12),
+                    child: Text(
+                      'Collect related notebooks in this device profile.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
                 if (_busy) const LinearProgressIndicator(),
                 projects.when(
                   loading: () => const LinearProgressIndicator(),
@@ -141,10 +164,22 @@ class _StudyProjectsScreenState extends ConsumerState<StudyProjectsScreen> {
                   data: (items) => Column(
                     children: [
                       if (items.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.all(20),
-                          child: Text(
-                            'No projects yet. Create one to collect related notes.',
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.folder_open_outlined),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    phoneLayout
+                                        ? 'No projects yet. Choose New project to collect related notebooks.'
+                                        : 'No projects yet. Create one to collect related notes.',
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       for (final project in items)
