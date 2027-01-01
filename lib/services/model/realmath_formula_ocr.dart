@@ -128,8 +128,9 @@ class FormulaInkRasterizer {
   }
 }
 
-/// Bundled, offline image-to-LaTeX candidate from the Stage 192 RealMath run.
-/// It returns one editable hypothesis; it never replaces the source strokes.
+/// Bundled offline RealMath image-to-LaTeX candidate. It returns ranked,
+/// editable hypotheses; it never replaces the source strokes. `assetRoot`
+/// selects the Stage 192 default or another explicitly chosen model package.
 class RealMathFormulaOcr implements FormulaImageCandidateRecognizer {
   RealMathFormulaOcr({
     OnnxRuntime? runtime,

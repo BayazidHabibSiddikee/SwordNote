@@ -68,6 +68,7 @@ flutter:
     - assets/models/
     - assets/models/realmath-hmer-v1/
     - assets/models/realmath-hmer-v2/
+    - assets/models/realmath-hmer-stage198-onnx/
     - assets/images/
     - docs/recognition/third_party/BHMSDS_LICENSE.txt
     - docs/recognition/third_party/FEMNIST_LEAF_LICENSE.txt

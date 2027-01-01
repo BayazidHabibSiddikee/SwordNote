@@ -52,8 +52,9 @@
   PyTorch/ONNX Runtime difference of `2.002716e-5` at token lengths 1, 3, and
   12. The export is stored under
   [`ml/artifacts/realmath-hmer-stage198-onnx`](../../ml/artifacts/realmath-hmer-stage198-onnx/).
-  Parity is not canvas accuracy or platform runtime evidence; these 20 MB
-  graphs are not bundled.
+  Parity is not canvas accuracy or platform runtime evidence. Stage 353 bundles
+  the graphs as an explicitly selected experimental alternative while leaving
+  Stage 192 v2 as the default.
 - Stage 181 screened the public UniMERNet tiny checkpoint on the first 256
   examples of the same seeded test split. Kaggle version 8 completed 256/256
   examples on CPU with 34.38% exact match, 99.08% character error and 0.68

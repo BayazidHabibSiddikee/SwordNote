@@ -3,10 +3,11 @@
 ## Intended use
 
 Experimental offline image-to-token candidate for short handwritten
-mathematical expressions. These ONNX graphs are not bundled in SwordNote and
-have not been checked against live canvas strokes. Keep the Stage 192 v2 app
-candidate unchanged until a platform-specific inference and handwriting
-evaluation supports promotion.
+mathematical expressions. These ONNX graphs are bundled as an explicitly
+selected alternative; Stage 192 v2 remains the default. The Stage 198 path has
+not been checked against live canvas strokes or target platforms. Keep it
+experimental until platform-specific inference and handwriting evaluation
+supports promotion.
 
 ## Training and benchmark source
 
@@ -32,8 +33,8 @@ checks that export preserved the tested PyTorch computations.
 
 Training data: RealMath - Transcription Subset by Valmir Macario and Nics04,
 licensed CC BY 4.0. Source: <https://github.com/valmirf/realmath>.
-Attribution is required. No app integration or distribution decision is made
-by exporting these artifacts.
+Attribution is required. SwordNote labels the larger model experimental and
+requires an explicit user action to run it.
 
 ## Integrity
 

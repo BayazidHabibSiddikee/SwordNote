@@ -56,10 +56,16 @@ import 'package:swordnote/services/model/models.dart';
 
 enum ToolMode { pen, eraser, pan }
 
-enum _CanvasAppBarAction { recognizeHandwriting, googleImageText, openGraph }
+enum _CanvasAppBarAction {
+  recognizeHandwriting,
+  googleImageText,
+  openGraph,
+  experimentalMathOcr,
+}
 
 enum _CanvasStudyAction {
   recognizeEquationOffline,
+  experimentalMathOcr,
   studyCards,
   savedVisualizations,
   visualizeRecognizedText,
@@ -1707,7 +1713,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     }
   }
 
-  Future<void> _recognizeMathOffline() async {
+  Future<void> _recognizeMathOffline({bool experimentalModel = false}) async {
     if (_isMathOcrBusy || _strokes.isEmpty) return;
     setState(() {
       _isMathOcrBusy = true;
@@ -1720,6 +1726,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         writingWidth: capture.writingArea.width,
         writingHeight: capture.writingArea.height,
         expanded: true,
+        useExperimentalFormulaModel: experimentalModel,
       );
       if (result.error != null || result.text.trim().isEmpty) {
         throw StateError(result.error ?? 'No equation was recognized.');
@@ -2727,6 +2734,9 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                     case _CanvasAppBarAction.openGraph:
                       _showGraphDialog();
                       break;
+                    case _CanvasAppBarAction.experimentalMathOcr:
+                      _recognizeMathOffline(experimentalModel: true);
+                      break;
                   }
                 },
                 itemBuilder: (context) => [
@@ -2752,6 +2762,17 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                         ],
                       ),
                     ),
+                  PopupMenuItem(
+                    value: _CanvasAppBarAction.experimentalMathOcr,
+                    enabled: !_isMathOcrBusy && _strokes.isNotEmpty,
+                    child: const Row(
+                      children: [
+                        Icon(Icons.science_outlined),
+                        SizedBox(width: 12),
+                        Text('Try larger math OCR (experimental)'),
+                      ],
+                    ),
+                  ),
                   if (_plotSpots != null)
                     const PopupMenuItem(
                       value: _CanvasAppBarAction.openGraph,
@@ -2791,6 +2812,27 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                   tooltip: 'Open graph',
                   onPressed: _showGraphDialog,
                 ),
+              PopupMenuButton<_CanvasAppBarAction>(
+                tooltip: 'Experimental OCR',
+                onSelected: (action) {
+                  if (action == _CanvasAppBarAction.experimentalMathOcr) {
+                    _recognizeMathOffline(experimentalModel: true);
+                  }
+                },
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: _CanvasAppBarAction.experimentalMathOcr,
+                    enabled: !_isMathOcrBusy && _strokes.isNotEmpty,
+                    child: const Row(
+                      children: [
+                        Icon(Icons.science_outlined),
+                        SizedBox(width: 12),
+                        Text('Try larger math OCR (experimental)'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ],
           ],
         ),
@@ -3209,6 +3251,11 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                             .recognizeEquationOffline:
                                         _recognizeMathOffline();
                                         break;
+                                      case _CanvasStudyAction.experimentalMathOcr:
+                                        _recognizeMathOffline(
+                                          experimentalModel: true,
+                                        );
+                                        break;
                                       case _CanvasStudyAction.studyCards:
                                         _openStudyCards();
                                         break;
@@ -3233,6 +3280,20 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                             Icon(Icons.calculate_outlined),
                                             SizedBox(width: 12),
                                             Text('Recognize equation offline'),
+                                          ],
+                                        ),
+                                      ),
+                                    if (_strokes.isNotEmpty)
+                                      PopupMenuItem(
+                                        value: _CanvasStudyAction.experimentalMathOcr,
+                                        enabled: !_isMathOcrBusy,
+                                        child: const Row(
+                                          children: [
+                                            Icon(Icons.science_outlined),
+                                            SizedBox(width: 12),
+                                            Text(
+                                              'Try larger math OCR (experimental)',
+                                            ),
                                           ],
                                         ),
                                       ),
