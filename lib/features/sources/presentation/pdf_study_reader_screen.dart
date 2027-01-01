@@ -866,45 +866,52 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                   color: Theme.of(context).colorScheme.surface,
                   elevation: 8,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+                    child: Row(
                       children: [
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton.icon(
-                            key: const ValueKey('pdf-select-page'),
-                            onPressed: !_busy && source != null
-                                ? () => Navigator.of(context).pop(source)
-                                : null,
-                            icon: const Icon(Icons.bookmark_add_outlined),
-                            label: const Text('Add page to notebook'),
+                        Expanded(
+                          child: Tooltip(
+                            message: 'Add extracted page text to notebook',
+                            child: FilledButton.icon(
+                              key: const ValueKey('pdf-select-page'),
+                              onPressed: !_busy && source != null
+                                  ? () => Navigator.of(context).pop(source)
+                                  : null,
+                              icon: const Icon(Icons.bookmark_add_outlined),
+                              label: const Text('Add text', maxLines: 1),
+                            ),
                           ),
                         ),
                         if (widget.onAddVisual != null && page.preview != null) ...[
-                          const SizedBox(height: 6),
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton.icon(
-                              key: const ValueKey('pdf-add-page-visual'),
-                              onPressed: _busy || _addingVisual
-                                  ? null
-                                  : () => _addPageVisual(page),
-                              icon: _addingVisual
-                                  ? const SizedBox(
-                                      width: 18,
-                                      height: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : const Icon(Icons.draw_outlined),
-                              label: Text(
-                                _addingVisual
-                                    ? 'Adding page to canvas…'
-                                    : _pageMarks.isEmpty
-                                    ? 'Add page image to canvas'
-                                    : 'Save marked page to canvas',
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Tooltip(
+                              message: _pageMarks.isEmpty
+                                  ? 'Add rendered PDF page image to canvas'
+                                  : 'Save rendered page with annotations to canvas',
+                              child: OutlinedButton.icon(
+                                key: const ValueKey('pdf-add-page-visual'),
+                                onPressed: _busy || _addingVisual
+                                    ? null
+                                    : () => _addPageVisual(page),
+                                icon: _addingVisual
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Icon(Icons.draw_outlined),
+                                label: Text(
+                                  _addingVisual
+                                      ? 'Adding…'
+                                      : _pageMarks.isEmpty
+                                      ? 'Page image'
+                                      : 'Marked image',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             ),
                           ),

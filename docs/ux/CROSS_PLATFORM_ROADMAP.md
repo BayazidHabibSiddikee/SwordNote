@@ -1308,3 +1308,10 @@ body-sized text while preserving graph → equation → explanation order and
 scrolling. Wider layouts retain their existing sizing. This is source-only and
 was not run or built; phone rendering and text scaling remain unverified. It is
 on `ui/358-mobile-study-reading-layout`.
+
+Stage 359 puts the phone PDF reader's extracted-text and page-image actions in
+one bottom row, reducing the space the controls take while keeping annotated
+page images distinct from extracted text. Tooltips retain the full action
+descriptions. This source-only change was not launched or built, so narrow
+phone and large-text layouts remain unverified. It is on
+`ui/359-mobile-pdf-action-bar`.
