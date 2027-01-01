@@ -1,0 +1,102 @@
+{
+  "stage": 204,
+  "run_version": 3,
+  "candidate": "SwordNote compact 2-D encoder/transformer decoder trained on MathWriting human train split",
+  "dataset": "Google MathWriting 2024",
+  "dataset_license": "CC BY-NC-SA 4.0",
+  "train_data_source": "official Google MathWriting 2024 archive train InkML split",
+  "validation_test_source": "official Google MathWriting 2024 archive validation/test InkML splits",
+  "split_rendering": "All three official splits rendered with the same render_ink implementation",
+  "train_pairs": 229864,
+  "validation_pairs": 15674,
+  "test_pairs": 7644,
+  "official_test_split": true,
+  "writer_ids_available": false,
+  "writer_disjoint_guaranteed": false,
+  "vocabulary_size": 231,
+  "device": "cuda",
+  "epochs_completed": 12,
+  "best_epoch": 12,
+  "best_validation_loss": 0.4138803980180195,
+  "history": [
+    {
+      "epoch": 1,
+      "training_loss": 1.2389787663280434,
+      "validation_loss": 0.6970367446237681,
+      "learning_rate": 0.00029522961568046954
+    },
+    {
+      "epoch": 2,
+      "training_loss": 0.6267753329111433,
+      "validation_loss": 0.5714772551643605,
+      "learning_rate": 0.00028124355652982144
+    },
+    {
+      "epoch": 3,
+      "training_loss": 0.5241107121898164,
+      "validation_loss": 0.5129549885890922,
+      "learning_rate": 0.00025899494936611667
+    },
+    {
+      "epoch": 4,
+      "training_loss": 0.47661199334403187,
+      "validation_loss": 0.48698419958961253,
+      "learning_rate": 0.00023000000000000003
+    },
+    {
+      "epoch": 5,
+      "training_loss": 0.446811828011427,
+      "validation_loss": 0.4644765744403917,
+      "learning_rate": 0.00019623466631435294
+    },
+    {
+      "epoch": 6,
+      "training_loss": 0.42437043202779606,
+      "validation_loss": 0.45318831272271215,
+      "learning_rate": 0.00016
+    },
+    {
+      "epoch": 7,
+      "training_loss": 0.4063947205462873,
+      "validation_loss": 0.4395000561767695,
+      "learning_rate": 0.00012376533368564714
+    },
+    {
+      "epoch": 8,
+      "training_loss": 0.3916058993643204,
+      "validation_loss": 0.4319582676400944,
+      "learning_rate": 0.00009
+    },
+    {
+      "epoch": 9,
+      "training_loss": 0.37955092455785233,
+      "validation_loss": 0.42463359212388796,
+      "learning_rate": 0.000061005050633883374
+    },
+    {
+      "epoch": 10,
+      "training_loss": 0.37012799066348306,
+      "validation_loss": 0.42043972842547356,
+      "learning_rate": 0.000038756443470178595
+    },
+    {
+      "epoch": 11,
+      "training_loss": 0.3631393560488399,
+      "validation_loss": 0.41669755097554656,
+      "learning_rate": 0.00002477038431953046
+    },
+    {
+      "epoch": 12,
+      "training_loss": 0.35852111025167865,
+      "validation_loss": 0.4138803980180195,
+      "learning_rate": 0.00002
+    }
+  ],
+  "exact_matches": 4111,
+  "exact_match": 0.5378074306645735,
+  "token_error_rate": 0.0815394224623787,
+  "test_oov_tokens": 0,
+  "test_oov_rate": 0.0,
+  "elapsed_seconds": 8078.237664222717,
+  "caveat": "Official held-out test split is used; the publisher notes that writer IDs are withheld and some contributors may appear across splits. This is image OCR, not live SwordNote canvas evidence. MathWriting CC BY-NC-SA 4.0 terms apply; these weights are not cleared for this app."
+}

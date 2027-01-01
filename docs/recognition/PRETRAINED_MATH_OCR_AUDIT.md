@@ -252,11 +252,20 @@ metrics and caveats are in
 
 The train mirror and official InkML validation/test data had different image
 rendering paths, so this run does not distinguish model weakness from input
-domain mismatch. The prepared follow-up renders all three official InkML
-splits with one implementation, but Kaggle currently rejects its submission
-because two earlier GPU sessions still occupy the account's session limit.
-MathWriting's CC BY-NC-SA 4.0 terms apply; no weights from this failed run are
-integrated or bundled.
+domain mismatch.
+
+The archive-based Kaggle GPU version 3 rendered all three official splits with
+the same implementation. After 12 epochs, it reached 53.78% exact match
+(4,111/7,644) and 8.15% token error on the official test split, with the best
+validation loss at epoch 12 (0.4139). That is below the Stage 205 screen2tex
+result (54.49% exact, 7.93% token error) and Stage 206 result (61.21% exact,
+6.23% token error). Matched rendering therefore did not make this compact
+candidate competitive with the pretrained models. Full metrics are in
+[`mathwriting-hmer-stage204-v3-metrics.json`](../../ml/artifacts/mathwriting-hmer-stage204-v3-metrics.json).
+
+Neither Stage 204 run establishes live-canvas accuracy. MathWriting's
+CC BY-NC-SA 4.0 terms apply; no weights from these runs are integrated or
+bundled.
 
 ## Data and runtime constraints
 
