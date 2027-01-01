@@ -1564,3 +1564,10 @@ phone no longer switches to the wider tablet illustration height solely
 because its current width exceeds 600 logical pixels. This is source-only; no
 rotated-device preview or runtime check was run. It is on
 `ui/398-orientation-aware-study-frames`.
+
+Stage 399 reduces the shared phone study-illustration height cap from 120 to
+104 logical pixels so plots leave more vertical room for equations and
+explanations on a book-like reading page. The graph remains first, followed by
+the equation and explanation; tablet and desktop frames retain their existing
+160 px cap. This is source-only; phone chart legibility and text scaling remain
+unverified. It is on `ui/399-smaller-phone-study-illustrations`.
