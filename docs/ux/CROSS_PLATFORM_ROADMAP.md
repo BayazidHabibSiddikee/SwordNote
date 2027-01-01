@@ -1506,3 +1506,10 @@ framed plots. Wider layouts keep the 160 px cap. Labels, equations, and
 explanations remain in the same graph-first reading order. This is
 source-only; phone chart legibility, probe targets, and accessibility scaling
 remain unverified. It is on `ui/390-compact-study-illustrations`.
+
+Stage 391 replaces the stacked phone home shortcuts with a compact two-column
+action grid for New note, Visualize, Math Solver, and Chemistry. The math and
+chemistry shortcuts no longer repeat below the note preview, while desktop
+retains its paired primary actions and subject shortcuts. This is source-only;
+phone touch sizing, text scaling, and navigation remain unverified. It is on
+`ui/391-phone-home-action-grid`.

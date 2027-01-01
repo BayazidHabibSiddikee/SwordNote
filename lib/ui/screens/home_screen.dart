@@ -146,54 +146,64 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   ),
                 ),
                 const SizedBox(height: 14),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final compact = constraints.maxWidth < 600;
-                    if (compact) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          FilledButton.icon(
-                            onPressed: () => _route('/canvas'),
-                            icon: const Icon(Icons.add),
-                            label: const Text('New note'),
-                          ),
-                          const SizedBox(height: 8),
-                          OutlinedButton.icon(
-                            onPressed: widget.onVisualize ??
-                                () => _route('/visualize'),
-                            icon: const Icon(Icons.auto_graph),
-                            label: const Text('Visualize an equation'),
-                          ),
-                        ],
-                      );
-                    }
-                    return Row(
-                      children: [
-                        Expanded(
-                          child: FilledButton.icon(
-                            onPressed: () => _route('/canvas'),
-                            icon: const Icon(Icons.add),
-                            label: Text(compact ? 'New note' : 'New Note'),
-                          ),
+                if (phoneLayout)
+                  GridView.count(
+                    crossAxisCount: 2,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: 1.9,
+                    children: [
+                      _HomeActionTile(
+                        title: 'New note',
+                        icon: Icons.add,
+                        color: AppTheme.primary,
+                        prominent: true,
+                        onTap: () => _route('/canvas'),
+                      ),
+                      _HomeActionTile(
+                        title: 'Visualize',
+                        icon: Icons.auto_graph,
+                        color: AppTheme.accentText,
+                        onTap: widget.onVisualize ??
+                            () => _route('/visualize'),
+                      ),
+                      _HomeActionTile(
+                        title: 'Math Solver',
+                        icon: Icons.functions,
+                        color: AppTheme.mathColor,
+                        onTap: () => _route('/solve'),
+                      ),
+                      _HomeActionTile(
+                        title: 'Chemistry',
+                        icon: Icons.science_outlined,
+                        color: AppTheme.chemColor,
+                        onTap: () => _route('/chemistry'),
+                      ),
+                    ],
+                  )
+                else
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () => _route('/canvas'),
+                          icon: const Icon(Icons.add),
+                          label: const Text('New Note'),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: widget.onVisualize ??
-                                () => _route('/visualize'),
-                            icon: const Icon(Icons.auto_graph),
-                            label: Text(
-                              compact ? 'Visualize' : 'Text to visualize',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: widget.onVisualize ??
+                              () => _route('/visualize'),
+                          icon: const Icon(Icons.auto_graph),
+                          label: const Text('Text to visualize'),
                         ),
-                      ],
-                    );
-                  },
-                ),
+                      ),
+                    ],
+                  ),
                 const SizedBox(height: 12),
                 notes.when(
                   skipLoadingOnRefresh: false,
@@ -283,26 +293,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   },
                 ),
                 const SizedBox(height: 12),
-                if (phoneLayout)
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _SubjectTile(
-                        title: 'Math Solver',
-                        icon: Icons.functions,
-                        color: AppTheme.mathColor,
-                        onTap: () => _route('/solve'),
-                      ),
-                      const SizedBox(height: 8),
-                      _SubjectTile(
-                        title: 'Chemistry',
-                        icon: Icons.science_outlined,
-                        color: AppTheme.chemColor,
-                        onTap: () => _route('/chemistry'),
-                      ),
-                    ],
-                  )
-                else
+                if (!phoneLayout)
                   Row(
                     children: [
                       Expanded(
@@ -468,6 +459,64 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeActionTile extends StatelessWidget {
+  const _HomeActionTile({
+    required this.title,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+    this.prominent = false,
+  });
+
+  final String title;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+  final bool prominent;
+
+  @override
+  Widget build(BuildContext context) {
+    final background = prominent
+        ? Color.alphaBlend(
+            color.withValues(alpha: .18),
+            AppTheme.surfaceVariant,
+          )
+        : Color.alphaBlend(
+            color.withValues(alpha: .08),
+            AppTheme.surfaceVariant,
+          );
+    return Material(
+      color: background,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: color.withValues(alpha: prominent ? .55 : .3)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: color, size: 21),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+            ],
           ),
         ),
       ),
