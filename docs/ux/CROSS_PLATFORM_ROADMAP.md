@@ -1368,3 +1368,9 @@ stay immediately available, while pen/highlighter, colors, clearing, and save
 retry move into a labeled tools menu. Wider layouts keep their full toolbar.
 This is source-only; phone touch use, menu accessibility, and annotation
 persistence remain unverified. It is on `ui/369-mobile-pdf-mark-tools`.
+
+Stage 370 moves PDF import into the phone bookshelf app bar and shortens the
+intro above saved files, so the list starts closer to the top of the screen.
+Larger layouts retain the labeled import button and full explanation. This is
+source-only; phone sizing, screen-reader labeling, and saved-PDF interactions
+remain unverified. It is on `ui/370-mobile-pdf-bookshelf`.

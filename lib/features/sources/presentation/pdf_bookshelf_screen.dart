@@ -190,77 +190,101 @@ class _PdfBookshelfScreenState extends State<PdfBookshelfScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !_busy,
-    child: Scaffold(
-      appBar: AppBar(title: const Text('PDF bookshelf')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 760),
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              const Text(
-                'Reopen saved PDF copies and resume your last read page. PDFs stay local and travel in portable notebook backups; saved quotations also travel with your notebook.',
-              ),
-              const SizedBox(height: 12),
-              FilledButton.icon(
-                key: const ValueKey('bookshelf-add'),
-                onPressed: _busy ? null : _import,
-                icon: const Icon(Icons.add),
-                label: const Text('Keep a PDF'),
-              ),
-              if (_busy) const LinearProgressIndicator(),
-              if (_error != null)
+  Widget build(BuildContext context) {
+    final phoneLayout = MediaQuery.sizeOf(context).shortestSide < 600;
+    return PopScope(
+      canPop: !_busy,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('PDF bookshelf'),
+          actions: phoneLayout
+              ? [
+                  IconButton(
+                    key: const ValueKey('bookshelf-add'),
+                    tooltip: 'Keep a PDF',
+                    onPressed: _busy ? null : _import,
+                    icon: const Icon(Icons.add),
+                  ),
+                ]
+              : null,
+        ),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: ListView(
+              padding: EdgeInsets.all(phoneLayout ? 12 : 16),
+              children: [
                 Text(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  phoneLayout
+                      ? 'Saved PDFs stay on this device. Tap one to continue reading.'
+                      : 'Reopen saved PDF copies and resume your last read page. PDFs stay local and travel in portable notebook backups; saved quotations also travel with your notebook.',
+                  style: phoneLayout
+                      ? Theme.of(context).textTheme.bodySmall
+                      : null,
                 ),
-              FutureBuilder<List<SavedPdf>>(
-                future: _items,
-                builder: (context, snapshot) {
-                  if (snapshot.hasError)
+                if (!phoneLayout) ...[
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    key: const ValueKey('bookshelf-add'),
+                    onPressed: _busy ? null : _import,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Keep a PDF'),
+                  ),
+                ],
+                if (_busy) const LinearProgressIndicator(),
+                if (_error != null)
+                  Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                FutureBuilder<List<SavedPdf>>(
+                  future: _items,
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError)
+                      return Column(
+                        children: [
+                          const Text('Saved PDFs unavailable.'),
+                          TextButton(
+                            onPressed: _busy ? null : _reload,
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      );
+                    if (!snapshot.hasData)
+                      return const Center(child: CircularProgressIndicator());
+                    if (snapshot.data!.isEmpty)
+                      return const Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text('No saved PDFs yet.'),
+                      );
                     return Column(
                       children: [
-                        const Text('Saved PDFs unavailable.'),
-                        TextButton(
-                          onPressed: _busy ? null : _reload,
-                          child: const Text('Retry'),
-                        ),
-                      ],
-                    );
-                  if (!snapshot.hasData)
-                    return const Center(child: CircularProgressIndicator());
-                  if (snapshot.data!.isEmpty)
-                    return const Padding(
-                      padding: EdgeInsets.all(16),
-                      child: Text('No saved PDFs yet.'),
-                    );
-                  return Column(
-                    children: [
-                      for (final pdf in snapshot.data!)
-                        Card(
-                          child: ListTile(
-                            title: Text(pdf.filename),
-                            subtitle: Text(
-                              'Resume page ${pdf.lastPage} of ${pdf.pageCount} · ${(pdf.byteLength / 1024 / 1024).toStringAsFixed(2)} MiB',
-                            ),
-                            onTap: _busy ? null : () => _openSaved(pdf),
-                            trailing: IconButton(
-                              tooltip: 'Remove local PDF copy',
-                              onPressed: _busy ? null : () => _remove(pdf),
-                              icon: const Icon(Icons.delete_outline),
+                        for (final pdf in snapshot.data!)
+                          Card(
+                            child: ListTile(
+                              title: Text(pdf.filename),
+                              subtitle: Text(
+                                'Resume page ${pdf.lastPage} of ${pdf.pageCount} · ${(pdf.byteLength / 1024 / 1024).toStringAsFixed(2)} MiB',
+                              ),
+                              onTap: _busy ? null : () => _openSaved(pdf),
+                              trailing: IconButton(
+                                tooltip: 'Remove local PDF copy',
+                                onPressed: _busy ? null : () => _remove(pdf),
+                                icon: const Icon(Icons.delete_outline),
+                              ),
                             ),
                           ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-            ],
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
