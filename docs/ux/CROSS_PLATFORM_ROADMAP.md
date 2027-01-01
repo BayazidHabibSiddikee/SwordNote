@@ -1209,3 +1209,17 @@ online request succeeds but Cache Storage cannot write the response, the
 browser now receives the successful network response. Offline requests still
 use the cached resource or app shell when available. No browser runtime check
 was run. It is on `ui/334-serve-pwa-response-when-cache-fails`.
+
+Stage 348 records the archive-based Stage 204 MathWriting HMER Kaggle v3
+benchmark in the cross-platform evidence ledger. With all official splits
+rendered by the same implementation, the compact candidate reached 53.78%
+exact match and 8.15% token error on 7,644 held-out expressions. It trails the
+existing Stage 205 and Stage 206 screen2tex results, and writer-disjoint
+evaluation cannot be established because the dataset publisher withholds
+writer IDs. This is image-expression benchmark evidence only: it does not
+measure live canvas ink, ML Kit behavior, or any platform runtime. MathWriting
+is CC BY-NC-SA 4.0 and these weights are not cleared for app integration. The
+full metrics are in
+[`mathwriting-hmer-stage204-v3-metrics.json`](../../ml/artifacts/mathwriting-hmer-stage204-v3-metrics.json).
+No SwordNote app, build, or test command was run for this documentation update.
+It is on `ui/348-record-mathwriting-v3-cross-platform-evidence`.
