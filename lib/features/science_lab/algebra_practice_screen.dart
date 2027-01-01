@@ -130,7 +130,24 @@ class _AlgebraPracticeScreenState extends State<AlgebraPracticeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final phoneLayout = MediaQuery.sizeOf(context).shortestSide < 600;
     final tutor = widget.tutor;
+    final practiceIntro = phoneLayout
+        ? 'Offline practice with exact checks and progressive hints. '
+              '${tutor.isPhysics ? 'Use the supplied SI values. ' : 'Exact roots may lie beyond the graph interval. '}'
+              'Attempts stay temporary unless you save them.'
+        : tutor.isPhysics
+        ? 'Offline physics tutor: exact checks and tiny learned hints. Use the supplied SI values. Practice is temporary until you explicitly save an attempt.'
+        : 'Offline algebra tutor: exact checks and tiny learned hints. Exact roots are not restricted to the graph interval. Practice is temporary until you explicitly save an attempt.';
+    final hintLabel = _hintLevel == 0
+        ? phoneLayout
+            ? 'Show a hint'
+            : 'Give me a hint'
+        : _hintLevel == 1
+        ? phoneLayout
+            ? 'Show a more specific hint'
+            : 'Give me a more specific hint'
+        : 'Specific hint shown';
     final adaptive =
         !_done &&
             !_revealed &&
@@ -152,21 +169,19 @@ class _AlgebraPracticeScreenState extends State<AlgebraPracticeScreen> {
               constraints: const BoxConstraints(maxWidth: 720),
               child: ListView(
                 controller: _scroll,
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.all(phoneLayout ? 12 : 16),
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 children: [
                   SelectableText(
                     tutor.question.source,
                     key: const ValueKey('tutor-source'),
-                    style: Theme.of(context).textTheme.headlineSmall,
+                    style: phoneLayout
+                        ? Theme.of(context).textTheme.titleLarge
+                        : Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    tutor.isPhysics
-                        ? 'Offline physics tutor: exact checks and tiny learned hints. Use the supplied SI values. Practice is temporary until you explicitly save an attempt.'
-                        : 'Offline algebra tutor: exact checks and tiny learned hints. Exact roots are not restricted to the graph interval. Practice is temporary until you explicitly save an attempt.',
-                  ),
+                  Text(practiceIntro),
                   const SizedBox(height: 16),
                   LinearProgressIndicator(value: _index / tutor.steps.length),
                   const SizedBox(height: 8),
@@ -241,7 +256,9 @@ class _AlgebraPracticeScreenState extends State<AlgebraPracticeScreen> {
                     Text(
                       _step.title,
                       key: const ValueKey('tutor-step-title'),
-                      style: Theme.of(context).textTheme.titleLarge,
+                      style: phoneLayout
+                          ? Theme.of(context).textTheme.titleMedium
+                          : Theme.of(context).textTheme.titleLarge,
                     ),
                     Text(_step.prompt, key: const ValueKey('tutor-prompt')),
                     const SizedBox(height: 12),
@@ -300,13 +317,7 @@ class _AlgebraPracticeScreenState extends State<AlgebraPracticeScreen> {
                           ? null
                           : () => setState(() => _hintLevel++),
                       icon: const Icon(Icons.lightbulb_outline),
-                      label: Text(
-                        _hintLevel == 0
-                            ? 'Give me a hint'
-                            : _hintLevel == 1
-                            ? 'Give me a more specific hint'
-                            : 'Specific hint shown',
-                      ),
+                      label: Text(hintLabel),
                     ),
                     if (_hintLevel > 0)
                       Semantics(

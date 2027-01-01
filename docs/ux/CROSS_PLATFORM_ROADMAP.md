@@ -1418,3 +1418,10 @@ screens, reducing the illustration and heading size and using narrower side
 margins. Desktop retains the larger welcome layout. This is source-only;
 small-screen onboarding, text scaling, and navigation remain unverified. It is
 on `ui/377-mobile-onboarding`.
+
+Stage 378 tightens the phone algebra and physics practice reading hierarchy:
+the question and step headings use a smaller type scale, the offline/hint/save
+guidance is shorter while preserving key caveats, and progressive hint actions
+use concise labels. Wider layouts keep their existing copy and sizing. This is
+source-only; answer entry, keyboard behavior, and hint progression remain
+unverified. It is on `ui/378-mobile-exam-practice`.
