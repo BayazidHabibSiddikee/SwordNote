@@ -1333,3 +1333,10 @@ NavigationRail now requires both a wide viewport and a device short side of at
 least 600 logical pixels, so landscape phones do not enter the tablet layout.
 This is source-only; orientation behavior remains unverified on-device. It is
 on `ui/363-phone-shell-navigation`.
+
+Stage 365 groups optional handwriting diagnostics and private research tools
+under a collapsed Recognition lab section in Settings. The offline math OCR
+benchmark and device handwriting setup remain directly visible. This reduces
+the number of equal-weight cards on phones without removing any destinations.
+It is source-only and was not launched or built. It is on
+`ui/365-compact-mobile-settings`.

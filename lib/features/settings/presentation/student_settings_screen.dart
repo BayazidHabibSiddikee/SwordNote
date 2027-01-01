@@ -148,49 +148,51 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
           ),
           const SizedBox(height: 12),
           Card(
-            child: ListTile(
-              title: const Text('Handwriting diagnostics'),
-              subtitle: const Text(
-                'Test the local recognizer without changing your notes.',
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const HandwritingDiagnosticsScreen(),
+            child: ExpansionTile(
+              key: const ValueKey('recognition-lab-tools'),
+              leading: const Icon(Icons.tune),
+              title: const Text('Recognition lab'),
+              subtitle: const Text('Optional diagnostics and research tools'),
+              children: [
+                ListTile(
+                  title: const Text('Handwriting diagnostics'),
+                  subtitle: const Text(
+                    'Test the local recognizer without changing notes.',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const HandwritingDiagnosticsScreen(),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: ListTile(
-              key: const ValueKey('open-ink-training'),
-              title: const Text('Private handwriting samples'),
-              subtitle: const Text(
-                'Optional adult volunteer collection for future model research.',
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const InkTrainingScreen(),
+                ListTile(
+                  key: const ValueKey('open-ink-training'),
+                  title: const Text('Private handwriting samples'),
+                  subtitle: const Text(
+                    'Optional adult volunteer collection for future research.',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const InkTrainingScreen(),
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: ListTile(
-              key: const ValueKey('open-ink-baseline'),
-              title: const Text('Private ink baseline'),
-              subtitle: const Text(
-                'Measure English and Bangla practice samples offline.',
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const InkBaselineScreen(),
+                ListTile(
+                  key: const ValueKey('open-ink-baseline'),
+                  title: const Text('Private ink baseline'),
+                  subtitle: const Text(
+                    'Measure English and Bangla practice samples offline.',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const InkBaselineScreen(),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
           const SizedBox(height: 12),
