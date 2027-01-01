@@ -1550,3 +1550,10 @@ no-paid-API and no-client-secrets constraints. The canvas graph action now opens
 the existing offline `fl_chart` visualization directly; the molecule viewer's
 separate WebView remains. This is source and documentation work only. It has
 not been launched or built.
+
+Stage 397 records a second Kaggle submission rejection for the Stage 207
+MathWriting GPU experiment. On 2027-01-02 Kaggle again reported the 30-hour
+weekly GPU quota was exhausted and rejected the kernel before execution. No
+training or evaluation ran, and no local training was attempted. The Kaggle
+run remains pending quota availability. It is on
+`ml/397-kaggle-quota-recheck`.

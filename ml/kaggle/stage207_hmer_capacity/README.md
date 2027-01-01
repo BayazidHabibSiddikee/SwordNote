@@ -15,4 +15,6 @@ refuses to train without a Kaggle GPU and does not use local training.
 
 The first submission under the user's `bayazidhs` Kaggle account was rejected
 before execution because the account had reached its 30-hour weekly GPU
-quota. No Stage 207 training or evaluation has run yet.
+quota. A retry on 2027-01-02 was also rejected before execution with Kaggle's
+`Maximum weekly GPU quota of 30.00 hours reached` response. No Stage 207
+training or evaluation has run.
