@@ -77,6 +77,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final overview = review.asData?.value;
     final quickLimit = RevisionOverview.sessionSizes.first;
     final quickCount = overview?.due.take(quickLimit).length ?? 0;
+    final phoneLayout = MediaQuery.sizeOf(context).width < 600;
     return Scaffold(
       appBar: AppBar(
         title: const Text('SwordNote'),
@@ -99,12 +100,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.symmetric(
+              horizontal: phoneLayout ? 14 : 16,
+              vertical: phoneLayout ? 12 : 16,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Your study desk',
+                  phoneLayout ? 'Study desk' : 'Your study desk',
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 8),
@@ -142,6 +146,36 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   ),
                 ),
                 const SizedBox(height: 14),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compact = constraints.maxWidth < 600;
+                    return Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: () => _route('/canvas'),
+                            icon: const Icon(Icons.add),
+                            label: Text(compact ? 'New note' : 'New Note'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: widget.onVisualize ??
+                                () => _route('/visualize'),
+                            icon: const Icon(Icons.auto_graph),
+                            label: Text(
+                              compact ? 'Visualize' : 'Text to visualize',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
                 notes.when(
                   skipLoadingOnRefresh: false,
                   skipLoadingOnReload: false,
@@ -182,12 +216,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               const SizedBox(height: 6),
                               const Text(
                                 'Start a note without signing in. It will be saved on this device.',
-                              ),
-                              const SizedBox(height: 12),
-                              FilledButton.icon(
-                                onPressed: () => _route('/canvas'),
-                                icon: const Icon(Icons.edit_outlined),
-                                label: const Text('New Note'),
                               ),
                             ],
                           ),
@@ -233,35 +261,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         ),
                       ),
                     );
-                  },
-                ),
-                const SizedBox(height: 12),
-                LayoutBuilder(
-                  builder: (context, c) {
-                    final a = FilledButton.icon(
-                      onPressed: () => _route('/canvas'),
-                      icon: const Icon(Icons.add),
-                      label: const Text('New Note'),
-                    );
-                    final b = OutlinedButton.icon(
-                      onPressed:
-                          widget.onVisualize ?? () => _route('/visualize'),
-                      icon: const Icon(Icons.auto_graph),
-                      label: const Text('Text to visualize'),
-                    );
-                    if (items?.isEmpty == true) return b;
-                    return c.maxWidth < 600
-                        ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [a, const SizedBox(height: 8), b],
-                          )
-                        : Row(
-                            children: [
-                              Expanded(child: a),
-                              const SizedBox(width: 10),
-                              Expanded(child: b),
-                            ],
-                          );
                   },
                 ),
                 const SizedBox(height: 12),

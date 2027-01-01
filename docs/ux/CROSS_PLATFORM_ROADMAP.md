@@ -1294,3 +1294,10 @@ eraser, undo, redo, pan, and writing options in reach. Wider layouts keep the
 toolbar above the canvas. This is a source change only; it was not launched or
 built, so touch layout, safe-area behavior, and handwriting use remain
 unverified. It is on `ui/356-mobile-canvas-workspace`.
+
+Stage 357 places the main note and visualization actions near the top of the
+home screen and keeps them side by side with shorter labels on phones, avoiding
+two large stacked buttons below the continue-note card. The empty notebook card
+no longer repeats the New Note action. This is source-only; it was not launched
+or built, so phone sizing and accessibility scaling remain unverified. It is
+on `ui/357-mobile-home-hierarchy`.
