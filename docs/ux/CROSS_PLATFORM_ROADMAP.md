@@ -1276,3 +1276,9 @@ experimental alternative to the Stage 192 default. Notebook menus expose
 runtime was run, so asset loading, inference, latency, and result quality on
 canvas and each platform remain unverified. It is on
 `ui/352-realmath-stage198-onnx-export`.
+
+Stage 354 makes the experimental OCR fallback visible. If Stage 198 cannot
+produce a usable result, the canvas says so and keeps the built-in offline
+recognizer available; if another local candidate is shown, its actual source
+is named. This is source-only and was not run in SwordNote. It is on
+`ui/354-explicit-ocr-fallback`.

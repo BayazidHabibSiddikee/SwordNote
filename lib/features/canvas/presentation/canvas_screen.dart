@@ -1743,11 +1743,25 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
             .toList(growable: false);
         _plotExpression = graph?.expression;
       });
+      if (experimentalModel &&
+          result.source != 'Experimental RealMath Stage 198') {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Stage 198 was unavailable; showing ${result.source ?? 'another local candidate'} instead.',
+            ),
+          ),
+        );
+      }
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Offline math recognition could not read this equation.'),
+        SnackBar(
+          content: Text(
+            experimentalModel
+                ? 'Experimental Stage 198 OCR did not return a usable candidate. The built-in offline math OCR remains available.'
+                : 'Offline math recognition could not read this equation.',
+          ),
         ),
       );
     } finally {
