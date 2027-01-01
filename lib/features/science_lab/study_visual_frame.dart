@@ -23,7 +23,8 @@ class StudyVisualFrame extends StatelessWidget {
       final availableWidth = constraints.maxWidth.isFinite
           ? constraints.maxWidth
           : maxHeight * aspectRatio;
-      final screenMaxHeight = constraints.maxWidth < 600
+      final phoneLayout = MediaQuery.sizeOf(context).shortestSide < 600;
+      final screenMaxHeight = phoneLayout
           ? math.min(maxHeight, compactMaxHeight)
           : maxHeight;
       final height = math.min(screenMaxHeight, availableWidth / aspectRatio);

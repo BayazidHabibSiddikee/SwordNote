@@ -1557,3 +1557,10 @@ weekly GPU quota was exhausted and rejected the kernel before execution. No
 training or evaluation ran, and no local training was attempted. The Kaggle
 run remains pending quota availability. It is on
 `ml/397-kaggle-quota-recheck`.
+
+Stage 398 keeps study illustrations at the phone size cap after rotation by
+selecting the compact frame from the viewport's shorter side. A landscape
+phone no longer switches to the wider tablet illustration height solely
+because its current width exceeds 600 logical pixels. This is source-only; no
+rotated-device preview or runtime check was run. It is on
+`ui/398-orientation-aware-study-frames`.
