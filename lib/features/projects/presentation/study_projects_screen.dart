@@ -69,6 +69,8 @@ class _ProjectNameDialogState extends State<_ProjectNameDialog> {
 }
 
 String? _owner(WidgetRef ref) => ref.read(authUserProvider).asData?.value?.id;
+enum _ProjectDetailAction { rename, delete }
+
 void _failure(BuildContext context) {
   if (context.mounted)
     ScaffoldMessenger.of(context).showSnackBar(
@@ -310,6 +312,7 @@ class _StudyProjectDetailScreenState
   Widget build(BuildContext context) {
     final projects = ref.watch(studyProjectsProvider);
     final notes = ref.watch(savedNotesProvider);
+    final phoneLayout = MediaQuery.sizeOf(context).shortestSide < 600;
     return Scaffold(
       appBar: AppBar(title: const Text('Project notebooks')),
       body: SafeArea(
@@ -333,32 +336,81 @@ class _StudyProjectDetailScreenState
                     child: Text('Project unavailable in this profile.'),
                   );
                 return ListView(
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.all(phoneLayout ? 14 : 16),
                   children: [
                     Text(
                       project.title,
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                     const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 8,
-                      children: [
-                        FilledButton.icon(
-                          onPressed: _busy ? null : () => _add(project),
-                          icon: const Icon(Icons.add),
-                          label: const Text('Add notebook'),
-                        ),
-                        OutlinedButton(
-                          onPressed: _busy ? null : () => _rename(project),
-                          child: const Text('Rename'),
-                        ),
-                        TextButton(
-                          onPressed: _busy ? null : () => _delete(project),
-                          child: const Text('Delete project'),
-                        ),
-                      ],
-                    ),
+                    if (phoneLayout)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: _busy ? null : () => _add(project),
+                              icon: const Icon(Icons.add),
+                              label: const Text('Add notebook'),
+                            ),
+                          ),
+                          PopupMenuButton<_ProjectDetailAction>(
+                            tooltip: 'Project options',
+                            enabled: !_busy,
+                            onSelected: (action) {
+                              switch (action) {
+                                case _ProjectDetailAction.rename:
+                                  _rename(project);
+                                  break;
+                                case _ProjectDetailAction.delete:
+                                  _delete(project);
+                                  break;
+                              }
+                            },
+                            itemBuilder: (context) => [
+                              const PopupMenuItem(
+                                value: _ProjectDetailAction.rename,
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.drive_file_rename_outline),
+                                    SizedBox(width: 12),
+                                    Text('Rename project'),
+                                  ],
+                                ),
+                              ),
+                              const PopupMenuItem(
+                                value: _ProjectDetailAction.delete,
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.delete_outline),
+                                    SizedBox(width: 12),
+                                    Text('Delete project'),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      )
+                    else
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 8,
+                        children: [
+                          FilledButton.icon(
+                            onPressed: _busy ? null : () => _add(project),
+                            icon: const Icon(Icons.add),
+                            label: const Text('Add notebook'),
+                          ),
+                          OutlinedButton(
+                            onPressed: _busy ? null : () => _rename(project),
+                            child: const Text('Rename'),
+                          ),
+                          TextButton(
+                            onPressed: _busy ? null : () => _delete(project),
+                            child: const Text('Delete project'),
+                          ),
+                        ],
+                      ),
                     if (_busy) const LinearProgressIndicator(),
                     const SizedBox(height: 12),
                     notes.when(
