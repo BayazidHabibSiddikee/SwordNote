@@ -15,6 +15,7 @@ void main() {
       expect(adapter, isA<AuthenticationAdapter>());
       expect(adapter, isA<AuthService>());
       expect(adapter.isConfigured, isFalse);
+      expect(adapter.currentUser, isNull);
       await expectLater(adapter.userChanges.first, completion(isNull));
       expect(
         () => adapter.signOut(),

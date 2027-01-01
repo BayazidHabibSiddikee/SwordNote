@@ -68,7 +68,7 @@ class _StudentSettingsScreenState extends ConsumerState<StudentSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final accountAvailable = ref.watch(supabaseClientProvider) != null;
+    final accountAvailable = ref.watch(authServiceProvider).isConfigured;
     final nativeInkAvailable = PlatformCapabilities.current().nativeDigitalInk;
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),

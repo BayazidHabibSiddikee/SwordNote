@@ -551,7 +551,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     final auth = ref.read(authUserProvider);
     if (auth.asData != null) return auth.asData!.value?.id;
     if (auth.hasError) return null;
-    return ref.read(supabaseClientProvider)?.auth.currentUser?.id;
+    return ref.read(authServiceProvider).currentUser?.id;
   }
 
   @override

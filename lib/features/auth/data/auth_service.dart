@@ -22,6 +22,10 @@ class AuthService implements AuthenticationAdapter {
   bool get isConfigured => _client != null;
 
   @override
+  AuthenticatedUser? get currentUser =>
+      _toAuthenticatedUser(_client?.auth.currentUser);
+
+  @override
   Stream<AuthenticatedUser?> get userChanges async* {
     final client = _client;
     if (client == null) {

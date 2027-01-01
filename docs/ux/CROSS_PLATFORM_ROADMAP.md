@@ -1571,3 +1571,10 @@ explanations on a book-like reading page. The graph remains first, followed by
 the equation and explanation; tablet and desktop frames retain their existing
 160 px cap. This is source-only; phone chart legibility and text scaling remain
 unverified. It is on `ui/399-smaller-phone-study-illustrations`.
+
+Stage 400 exposes the current app-owned user through `AuthenticationAdapter`
+and routes canvas ownership and Settings account availability through that
+contract. The UI no longer reads Supabase auth state directly for those
+decisions; backend-specific cloud clients remain isolated in their data
+providers. The adapter test now covers the unconfigured current-user fallback,
+but tests were not run. It is on `arch/400-auth-adapter-boundary`.

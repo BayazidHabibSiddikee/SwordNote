@@ -18,6 +18,7 @@ class AuthenticatedUser {
 /// configured.
 abstract interface class AuthenticationAdapter {
   bool get isConfigured;
+  AuthenticatedUser? get currentUser;
   Stream<AuthenticatedUser?> get userChanges;
 
   Future<bool> createAccount({required String email, required String password});
