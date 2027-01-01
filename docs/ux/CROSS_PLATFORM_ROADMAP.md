@@ -1315,3 +1315,10 @@ page images distinct from extracted text. Tooltips retain the full action
 descriptions. This source-only change was not launched or built, so narrow
 phone and large-text layouts remain unverified. It is on
 `ui/359-mobile-pdf-action-bar`.
+
+Stage 360 prepares a private Kaggle GPU run of the archive-consistent Stage 204
+MathWriting recognizer with a 24-epoch schedule. Kaggle rejected submission
+before execution because the account reached its 30-hour weekly GPU quota.
+There are no Stage 360 training metrics or weights. The prepared script and
+metadata are local on `ui/360-mathwriting-hmer-longer-training`; resume only
+after Kaggle quota is available or a Colab runtime is configured.
