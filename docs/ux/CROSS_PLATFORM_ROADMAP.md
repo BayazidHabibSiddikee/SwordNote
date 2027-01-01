@@ -1340,3 +1340,12 @@ benchmark and device handwriting setup remain directly visible. This reduces
 the number of equal-weight cards on phones without removing any destinations.
 It is source-only and was not launched or built. It is on
 `ui/365-compact-mobile-settings`.
+
+Stage 366 records a static client-configuration audit. Git tracks only
+`.env.example` and `backend/.env.example`; `.env` is ignored and untracked, and
+there are no tracked GitHub Actions workflows. Startup reads compile-time
+client configuration and initializes optional Supabase only for an HTTPS URL
+with a publishable or anonymous key. This does not prove that arbitrary build
+inputs are secret-free or inspect built artifacts. APK, web, Linux, and other
+client artifact scans remain required. It is on
+`ui/366-static-client-config-audit`.
