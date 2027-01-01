@@ -63,6 +63,7 @@ const APP_SHELL = [
   './sqlite3.wasm',
   './swordnote_service_worker.js',
   './vendor/onnxruntime-web/ort.min.js',
+  './vendor/onnxruntime-web/LICENSE',
   './vendor/onnxruntime-web/ort-wasm-simd-threaded.mjs',
   './vendor/onnxruntime-web/ort-wasm-simd-threaded.wasm',
   './vendor/onnxruntime-web/ort-wasm-simd-threaded.jsep.mjs',

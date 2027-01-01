@@ -53,6 +53,10 @@
 
 # Web
 **/web/vendor/
+!web/vendor/
+!web/vendor/onnxruntime-web/
+web/vendor/onnxruntime-web/*
+!web/vendor/onnxruntime-web/LICENSE
 
 # Model files (large binaries)
 **/assets/models/*.gguf

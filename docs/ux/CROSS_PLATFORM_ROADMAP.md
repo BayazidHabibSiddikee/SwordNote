@@ -1528,3 +1528,11 @@ Stage 198 files are optional cache entries so storage pressure or a missing
 asset does not prevent the rest of the PWA from installing. This is source-only;
 service-worker installation and offline OCR remain unverified. It is on
 `ui/393-cache-stage198-pwa`.
+
+Stage 394 adds a clean-checkout preparation script for the PWA's ignored ONNX
+Runtime Web 1.30.0 binaries. It verifies the package's pinned SHA-512 integrity,
+checks the package identity, and copies only the five same-origin JS/WASM files
+used by the app. The MIT license is tracked and included in the service worker
+cache list. The `--check` path verified the current vendor files without
+changing them; a clean-checkout web build and offline browser inference remain
+unverified. It is on `ui/394-reproducible-pwa-ort-vendor`.
