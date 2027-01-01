@@ -1387,3 +1387,9 @@ the introductory copy and example previews so students reach the questions
 faster. Larger layouts keep the full filter controls and guidance. This is
 source-only; phone scrolling, large-text behavior, and filter interaction
 remain unverified. It is on `ui/372-mobile-worked-examples`.
+
+Stage 373 moves New note into the Saved notes app bar on phones, allowing the
+count, search, and subject chips to use less vertical space before the note
+list. Larger layouts retain the labeled New button. This is source-only; small
+phone, landscape, and accessibility-scaled layouts remain unverified. It is on
+`ui/373-mobile-saved-notes`.

@@ -111,8 +111,16 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
     );
   }
 
+  Future<void> _newNote() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const CanvasScreen()),
+    );
+    if (mounted) ref.invalidate(savedNotesProvider);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final phoneLayout = MediaQuery.sizeOf(context).shortestSide < 600;
     final notes = ref.watch(savedNotesProvider);
     final owner = ref.watch(authUserProvider).asData?.value?.id;
     ref.listen(authUserProvider, (_, next) {
@@ -128,6 +136,13 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
       appBar: AppBar(
         title: const Text('Saved notes'),
         actions: [
+          if (phoneLayout)
+            IconButton(
+              key: const ValueKey('notes-new'),
+              tooltip: 'New note',
+              onPressed: _newNote,
+              icon: const Icon(Icons.add),
+            ),
           if (report != null &&
               report.ownerId == owner &&
               report.issues.isNotEmpty)
@@ -186,7 +201,12 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
               return Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    padding: EdgeInsets.fromLTRB(
+                      phoneLayout ? 12 : 16,
+                      phoneLayout ? 8 : 12,
+                      phoneLayout ? 12 : 16,
+                      8,
+                    ),
                     child: Row(
                       children: [
                         Expanded(
@@ -194,26 +214,25 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                             _search.text.trim().isNotEmpty || active != null
                                 ? '${visible.length} of ${items.length} notes'
                                 : '${items.length} saved locally',
-                            style: Theme.of(context).textTheme.titleMedium,
+                            style: phoneLayout
+                                ? Theme.of(context).textTheme.bodyMedium
+                                : Theme.of(context).textTheme.titleMedium,
                           ),
                         ),
-                        FilledButton.icon(
-                          onPressed: () async {
-                            await Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const CanvasScreen(),
-                              ),
-                            );
-                            if (mounted) ref.invalidate(savedNotesProvider);
-                          },
-                          icon: const Icon(Icons.add),
-                          label: const Text('New'),
-                        ),
+                        if (!phoneLayout)
+                          FilledButton.icon(
+                            key: const ValueKey('notes-new'),
+                            onPressed: _newNote,
+                            icon: const Icon(Icons.add),
+                            label: const Text('New'),
+                          ),
                       ],
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: phoneLayout ? 12 : 16,
+                    ),
                     child: TextField(
                       key: const ValueKey('note-search'),
                       controller: _search,
@@ -236,7 +255,12 @@ class _NotesScreenState extends ConsumerState<NotesScreen> {
                   ),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.all(16),
+                    padding: EdgeInsets.fromLTRB(
+                      phoneLayout ? 12 : 16,
+                      phoneLayout ? 8 : 16,
+                      phoneLayout ? 12 : 16,
+                      phoneLayout ? 8 : 16,
+                    ),
                     child: Row(
                       children: [
                         ChoiceChip(
