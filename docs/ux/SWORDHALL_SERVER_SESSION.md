@@ -64,3 +64,48 @@ all service-worker caching.
 
 Full build assets must still be checked individually against the hosting
 limit. Do not delete or substitute any required model to make a deployment fit.
+
+## Full production web build
+
+Flutter 3.50.4 / Dart 3.14.4 matches the existing lockfile (including
+`test_api 0.7.14`). The SDK archive checksum and 192 locked hosted package
+archive checksums were verified. No dependency versions were changed.
+The first genuine web compilation found four pre-existing defects:
+missing platform and keyboard imports, an undefined max-bound helper,
+and a missing explicit cast to the optional PDF OCR renderer.
+Those are repaired in this isolated integration candidate. Targeted
+analysis found no compile errors in the repaired files; existing style
+diagnostics remain. The release web build then succeeded in 137.4 seconds.
+
+```sh
+flutter pub get --enforce-lockfile
+flutter build web --release --no-web-resources-cdn --base-href /app/note/ \
+  --dart-define=SWORDHALL_PRODUCT_SESSION=true
+node scripts/check_private_web_assets.mjs build/web /tmp/swordnote-private-pack
+```
+
+The pack checker excluded generated build IDs, git placeholders and source
+maps. It found 90 static files, 98,382,810 bytes total, no above-limit files,
+and no unexpected JSEP binary. The largest file is the 14,239,897-byte
+CPU-only runtime. The pack is not a deployment authorization or an
+authorization route: the account Worker must separately protect every
+exact path, keep API and login routes distinct, and verify CSP and assets.
+The native Flutter test runner could not complete because the host lacks
+Clang for the existing PDFium native hook. This is not a web compile error.
+
+The built app was opened in Chromium at the exact private origin using an
+intercepted local fixture (all actual network traffic blocked). The onboarding
+and Settings navigation were exercised at 390×844 and 844×390; both mounted
+the real product panel and requested the same-origin status API with the
+expected JSON body. In portrait, Check access reflected a simulated controller
+restriction, then Sign out cleared the local preview session. No real users
+were banned and no hosted credentials were used. The restriction and sign-out
+screenshots were visually inspected. Reproduce with:
+
+```sh
+node test/web/hall_full_product_browser.mjs
+```
+
+The test uses the actual compiled UI and mocked backend replies. Real
+end-to-end private hosting and real controller enforcement still require the
+protected product asset route; no public site was changed.

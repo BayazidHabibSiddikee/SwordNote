@@ -6,14 +6,26 @@ import 'package:url_launcher/url_launcher.dart';
 const hallNoteOrigin = 'https://hall-note-staging.swordhall.tech';
 final hallNoteLogin = Uri.parse('$hallNoteOrigin/client/note/session');
 
-bool hallNoteEnabled({required bool flag, required bool web, required Uri uri}) =>
-    flag && web && uri.scheme == 'https' && uri.hasAuthority &&
-    uri.host == 'hall-note-staging.swordhall.tech' && uri.port == 443 &&
+bool hallNoteEnabled({
+  required bool flag,
+  required bool web,
+  required Uri uri,
+}) =>
+    flag &&
+    web &&
+    uri.scheme == 'https' &&
+    uri.hasAuthority &&
+    uri.host == 'hall-note-staging.swordhall.tech' &&
+    uri.port == 443 &&
     uri.userInfo.isEmpty;
 
 enum HallSessionState { connected, signedOut, restricted, unavailable }
 
-HallSessionState parseHallStatus(int? status, Object? body, {bool logout = false}) {
+HallSessionState parseHallStatus(
+  int? status,
+  Object? body, {
+  bool logout = false,
+}) {
   if (body is! Map) return HallSessionState.unavailable;
   if (logout) {
     return status == 200 && body['status'] == 'signed-out'
@@ -41,7 +53,8 @@ class HallSessionPanel extends StatefulWidget {
   State<HallSessionPanel> createState() => _HallSessionPanelState();
 }
 
-class _HallSessionPanelState extends State<HallSessionPanel> {
+class _HallSessionPanelState extends State<HallSessionPanel>
+    with WidgetsBindingObserver {
   bool get _enabled => hallNoteEnabled(
     flag: const bool.fromEnvironment('SWORDHALL_PRODUCT_SESSION'),
     web: kIsWeb,
@@ -53,16 +66,32 @@ class _HallSessionPanelState extends State<HallSessionPanel> {
   @override
   void initState() {
     super.initState();
-    if (_enabled) _request(false);
+    if (_enabled) {
+      WidgetsBinding.instance.addObserver(this);
+      _request(false);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_enabled && state == AppLifecycleState.resumed) _request(false);
+  }
+
+  @override
+  void dispose() {
+    if (_enabled) WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   Future<void> _request(bool logout) async {
     if (!_enabled || _busy) return;
     setState(() => _busy = true);
-    final dio = Dio(BaseOptions(
-      connectTimeout: const Duration(seconds: 10),
-      receiveTimeout: const Duration(seconds: 15),
-    ));
+    final dio = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 15),
+      ),
+    );
     var state = HallSessionState.unavailable;
     try {
       final result = await dio.post<Object?>(
@@ -84,10 +113,12 @@ class _HallSessionPanelState extends State<HallSessionPanel> {
       // Network failure is not sign-out, and grants no access.
     } finally {
       dio.close(force: true);
-      if (mounted) setState(() {
-        _state = state;
-        _busy = false;
-      });
+      if (mounted) {
+        setState(() {
+          _state = state;
+          _busy = false;
+        });
+      }
     }
   }
 
@@ -97,7 +128,10 @@ class _HallSessionPanelState extends State<HallSessionPanel> {
     try {
       // New tab preserves unsaved study work. No credentials, return URL,
       // or old account identifiers are sent; the server owns the login.
-      final opened = await launchUrl(hallNoteLogin, webOnlyWindowName: '_blank');
+      final opened = await launchUrl(
+        hallNoteLogin,
+        webOnlyWindowName: '_blank',
+      );
       if (!opened && mounted) {
         setState(() => _state = HallSessionState.unavailable);
       }
@@ -114,17 +148,25 @@ class _HallSessionPanelState extends State<HallSessionPanel> {
     final status = switch (_state) {
       HallSessionState.connected => 'Connected · access verified',
       HallSessionState.signedOut => 'Sign in to your Sword Hall account.',
-      HallSessionState.restricted => 'Account access restricted. Local notes remain available.',
-      HallSessionState.unavailable => 'Could not verify access. Local notes remain available.',
+      HallSessionState.restricted =>
+        'Account access restricted. Local notes remain available.',
+      HallSessionState.unavailable =>
+        'Could not verify access. Local notes remain available.',
     };
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Sword Hall account', style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            'Sword Hall account',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: 8),
-          Semantics(liveRegion: true, child: Text(_busy ? 'Checking…' : status)),
+          Semantics(
+            liveRegion: true,
+            child: Text(_busy ? 'Checking…' : status),
+          ),
           const SizedBox(height: 8),
           if (_state == HallSessionState.signedOut ||
               _state == HallSessionState.unavailable)
@@ -144,7 +186,9 @@ class _HallSessionPanelState extends State<HallSessionPanel> {
               style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
               child: const Text('Sign out of Sword Hall'),
             ),
-          const Text('Private preview. Existing notebooks and sign-in remain separate. No purchases.'),
+          const Text(
+            'Private preview. Existing notebooks and sign-in remain separate. No purchases.',
+          ),
         ],
       ),
     );

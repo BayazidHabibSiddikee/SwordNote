@@ -13,15 +13,37 @@ void main() {
     expect(enabled('http://hall-note-staging.swordhall.tech'), isFalse);
   });
   test('only exact verified SwordNote responses show connected', () {
-    final connected = {'status': 'connected', 'productId': 'swordnote', 'plan': 'free'};
+    final connected = {
+      'status': 'connected',
+      'productId': 'swordnote',
+      'plan': 'free',
+    };
     expect(parseHallStatus(200, connected), HallSessionState.connected);
-    expect(parseHallStatus(200, {...connected, 'productId': 'swordforge'}), HallSessionState.unavailable);
-    expect(parseHallStatus(200, {...connected, 'plan': 'unknown'}), HallSessionState.unavailable);
+    expect(
+      parseHallStatus(200, {...connected, 'productId': 'swordforge'}),
+      HallSessionState.unavailable,
+    );
+    expect(
+      parseHallStatus(200, {...connected, 'plan': 'unknown'}),
+      HallSessionState.unavailable,
+    );
     expect(parseHallStatus(503, connected), HallSessionState.unavailable);
     expect(parseHallStatus(200, '<html>'), HallSessionState.unavailable);
-    expect(parseHallStatus(403, {'status': 'restricted'}), HallSessionState.restricted);
-    expect(parseHallStatus(401, {'status': 'signed-out'}), HallSessionState.signedOut);
-    expect(parseHallStatus(200, {'status': 'signed-out'}, logout: true), HallSessionState.signedOut);
-    expect(parseHallStatus(503, {'status': 'signed-out'}, logout: true), HallSessionState.unavailable);
+    expect(
+      parseHallStatus(403, {'status': 'restricted'}),
+      HallSessionState.restricted,
+    );
+    expect(
+      parseHallStatus(401, {'status': 'signed-out'}),
+      HallSessionState.signedOut,
+    );
+    expect(
+      parseHallStatus(200, {'status': 'signed-out'}, logout: true),
+      HallSessionState.signedOut,
+    );
+    expect(
+      parseHallStatus(503, {'status': 'signed-out'}, logout: true),
+      HallSessionState.unavailable,
+    );
   });
 }

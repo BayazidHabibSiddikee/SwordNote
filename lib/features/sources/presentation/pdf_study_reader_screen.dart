@@ -459,7 +459,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
       var image = preview;
       if (renderer is PdfOcrPageRenderer) {
         try {
-          image = await renderer.renderPageForOcr(pageNumber) ?? preview;
+          image = await (renderer as PdfOcrPageRenderer).renderPageForOcr(pageNumber) ?? preview;
         } catch (_) {
           // Keep OCR available through the existing preview if the larger
           // render is unsupported or fails for this particular PDF page.

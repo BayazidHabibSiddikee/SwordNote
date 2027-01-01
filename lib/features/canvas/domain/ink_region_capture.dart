@@ -125,9 +125,9 @@ InkRegionCapture _captureInkLine(
   ];
   final points = lineStrokes.expand((stroke) => stroke).toList();
   final left = points.map((point) => point.x).reduce(_minDouble);
-  final right = points.map((point) => point.x).reduce(_maxDouble);
+  final right = points.map((point) => point.x).reduce(math.max);
   final top = points.map((point) => point.y).reduce(_minDouble);
-  final bottom = points.map((point) => point.y).reduce(_maxDouble);
+  final bottom = points.map((point) => point.y).reduce(math.max);
   const padding = 24.0;
   return InkRegionCapture(
     strokes: [
