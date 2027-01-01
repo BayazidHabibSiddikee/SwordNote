@@ -130,7 +130,7 @@ def validate(raw, template=False):
         elif name == "SUPABASE_PUBLISHABLE_KEY":
             valid = public_supabase_key(value)
         else:
-            valid = bool(TOKEN.fullmatch(value)) and not value.startswith(SECRET_PREFIXES)
+            valid = False
         if not valid:
             errors.append(f"line {number}: {name} is not an allowed public literal")
     if ("SUPABASE_URL" in configured) != ("SUPABASE_PUBLISHABLE_KEY" in configured):
