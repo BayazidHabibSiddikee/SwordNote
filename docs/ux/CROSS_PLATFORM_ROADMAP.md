@@ -1464,3 +1464,10 @@ Stage 198 scored 58.28% exact match and 22.09% token error versus Stage 192's
 Google Digital Ink and ML Kit text remain reviewable alternatives. This
 source-only change was not run in SwordNote, and platform latency and candidate
 quality remain unverified. It is on `ui/384-stage198-default-math-ocr`.
+
+Stage 385 adds pinch zoom to the rendered PDF page preview, caps magnification
+at four times, preserves ordinary page scrolling at fit scale, and enables
+single-finger panning after zoom. Mark mode keeps drag gestures for pen and
+highlighter strokes; a Fit page to screen action resets the view. This is
+source-only; zoom, mark-coordinate alignment, and touch scrolling remain
+unverified on phones. It is on `ui/385-phone-pdf-zoom`.

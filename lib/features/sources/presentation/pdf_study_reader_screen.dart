@@ -42,6 +42,8 @@ class PdfStudyReaderScreen extends StatefulWidget {
 
 class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
   final GlobalKey _pagePreviewKey = GlobalKey();
+  final TransformationController _pageZoomController =
+      TransformationController();
   late final TextEditingController _jump;
   late final TextEditingController _pageOcrEditor;
   PdfStudyPage? _page;
@@ -50,6 +52,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
   bool _busy = true;
   bool _addingVisual = false;
   bool _markingPage = false;
+  bool _pageZoomed = false;
   bool _highlightMode = false;
   Color _markColor = const Color(0xFF2463A6);
   final Map<int, List<_PdfInkPath>> _marksByPage = {};
@@ -88,6 +91,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
   void dispose() {
     _jump.dispose();
     _pageOcrEditor.dispose();
+    _pageZoomController.dispose();
     super.dispose();
   }
 
@@ -101,6 +105,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
     }
     final generation = ++_pageReadGeneration;
     _pageOcrGeneration++;
+    _pageZoomController.value = Matrix4.identity();
     setState(() {
       _busy = true;
       _pageOcrBusy = false;
@@ -108,6 +113,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
       _page = null;
       _hit = null;
       _markingPage = false;
+      _pageZoomed = false;
       _activePageMark = null;
       _error = null;
       _pageOcrText = null;
@@ -482,6 +488,15 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
             icon: Icon(_markingPage ? Icons.draw : Icons.draw_outlined),
             label: Text(_markingPage ? 'Finish marking' : 'Mark page'),
           ),
+          if (_pageZoomed)
+            IconButton(
+              tooltip: 'Fit page to screen',
+              onPressed: () => setState(() {
+                _pageZoomController.value = Matrix4.identity();
+                _pageZoomed = false;
+              }),
+              icon: const Icon(Icons.fit_screen),
+            ),
           IconButton(
             tooltip: 'Undo last page mark',
             onPressed: _pageMarks.isEmpty || _busy
@@ -586,7 +601,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
       Text(
         _markingPage
             ? '${_highlightMode ? 'Highlighter' : 'Pen'} · ${_markColorLabel(_markColor)} · Draw on the page.'
-            : 'Mark page to annotate. Use More mark tools for color and highlighter.',
+            : 'Pinch to zoom${_pageZoomed ? ' · drag to pan' : ''} · Mark page to annotate.',
         style: Theme.of(context).textTheme.bodySmall,
       ),
     ],
@@ -606,53 +621,69 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
               padding: const EdgeInsets.only(top: 8, bottom: 4),
               child: AspectRatio(
                 aspectRatio: _pngAspectRatio(page.preview!),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surface,
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.outlineVariant,
-                    ),
-                    borderRadius: BorderRadius.circular(4),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .shadow
-                            .withValues(alpha: 0.12),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
+                child: InteractiveViewer(
+                  transformationController: _pageZoomController,
+                  constrained: true,
+                  panEnabled: !_markingPage && _pageZoomed,
+                  scaleEnabled: !_markingPage,
+                  minScale: 1,
+                  maxScale: 4,
+                  clipBehavior: Clip.hardEdge,
+                  onInteractionEnd: (_) {
+                    final zoomed =
+                        _pageZoomController.value.getMaxScaleOnAxis() > 1.01;
+                    if (mounted && zoomed != _pageZoomed) {
+                      setState(() => _pageZoomed = zoomed);
+                    }
+                  },
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant,
                       ),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(3),
-                    child: GestureDetector(
-                      key: _pagePreviewKey,
-                      behavior: HitTestBehavior.opaque,
-                      onPanStart: _markingPage ? _startPageMark : null,
-                      onPanUpdate: _markingPage ? _updatePageMark : null,
-                      onPanEnd: _markingPage ? _finishPageMark : null,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Image.memory(
-                            page.preview!,
-                            key: ValueKey('pdf-preview-${page.number}'),
-                            fit: BoxFit.fill,
-                            semanticLabel: _pageMarks.isEmpty
-                                ? 'PDF physical page ${page.number} rendered preview'
-                                : 'PDF physical page ${page.number} rendered preview with ${_pageMarks.length} annotation marks',
-                          ),
-                          IgnorePointer(
-                            child: CustomPaint(
-                              painter: _PdfMarksPainter([
-                                ..._pageMarks,
-                                if (_activePageMark != null) _activePageMark!,
-                              ]),
-                              child: const SizedBox.expand(),
+                      borderRadius: BorderRadius.circular(4),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .shadow
+                              .withValues(alpha: 0.12),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: GestureDetector(
+                        key: _pagePreviewKey,
+                        behavior: HitTestBehavior.opaque,
+                        onPanStart: _markingPage ? _startPageMark : null,
+                        onPanUpdate: _markingPage ? _updatePageMark : null,
+                        onPanEnd: _markingPage ? _finishPageMark : null,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.memory(
+                              page.preview!,
+                              key: ValueKey('pdf-preview-${page.number}'),
+                              fit: BoxFit.fill,
+                              semanticLabel: _pageMarks.isEmpty
+                                  ? 'PDF physical page ${page.number} rendered preview'
+                                  : 'PDF physical page ${page.number} rendered preview with ${_pageMarks.length} annotation marks',
                             ),
-                          ),
-                        ],
+                            IgnorePointer(
+                              child: CustomPaint(
+                                painter: _PdfMarksPainter([
+                                  ..._pageMarks,
+                                  if (_activePageMark != null) _activePageMark!,
+                                ]),
+                                child: const SizedBox.expand(),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
