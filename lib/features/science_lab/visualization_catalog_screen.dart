@@ -37,6 +37,7 @@ class _VisualizationCatalogScreenState
   };
   @override
   Widget build(BuildContext context) {
+    final phoneLayout = MediaQuery.sizeOf(context).shortestSide < 600;
     final matches = VisualizationCatalog.find(_search.text, _subject);
     return Scaffold(
       appBar: AppBar(title: const Text('Visualization library')),
@@ -55,8 +56,10 @@ class _VisualizationCatalogScreenState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text(
-                          'Choose a supported model, then edit the example using your own values. Every model works offline.',
+                        Text(
+                          phoneLayout
+                              ? 'Choose an offline model and adapt its example to your values.'
+                              : 'Choose a supported model, then edit the example using your own values. Every model works offline.',
                         ),
                         const SizedBox(height: 10),
                         TextField(
@@ -64,7 +67,9 @@ class _VisualizationCatalogScreenState
                           controller: _search,
                           onChanged: (_) => _change(() {}),
                           decoration: InputDecoration(
-                            labelText: 'Search topics, formulas or model names',
+                            labelText: phoneLayout
+                                ? 'Search models'
+                                : 'Search topics, formulas or model names',
                             prefixIcon: const Icon(Icons.search),
                             suffixIcon: _search.text.isEmpty
                                 ? null
@@ -137,7 +142,7 @@ class _VisualizationCatalogScreenState
                 final entry = matches[i - 1];
                 return Card(
                   child: Padding(
-                    padding: const EdgeInsets.all(12),
+                    padding: EdgeInsets.all(phoneLayout ? 10 : 12),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -158,10 +163,18 @@ class _VisualizationCatalogScreenState
                           style: Theme.of(context).textTheme.labelMedium,
                         ),
                         const SizedBox(height: 6),
-                        Text(entry.description),
+                        Text(
+                          entry.description,
+                          maxLines: phoneLayout ? 2 : null,
+                          overflow:
+                              phoneLayout ? TextOverflow.ellipsis : null,
+                        ),
                         const SizedBox(height: 6),
                         Text(
                           entry.example,
+                          maxLines: phoneLayout ? 2 : null,
+                          overflow:
+                              phoneLayout ? TextOverflow.ellipsis : null,
                           style: Theme.of(context).textTheme.bodyLarge,
                         ),
                         Align(

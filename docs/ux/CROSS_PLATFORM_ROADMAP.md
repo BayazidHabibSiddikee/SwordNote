@@ -1405,3 +1405,10 @@ are closer to the top. Phone text fields start at three lines and grow as the
 student types; wider layouts retain the larger editor. Typed text remains
 separate from ink. This is source-only; phone keyboard, save, and large-text
 behavior remain unverified. It is on `ui/375-mobile-study-content`.
+
+Stage 376 shortens the visualization-library intro and search label on phones,
+and clamps model descriptions and sample inputs to two lines before opening a
+model. The complete values remain available after loading the example. Wider
+layouts retain the full card text. This is source-only; phone scanning,
+truncation, and model loading remain unverified. It is on
+`ui/376-mobile-model-catalog`.
