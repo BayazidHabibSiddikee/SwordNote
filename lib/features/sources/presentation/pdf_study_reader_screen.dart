@@ -844,7 +844,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
   Widget build(BuildContext context) {
     final page = _page;
     final source = page?.source;
-    final phoneLayout = MediaQuery.sizeOf(context).width < 600;
+    final phoneLayout = MediaQuery.sizeOf(context).shortestSide < 600;
     return PopScope(
       canPop: _canPopReader,
       onPopInvokedWithResult: _handleReaderPop,

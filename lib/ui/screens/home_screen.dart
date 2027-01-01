@@ -77,7 +77,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final overview = review.asData?.value;
     final quickLimit = RevisionOverview.sessionSizes.first;
     final quickCount = overview?.due.take(quickLimit).length ?? 0;
-    final phoneLayout = MediaQuery.sizeOf(context).width < 600;
+    final phoneLayout = MediaQuery.sizeOf(context).shortestSide < 600;
     return Scaffold(
       appBar: AppBar(
         title: const Text('SwordNote'),

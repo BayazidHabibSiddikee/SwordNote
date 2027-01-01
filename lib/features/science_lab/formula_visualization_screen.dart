@@ -211,7 +211,7 @@ class _FormulaVisualizationScreenState
           )
         : null;
     final axis = model.variables.firstWhere((v) => v.symbol == _axis);
-    final phoneLayout = MediaQuery.sizeOf(context).width < 600;
+    final phoneLayout = MediaQuery.sizeOf(context).shortestSide < 600;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Formula visualization'),

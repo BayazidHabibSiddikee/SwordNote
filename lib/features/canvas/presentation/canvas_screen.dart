@@ -2669,7 +2669,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
         canUseCad &&
         cloudSessionReady &&
         ref.watch(cadApiClientProvider).isConfigured;
-    final phoneLayout = MediaQuery.sizeOf(context).width < 600;
+    final phoneLayout = MediaQuery.sizeOf(context).shortestSide < 600;
     final styleBar = _StyleBar(
       expanded: _styleToolsExpanded,
       penSelected: _mode == ToolMode.pen,
@@ -3228,7 +3228,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     LayoutBuilder(
-                      builder: (context, constraints) {
+                      builder: (context, _) {
                         void toggle() => setState(
                           () => _studyTrayExpanded = !_studyTrayExpanded,
                         );
@@ -3244,7 +3244,8 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
                                 'Study tools',
                                 style: Theme.of(context).textTheme.titleMedium,
                               );
-                        final compact = constraints.maxWidth < 600 ||
+                        final compact =
+                            MediaQuery.sizeOf(context).shortestSide < 600 ||
                             MediaQuery.textScalerOf(context).scale(14) > 20;
                         if (compact) {
                           return Padding(

@@ -1315,3 +1315,9 @@ page images distinct from extracted text. Tooltips retain the full action
 descriptions. This source-only change was not launched or built, so narrow
 phone and large-text layouts remain unverified. It is on
 `ui/359-mobile-pdf-action-bar`.
+
+Stage 361 keeps phone canvas, home, formula, study-tray, and PDF layouts active
+after rotation by selecting them from the viewport's shorter side instead of
+its current width. This avoids switching a landscape phone to desktop controls.
+It is source-only; no rotated phone runtime or build was checked. It is on
+`ui/361-phone-orientation-layout`.
