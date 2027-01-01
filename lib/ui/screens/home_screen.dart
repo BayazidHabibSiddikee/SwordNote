@@ -101,21 +101,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           constraints: const BoxConstraints(maxWidth: 760),
           child: SingleChildScrollView(
             padding: EdgeInsets.symmetric(
-              horizontal: phoneLayout ? 14 : 16,
-              vertical: phoneLayout ? 12 : 16,
+              horizontal: 16,
+              vertical: phoneLayout ? 10 : 16,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
                   phoneLayout ? 'Study desk' : 'Your study desk',
-                  style: Theme.of(context).textTheme.headlineSmall,
+                  style: phoneLayout
+                      ? Theme.of(context).textTheme.titleLarge
+                      : Theme.of(context).textTheme.headlineSmall,
                 ),
-                const SizedBox(height: 8),
+                SizedBox(height: phoneLayout ? 6 : 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: phoneLayout ? 10 : 12,
+                    vertical: phoneLayout ? 7 : 10,
                   ),
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.surfaceContainerHigh,
@@ -128,7 +130,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         _modelReady
                             ? Icons.check_circle_outline
                             : Icons.phone_android_outlined,
-                        size: 20,
+                        size: phoneLayout ? 18 : 20,
                         color: _modelReady
                             ? AppTheme.success
                             : AppTheme.accentText,
@@ -139,21 +141,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           _modelReady
                               ? 'Handwriting model ready offline'
                               : 'Notes save on this device',
-                          style: Theme.of(context).textTheme.bodyMedium,
+                          style: phoneLayout
+                              ? Theme.of(context).textTheme.bodySmall
+                              : Theme.of(context).textTheme.bodyMedium,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 14),
+                SizedBox(height: phoneLayout ? 10 : 14),
                 if (phoneLayout)
                   GridView.count(
                     crossAxisCount: 2,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: 1.9,
+                    mainAxisSpacing: 7,
+                    crossAxisSpacing: 7,
+                    childAspectRatio: 2.15,
                     children: [
                       _HomeActionTile(
                         title: 'New note',
@@ -204,7 +208,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       ),
                     ],
                   ),
-                const SizedBox(height: 12),
+                SizedBox(height: phoneLayout ? 8 : 12),
                 notes.when(
                   skipLoadingOnRefresh: false,
                   skipLoadingOnReload: false,
@@ -234,7 +238,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     if (latest == null) {
                       return Card(
                         child: Padding(
-                          padding: const EdgeInsets.all(18),
+                          padding: EdgeInsets.all(phoneLayout ? 14 : 18),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -248,6 +252,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                               ),
                             ],
                           ),
+                        ),
+                      );
+                    }
+                    if (phoneLayout) {
+                      return Card(
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 2,
+                          ),
+                          leading: const CircleAvatar(
+                            radius: 18,
+                            backgroundColor: AppTheme.elevated,
+                            foregroundColor: AppTheme.accentText,
+                            child: Icon(Icons.edit_note, size: 20),
+                          ),
+                          title: Text(
+                            latest.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(
+                            'Continue · ${noteSubjectLabels(latest).join(' · ')}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => _open(latest),
                         ),
                       );
                     }
@@ -292,7 +324,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     );
                   },
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: phoneLayout ? 8 : 12),
                 if (!phoneLayout)
                   Row(
                     children: [
@@ -321,6 +353,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       ListTile(
+                        dense: phoneLayout,
+                        visualDensity: phoneLayout
+                            ? VisualDensity.compact
+                            : VisualDensity.standard,
                         leading: const Icon(Icons.psychology_outlined),
                         title: const Text('Revision planner'),
                         subtitle: review.when(
@@ -351,6 +387,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                           child: FilledButton.tonalIcon(
+                            style: phoneLayout
+                                ? FilledButton.styleFrom(
+                                    minimumSize: const Size(0, 40),
+                                  )
+                                : null,
                             onPressed: () => startDueReview(
                               context,
                               ref,
@@ -375,7 +416,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       Expanded(
                         child: Text(
                           'Recent notes',
-                          style: Theme.of(context).textTheme.titleLarge,
+                          style: phoneLayout
+                              ? Theme.of(context).textTheme.titleMedium
+                              : Theme.of(context).textTheme.titleLarge,
                         ),
                       ),
                       TextButton(
@@ -387,6 +430,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   for (final note in recent)
                     Card(
                       child: ListTile(
+                        dense: phoneLayout,
+                        visualDensity: phoneLayout
+                            ? VisualDensity.compact
+                            : VisualDensity.standard,
                         leading: const CircleAvatar(
                           backgroundColor: AppTheme.elevated,
                           foregroundColor: AppTheme.accentText,
@@ -409,6 +456,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 ],
                 Card(
                   child: ListTile(
+                    dense: phoneLayout,
+                    visualDensity: phoneLayout
+                        ? VisualDensity.compact
+                        : VisualDensity.standard,
                     leading: const Icon(Icons.folder_open),
                     title: const Text('Study projects'),
                     subtitle: const Text('Group notebooks across subjects'),
@@ -423,9 +474,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     },
                   ),
                 ),
-                const SizedBox(height: 20),
+                SizedBox(height: phoneLayout ? 12 : 20),
                 Card(
                   child: ExpansionTile(
+                    dense: phoneLayout,
+                    visualDensity: phoneLayout
+                        ? VisualDensity.compact
+                        : VisualDensity.standard,
                     key: const ValueKey('home-more-study-tools'),
                     title: const Text('More study tools'),
                     subtitle: const Text('Science Lab and CAD sketches'),
@@ -506,14 +561,14 @@ class _HomeActionTile extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: color, size: 21),
-              const SizedBox(width: 8),
+              Icon(icon, color: color, size: 19),
+              const SizedBox(width: 6),
               Flexible(
                 child: Text(
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall,
+                  style: Theme.of(context).textTheme.labelLarge,
                 ),
               ),
             ],
