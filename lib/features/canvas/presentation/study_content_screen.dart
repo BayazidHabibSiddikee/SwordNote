@@ -286,7 +286,9 @@ class _StudyContentScreenState extends State<StudyContentScreen>
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
+  Widget build(BuildContext context) {
+    final phoneLayout = MediaQuery.sizeOf(context).shortestSide < 600;
+    return PopScope(
     canPop: !_dirty && !_saving,
     onPopInvokedWithResult: (didPop, _) async {
       if (didPop || _leaving) return;
@@ -340,15 +342,19 @@ class _StudyContentScreenState extends State<StudyContentScreen>
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.all(phoneLayout ? 12 : 16),
               children: [
+                if (!phoneLayout) ...[
+                  Text(
+                    widget.noteTitle,
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 Text(
-                  widget.noteTitle,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Typed sections are separate from recognized ink. Text and subjects stay on this device.',
+                  phoneLayout
+                      ? 'Typed text and subjects stay on this device, separate from handwriting.'
+                      : 'Typed sections are separate from recognized ink. Text and subjects stay on this device.',
                 ),
                 if (widget.initial.unavailable)
                   const Card(
@@ -370,60 +376,21 @@ class _StudyContentScreenState extends State<StudyContentScreen>
                         ),
                       ),
                     ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Subjects and connections',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const Text('Choose more than one subject, or add your own.'),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      for (final subject in _subjects)
-                        InputChip(
-                          label: Text(subject),
-                          onDeleted: () => _removeSubject(subject),
-                        ),
-                    ],
-                  ),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      for (final subject in suggestions.where(
-                        (s) => !_subjects.any(
-                          (x) => x.toLowerCase() == s.toLowerCase(),
-                        ),
-                      ))
-                        ActionChip(
-                          label: Text(subject),
-                          onPressed: () => _addSubject(subject),
-                        ),
-                    ],
-                  ),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          key: const ValueKey('custom-subject'),
-                          controller: _tag,
-                          maxLength: StudyContent.maxSubjectLength,
-                          decoration: InputDecoration(
-                            labelText: 'Custom subject',
-                            counterText: '',
-                            errorText: _tagError,
-                          ),
-                          onSubmitted: _addSubject,
-                        ),
+                  const SizedBox(height: 8),
+                  if (phoneLayout)
+                    ExpansionTile(
+                      key: const ValueKey('study-subjects-section'),
+                      tilePadding: EdgeInsets.zero,
+                      title: const Text('Subjects & connections'),
+                      subtitle: Text(
+                        _subjects.isEmpty
+                            ? 'Add optional subject tags'
+                            : '${_subjects.length} subject${_subjects.length == 1 ? '' : 's'}',
                       ),
-                      IconButton(
-                        tooltip: 'Add subject',
-                        icon: const Icon(Icons.add_circle_outline),
-                        onPressed: () => _addSubject(_tag.text),
-                      ),
-                    ],
-                  ),
+                      children: [_subjectControls(phoneLayout: true)],
+                    )
+                  else
+                    _subjectControls(phoneLayout: false),
                   const SizedBox(height: 20),
                   Text(
                     'Your typed study sections',
@@ -459,12 +426,74 @@ class _StudyContentScreenState extends State<StudyContentScreen>
         ),
       ),
     ),
+    );
+  }
+
+  Widget _subjectControls({required bool phoneLayout}) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (!phoneLayout) ...[
+        Text(
+          'Subjects and connections',
+          style: Theme.of(context).textTheme.titleLarge,
+        ),
+        const Text('Choose more than one subject, or add your own.'),
+      ],
+      Wrap(
+        spacing: 6,
+        runSpacing: 4,
+        children: [
+          for (final subject in _subjects)
+            InputChip(
+              label: Text(subject),
+              onDeleted: () => _removeSubject(subject),
+            ),
+        ],
+      ),
+      Wrap(
+        spacing: 6,
+        runSpacing: 4,
+        children: [
+          for (final subject in suggestions.where(
+            (s) => !_subjects.any((x) => x.toLowerCase() == s.toLowerCase()),
+          ))
+            ActionChip(
+              label: Text(subject),
+              onPressed: () => _addSubject(subject),
+            ),
+        ],
+      ),
+      Row(
+        children: [
+          Expanded(
+            child: TextField(
+              key: const ValueKey('custom-subject'),
+              controller: _tag,
+              maxLength: StudyContent.maxSubjectLength,
+              decoration: InputDecoration(
+                labelText: 'Custom subject',
+                counterText: '',
+                errorText: _tagError,
+              ),
+              onSubmitted: _addSubject,
+            ),
+          ),
+          IconButton(
+            tooltip: 'Add subject',
+            icon: const Icon(Icons.add_circle_outline),
+            onPressed: () => _addSubject(_tag.text),
+          ),
+        ],
+      ),
+    ],
   );
 
   Widget _section(_DraftSection draft, int index) => Card(
     key: ObjectKey(draft),
     child: Padding(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(
+        MediaQuery.sizeOf(context).shortestSide < 600 ? 12 : 16,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -494,8 +523,8 @@ class _StudyContentScreenState extends State<StudyContentScreen>
             key: ValueKey('study-section-text-$index'),
             controller: draft.text,
             maxLength: StudyContent.maxSectionText,
-            minLines: 5,
-            maxLines: 12,
+            minLines: MediaQuery.sizeOf(context).shortestSide < 600 ? 3 : 5,
+            maxLines: MediaQuery.sizeOf(context).shortestSide < 600 ? 8 : 12,
             decoration: const InputDecoration(
               labelText: 'Study text',
               hintText: 'Explain what you learned or write an equation.',

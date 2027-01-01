@@ -1399,3 +1399,9 @@ current, and next page controls into one compact row. The page-jump field and
 bottom notebook actions remain available. Larger layouts keep their labeled
 navigation buttons. This is source-only; phone reading, search, and annotation
 flows remain unverified. It is on `ui/374-mobile-pdf-navigation`.
+
+Stage 375 collapses optional subject editing on phones so typed study sections
+are closer to the top. Phone text fields start at three lines and grow as the
+student types; wider layouts retain the larger editor. Typed text remains
+separate from ink. This is source-only; phone keyboard, save, and large-text
+behavior remain unverified. It is on `ui/375-mobile-study-content`.
