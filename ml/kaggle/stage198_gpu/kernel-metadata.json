@@ -1,0 +1,16 @@
+{
+  "id": "pretakumarbinda/swordnote-realmath-hmer-stage-198-gpu",
+  "title": "swordnote-realmath-hmer-stage-198-gpu",
+  "code_file": "realmath_hmer_stage198_train.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_tpu": "false",
+  "enable_internet": "false",
+  "machine_shape": "",
+  "dataset_sources": ["valmirmacario/realmath-transcription-subset"],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

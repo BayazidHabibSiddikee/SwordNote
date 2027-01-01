@@ -176,6 +176,23 @@ submission failed because the checkpoint locator was too restrictive. The
 successful CPU run used an unrestricted `model.pt` lookup. No app build or test
 was run for this training handoff.
 
+## Stage 198 GPU follow-up
+
+The Stage 198 TPU submission also could not start because Kaggle's runtime did
+not include `torch_xla`. The GPU-compatible fallback
+([kernel](https://www.kaggle.com/code/pretakumarbinda/swordnote-realmath-hmer-stage-198-gpu))
+completed 50 epochs on Kaggle CUDA in 1,228 seconds. On the same 1,026-item
+held-out RealMath expression split, it reached **58.28% exact match** (598
+expressions) and **22.09% token error**, improving over Stage 197's 50.88%
+exact match and 31.61% token error. Full epoch metrics, checkpoint, model card,
+and comparison gate are in
+[`ml/artifacts/realmath-hmer-stage198-gpu`](../../ml/artifacts/realmath-hmer-stage198-gpu/).
+
+The dataset has no writer IDs, and the random expression split is not
+writer-disjoint. These results do not establish accuracy on live canvas ink.
+The 20 MB checkpoint has not been exported to ONNX or integrated into the app.
+No SwordNote app was launched, built, or tested for this training stage.
+
 ## Stage 201 pretrained-model comparison
 
 The private [Stage 201 Kaggle run](https://www.kaggle.com/code/pretakumarbinda/swordnote-texlet-realmath-stage201)

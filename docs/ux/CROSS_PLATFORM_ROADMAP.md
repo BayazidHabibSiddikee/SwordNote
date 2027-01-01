@@ -94,8 +94,9 @@ encoder, decoder and vocabulary, and the app reached its first-frame callback;
 the app also ran v2 on a drawn `x = 2 + 3` selection, returning `x2+3` with
 `2 + 3` among editable alternatives. The full equation was not recognized.
 After app relaunch, the test note and its strokes persisted. This confirms one
-Linux runtime path but is not evidence of reliable OCR. The larger Stage 197
-TPU training job remains queued.
+Linux runtime path but is not evidence of reliable OCR. A later Stage 198
+Kaggle GPU run improved the same RealMath image split; its checkpoint remains
+outside the app pending live-canvas evaluation.
 
 Stage 181 screened the public UniMERNet tiny checkpoint on a 256-item prefix
 of that seeded test split. It measured 34.38% exact match, 99.08% character
@@ -1223,3 +1224,14 @@ full metrics are in
 [`mathwriting-hmer-stage204-v3-metrics.json`](../../ml/artifacts/mathwriting-hmer-stage204-v3-metrics.json).
 No SwordNote app, build, or test command was run for this documentation update.
 It is on `ui/348-record-mathwriting-v3-cross-platform-evidence`.
+
+Stage 349 trains the Stage 198 RealMath follow-up on Kaggle GPU after the TPU
+runtime failed to import `torch_xla`. All 50 epochs completed on the same
+8,213/1,026/1,026 seeded expression split. Held-out exact match was 58.28%
+(598/1,026) and token error was 22.09%, improving over Stage 197's 50.88% and
+31.61% on that same split. RealMath has no writer IDs, so these numbers do not
+establish unseen-writer or live-canvas accuracy. The 20 MB checkpoint is
+stored with its epoch history and CC BY 4.0 attribution under
+[`ml/artifacts/realmath-hmer-stage198-gpu`](../../ml/artifacts/realmath-hmer-stage198-gpu/).
+It is not exported to ONNX or bundled into SwordNote. No app build, runtime,
+or test was run. This stage is on `ui/349-realmath-hmer-stage198-gpu`.
