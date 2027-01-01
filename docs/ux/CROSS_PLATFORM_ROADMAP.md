@@ -1362,3 +1362,9 @@ preview, and enlarged-ink dialogs to the available viewport instead of forcing
 420–500 px widths. Dialog content can scroll on short screens. This is
 source-only; phone, landscape, and large-text dialog behavior remains
 unverified. It is on `ui/368-phone-dialog-widths`.
+
+Stage 369 condenses PDF page annotation controls on phones: marking and undo
+stay immediately available, while pen/highlighter, colors, clearing, and save
+retry move into a labeled tools menu. Wider layouts keep their full toolbar.
+This is source-only; phone touch use, menu accessibility, and annotation
+persistence remain unverified. It is on `ui/369-mobile-pdf-mark-tools`.

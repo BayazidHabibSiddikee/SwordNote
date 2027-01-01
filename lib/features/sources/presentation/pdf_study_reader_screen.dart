@@ -12,6 +12,7 @@ import '../domain/study_source.dart';
 import 'pdf_search_screen.dart';
 
 enum PdfReaderExitAction { annotateOnCanvas }
+enum _PdfPageMarkAction { toggleHighlighter, blue, red, gold, clear, retrySave }
 
 /// Temporary page workspace. Only the explicitly selected extracted page
 /// becomes a normal immutable notebook source after the caller confirms.
@@ -466,8 +467,134 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
     }
   }
 
-  Widget _buildPagePreviewPane(BuildContext context, PdfStudyPage page) =>
-      Column(
+  Widget _buildCompactPageMarkControls(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 4,
+        children: [
+          FilledButton.tonalIcon(
+            key: const ValueKey('pdf-toggle-page-marking'),
+            onPressed: _busy || _addingVisual
+                ? null
+                : () => setState(() => _markingPage = !_markingPage),
+            icon: Icon(_markingPage ? Icons.draw : Icons.draw_outlined),
+            label: Text(_markingPage ? 'Finish marking' : 'Mark page'),
+          ),
+          IconButton(
+            tooltip: 'Undo last page mark',
+            onPressed: _pageMarks.isEmpty || _busy
+                ? null
+                : () {
+                    setState(() => _pageMarks.removeLast());
+                    _persistPageMarks();
+                  },
+            icon: const Icon(Icons.undo),
+          ),
+          PopupMenuButton<_PdfPageMarkAction>(
+            tooltip: 'More mark tools',
+            enabled: !_busy,
+            onSelected: (action) {
+              switch (action) {
+                case _PdfPageMarkAction.toggleHighlighter:
+                  setState(() => _highlightMode = !_highlightMode);
+                  break;
+                case _PdfPageMarkAction.blue:
+                  setState(() => _markColor = const Color(0xFF2463A6));
+                  break;
+                case _PdfPageMarkAction.red:
+                  setState(() => _markColor = const Color(0xFFC23A35));
+                  break;
+                case _PdfPageMarkAction.gold:
+                  setState(() => _markColor = const Color(0xFFB88A13));
+                  break;
+                case _PdfPageMarkAction.clear:
+                  if (_pageMarks.isEmpty) return;
+                  setState(_pageMarks.clear);
+                  _persistPageMarks();
+                  break;
+                case _PdfPageMarkAction.retrySave:
+                  _persistPageMarks();
+                  break;
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: _PdfPageMarkAction.toggleHighlighter,
+                child: Row(
+                  children: [
+                    Icon(
+                      _highlightMode
+                          ? Icons.edit_outlined
+                          : Icons.highlight_outlined,
+                    ),
+                    const SizedBox(width: 12),
+                    Text(_highlightMode ? 'Use pen' : 'Use highlighter'),
+                  ],
+                ),
+              ),
+              const PopupMenuDivider(),
+              for (final entry in const [
+                (color: Color(0xFF2463A6), action: _PdfPageMarkAction.blue),
+                (color: Color(0xFFC23A35), action: _PdfPageMarkAction.red),
+                (color: Color(0xFFB88A13), action: _PdfPageMarkAction.gold),
+              ])
+                PopupMenuItem(
+                  value: entry.action,
+                  child: Row(
+                    children: [
+                      Icon(
+                        _markColor == entry.color
+                            ? Icons.radio_button_checked
+                            : Icons.circle_outlined,
+                        color: entry.color,
+                      ),
+                      const SizedBox(width: 12),
+                      Text(_markColorLabel(entry.color)),
+                    ],
+                  ),
+                ),
+              const PopupMenuDivider(),
+              PopupMenuItem(
+                value: _PdfPageMarkAction.clear,
+                enabled: _pageMarks.isNotEmpty,
+                child: const Row(
+                  children: [
+                    Icon(Icons.delete_sweep_outlined),
+                    SizedBox(width: 12),
+                    Text('Clear page marks'),
+                  ],
+                ),
+              ),
+              if (_pageMarkSaveFailed)
+                const PopupMenuItem(
+                  value: _PdfPageMarkAction.retrySave,
+                  child: Row(
+                    children: [
+                      Icon(Icons.sync),
+                      SizedBox(width: 12),
+                      Text('Retry saving marks'),
+                    ],
+                  ),
+                ),
+            ],
+            icon: const Icon(Icons.more_horiz),
+          ),
+        ],
+      ),
+      Text(
+        _markingPage
+            ? '${_highlightMode ? 'Highlighter' : 'Pen'} · ${_markColorLabel(_markColor)} · Draw on the page.'
+            : 'Mark page to annotate. Use More mark tools for color and highlighter.',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    ],
+  );
+
+  Widget _buildPagePreviewPane(BuildContext context, PdfStudyPage page) {
+    final phoneLayout = MediaQuery.sizeOf(context).shortestSide < 600;
+    return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
@@ -537,7 +664,10 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
           if (page.preview != null &&
               (widget.onSavePageMarks != null || widget.onAddVisual != null)) ...[
             const SizedBox(height: 6),
-            Wrap(
+            if (phoneLayout)
+              _buildCompactPageMarkControls(context)
+            else
+              Wrap(
               alignment: WrapAlignment.start,
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 4,
@@ -659,6 +789,7 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
             ),
         ],
       );
+  }
 
   double _pngAspectRatio(Uint8List bytes) {
     if (bytes.length >= 24 &&
