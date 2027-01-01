@@ -1492,3 +1492,10 @@ stacking both full panes in one scroll. Mark controls stay with the page pane;
 notebook and visual actions remain in the sticky bottom row. This is
 source-only; phone switching, OCR editing, and annotation continuity remain
 unverified. It is on `ui/388-phone-pdf-reading-modes`.
+
+Stage 389 stores the canvas light/dark paper choice in local shared
+preferences. Phones still default to light paper when no saved choice exists;
+existing saved stroke colors continue to use display-only contrast adaptation.
+This is source-only; persistence across Android, iOS, desktop, browser restart,
+and profile changes remains unverified. It is on
+`ui/389-persist-paper-preference`.

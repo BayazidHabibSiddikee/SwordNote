@@ -10,6 +10,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import 'package:swordnote/core/theme/theme.dart';
@@ -389,6 +390,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
   bool _showGrid = true;
   bool _lightPaper = false;
   bool _paperModeInitialized = false;
+  int _paperModeRevision = 0;
   bool _studyTrayExpanded = false;
   ({String source, FormulaModel model, int revision, String? owner})? _smartVisual;
 
@@ -447,6 +449,39 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
     if (_paperModeInitialized) return;
     _lightPaper = MediaQuery.sizeOf(context).shortestSide < 600;
     _paperModeInitialized = true;
+    unawaited(_restorePaperMode());
+  }
+
+  Future<void> _restorePaperMode() async {
+    final revision = _paperModeRevision;
+    try {
+      final saved = (await SharedPreferences.getInstance()).getBool(
+        'canvas.lightPaper',
+      );
+      if (mounted && revision == _paperModeRevision && saved != null) {
+        setState(() => _lightPaper = saved);
+      }
+    } catch (error) {
+      debugPrint('Canvas paper preference could not be restored: $error');
+    }
+  }
+
+  void _togglePaperMode() {
+    final lightPaper = !_lightPaper;
+    final revision = ++_paperModeRevision;
+    setState(() => _lightPaper = lightPaper);
+    unawaited(_savePaperMode(lightPaper, revision));
+  }
+
+  Future<void> _savePaperMode(bool lightPaper, int revision) async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      if (revision == _paperModeRevision) {
+        await preferences.setBool('canvas.lightPaper', lightPaper);
+      }
+    } catch (error) {
+      debugPrint('Canvas paper preference could not be saved: $error');
+    }
   }
 
   double get _activeOpacity =>
@@ -2692,7 +2727,7 @@ class _CanvasScreenState extends ConsumerState<CanvasScreen>
       showGrid: _showGrid,
       lightPaper: _lightPaper,
       panAction: _modeBtn(Icons.open_with, ToolMode.pan),
-      onTogglePaper: () => setState(() => _lightPaper = !_lightPaper),
+      onTogglePaper: _togglePaperMode,
       onToggleGrid: () => setState(() => _showGrid = !_showGrid),
       canUndo: _undoHistory.isNotEmpty && _loaded && !_loadFailed,
       canRedo: _redoHistory.isNotEmpty && _loaded && !_loadFailed,
