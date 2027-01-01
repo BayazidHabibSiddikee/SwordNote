@@ -218,6 +218,37 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
     _read(page);
   }
 
+  Future<void> _promptPageJump() async {
+    if (!_canChangePage) return;
+    _jump.text = '$_requested';
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Go to page'),
+        content: TextField(
+          key: const ValueKey('pdf-page-jump'),
+          controller: _jump,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.go,
+          decoration: const InputDecoration(labelText: 'Physical page number'),
+          onSubmitted: (_) => Navigator.of(dialogContext).pop(true),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Go'),
+          ),
+        ],
+      ),
+    );
+    if (mounted && go == true) _go();
+  }
+
   Future<void> _addPageVisual(PdfStudyPage page) async {
     final addVisual = widget.onAddVisual;
     final preview = page.preview;
@@ -1196,10 +1227,14 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                         icon: const Icon(Icons.chevron_left),
                       ),
                       Expanded(
-                        child: Text(
-                          'Page $_requested of ${widget.session.pageCount}',
-                          key: const ValueKey('pdf-page-index'),
-                          textAlign: TextAlign.center,
+                        child: TextButton(
+                          key: const ValueKey('pdf-page-jump-open'),
+                          onPressed: _canChangePage ? _promptPageJump : null,
+                          child: Text(
+                            'Page $_requested of ${widget.session.pageCount}',
+                            key: const ValueKey('pdf-page-index'),
+                            textAlign: TextAlign.center,
+                          ),
                         ),
                       ),
                       IconButton(
@@ -1213,28 +1248,30 @@ class _PdfStudyReaderScreenState extends State<PdfStudyReaderScreen> {
                     ],
                   ),
                 const SizedBox(height: 8),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        key: const ValueKey('pdf-page-jump'),
-                        controller: _jump,
-                        enabled: _canChangePage,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                          labelText: 'Physical page number',
+                if (!phoneLayout) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          key: const ValueKey('pdf-page-jump'),
+                          controller: _jump,
+                          enabled: _canChangePage,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                            labelText: 'Physical page number',
+                          ),
+                          onSubmitted: (_) => _go(),
                         ),
-                        onSubmitted: (_) => _go(),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton(
-                      onPressed: _busy ? null : _go,
-                      child: const Text('Go'),
-                    ),
-                  ],
-                ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        onPressed: _busy ? null : _go,
+                        child: const Text('Go'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 if (_busy)
                   const Padding(
                     padding: EdgeInsets.all(16),

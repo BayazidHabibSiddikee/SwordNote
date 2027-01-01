@@ -1513,3 +1513,10 @@ chemistry shortcuts no longer repeat below the note preview, while desktop
 retains its paired primary actions and subject shortcuts. This is source-only;
 phone touch sizing, text scaling, and navigation remain unverified. It is on
 `ui/391-phone-home-action-grid`.
+
+Stage 392 makes the phone PDF page counter open a page-jump dialog and removes
+the always-visible page-number field from the reader body. Previous/next
+controls and the jump action remain available, while wider layouts retain the
+direct field. The PDF reader widget test was updated for the dialog, but tests
+and phone interaction remain unrun. It is on
+`ui/392-compact-pdf-page-navigation`.

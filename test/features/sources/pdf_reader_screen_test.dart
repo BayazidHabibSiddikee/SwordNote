@@ -153,12 +153,15 @@ void main() {
       await reveal(t, open);
       await t.tap(open);
       await t.pumpAndSettle();
-      final jump = find.byKey(const ValueKey('pdf-page-jump'));
+      final jump = find.byKey(const ValueKey('pdf-page-jump-open'));
       await reveal(t, jump);
-      await t.enterText(jump, '2');
-      await t.testTextInput.receiveAction(TextInputAction.done);
+      await t.tap(jump);
       await t.pumpAndSettle();
-      if (find.text('Physical page 2 of 3').evaluate().isEmpty) {
+      final pageInput = find.byKey(const ValueKey('pdf-page-jump'));
+      await t.enterText(pageInput, '2');
+      await t.testTextInput.receiveAction(TextInputAction.go);
+      await t.pumpAndSettle();
+      if (find.text('Page 2 of 3').evaluate().isEmpty) {
         await reveal(t, find.text('Go'));
         await t.tap(find.text('Go'));
         await t.pumpAndSettle();
